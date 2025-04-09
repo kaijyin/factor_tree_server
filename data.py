@@ -1,67 +1,73 @@
+import os
 import pandas as pd
-import ccxt
-from datetime import datetime, timedelta
+from datetime import datetime
+from config import datadir  # 从 config.py 中导入 datadir
 
 
-def get_btc_data(days=365):
+def get_kline(
+    symbol: str, start_date: str, end_date: str, frequency: str
+) -> pd.DataFrame:
     """
-    使用ccxt获取比特币的历史OHLCV数据
+    从本地文件中读取指定时间范围的 K 线数据
 
     参数:
-        days: 获取的历史天数
+        symbol: 交易对（如 "BTC/USDT"）
+        start_date: 起始日期（格式：YYYYMMDD）
+        end_date: 截止日期（格式：YYYYMMDD）
+        frequency: 时间频率（如 "5m", "1m"）
 
     返回:
-        包含OHLCV数据的DataFrame
+        包含指定时间范围的 K 线数据的 Pandas DataFrame
     """
-    try:
-        # 使用Binance交易所API
-        proxy_url = "http://127.0.0.1:7890"
-        exchange = ccxt.binance(
-            {
-                "enableRateLimit": True,  # 启用速率限制
-                "proxies": {
-                    "http": proxy_url,
-                    "https": proxy_url,
-                },
-            }
+    # 数据存储的基础路径
+    base_path = os.path.join(datadir, "future/kline")
+
+    # 将日期字符串转换为 datetime 对象
+    start_time = datetime.strptime(start_date, "%Y%m%d")
+    end_time = datetime.strptime(end_date, "%Y%m%d")
+
+    # 初始化空的 DataFrame
+    all_data = []
+
+    # 遍历日期范围
+    current_date = start_time
+    while current_date <= end_time:
+        # 构造文件路径
+        date_str = current_date.strftime("%Y%m%d")
+        file_path = os.path.join(
+            base_path, date_str, frequency, f"{symbol.replace('/', '_').lower()}.csv"
         )
 
-        # 计算开始时间（从当前时间向前推days天）
-        since = int(
-            (datetime.now() - timedelta(days=days + 10)).timestamp() * 1000
-        )  # 毫秒时间戳
+        # 检查文件是否存在
+        if os.path.exists(file_path):
+            # 读取文件数据
+            df = pd.read_csv(
+                file_path, parse_dates=["timestamp"], index_col="timestamp"
+            )
+            all_data.append(df)
+        else:
+            print(f"文件不存在: {file_path}")
 
-        # 获取日K线数据
-        ohlcv = exchange.fetch_ohlcv(
-            symbol="BTC/USDT", timeframe="1d", since=since, limit=days
-        )
+        # 更新日期为下一天
+        current_date += pd.Timedelta(days=1)
 
-        # 转换为DataFrame
-        df = pd.DataFrame(
-            ohlcv, columns=["timestamp", "open", "high", "low", "close", "volume"]
-        )
-
-        # 将时间戳转换为日期时间格式
-        df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
-        df.set_index("timestamp", inplace=True)
-
-        # 确保数据按时间顺序排序
-        df.sort_index(inplace=True)
-
-        # 只保留最近的days天数据
-        if len(df) > days:
-            df = df.iloc[-days:]
-
-        return df
-
-    except Exception as e:
-        print(f"获取BTC数据失败: {e}")
-        # 如果获取失败，创建一个空的DataFrame并返回
+    # 合并所有数据
+    if all_data:
+        result = pd.concat(all_data)
+        # 按时间排序
+        result.sort_index(inplace=True)
+        return result
+    else:
+        print("未找到任何数据")
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
 
 
 # 示例调用
 if __name__ == "__main__":
-    days = 365  # 获取最近一年的数据
-    btc_data = get_btc_data(days)
-    print(btc_data.head())
+    symbol = "BTC/USDT"
+    start_date = "20230101"
+    end_date = "20230105"
+    frequency = "5m"
+
+    df = get_kline(symbol, start_date, end_date, frequency)
+    print(df.head(), df.tail())
