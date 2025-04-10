@@ -4,6 +4,7 @@ from typing import Tuple, List
 import factor_tree_py as ft
 import numpy as np
 import pandas as pd
+import config
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -175,25 +176,21 @@ def caculate_ic_ir_sharpe(
 
 # Example usage
 if __name__ == "__main__":
-    symbols = ["BTC/USDT", "ETH/USDT", "DOGE/USDT"]  # List of symbols for backtesting
-    expression = "divide(subtract(@close,@open),@close)"  # Example factor expression
+    expression = "divide(subtract(@close,@open),@close)"
+    # Combined IC: -0.0065, IR: -1.1323, Sharpe: -1.0541
     # expression = "@close"# basic factor has no performance
     # Combined IC: -0.0042, IR: -4.2292, Sharpe: -2.8821
     # expression = "divide(subtract(@close, ts_ema(@close, 30)),@close)"  # Example factor expression
     # Combined IC: -0.0110, IR: -1.5250, Sharpe: -1.1177
     # expression = "divide(subtract(@close, ts_ema(@close, 5)),@close)"
     # Combined IC: -0.0119, IR: -1.5558, Sharpe: -1.2019
-    expression = "divide(subtract(@close, ts_ema(@close, 10)),@close)"
+    # expression = "divide(subtract(@close, ts_ema(@close, 10)),@close)"
     # Combined IC: -0.0121, IR: -1.5889, Sharpe: -1.1737
     # expression = "divide(subtract(@close, ts_ema(@close, 20)),@close)"  # Example factor expression
     # Combined IC: -0.0117, IR: -1.5938, Sharpe: -1.1529
     # expression = "subtract(@close, ts_mean(@close, 20))"  # Example factor expression
-    start_date = "20240101"  # Start date
-    end_date = "20250407"  # End date
-    frequency = "5m"  # Time frequency
-
     ic, ir, sharpe = caculate_ic_ir_sharpe(
-        symbols, expression, start_date, end_date, frequency
+        config.symbols, expression, config.start_date, config.end_date, config.frequency
     )
 
     print(f"Combined IC: {ic:.4f}, IR: {ir:.4f}, Sharpe: {sharpe:.4f}")
