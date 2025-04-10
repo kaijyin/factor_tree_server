@@ -1,53 +1,134 @@
-from data import get_kline
+from data_loader import get_kline
 from caculate import calculate_ic, calculate_ir, calculate_sharpe
-from typing import Tuple, List, Dict
+from typing import Tuple, List
 import factor_tree_py as ft
 import numpy as np
 import pandas as pd
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
+
+
+def process_symbol(symbol, expression, start_date, end_date, frequency):
+    """
+    Process a single symbol for factor calculation.
+    """
+    df = get_kline(symbol, start_date, end_date, frequency)
+    if df.empty:
+        print(f"Failed to fetch data for {symbol}, skipping.")
+        return None
+
+    # Ensure timestamp is a regular column
+    if "timestamp" not in df.columns:
+        if df.index.name == "timestamp":
+            df = df.reset_index()  # Convert index to a regular column
+        else:
+            print(f"{symbol} data is missing 'timestamp' column, columns are: {df.columns}")
+            return None
+
+    df["symbol"] = symbol
+    df["next_return"] = df["close"].pct_change(1).shift(-1)
+
+    # Initialize factor tree
+    init_args = ft.InitArgs(1)  # Single symbol
+    factor_tree = ft.FactorTree(init_args)
+    factor_tree.create_tree(expression)
+
+    factors = []
+    returns = []
+
+    for timestamp in df["timestamp"].unique():
+        # Will performance degrade due to repeatedly filtering data?
+        current_data = df[df["timestamp"] == timestamp]
+        data = {
+            "open": current_data["open"].values.astype(np.float64),
+            "high": current_data["high"].values.astype(np.float64),
+            "low": current_data["low"].values.astype(np.float64),
+            "close": current_data["close"].values.astype(np.float64),
+            "volume": current_data["volume"].values.astype(np.float64),
+        }
+        factor_values = factor_tree.update(data)
+        factors.append(factor_values)
+        returns.append(current_data["next_return"].values.astype(np.float64))
+
+    return np.array(factors).squeeze(axis=1), np.array(returns).squeeze(axis=1)
+
+def caculate_ic_ir_sharpe_parallel(symbols, expression, start_date, end_date, frequency):
+    """
+    Calculate IC, IR, and Sharpe values in parallel for multiple symbols.
+    """
+    with ThreadPoolExecutor() as executor:
+        futures = {
+            executor.submit(process_symbol, symbol, expression, start_date, end_date, frequency): symbol
+            for symbol in symbols
+        }
+
+        all_factors = []
+        all_returns = []
+
+        for future in as_completed(futures):
+            symbol = futures[future]
+            print(f"Processing {symbol}...")
+            factors, returns = future.result()
+            all_factors.append(factors)
+            all_returns.append(returns)
+
+    factors = np.array(all_factors).T
+    returns = np.array(all_returns).T
+
+    print("calculating IC, IR, and Sharpe...")
+    ic_mean, ic_std = calculate_ic(factors, returns)
+    ir_value = calculate_ir(ic_mean, ic_std)
+    sharpe_value = calculate_sharpe(factors, returns)
+
+    return ic_mean, ir_value, sharpe_value
+
+# faster than parallel if symbols count is small
 def caculate_ic_ir_sharpe(
     symbols: List[str], expression: str, start_date: str, end_date: str, frequency: str
 ) -> Tuple[float, float, float]:
     """
-    对多个品种计算给定因子表达式的IC、IR和Sharpe值
+    Calculate IC, IR, and Sharpe values for multiple symbols.
 
-    参数:
-        symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
-        expression: 因子表达式，例如 "ts_mean(@close, 5)"
-        start_date: 起始日期（格式：YYYYMMDD）
-        end_date: 截止日期（格式：YYYYMMDD）
-        frequency: 时间频率，例如 "5m"
+    Parameters:
+        symbols: List of symbols, e.g., ["BTC/USDT", "ETH/USDT"]
+        expression: Factor expression, e.g., "ts_mean(@close, 5)"
+        start_date: Start date (format: YYYYMMDD)
+        end_date: End date (format: YYYYMMDD)
+        frequency: Time frequency, e.g., "5m"
 
-    返回:
-        (IC, IR, Sharpe): 所有品种的综合IC、IR和Sharpe值
+    Returns:
+        (IC, IR, Sharpe): Combined IC, IR, and Sharpe values for all symbols.
     """
-    print(f"正在回测品种: {symbols}")
+    print(f"Backtesting symbols: {symbols}")
 
-    # 获取所有品种的历史数据
+    # Fetch historical data for all symbols
     data_frames = []
     for symbol in symbols:
         df = get_kline(symbol, start_date, end_date, frequency)
         if df.empty:
-            print(f"无法获取 {symbol} 数据，跳过")
+            print(f"Failed to fetch data for {symbol}, skipping.")
             continue
-        df["symbol"] = symbol  # 添加品种标识
+        # Add symbol identifier
+        df["symbol"] = symbol
+        # Calculate next-step return
+        df["next_return"] = df["close"].pct_change(1).shift(-1)
         data_frames.append(df)
 
     if not data_frames:
-        print("未获取到任何品种的数据，返回默认值")
+        print("No data fetched for any symbol, returning default values.")
         return 0.0, 0.0, 0.0
 
-    # 合并所有品种的数据
+    # Merge data for all symbols
     combined_df = (
         pd.concat(data_frames).sort_values(by=["timestamp", "symbol"]).reset_index()
     )
 
-    # 提取品种列表和时间戳
+    # Extract unique symbols and timestamps
     unique_symbols = combined_df["symbol"].unique()
     timestamps = combined_df["timestamp"].unique()
 
-    # 设置参数和初始化因子树
+    # Initialize factor tree
     stock_count = len(unique_symbols)
     init_args = ft.InitArgs(stock_count)
     factor_tree = ft.FactorTree(init_args)
@@ -56,17 +137,13 @@ def caculate_ic_ir_sharpe(
     daily_factors = []
     daily_returns = []
 
-    # 计算下一时间步的收益率
-    combined_df["next_return"] = (
-        combined_df.groupby("symbol")["close"].pct_change(1).shift(-1)
-    )
-
-    # 从数据中计算因子值
+    # Calculate factor values from data
+    print(f"Calculating factors for {len(timestamps)} timestamps...")
     for timestamp in timestamps:
-        # 提取当前时间点的所有品种数据
+        # Extract data for all symbols at the current timestamp
         current_data = combined_df[combined_df["timestamp"] == timestamp]
 
-        # 创建数据字典，键名与表达式中的变量匹配
+        # Create data dictionary, matching variable names in the expression
         data = {
             "open": current_data["open"].values.astype(np.float64),
             "high": current_data["high"].values.astype(np.float64),
@@ -75,42 +152,48 @@ def caculate_ic_ir_sharpe(
             "volume": current_data["volume"].values.astype(np.float64),
         }
 
-        # factor_tree.on_day_begin()
-
-        # 计算因子值
+        # Calculate factor values
         factor_values = factor_tree.update(data)
 
-        # factor_tree.on_day_end()
-
-        # 存储因子值
+        # Store factor values
         daily_factors.append(factor_values)
 
-        # 存储下一时间步的收益率
+        # Store next-step returns (already calculated in data_frames)
         next_returns = current_data["next_return"].values.astype(np.float64)
         daily_returns.append(next_returns)
 
-    # 将因子值和收益率转换为 numpy 数组
+    # Convert factor values and returns to numpy arrays
     factors = np.array(daily_factors)
     returns = np.array(daily_returns)
-
-    # 计算 IC、IR 和 Sharpe
+    # Calculate IC, IR, and Sharpe
+    print("Calculating IC, IR, and Sharpe...")
     ic_mean, ic_std = calculate_ic(factors, returns)
-    ir = calculate_ir(ic_mean, ic_std)
-    sharpe = calculate_sharpe(factors, returns)
+    ir_value = calculate_ir(ic_mean, ic_std)
+    sharpe_value = calculate_sharpe(factors, returns)
 
-    return ic_mean, ir, sharpe
+    return ic_mean, ir_value, sharpe_value
 
-
-# 示例使用
+# Example usage
 if __name__ == "__main__":
-    symbols = ["BTC/USDT", "ETH/USDT", "DOGE/USDT"]  # 回测的品种列表
-    expression = "subtract(@close, ts_ema(@close, 20))"  # 示例因子表达式
-    start_date = "20230101"  # 起始日期
-    end_date = "20250407"  # 截止日期
-    frequency = "5m"  # 时间频率
+    symbols = ["BTC/USDT", "ETH/USDT", "DOGE/USDT"]  # List of symbols for backtesting
+    expression = "divide(subtract(@close,@open),@close)"  # Example factor expression
+    # expression = "@close"# basic factor has no performance
+    # Combined IC: -0.0042, IR: -4.2292, Sharpe: -2.8821
+    # expression = "divide(subtract(@close, ts_ema(@close, 30)),@close)"  # Example factor expression
+    # Combined IC: -0.0110, IR: -1.5250, Sharpe: -1.1177
+    # expression = "divide(subtract(@close, ts_ema(@close, 5)),@close)"
+    # Combined IC: -0.0119, IR: -1.5558, Sharpe: -1.2019
+    expression = "divide(subtract(@close, ts_ema(@close, 10)),@close)"
+    # Combined IC: -0.0121, IR: -1.5889, Sharpe: -1.1737
+    # expression = "divide(subtract(@close, ts_ema(@close, 20)),@close)"  # Example factor expression
+    # Combined IC: -0.0117, IR: -1.5938, Sharpe: -1.1529
+    # expression = "subtract(@close, ts_mean(@close, 20))"  # Example factor expression
+    start_date = "20240101"  # Start date
+    end_date = "20250407"  # End date
+    frequency = "5m"  # Time frequency
 
     ic, ir, sharpe = caculate_ic_ir_sharpe(
         symbols, expression, start_date, end_date, frequency
     )
 
-    print(f"综合 IC: {ic:.4f}, IR: {ir:.4f}, Sharpe: {sharpe:.4f}")
+    print(f"Combined IC: {ic:.4f}, IR: {ir:.4f}, Sharpe: {sharpe:.4f}")

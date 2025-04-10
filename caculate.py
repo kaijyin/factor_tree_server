@@ -3,14 +3,12 @@ from scipy.stats import t
 from typing import Tuple
 
 
-# 指标	反映的特征	经验判断标准
-# IC	因子对未来收益的预测能力	( \text{IC Mean} > 0.03 ) 较好
-# IR	因子预测能力的稳定性	( \text{IR} > 0.5 ) 较好
-# Sharpe	因子构建组合的风险调整收益率	( \text{Sharpe} > 1.0 ) 较好
-# t 值	因子预测能力的显著性	(
-# p 值	因子预测能力的置信水平	( p < 0.05 ) 较好
-
-
+# 指标	优秀范围	有用范围	较弱范围
+# IC	> 0.02	0.01 ≤ IC ≤ 0.02	< 0.01
+# IR	> 0.5	0.3 ≤ IR ≤ 0.5	< 0.3
+# Sharpe	> 1.0	0.5 ≤ Sharpe ≤ 1.0	< 0.5
+# t 值	> 2.0	1.5 ≤ t ≤ 2.0	< 1.5
+# p 值	< 0.05	0.05 ≤ p ≤ 0.1	> 0.1
 def calculate_time_series_ic(
     factors: np.ndarray, returns: np.ndarray
 ) -> Tuple[float, float]:
@@ -26,7 +24,6 @@ def calculate_time_series_ic(
     """
     stock_count = factors.shape[1]
     time_series_ic = []
-    print("stock_count:", stock_count)
     for stock in range(stock_count):
         # 获取单只股票的因子值和收益率
         factor_values = factors[:, stock]
@@ -36,7 +33,6 @@ def calculate_time_series_ic(
         valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
         if np.sum(valid_mask) > 1:  # 至少需要两个有效点计算相关系数
             ic = np.corrcoef(factor_values[valid_mask], return_values[valid_mask])[0, 1]
-            print("ic:", ic)
             time_series_ic.append(ic)
 
     # 计算时序 IC 的均值和标准差
@@ -160,7 +156,7 @@ def calculate_time_series_sharpe(factors: np.ndarray, returns: np.ndarray) -> fl
     # 计算时序 Sharpe 比率
     strategy_returns = np.array(strategy_returns)
     return (
-        (np.mean(strategy_returns) / np.std(strategy_returns) * np.sqrt(252))
+        (np.mean(strategy_returns) / np.std(strategy_returns))
         if np.std(strategy_returns) > 0
         else 0
     )
