@@ -4,6 +4,11 @@ import ccxt
 from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import multiprocessing
+import sys, os
+
+# 将上层目录添加到模块搜索路径
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config
 
 
 def fetch_and_save_futures_data_for_day(
@@ -17,9 +22,29 @@ def fetch_and_save_futures_data_for_day(
         start_time = date.replace(hour=8, minute=0, second=0, microsecond=0)
         next_time = start_time + timedelta(days=1)
 
+        date_str = start_time.strftime("%Y%m%d")
+        daily_path = os.path.join(base_path, date_str, timeframe)
+
+        # 检查文件是否存在
+        if config.data_format == "parquet":
+            file_path = os.path.join(
+                daily_path, f"{symbol.replace('/', '_').lower()}.parquet"
+            )
+            if os.path.exists(file_path):
+                print(f"文件已存在: {file_path}")
+                return
+        elif config.data_format == "csv":
+            file_path = os.path.join(
+                daily_path, f"{symbol.replace('/', '_').lower()}.csv"
+            )
+            if os.path.exists(file_path):
+                print(f"文件已存在: {file_path}")
+                return
+        else:
+            raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
+
         # 转换为毫秒时间戳
         since = int(start_time.timestamp() * 1000)
-
         # 获取数据
         ohlcv = exchange.fetch_ohlcv(
             symbol=symbol,
@@ -41,33 +66,42 @@ def fetch_and_save_futures_data_for_day(
         df = df[(df.index >= start_time) & (df.index < next_time)]
 
         # 保存到文件
-        date_str = start_time.strftime("%Y%m%d")
-        daily_path = os.path.join(base_path, date_str, timeframe)
         os.makedirs(daily_path, exist_ok=True)
-        file_path = os.path.join(
-            daily_path, f"{symbol.replace('/', '_').lower()}.csv"
-        )
-        df.to_csv(file_path, index=True)
+        if config.data_format == "parquet":
+            file_path = os.path.join(
+                daily_path, f"{symbol.replace('/', '_').lower()}.parquet"
+            )
+            df.to_parquet(file_path, compression="snappy", index=True)
+        elif config.data_format == "csv":
+            file_path = os.path.join(
+                daily_path, f"{symbol.replace('/', '_').lower()}.csv"
+            )
+            df.to_csv(file_path)
+        else:
+            raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
+
         print(f"数据已保存到: {file_path}")
 
     except Exception as e:
         print(f"获取 {symbol} {date.strftime('%Y-%m-%d')} 数据失败: {e}")
 
 
-def download_by_day(base_path, start_date, end_date, symbols, timeframe):
+def download_by_day(
+    base_path: str, start_date: str, end_date: str, symbols: str, timeframe: str
+):
     """
     按天并行下载多个 symbols 的数据。
     """
     max_workers = multiprocessing.cpu_count()  # 获取 CPU 核心数
-    start_time = datetime.strptime(start_date, "%Y-%m-%d").replace(
+    start_time = datetime.strptime(start_date, "%Y%m%d").replace(
         hour=8, minute=0, second=0, microsecond=0
     )
-    end_time = datetime.strptime(end_date, "%Y-%m-%d").replace(
+    end_time = datetime.strptime(end_date, "%Y%m%d").replace(
         hour=8, minute=0, second=0, microsecond=0
     )
 
     # 使用 Binance Futures API
-    proxy_url = "http://172.29.80.1:7890"  # 如果需要代理，设置代理地址
+    proxy_url = config.proxy_url
     exchange = ccxt.binance(
         {
             "enableRateLimit": True,  # 启用速率限制
@@ -100,12 +134,11 @@ def download_by_day(base_path, start_date, end_date, symbols, timeframe):
             except Exception as e:
                 print(f"任务失败: {e}")
 
+
 if __name__ == "__main__":
-    base_path = os.path.expanduser("/root/code/data/future/kline")  # 保存路径
-    start_date = "2023-01-01"  # 起始日期
-    end_date = "2025-04-08"  # 截止日期
-    symbols = ["BTC/USDT", "ETH/USDT", "DOGE/USDT"]  # 期货品种列表
-    timeframe = "1m"  # 时间频率
+    base_path = os.path.join(config.datadir, "future/kline")  # 保存路径
 
     # 按天并行获取并保存数据
-    download_by_day(base_path, start_date, end_date, symbols, timeframe)
+    download_by_day(
+        base_path, config.start_date, config.end_date, config.symbols, config.frequency
+    )

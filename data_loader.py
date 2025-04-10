@@ -1,7 +1,7 @@
 import os
 import pandas as pd
 from datetime import datetime
-from config import datadir  # 从 config.py 中导入 datadir
+import config
 
 
 def get_kline(
@@ -20,7 +20,7 @@ def get_kline(
         包含指定时间范围的 K 线数据的 Pandas DataFrame
     """
     # 数据存储的基础路径
-    base_path = os.path.join(datadir, "future/kline")
+    base_path = os.path.join(config.datadir, "future/kline")
 
     # 将日期字符串转换为 datetime 对象
     start_time = datetime.strptime(start_date, "%Y%m%d")
@@ -31,22 +31,31 @@ def get_kline(
 
     # 遍历日期范围
     current_date = start_time
-    while current_date <= end_time:
+    while current_date < end_time:
         # 构造文件路径
         date_str = current_date.strftime("%Y%m%d")
-        file_path = os.path.join(
-            base_path, date_str, frequency, f"{symbol.replace('/', '_').lower()}.csv"
-        )
 
-        # 检查文件是否存在
-        if os.path.exists(file_path):
+        if config.data_format == "csv":
             # 读取文件数据
+            file_path = os.path.join(
+                base_path,
+                date_str,
+                frequency,
+                f"{symbol.replace('/', '_').lower()}.csv",
+            )
             df = pd.read_csv(
                 file_path, parse_dates=["timestamp"], index_col="timestamp"
             )
             all_data.append(df)
-        else:
-            print(f"文件不存在: {file_path}")
+        elif config.data_format == "parquet":
+            file_path = os.path.join(
+                base_path,
+                date_str,
+                frequency,
+                f"{symbol.replace('/', '_').lower()}.parquet",
+            )
+            df = pd.read_parquet(file_path)
+            all_data.append(df)
 
         # 更新日期为下一天
         current_date += pd.Timedelta(days=1)
