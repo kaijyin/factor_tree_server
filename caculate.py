@@ -246,7 +246,7 @@ def calculate_t_statistic(ic_mean: float, ic_std: float, n: int) -> Tuple[float,
     参数:
         ic_mean: IC 均值
         ic_std: IC 标准差
-        n: 样本数量 (即天数)
+        n: 样本数量
 
     返回:
         (t_stat, p_value): t 统计量和 p 值
