@@ -475,3 +475,411 @@
 2025-04-11 17:31:41,600 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.028496678725638012, IR=-5.2387673351076165, Sharpe=-2.011761312573281
 2025-04-11 17:31:43,376 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.008974441740219033, IR=0.31786631160393264, Sharpe=0.36767588210347874
 2025-04-11 17:31:43,377 - INFO - Combined IC: -0.0138, IR: -0.8345, Sharpe: -0.8129
+2025-04-11 17:37:51,812 - INFO - Processing request of type ListToolsRequest
+2025-04-11 17:37:51,814 - INFO - Processing request of type ListResourcesRequest
+2025-04-11 17:37:51,816 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-11 17:38:36,265 - INFO - Processing request of type CallToolRequest
+2025-04-11 17:38:36,266 - INFO - Testing performance of expression: ts_corr(ts_ema(ts_ret(@close,1),5), ts_ema(@volume,5),10)
+2025-04-11 17:38:36,266 - INFO - Reason: 双重EMA平滑量价相关系数：1.分别对收益率和成交量进行5周期EMA平滑 2.计算10周期滚动相关系数 3.捕捉中期量价联动规律
+2025-04-11 17:38:36,266 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 17:38:36,266 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 17:38:48,049 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.004595235513817923, IR=-1.25981136476033, Sharpe=-0.9617090952447336
+2025-04-11 17:38:48,049 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.004247089195364361, IR=-1.0450301255662668, Sharpe=-0.8689065971806219
+2025-04-11 17:38:48,049 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.00295386056375668, IR=-0.43285068802948923, Sharpe=-0.29177636042594624
+2025-04-11 17:38:48,051 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.0013667750871572907, IR=0.21587613259302751, Sharpe=0.2541167540259009
+2025-04-11 17:38:49,830 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=6.399976064635429e-06, IR=0.0017310531287924192, Sharpe=0.12211838366705023
+2025-04-11 17:38:49,831 - INFO - Combined IC: -0.0021, IR: -0.8806, Sharpe: -0.3492
+2025-04-11 17:38:49,831 - WARNING - No valid metrics calculated.
+2025-04-11 17:40:10,451 - INFO - Processing request of type ListToolsRequest
+2025-04-11 17:40:10,454 - INFO - Processing request of type ListResourcesRequest
+2025-04-11 17:40:10,456 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-11 18:05:24,297 - INFO - Processing request of type ListToolsRequest
+2025-04-11 18:05:24,300 - INFO - Processing request of type ListResourcesRequest
+2025-04-11 18:05:24,301 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-11 18:05:26,526 - INFO - Processing request of type ListToolsRequest
+2025-04-11 18:05:26,528 - INFO - Processing request of type ListResourcesRequest
+2025-04-11 18:05:26,529 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-11 18:08:04,855 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:08:04,855 - INFO - Testing performance of expression: add(@open,#1)
+2025-04-11 18:08:04,856 - INFO - Reason: 测试开盘价加常量的基础因子表现。根据最新文档规范，#1表示数值常量1，验证基础因子有效性
+2025-04-11 18:08:04,856 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:08:04,856 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:08:17,140 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.014754445797841065, IR=-9.457954812527582, Sharpe=-3.5291242086521986
+2025-04-11 18:08:17,141 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.004437128942984579, IR=-0.8146091950278066, Sharpe=-0.78401990990207
+2025-04-11 18:08:17,142 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.012830172661333628, IR=-8.158807603739032, Sharpe=-4.115434423138911
+2025-04-11 18:08:17,142 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.006316126084489934, IR=-2.5921199785956315, Sharpe=-2.121720338773347
+2025-04-11 18:08:19,575 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.010019764124523458, IR=-2.4619706317806287, Sharpe=-1.7658801005524685
+2025-04-11 18:08:19,575 - INFO - Combined IC: -0.0097, IR: -2.5040, Sharpe: -2.4632
+2025-04-11 18:11:35,847 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:11:35,847 - INFO - Testing performance of expression: minus(divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,25)), 20), ts_sum(ts_ema(@volume,25),20)))
+2025-04-11 18:11:35,847 - INFO - Reason: 优化版动量因子：1.25周期EMA平滑成交量 2.20日动量窗口 3.负号调整因子方向 4.适配高频5分钟数据特性
+2025-04-11 18:11:35,847 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:11:35,847 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:11:48,094 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=0.028997632352588502, IR=1.2825903421282798, Sharpe=1.18089241985576
+2025-04-11 18:11:48,096 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.002976948963817921, IR=-0.21223527652346252, Sharpe=-0.2325558114219064
+2025-04-11 18:11:48,096 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=0.0283240830770207, IR=5.109425450086458, Sharpe=1.9919486752011166
+2025-04-11 18:11:48,096 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=0.02203635306803183, IR=2.211641940225595, Sharpe=1.527978900408479
+2025-04-11 18:11:49,921 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.008011603852681997, IR=-0.2885442550763963, Sharpe=-0.3496589574621
+2025-04-11 18:11:49,921 - INFO - Combined IC: 0.0137, IR: 0.8590, Sharpe: 0.8237
+2025-04-11 18:17:14,551 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:17:14,552 - INFO - Testing performance of expression: divide(ts_sum(multiply(relu(ts_ret(@close,1), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))
+2025-04-11 18:17:14,552 - INFO - Reason: 非对称动量优化版：1.仅保留正收益部分 2.20周期EMA成交量 3.25日动量窗口 4.提升多头信号纯度
+2025-04-11 18:17:14,552 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:17:14,552 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:17:26,561 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.02350009903240599, IR=1.6993795955135045, Sharpe=1.3224744132708897
+2025-04-11 18:17:26,562 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=0.007755909798428855, IR=1.844365323123114, Sharpe=1.9643163375009571
+2025-04-11 18:17:26,563 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=0.005196859747562003, IR=0.5714137882658066, Sharpe=0.6210994485195221
+2025-04-11 18:17:26,563 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=0.011990136112344686, IR=1.222581299357488, Sharpe=1.3573756564945223
+2025-04-11 18:17:28,374 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.02196773409953014, IR=0.7794054098646123, Sharpe=0.6062364178835382
+2025-04-11 18:17:28,374 - INFO - Combined IC: 0.0141, IR: 1.9015, Sharpe: 1.1743
+2025-04-11 18:18:10,642 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:18:10,642 - INFO - Testing performance of expression: divide(ts_sum(multiply(relu(ts_ret(@close,1),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-11 18:18:10,642 - INFO - Reason: 修正后的非对称动量因子：1.明确relu作用范围 2.增加成交量变化率过滤 3.优化窗口参数匹配高频特性
+2025-04-11 18:18:10,642 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:18:10,642 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:18:22,216 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.02350009903240599, IR=1.6993795955135045, Sharpe=1.3224744132708897
+2025-04-11 18:18:22,218 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=0.007755909798428855, IR=1.844365323123114, Sharpe=1.9643163375009571
+2025-04-11 18:18:22,218 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=0.005196859747562003, IR=0.5714137882658066, Sharpe=0.6210994485195221
+2025-04-11 18:18:22,218 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=0.011990136112344686, IR=1.222581299357488, Sharpe=1.3573756564945223
+2025-04-11 18:18:24,063 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.02196773409953014, IR=0.7794054098646123, Sharpe=0.6062364178835382
+2025-04-11 18:18:24,063 - INFO - Combined IC: 0.0141, IR: 1.9015, Sharpe: 1.1743
+2025-04-11 18:21:43,299 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:21:43,300 - INFO - Testing performance of expression: divide(ts_sum(multiply(negative(ts_ret(@close,1), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))
+2025-04-11 18:21:43,300 - INFO - Reason: 空头纯度优化：1.negative函数保留负收益 2.20周期EMA成交量加权 3.25日动量窗口 4.增强空头信号特异性
+2025-04-11 18:21:43,300 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:21:43,300 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:21:55,110 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.030156173876765346, IR=-5.407985865201469, Sharpe=-2.3630239244933104
+2025-04-11 18:21:55,113 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.02203667985944156, IR=-2.4548858628433985, Sharpe=-1.6819895836353635
+2025-04-11 18:21:55,113 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.0337017841865266, IR=-2.266615271247409, Sharpe=-1.7043118332650613
+2025-04-11 18:21:55,113 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.01737850582655911, IR=-1.7835523674783806, Sharpe=-1.6670399985757285
+2025-04-11 18:21:56,865 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.014967312707349606, IR=-1.2775822399438843, Sharpe=-0.9969349547627196
+2025-04-11 18:21:56,865 - INFO - Combined IC: -0.0236, IR: -3.2750, Sharpe: -1.6827
+2025-04-11 18:23:04,555 - INFO - Processing request of type ListToolsRequest
+2025-04-11 18:23:04,557 - INFO - Processing request of type ListResourcesRequest
+2025-04-11 18:23:04,559 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-11 18:24:08,291 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:24:08,291 - INFO - Testing performance of expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))
+2025-04-11 18:24:08,292 - INFO - Reason: 修正后的空头纯度因子：1.修复括号匹配问题 2.明确negative函数作用域 3.保持参数一致性
+2025-04-11 18:24:08,292 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:24:08,292 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:24:21,529 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.01737850582655911, IR=-1.7835523674783806, Sharpe=-1.6670399985757285
+2025-04-11 18:24:21,531 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.02203667985944156, IR=-2.4548858628433985, Sharpe=-1.6819895836353635
+2025-04-11 18:24:21,531 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.030156173876765346, IR=-5.407985865201469, Sharpe=-2.3630239244933104
+2025-04-11 18:24:21,531 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.0337017841865266, IR=-2.266615271247409, Sharpe=-1.7043118332650613
+2025-04-11 18:24:23,214 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.014967312707349606, IR=-1.2775822399438843, Sharpe=-0.9969349547627196
+2025-04-11 18:24:23,214 - INFO - Combined IC: -0.0236, IR: -3.2750, Sharpe: -1.6827
+2025-04-11 18:25:32,054 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:25:32,054 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:25:32,054 - INFO - Reason: 空头终极优化：1.15周期EMA加速响应 2.20日动量窗口 3.30周期波动率过滤 4.参数黄金比例匹配高频节奏
+2025-04-11 18:25:32,055 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:25:32,055 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:25:43,829 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.036832316446015444, IR=-2.408730696903666, Sharpe=-1.619601455449807
+2025-04-11 18:25:43,832 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.040669156240917305, IR=-6.599959342075171, Sharpe=-2.2825019139097162
+2025-04-11 18:25:43,832 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03776306254707323, IR=-3.0293240050098573, Sharpe=-1.9140137717361552
+2025-04-11 18:25:43,832 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.028861859996651484, IR=-2.311099279098852, Sharpe=-1.9689774046868838
+2025-04-11 18:25:45,563 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.03040358163480202, IR=-1.9849252566313906, Sharpe=-1.0440300330410623
+2025-04-11 18:25:45,564 - INFO - Combined IC: -0.0349, IR: -7.7325, Sharpe: -1.7658
+2025-04-11 18:26:29,551 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:26:29,552 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1), ts_ema(@volume,15)),20), power(ts_std(@close,30),0.5))
+2025-04-11 18:26:29,552 - INFO - Reason: 空头终极优化v2：1.15周期EMA加速响应 2.波动率平方根过滤 3.参数黄金比例 4.强化空头信号
+2025-04-11 18:26:29,552 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:26:29,552 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:26:34,132 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:26:34,134 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:26:34,134 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:26:34,134 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:26:34,136 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:26:34,136 - WARNING - No valid metrics calculated.
+2025-04-11 18:30:12,429 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:30:48,332 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:30:48,333 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1), ts_ema(@volume,15)),20), power2(ts_std(@close,30)))
+2025-04-11 18:30:48,333 - INFO - Reason: 空头终极优化v3：1.修正power2用法 2.修复括号匹配 3.15周期EMA加速响应 4.波动率平方过滤
+2025-04-11 18:30:48,333 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:30:48,333 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:30:53,709 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:30:53,711 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:30:53,711 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:30:53,711 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:30:53,712 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:30:53,712 - WARNING - No valid metrics calculated.
+2025-04-11 18:33:59,911 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1), ts_ema(@volume,15)),20), power2(ts_std(@close,30)))
+2025-04-11 18:33:59,911 - INFO - Reason: 20日指数移动平均线
+2025-04-11 18:33:59,911 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:33:59,911 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 18:34:01,151 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:34:01,152 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:34:01,152 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:34:01,152 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:34:01,152 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:34:01,152 - WARNING - No valid metrics calculated.
+2025-04-11 18:37:52,157 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)), ts_ema(@volume,15)),20), power2(ts_std(@close,30)))
+2025-04-11 18:37:52,157 - INFO - Reason: 20日指数移动平均线
+2025-04-11 18:37:52,157 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:37:52,157 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 18:37:53,391 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:37:53,392 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:37:53,392 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:37:53,392 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:37:53,392 - ERROR - Error in calculating metrics: basic_string::_M_create
+2025-04-11 18:37:53,393 - WARNING - No valid metrics calculated.
+2025-04-11 18:39:59,701 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:39:59,701 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1), ts_ema(@volume,15)),20), power2(ts_std(@close,30)))
+2025-04-11 18:39:59,702 - INFO - Reason: 修正后的空头因子：1.修复括号嵌套 2.正确使用power2算子 3.保持参数黄金比例
+2025-04-11 18:39:59,702 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:39:59,702 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:40:04,164 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:40:04,166 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:40:04,166 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:40:04,166 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:40:04,167 - ERROR - Error in calculating metrics: std::bad_alloc
+2025-04-11 18:40:04,167 - WARNING - No valid metrics calculated.
+2025-04-11 18:41:06,899 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:41:06,899 - INFO - Testing performance of expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)), ts_ema(@volume,15)),20), power2(ts_std(@close,30))
+2025-04-11 18:41:06,900 - INFO - Reason: 最终修正版：1.正确括号匹配 2.移除多余multiply 3.严格遵循算子参数结构
+2025-04-11 18:41:06,900 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:41:06,900 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:41:18,597 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.006873067473789026, IR=-2.631549585832384, Sharpe=-1.8449087641462665
+2025-04-11 18:41:18,599 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=0.00134543246048955, IR=0.21662864486633412, Sharpe=0.029585320063412343
+2025-04-11 18:41:18,599 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=0.00032800056174790834, IR=0.09172381365082713, Sharpe=-0.06245433066277506
+2025-04-11 18:41:18,599 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.0006932689295109966, IR=0.10577637395668443, Sharpe=0.004278367887185005
+2025-04-11 18:41:20,396 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.00026135542207450984, IR=-0.0471193433768897, Sharpe=-0.19566739949143033
+2025-04-11 18:41:20,396 - INFO - Combined IC: -0.0010, IR: -0.3173, Sharpe: -0.4138
+2025-04-11 18:45:34,984 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:45:34,984 - INFO - Reason: 20日指数移动平均线
+2025-04-11 18:45:34,984 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:45:34,984 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 18:45:35,244 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:45:37,217 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:45:39,208 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:45:41,232 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:49:51,932 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:49:51,932 - INFO - Reason: 20日指数移动平均线
+2025-04-11 18:49:51,932 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:49:51,932 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 18:49:52,224 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:49:54,459 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:49:56,632 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:49:58,780 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:50:00,941 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.026167849827062422, IR=-5.747206299596008, Sharpe=-4.434268705630456
+2025-04-11 18:50:00,942 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.017166706167629654, IR=-1.0307250536054269, Sharpe=-1.0585188648947672
+2025-04-11 18:50:00,942 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.015046687383447629, IR=-3.0114963945269944, Sharpe=-2.32040313680516
+2025-04-11 18:50:00,942 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.03727403560397784, IR=-120.71026819418431, Sharpe=-6.450835821861906
+2025-04-11 18:50:00,943 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:50:02,774 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.02575256151215551, IR=-35.473364034066, Sharpe=-2.280193012683324
+2025-04-11 18:50:02,774 - INFO - Combined IC: -0.0243, IR: -3.0816, Sharpe: -3.3088
+2025-04-11 18:51:05,646 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:51:05,646 - INFO - Testing performance of expression: divide(divide(ts_sum(multiply(negative(ts_ret(@close,1),ts_ema(@volume,15)),20), multiply(ts_sum(ts_ema(@volume,15),20),sqrt(ts_std(@close,30)))
+2025-04-11 18:51:05,646 - INFO - Reason: 终极优化方案：1.15周期EMA加速响应 2.平方根波动率过滤 3.参数黄金比例(15:20:30=3:4:6) 4.双重标准化结构 5.空头信号强化
+2025-04-11 18:51:05,647 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:51:05,647 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:51:10,141 - ERROR - Error in calculating metrics: Unknown operator name:
+2025-04-11 18:51:10,141 - ERROR - Error in calculating metrics: Unknown operator name:
+2025-04-11 18:51:10,141 - ERROR - Error in calculating metrics: Unknown operator name:
+2025-04-11 18:51:10,141 - ERROR - Error in calculating metrics: Unknown operator name:
+2025-04-11 18:51:10,144 - ERROR - Error in calculating metrics: Unknown operator name:
+2025-04-11 18:51:10,144 - WARNING - No valid metrics calculated.
+2025-04-11 18:51:44,585 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:51:44,585 - INFO - Reason: 20日指数移动平均线
+2025-04-11 18:51:44,585 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:51:44,585 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 18:51:44,857 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:51:46,889 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:51:48,860 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:51:50,832 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:51:53,820 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.015046687383447629, IR=-3.0114963945269944, Sharpe=-2.32040313680516
+2025-04-11 18:51:53,820 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.03727403560397784, IR=-120.71026819418431, Sharpe=-6.450835821861906
+2025-04-11 18:51:53,820 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.026167849827062422, IR=-5.747206299596008, Sharpe=-4.434268705630456
+2025-04-11 18:51:53,820 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.017166706167629654, IR=-1.0307250536054269, Sharpe=-1.0585188648947672
+2025-04-11 18:51:53,821 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-11 18:51:55,562 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.02575256151215551, IR=-35.473364034066, Sharpe=-2.280193012683324
+2025-04-11 18:51:55,562 - INFO - Combined IC: -0.0243, IR: -3.0816, Sharpe: -3.3088
+2025-04-11 18:55:48,878 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:55:48,879 - INFO - Testing performance of expression: divide(ts_sum(multiply(positive(ts_ret(@close,1), ts_ema(@volume,20)),25), multiply(ts_sum(ts_ema(@volume,20),25), sqrt(ts_std(@close,30)))
+2025-04-11 18:55:48,879 - INFO - Reason: 多头优化v1：1.positive筛选正收益 2.20周期EMA稳定成交量 3.25日动量窗口 4.30周期波动率平方根过滤 5.参数比例20:25:30=4:5:6
+2025-04-11 18:55:48,879 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:55:48,879 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:56:00,801 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.015333308225491369, IR=1.0177401875977627, Sharpe=0.9584273848818166
+2025-04-11 18:56:00,802 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=0.007509230315984818, IR=0.8616455174782671, Sharpe=0.9324234372096579
+2025-04-11 18:56:00,802 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=0.0031249078594359865, IR=0.7947577091519438, Sharpe=0.8396452044819384
+2025-04-11 18:56:00,802 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=0.0006004341846102925, IR=0.07168265081464974, Sharpe=0.14207676068586927
+2025-04-11 18:56:02,600 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.021706486150876888, IR=0.8557622863040274, Sharpe=0.7033447520552323
+2025-04-11 18:56:02,600 - INFO - Combined IC: 0.0097, IR: 1.2327, Sharpe: 0.7152
+2025-04-11 18:56:46,303 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:56:46,303 - INFO - Testing performance of expression: divide(ts_sum(multiply(positive(ts_ret(@close,1)), ts_ema(@volume,15)),20), multiply(ts_sum(ts_ema(@volume,15),20), ts_std(@close,25))
+2025-04-11 18:56:46,303 - INFO - Reason: 多头终极优化：1.修正positive函数结构 2.参数黄金比例15:20:25=3:4:5 3.波动率原始值过滤 4.高频响应增强
+2025-04-11 18:56:46,303 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:56:46,303 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:56:59,376 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=0.002868900506896656, IR=0.459893693110705, Sharpe=0.4947814109372678
+2025-04-11 18:56:59,378 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.0022732813505559855, IR=0.3288017553657627, Sharpe=0.35397018008676767
+2025-04-11 18:56:59,378 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.004637918643211094, IR=-0.8216590899545738, Sharpe=-0.9916343601114755
+2025-04-11 18:56:59,378 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.00419471569364484, IR=-1.6350773940640788, Sharpe=-1.627385526770659
+2025-04-11 18:57:01,161 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.012870162277757977, IR=1.2495666611245726, Sharpe=0.9701912808907919
+2025-04-11 18:57:01,161 - INFO - Combined IC: 0.0018, IR: 0.2894, Sharpe: -0.1600
+2025-04-11 18:58:01,002 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:58:01,002 - INFO - Testing performance of expression: divide(ts_sum(multiply(ts_ret(@close,1),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-11 18:58:01,002 - INFO - Reason: 结构简化优化：1.移除波动率过滤 2.直接使用原始收益率 3.参数对齐空头黄金比例20:25=4:5 4.纯成交量标准化结构
+2025-04-11 18:58:01,002 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:58:01,002 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:58:12,610 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.02098738494570127, IR=-1.6765503800573516, Sharpe=-1.2888829208571266
+2025-04-11 18:58:12,612 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.007805411798421748, IR=0.5625933786994176, Sharpe=0.5391538293351814
+2025-04-11 18:58:12,612 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.029074286162193385, IR=-1.1743372982160287, Sharpe=-1.1104401514542372
+2025-04-11 18:58:12,612 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.027901465031283303, IR=-3.928288688455495, Sharpe=-1.7750404832182618
+2025-04-11 18:58:14,295 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.01107203331413371, IR=0.4022121263455329, Sharpe=0.41449169540781483
+2025-04-11 18:58:14,295 - INFO - Combined IC: -0.0118, IR: -0.6713, Sharpe: -0.6441
+2025-04-11 18:58:55,659 - INFO - Processing request of type CallToolRequest
+2025-04-11 18:58:55,659 - INFO - Testing performance of expression: divide(ts_sum(multiply(ts_ret(@close,1), power(ts_ema(@volume,18),1.5)),22), multiply(ts_sum(power(ts_ema(@volume,18),1.5),22), sqrt(ts_std(@close,27)))
+2025-04-11 18:58:55,659 - INFO - Reason: 动量加速结构：1.成交量EMA^1.5强化放大 2.22周期动量窗口(110分钟) 3.27周期波动率过滤(2.25小时) 4.黄金参数比例18:22:27=6:7.3:9
+2025-04-11 18:58:55,659 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 18:58:55,659 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 18:59:00,048 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:59:00,049 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:59:00,050 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:59:00,050 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:59:00,051 - ERROR - Error in calculating metrics: Unknown operator name: power
+2025-04-11 18:59:00,051 - WARNING - No valid metrics calculated.
+2025-04-11 19:00:46,064 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:00:46,065 - INFO - Testing performance of expression: divide(ts_sum(multiply(ts_ret(@close,1), multiply(ts_ema(@volume,18), sqrt(ts_ema(@volume,18))),22), multiply(ts_sum(multiply(ts_ema(@volume,18), sqrt(ts_ema(@volume,18))),22), sqrt(ts_std(@close,27)))
+2025-04-11 19:00:46,065 - INFO - Reason: 动量优化：1.用multiply+sqrt实现1.5次幂 2.保持黄金比例18:22:27 3.波动率平方根过滤 4.修复算子使用错误
+2025-04-11 19:00:46,065 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:00:46,065 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 19:00:57,767 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.012964597843055795, IR=-1.3635830432313856, Sharpe=-1.1132092141566612
+2025-04-11 19:00:57,769 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.02611873687192281, IR=-1.2681458271789798, Sharpe=-1.1901998163353098
+2025-04-11 19:00:57,769 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.005590311155723485, IR=0.4181865337364376, Sharpe=0.40903018441963546
+2025-04-11 19:00:57,769 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.015807401942213178, IR=-2.7416652932232934, Sharpe=-2.1679968635907882
+2025-04-11 19:00:59,528 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.01545955368335147, IR=0.5980513774552222, Sharpe=0.537531488286285
+2025-04-11 19:00:59,528 - INFO - Combined IC: -0.0068, IR: -0.4480, Sharpe: -0.7050
+2025-04-11 19:01:38,162 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:01:38,162 - INFO - Testing performance of expression: divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,20),25), multiply(ts_std(@close,30), ts_sum(ts_ema(@volume,20),25))
+2025-04-11 19:01:38,163 - INFO - Reason: 结构再优化：1.恢复基础动量结构 2.参数对齐20:25:30=4:5:6 3.分母标准化+波动率过滤 4.修复嵌套顺序
+2025-04-11 19:01:38,163 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:01:38,163 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 19:01:49,897 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.0074086448736843825, IR=-0.8783388356220666, Sharpe=-0.9527937685562905
+2025-04-11 19:01:49,898 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.0027133116445570587, IR=-0.5552032148790271, Sharpe=-0.56854952298322
+2025-04-11 19:01:49,898 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.0037433439188421617, IR=0.5269312386318592, Sharpe=0.5414511025604808
+2025-04-11 19:01:49,898 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.002873182805730579, IR=-0.6649049518438429, Sharpe=-0.7165579482859784
+2025-04-11 19:01:52,675 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.01500319245926946, IR=1.3087663677185783, Sharpe=0.9727745227833394
+2025-04-11 19:01:52,675 - INFO - Combined IC: 0.0012, IR: 0.1478, Sharpe: -0.1447
+2025-04-11 19:04:42,422 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:04:42,422 - INFO - Testing performance of expression: divide(subtract(@close, ts_ema(@close, 10), @close)
+2025-04-11 19:04:42,423 - INFO - Reason: 价格偏离10周期EMA百分比：衡量短期趋势偏离度
+2025-04-11 19:04:42,423 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:04:42,423 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 19:04:54,278 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.023918325724920753, IR=-2.804046864255192, Sharpe=-1.5433153810168911
+2025-04-11 19:04:54,280 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.0011598879682656732, IR=-0.0877654279225161, Sharpe=-0.06743461838608505
+2025-04-11 19:04:54,280 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.024797185934067247, IR=-1.9604325370955082, Sharpe=-1.4352400558977885
+2025-04-11 19:04:54,280 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.020935398372092302, IR=-0.9377131435733493, Sharpe=-0.9664917461525319
+2025-04-11 19:04:55,945 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.0022849230066982374, IR=0.12214719441020264, Sharpe=0.1937549162637554
+2025-04-11 19:04:55,945 - INFO - Combined IC: -0.0137, IR: -1.1644, Sharpe: -0.7637
+2025-04-11 19:08:15,441 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:08:15,441 - INFO - Testing performance of expression: divide(subtract(ts_ema(@close,10), @close)
+2025-04-11 19:08:15,442 - INFO - Reason: 反转因子方向：EMA相对于现价溢价率，捕捉均值回归效应
+2025-04-11 19:08:15,442 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:08:15,442 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'DOGE/USDT', 'BNB/USDT', 'XRP/USDT', 'SOL/USDT', 'ADA/USDT']
+2025-04-11 19:09:09,945 - INFO - Processing request of type ListToolsRequest
+2025-04-11 19:09:09,947 - INFO - Processing request of type ListResourcesRequest
+2025-04-11 19:09:09,948 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-11 19:10:44,211 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:10:44,211 - INFO - Testing performance of expression: divide(subtract(ts_ema(@close,12), @close), multiply(@close, ts_std(@close,20))
+2025-04-11 19:10:44,211 - INFO - Reason: 波动率调整因子：EMA12与现价差值经价格波动标准化
+2025-04-11 19:10:44,211 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:10:44,211 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 19:10:44,512 - INFO - Factor tree created for expression: divide(subtract(ts_ema(@close,12),@close),multiply(@close,ts_std(@close,20)))
+2025-04-11 19:10:46,592 - INFO - Factor tree created for expression: divide(subtract(ts_ema(@close,12),@close),multiply(@close,ts_std(@close,20)))
+2025-04-11 19:10:48,676 - INFO - Factor tree created for expression: divide(subtract(ts_ema(@close,12),@close),multiply(@close,ts_std(@close,20)))
+2025-04-11 19:10:50,778 - INFO - Factor tree created for expression: divide(subtract(ts_ema(@close,12),@close),multiply(@close,ts_std(@close,20)))
+2025-04-11 19:10:52,867 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.000530817378432373, IR=0.607167052963794, Sharpe=0.5401647838644795
+2025-04-11 19:10:52,868 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.007407141109560077, IR=-1.4117765295120346, Sharpe=-1.3252539545173314
+2025-04-11 19:10:52,868 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.005901072917629417, IR=-228.66442056815688, Sharpe=-7.414696265039717
+2025-04-11 19:10:52,868 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=0.002263775594056864, IR=0.2872863633526052, Sharpe=0.2506184331055501
+2025-04-11 19:10:52,869 - INFO - Factor tree created for expression: divide(subtract(ts_ema(@close,12),@close),multiply(@close,ts_std(@close,20)))
+2025-04-11 19:10:54,609 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.005797586804743846, IR=-1.9149528429800255, Sharpe=-1.5443555274212497
+2025-04-11 19:10:54,610 - INFO - Combined IC: -0.0033, IR: -0.8395, Sharpe: -1.8987
+2025-04-11 19:13:57,007 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:13:57,008 - INFO - Testing performance of expression: add(subtract(ts_ema(@close,12), ts_ema(@close,26)), multiply(ts_ret(@close,3), ts_ema(@volume,9))
+2025-04-11 19:13:57,008 - INFO - Reason: MACD增强完整版：经典MACD差值叠加3周期收益率与9周期成交量EMA的乘积项
+2025-04-11 19:13:57,008 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:13:57,008 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 19:13:57,304 - INFO - Factor tree created for expression: add(subtract(ts_ema(@close,12),ts_ema(@close,26)),multiply(ts_ret(@close,3),ts_ema(@volume,9)))
+2025-04-11 19:13:59,472 - INFO - Factor tree created for expression: add(subtract(ts_ema(@close,12),ts_ema(@close,26)),multiply(ts_ret(@close,3),ts_ema(@volume,9)))
+2025-04-11 19:14:01,579 - INFO - Factor tree created for expression: add(subtract(ts_ema(@close,12),ts_ema(@close,26)),multiply(ts_ret(@close,3),ts_ema(@volume,9)))
+2025-04-11 19:14:03,599 - INFO - Factor tree created for expression: add(subtract(ts_ema(@close,12),ts_ema(@close,26)),multiply(ts_ret(@close,3),ts_ema(@volume,9)))
+2025-04-11 19:14:05,759 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.0008315849296699433, IR=-0.10134481233139085, Sharpe=0.40959459026651346
+2025-04-11 19:14:05,760 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.030554505203196747, IR=-1.7457507383257422, Sharpe=-1.2950416962221154
+2025-04-11 19:14:05,760 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.011330841398325972, IR=1.1233260542815826, Sharpe=1.027384520728048
+2025-04-11 19:14:05,760 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.030988689867748217, IR=-1.5802676537719307, Sharpe=-1.2665142810039234
+2025-04-11 19:14:05,760 - INFO - Factor tree created for expression: add(subtract(ts_ema(@close,12),ts_ema(@close,26)),multiply(ts_ret(@close,3),ts_ema(@volume,9)))
+2025-04-11 19:14:07,512 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.012113391684526572, IR=-1.8597328967791906, Sharpe=-1.1376533727779083
+2025-04-11 19:14:07,512 - INFO - Combined IC: -0.0126, IR: -0.7626, Sharpe: -0.4524
+2025-04-11 19:15:03,036 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:15:03,036 - INFO - Testing performance of expression: add(divide(subtract(ts_ema(@close,21), @close), multiply(ts_std(@close,34), sqrt(ts_ema(@volume,13)))), multiply(ts_ret(@close,5), ts_rank(@volume,8)))
+2025-04-11 19:15:03,036 - INFO - Reason: 黄金比例优化版：采用斐波那契数列参数（21,34）EMA，叠加5周期动量与8周期成交量排名
+2025-04-11 19:15:03,036 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:15:03,036 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 19:15:03,309 - INFO - Factor tree created for expression: add(divide(subtract(ts_ema(@close,21),@close),multiply(ts_std(@close,34),sqrt(ts_ema(@volume,13)))),multiply(ts_ret(@close,5),ts_rank(@volume,8)))
+2025-04-11 19:15:05,459 - INFO - Factor tree created for expression: add(divide(subtract(ts_ema(@close,21),@close),multiply(ts_std(@close,34),sqrt(ts_ema(@volume,13)))),multiply(ts_ret(@close,5),ts_rank(@volume,8)))
+2025-04-11 19:15:07,631 - INFO - Factor tree created for expression: add(divide(subtract(ts_ema(@close,21),@close),multiply(ts_std(@close,34),sqrt(ts_ema(@volume,13)))),multiply(ts_ret(@close,5),ts_rank(@volume,8)))
+2025-04-11 19:15:09,765 - INFO - Factor tree created for expression: add(divide(subtract(ts_ema(@close,21),@close),multiply(ts_std(@close,34),sqrt(ts_ema(@volume,13)))),multiply(ts_ret(@close,5),ts_rank(@volume,8)))
+2025-04-11 19:15:11,904 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.004254569520016727, IR=-1.6317592819176518, Sharpe=-1.4914854850865726
+2025-04-11 19:15:11,904 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.005132170074105803, IR=-22.453411772974224, Sharpe=-5.3064386969234
+2025-04-11 19:15:11,905 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.001446441218178531, IR=-0.4161437536687516, Sharpe=-0.4910301379864344
+2025-04-11 19:15:11,905 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.003106061422890621, IR=-0.49974255761394804, Sharpe=-0.5279034954495538
+2025-04-11 19:15:11,905 - INFO - Factor tree created for expression: add(divide(subtract(ts_ema(@close,21),@close),multiply(ts_std(@close,34),sqrt(ts_ema(@volume,13)))),multiply(ts_ret(@close,5),ts_rank(@volume,8)))
+2025-04-11 19:15:13,704 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.005916252952957687, IR=-1.1368419914954704, Sharpe=-1.093186586569893
+2025-04-11 19:15:13,704 - INFO - Combined IC: -0.0040, IR: -2.5284, Sharpe: -1.7820
+2025-04-11 19:16:41,387 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:16:41,388 - INFO - Testing performance of expression: divide(ts_slope(ts_ema(@close,34),5), ts_std(@close,34))
+2025-04-11 19:16:41,388 - INFO - Reason: 均线斜率动量：34周期EMA的5周期斜率经波动率标准化，捕捉趋势加速度
+2025-04-11 19:16:41,388 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:16:41,388 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
+2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
+2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
+2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
+2025-04-11 19:16:42,738 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
+2025-04-11 19:16:42,738 - WARNING - No valid metrics calculated.
+2025-04-11 19:18:22,261 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:18:22,262 - INFO - Testing performance of expression: divide(subtract(ts_ema(@close,34), delay(ts_ema(@close,34),5))
+2025-04-11 19:18:22,262 - INFO - Reason: 均线斜率替代方案：34周期EMA的5周期变化率
+2025-04-11 19:18:22,262 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:18:22,262 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 19:18:23,502 - ERROR - Error in calculating metrics: Unknown operator name: delay
+2025-04-11 19:18:23,502 - ERROR - Error in calculating metrics: Unknown operator name: delay
+2025-04-11 19:18:23,502 - ERROR - Error in calculating metrics: Unknown operator name: delay
+2025-04-11 19:18:23,502 - ERROR - Error in calculating metrics: Unknown operator name: delay
+2025-04-11 19:18:23,503 - ERROR - Error in calculating metrics: Unknown operator name: delay
+2025-04-11 19:18:23,503 - WARNING - No valid metrics calculated.
+2025-04-11 19:20:59,131 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:20:59,132 - INFO - Testing performance of expression: divide(ts_diff(ts_ema(@close,34), multiply(ts_std(@close,34),#5)
+2025-04-11 19:20:59,132 - INFO - Reason: 均线变化率标准化：34周期EMA的5周期变化量经34周期波动率调整
+2025-04-11 19:20:59,132 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:20:59,132 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 19:21:00,438 - ERROR - Error in calculating metrics: stoi
+2025-04-11 19:21:00,439 - ERROR - Error in calculating metrics: stoi
+2025-04-11 19:21:00,439 - ERROR - Error in calculating metrics: stoi
+2025-04-11 19:21:00,439 - ERROR - Error in calculating metrics: stoi
+2025-04-11 19:21:00,439 - ERROR - Error in calculating metrics: stoi
+2025-04-11 19:21:00,440 - WARNING - No valid metrics calculated.
+2025-04-11 19:24:46,298 - INFO - Processing request of type CallToolRequest
+2025-04-11 19:24:46,299 - INFO - Testing performance of expression: divide(ts_diff(ts_ema(@close,34),5), multiply(ts_std(@close,34),#5))
+2025-04-11 19:24:46,299 - INFO - Reason: 标准EMA动量因子：34周期EMA的5期差分经波动率标准化，参数符合黄金比例体系
+2025-04-11 19:24:46,299 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:24:46,299 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 19:24:46,591 - INFO - Factor tree created for expression: divide(ts_diff(ts_ema(@close,34),5),multiply(ts_std(@close,34),5.000000))
+2025-04-11 19:24:48,687 - INFO - Factor tree created for expression: divide(ts_diff(ts_ema(@close,34),5),multiply(ts_std(@close,34),5.000000))
+2025-04-11 19:24:50,676 - INFO - Factor tree created for expression: divide(ts_diff(ts_ema(@close,34),5),multiply(ts_std(@close,34),5.000000))
+2025-04-11 19:24:52,702 - INFO - Factor tree created for expression: divide(ts_diff(ts_ema(@close,34),5),multiply(ts_std(@close,34),5.000000))
+2025-04-11 19:24:54,760 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.005944710783268952, IR=-4.722430146530625, Sharpe=-2.957454112791287
+2025-04-11 19:24:54,761 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.0011953098967274573, IR=-0.8702276000732357, Sharpe=-0.8447373870072619
+2025-04-11 19:24:54,761 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=0.004642488667901391, IR=3.2463964110229844, Sharpe=2.930255846654807
+2025-04-11 19:24:54,762 - INFO - Factor tree created for expression: divide(ts_diff(ts_ema(@close,34),5),multiply(ts_std(@close,34),5.000000))
+2025-04-11 19:24:54,762 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=0.003241035624860278, IR=1.2681662542412377, Sharpe=1.2162201123030079
+2025-04-11 19:24:56,488 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=0.0025182723893961093, IR=0.4280204918471505, Sharpe=0.5615586837544971
+2025-04-11 19:24:56,488 - INFO - Combined IC: 0.0007, IR: 0.1707, Sharpe: 0.1812
+2025-04-11 19:27:05,371 - INFO - Testing performance of expression: divide(ts_ema(@close,5), ts_ema(@close,13)),multiply(divide(ts_ema(@close,13), ts_ema(@close,21)),ts_rank(@volume,8)) 
+2025-04-11 19:27:05,371 - INFO - Reason: 20日指数移动平均线
+2025-04-11 19:27:05,371 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-11 19:27:05,371 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT']
+2025-04-11 19:27:05,657 - INFO - Factor tree created for expression: divide(ts_ema(@close,5),ts_ema(@close,13))
+2025-04-11 19:27:07,654 - INFO - Factor tree created for expression: divide(ts_ema(@close,5),ts_ema(@close,13))
+2025-04-11 19:27:09,623 - INFO - Factor tree created for expression: divide(ts_ema(@close,5),ts_ema(@close,13))
+2025-04-11 19:27:11,535 - INFO - Factor tree created for expression: divide(ts_ema(@close,5),ts_ema(@close,13))

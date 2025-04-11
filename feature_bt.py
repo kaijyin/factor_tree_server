@@ -39,6 +39,7 @@ def calculate_metrics_for_interval(
     init_args = ft.InitArgs(stock_count)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
+    logger.info(f"Factor tree created for expression: {factor_tree.to_string()}")
 
     factors = []
     returns = []
@@ -179,6 +180,17 @@ def caculate_ic_ir_sharpe(
         logger.info(
             f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}"
         )
+        if abs(ic_mean) > 0.01:
+            # 将表达式、原因和其他参数写入 valid_feature.log
+            with open("valid_feature.log", "a", encoding="utf-8") as log_file:
+                log_file.write(f"Expression: {expression}\n")  # 第一行：表达式
+                log_file.write(f"Reason: {reason}\n")  # 第二行：原因
+                log_file.write(  # 第三行：其他参数
+                    f"IC Mean: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe Mean: {sharpe_mean:.4f}, "
+                    f"Start Date: {start_date}, End Date: {end_date}, Frequency: {frequency}, "
+                    f"Symbols: {', '.join(symbols)}, Interval Days: {config.bt_interval_days}\n"
+                )
+                log_file.write("-" * 50 + "\n")  # 分隔符
         return ic_mean, ir, sharpe_mean
     else:
         logger.warning("No valid metrics calculated.")

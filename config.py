@@ -13,12 +13,10 @@ proxy_url = "http://172.29.80.1:7890"
 # Combined IC: -0.0042, IR: -4.2292, Sharpe: -2.8821
 # expression = "divide(subtract(@close, ts_ema(@close, 5)),@close)"
 # Combined IC: -0.0119, IR: -1.5558, Sharpe: -1.2019
-expression = "divide(subtract(@close, ts_ema(@close, 10)),@close)"
+# expression = "divide(subtract(@close, ts_ema(@close, 10)),@close)"
 reason = "20日指数移动平均线"
-# Combined IC: -0.0125, IR: -1.7021, Sharpe: -1.2050
+# expression = "multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))"
 # expression = "divide(subtract(@close, ts_ema(@close, 20)),@close)"  # Example factor expression
-# Combined IC: -0.0117, IR: -1.5938, Sharpe: -1.1529
-# expression = "subtract(@close, ts_mean(@close, 20))"  # Example factor expression
 
 # symbols = [
 #     "BTC/USDT",
@@ -45,11 +43,11 @@ reason = "20日指数移动平均线"
 symbols = [
     "BTC/USDT",
     "ETH/USDT",
-    "DOGE/USDT",
-    "BNB/USDT",
-    "XRP/USDT",
-    "SOL/USDT",
-    "ADA/USDT",
+    # "DOGE/USDT",
+    # "BNB/USDT",
+    # "XRP/USDT",
+    # "SOL/USDT",
+    # "ADA/USDT",
 ]  # List of symbols for backtesting
 
 start_date = "20240101"  # Start date

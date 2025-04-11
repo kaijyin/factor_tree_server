@@ -1,0 +1,5 @@
+2025-04-11 19:16:41,388 - INFO - Testing performance of expression: divide(ts_slope(ts_ema(@close,34),5), ts_std(@close,34))
+2025-04-11 19:16:41,388 - INFO - Reason: 均线斜率动量：34周期EMA的5周期斜率经波动率标准化，捕捉趋势加速度
+2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
+
+
