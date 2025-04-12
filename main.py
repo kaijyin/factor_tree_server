@@ -1,5 +1,5 @@
 from mcp.server.fastmcp import FastMCP
-from typing import Tuple
+from typing import Tuple, List
 from feature_bt import caculate_ic_ir_sharpe
 import config
 
@@ -22,11 +22,11 @@ def read_operators_doc(filepath: str) -> str:
 # todo 只读表达式需要的字段
 @mcp.tool(
     name="factor_performance",
-    description="计算因子性能，输入因子表达式和选择这个表达式的原因，返回因子的[ic,ir]\n"
+    description="计算因子性能，输入因子表达式和选择这个表达式的原因，返回因子的[ic,ir,sharpe,err]\n"
     "要求表达式需要满足算子文档要求，而且对表达式的描述要详细，\n"
     "有金融理论，量价理论，金融行为学理论，或统计理论组成等其他可以有效描述这个因子的先验信息,要求表达式的每一个算子都需要说明。",
 )
-def factor_performance(expression: str, reason: str) -> Tuple[float, float]:
+def factor_performance(expression: str, reason: str) -> Tuple[float, float, float, str]:
     return caculate_ic_ir_sharpe(
         symbols=config.symbols,
         expression=expression,
@@ -40,16 +40,59 @@ def factor_performance(expression: str, reason: str) -> Tuple[float, float]:
 
 
 @mcp.tool(
+    name="factors_performance",
+    description="批量计算因子性能，同时输入多个因子表达式和选择这个表达式的原因，返回每个因子的 [IC, IR, Sharpe]\n"
+    "要求表达式需要满足算子文档要求，而且对表达式的描述要详细，\n"
+    "有金融理论，量价理论，金融行为学理论，或统计理论组成等其他可以有效描述这个因子的先验信息,要求表达式的每一个算子都需要说明。",
+)
+def factors_performance(
+    expressions: List[str], reasons: List[str]
+) -> List[Tuple[float, float, float, str]]:
+    """
+    批量计算因子性能。
+
+    参数:
+        expressions: 因子表达式列表
+        reasons: 因子选择原因列表
+
+    返回:
+        每个因子的 [表达式, 原因, IC, IR, Sharpe] 的列表
+    """
+    if len(expressions) != len(reasons):
+        raise ValueError("表达式列表和原因列表的长度必须一致！")
+
+    results = []
+
+    for expression, reason in zip(expressions, reasons):
+        try:
+            ic, ir, sharpe, err = caculate_ic_ir_sharpe(
+                symbols=config.symbols,
+                expression=expression,
+                reason=reason,
+                start_date=config.start_date,
+                end_date=config.end_date,
+                frequency=config.frequency,
+                ret_frequency=config.ret_frequency,
+                interval_days=config.bt_interval_days,
+            )
+            results.append((ic, ir, sharpe, err))
+        except Exception as e:
+            results.append((ic, ir, sharpe, str(e)))
+
+    return results
+
+
+@mcp.tool(
     name="read_operators",
     description=(
-        "读取算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
+        "读取回测系统支持的算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
     ),
 )
 def read_operators() -> str:
     """
     读取 operators.md 文件内容。
     """
-    return read_operators_doc("finance_data/operators.md")
+    return read_operators_doc("finiance_data/operators.md")
 
 
 if __name__ == "__main__":

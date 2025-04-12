@@ -83,7 +83,7 @@ def caculate_ic_ir_sharpe(
     frequency: str,
     ret_frequency: str,
     interval_days: int,
-) -> Tuple[float, float, float]:
+) -> Tuple[float, float, float, str]:
     """
     按照 interval_days 分段回测，计算 IC、IR 和 Sharpe 比率。
 
@@ -131,10 +131,16 @@ def caculate_ic_ir_sharpe(
                     frequency,
                 )
                 if df.empty:
-                    logger.warning(
+                    logger.error(
                         f"Failed to fetch data for {symbol} in interval {interval_start} to {interval_end}, skipping."
                     )
-                    continue
+                    # continue
+                    return (
+                        0,
+                        0,
+                        0,
+                        f"No data available for {symbol} in interval {interval_start} to {interval_end}.",
+                    )
                 df["symbol"] = symbol  # 添加品种标识
                 df["next_return"] = (
                     df["close"].pct_change(ret_step).shift(-ret_step)
@@ -142,11 +148,17 @@ def caculate_ic_ir_sharpe(
                 data_frames.append(df)
 
             if not data_frames:
-                logger.warning(
+                logger.error(
                     f"No data available for interval {interval_start} to {interval_end}."
                 )
-                start_time += pd.Timedelta(days=interval_days)
-                continue
+                return (
+                    0.0,
+                    0.0,
+                    0.0,
+                    f"No data available for interval {interval_start} to {interval_end}.",
+                )
+                # start_time += pd.Timedelta(days=interval_days)
+                # continue
 
             # 合并所有 symbols 的数据
             interval_df = (
@@ -179,6 +191,7 @@ def caculate_ic_ir_sharpe(
                 all_sharpe_values.append(sharpe_value)
             except Exception as e:
                 logger.error(f"Error in calculating metrics: {e}")
+                return 0.0, 0.0, 0.0, str(e)
     # 计算 IC 平均值、IR 和 Sharpe 平均值
     if all_ic_values and all_sharpe_values:
         ic_mean = np.mean(all_ic_values)
@@ -187,7 +200,7 @@ def caculate_ic_ir_sharpe(
         logger.info(
             f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}"
         )
-        if abs(ic_mean) > 0.01:
+        if abs(ic_mean) > 0.005:
             # 将表达式、原因和其他参数写入 valid_feature.log
             with open("valid_feature.log", "a", encoding="utf-8") as log_file:
                 log_file.write(f"Expression: {expression}\n")  # 第一行：表达式
@@ -198,15 +211,15 @@ def caculate_ic_ir_sharpe(
                     f"Symbols: {', '.join(symbols)}, Interval Days: {interval_days}\n"
                 )
                 log_file.write("-" * 50 + "\n")  # 分隔符
-        return ic_mean, ir, sharpe_mean
+        return ic_mean, ir, sharpe_mean, "success"
     else:
         logger.warning("No valid metrics calculated.")
-        return 0.0, 0.0, 0.0
+        return 0.0, 0.0, 0.0, "No valid metrics calculated."
 
 
-# Example usage
 if __name__ == "__main__":
-    _, _, _ = caculate_ic_ir_sharpe(
+
+    _, _, _, _ = caculate_ic_ir_sharpe(
         symbols=config.symbols,
         expression=config.expression,
         reason=config.reason,
