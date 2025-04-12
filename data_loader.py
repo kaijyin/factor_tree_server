@@ -2,6 +2,19 @@ import os
 import pandas as pd
 from datetime import datetime
 import config
+import logging
+
+
+# 配置日志
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
+        logging.StreamHandler(),  # 输出到终端
+    ],
+)
+logger = logging.getLogger(__name__)
 
 
 def get_kline(
@@ -56,6 +69,11 @@ def get_kline(
             )
             df = pd.read_parquet(file_path)
             all_data.append(df)
+        if all_data[-1].empty:
+            logger.warning(
+                f"No data found for {symbol} on {date_str} with frequency {frequency}, skipping this date."
+            )
+            all_data.pop()
 
         # 更新日期为下一天
         current_date += pd.Timedelta(days=1)
@@ -67,7 +85,7 @@ def get_kline(
         result.sort_index(inplace=True)
         return result
     else:
-        print("未找到任何数据")
+        logger.error(f"No data found for {symbol} from {start_date} to {end_date}.")
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
 
 

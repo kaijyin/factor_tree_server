@@ -7,6 +7,10 @@ Definition:
 - ad (aggregate data): aggregate multiple days' data at the same tidx. For example, ad_mean(@volume, 10): return volumen mean of previous 10 days at the same tidx.
 
 ## Notice
+- If you need to input constant data as an operator, prefix the constant with `#`.
+  Example: `"add(@open,#-1.5)" or subtract(@open,#1)`
+  However, if the operator has parameters,such as window, do not prefix the parameters with `#`.
+  Example: `ts_mean(@open,5)`
 - The input expression must not contain `+`, `-`, `*`, or `/`. Instead, use `add()`, `subtract()`, `multiply()`, and `divide()` operators respectively.
 - Setup double epsilon=1e-9, return nan if absolute value of denominator is less than epsilon.
 

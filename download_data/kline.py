@@ -5,10 +5,22 @@ from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import multiprocessing
 import sys, os
+import logging
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
+
+# 配置日志
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(f"{config.logdir}/download.log"),  # 输出到日志文件
+        logging.StreamHandler(),  # 输出到终端
+    ],
+)
+logger = logging.getLogger(__name__)
 
 
 def fetch_and_save_futures_data_for_day(
@@ -31,14 +43,14 @@ def fetch_and_save_futures_data_for_day(
                 daily_path, f"{symbol.replace('/', '_').lower()}.parquet"
             )
             if os.path.exists(file_path):
-                print(f"文件已存在: {file_path}")
+                logger.info(f"文件已存在: {file_path}")
                 return
         elif config.data_format == "csv":
             file_path = os.path.join(
                 daily_path, f"{symbol.replace('/', '_').lower()}.csv"
             )
             if os.path.exists(file_path):
-                print(f"文件已存在: {file_path}")
+                logger.info(f"文件已存在: {file_path}")
                 return
         else:
             raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
@@ -80,10 +92,10 @@ def fetch_and_save_futures_data_for_day(
         else:
             raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
 
-        print(f"数据已保存到: {file_path}")
-
     except Exception as e:
-        print(f"获取 {symbol} {date.strftime('%Y-%m-%d')} 数据失败: {e}")
+        logger.error(
+            f"获取 {symbol} frequency:{timeframe} date:{date.strftime('%Y-%m-%d')} 数据失败: {e}"
+        )
 
 
 def download_by_day(
@@ -132,7 +144,7 @@ def download_by_day(
             try:
                 future.result()
             except Exception as e:
-                print(f"任务失败: {e}")
+                logger.error(f"任务失败: {e}")
 
 
 if __name__ == "__main__":
@@ -141,4 +153,8 @@ if __name__ == "__main__":
     # 按天并行获取并保存数据
     download_by_day(
         base_path, config.start_date, config.end_date, config.symbols, config.frequency
+    )
+    # 下载完成后，输出本轮下载的所有参数信息
+    logger.info(
+        f"base_path:{base_path} start_date:{config.start_date}, end_date:{config.end_date},symbols:{config.symbols}, frequency:{config.frequency}"
     )

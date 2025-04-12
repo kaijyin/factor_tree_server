@@ -1,5 +1,5 @@
 from data_loader import get_kline
-from caculate import calculate_ic, calculate_ir, calculate_sharpe
+from math_helper import calculate_ic, calculate_ir, calculate_sharpe
 from typing import Tuple, List
 import factor_tree_py as ft
 import numpy as np
@@ -14,7 +14,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler("feature_bt.log"),  # 输出到日志文件
+        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
         logging.StreamHandler(),  # 输出到终端
     ],
 )
@@ -30,6 +30,7 @@ def calculate_metrics_for_interval(
     参数:
         df: 包含时间区间数据的 DataFrame
         expression: 因子表达式
+        ret_frequency: 收益率计算的周期（如 "15m"）
 
     返回:
         (IC 值, IR 值, Sharpe 比率)
@@ -60,6 +61,7 @@ def calculate_metrics_for_interval(
         next_returns = group["next_return"].values.astype(np.float64)
         returns.append(next_returns)
 
+    # TODO 如果某些标的在这个时间段内没有数据，可能会导致因子值和收益率的长度不一致
     # 转换为 numpy 数组
     factors = np.array(factors)
     returns = np.array(returns)
@@ -79,6 +81,8 @@ def caculate_ic_ir_sharpe(
     start_date: str,
     end_date: str,
     frequency: str,
+    ret_frequency: str,
+    interval_days: int,
 ) -> Tuple[float, float, float]:
     """
     按照 interval_days 分段回测，计算 IC、IR 和 Sharpe 比率。
@@ -96,18 +100,21 @@ def caculate_ic_ir_sharpe(
     logger.info(f"Testing performance of expression: {expression}")
     logger.info(f"Reason: {reason}")
     logger.info(
-        f"Start date: {config.start_date}, End date: {config.end_date}, frequency: {config.frequency}"
+        f"Start date: {start_date}, End date: {end_date}, frequency: {frequency}"
     )
     logger.info(f"Backtesting symbols: {symbols}")
 
-    interval_days = config.bt_interval_days
     all_ic_values = []
     all_sharpe_values = []
 
     # 按 interval_days 分段
     start_time = pd.to_datetime(start_date, format="%Y%m%d")
     end_time = pd.to_datetime(end_date, format="%Y%m%d")
-
+    # 计算收益率的时间步长
+    ret_step = int(
+        pd.Timedelta(ret_frequency).total_seconds()
+        / pd.Timedelta(frequency).total_seconds()
+    )
     with ThreadPoolExecutor() as executor:
         futures = []
         while start_time + pd.Timedelta(days=interval_days) <= end_time:
@@ -130,7 +137,7 @@ def caculate_ic_ir_sharpe(
                     continue
                 df["symbol"] = symbol  # 添加品种标识
                 df["next_return"] = (
-                    df["close"].pct_change(1).shift(-1)
+                    df["close"].pct_change(ret_step).shift(-ret_step)
                 )  # 计算下一步收益率
                 data_frames.append(df)
 
@@ -187,8 +194,8 @@ def caculate_ic_ir_sharpe(
                 log_file.write(f"Reason: {reason}\n")  # 第二行：原因
                 log_file.write(  # 第三行：其他参数
                     f"IC Mean: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe Mean: {sharpe_mean:.4f}, "
-                    f"Start Date: {start_date}, End Date: {end_date}, Frequency: {frequency}, "
-                    f"Symbols: {', '.join(symbols)}, Interval Days: {config.bt_interval_days}\n"
+                    f"Start Date: {start_date}, End Date: {end_date}, Frequency: {frequency} RetFrequency:{ret_frequency}, "
+                    f"Symbols: {', '.join(symbols)}, Interval Days: {interval_days}\n"
                 )
                 log_file.write("-" * 50 + "\n")  # 分隔符
         return ic_mean, ir, sharpe_mean
@@ -200,10 +207,12 @@ def caculate_ic_ir_sharpe(
 # Example usage
 if __name__ == "__main__":
     _, _, _ = caculate_ic_ir_sharpe(
-        config.symbols,
-        config.expression,
-        config.reason,
-        config.start_date,
-        config.end_date,
-        config.frequency,
+        symbols=config.symbols,
+        expression=config.expression,
+        reason=config.reason,
+        start_date=config.start_date,
+        end_date=config.end_date,
+        frequency=config.frequency,
+        ret_frequency=config.ret_frequency,
+        interval_days=config.bt_interval_days,
     )

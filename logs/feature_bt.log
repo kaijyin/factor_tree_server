@@ -1,0 +1,268 @@
+2025-04-12 11:44:53,686 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:44:53,686 - INFO - Reason: test
+2025-04-12 11:44:53,686 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m
+2025-04-12 11:44:53,686 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'MATIC/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'XMR/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 11:44:55,620 - WARNING - No data found for XMR/USDT on 20240220 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,622 - WARNING - No data found for XMR/USDT on 20240221 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,624 - WARNING - No data found for XMR/USDT on 20240222 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,626 - WARNING - No data found for XMR/USDT on 20240223 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,628 - WARNING - No data found for XMR/USDT on 20240224 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,629 - WARNING - No data found for XMR/USDT on 20240225 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,631 - WARNING - No data found for XMR/USDT on 20240226 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,633 - WARNING - No data found for XMR/USDT on 20240227 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,635 - WARNING - No data found for XMR/USDT on 20240228 with frequency 1m, skipping this date.
+2025-04-12 11:44:55,636 - WARNING - No data found for XMR/USDT on 20240229 with frequency 1m, skipping this date.
+2025-04-12 11:44:56,129 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:13,042 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:13,042 - INFO - Reason: test
+2025-04-12 11:47:13,042 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m
+2025-04-12 11:47:13,042 - INFO - Backtesting symbols: ['XMR/USDT']
+2025-04-12 11:47:13,153 - WARNING - No data found for XMR/USDT on 20240220 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,155 - WARNING - No data found for XMR/USDT on 20240221 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,157 - WARNING - No data found for XMR/USDT on 20240222 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,159 - WARNING - No data found for XMR/USDT on 20240223 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,161 - WARNING - No data found for XMR/USDT on 20240224 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,164 - WARNING - No data found for XMR/USDT on 20240225 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,166 - WARNING - No data found for XMR/USDT on 20240226 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,168 - WARNING - No data found for XMR/USDT on 20240227 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,171 - WARNING - No data found for XMR/USDT on 20240228 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,173 - WARNING - No data found for XMR/USDT on 20240229 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,188 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:13,191 - WARNING - No data found for XMR/USDT on 20240301 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,193 - WARNING - No data found for XMR/USDT on 20240302 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,231 - WARNING - No data found for XMR/USDT on 20240303 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,407 - WARNING - No data found for XMR/USDT on 20240304 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,573 - WARNING - No data found for XMR/USDT on 20240305 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,708 - WARNING - No data found for XMR/USDT on 20240306 with frequency 1m, skipping this date.
+2025-04-12 11:47:13,889 - WARNING - No data found for XMR/USDT on 20240307 with frequency 1m, skipping this date.
+2025-04-12 11:47:14,040 - WARNING - No data found for XMR/USDT on 20240308 with frequency 1m, skipping this date.
+2025-04-12 11:47:14,200 - WARNING - No data found for XMR/USDT on 20240309 with frequency 1m, skipping this date.
+2025-04-12 11:47:14,348 - WARNING - No data found for XMR/USDT on 20240310 with frequency 1m, skipping this date.
+2025-04-12 11:47:24,320 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:24,320 - INFO - Reason: test
+2025-04-12 11:47:24,320 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m
+2025-04-12 11:47:24,320 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'MATIC/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 11:47:26,571 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:32,351 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:38,343 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:44,348 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:49,156 - WARNING - No data found for MATIC/USDT on 20240910 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,158 - WARNING - No data found for MATIC/USDT on 20240911 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,160 - WARNING - No data found for MATIC/USDT on 20240912 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,162 - WARNING - No data found for MATIC/USDT on 20240913 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,163 - WARNING - No data found for MATIC/USDT on 20240914 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,165 - WARNING - No data found for MATIC/USDT on 20240915 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,167 - WARNING - No data found for MATIC/USDT on 20240916 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,169 - WARNING - No data found for MATIC/USDT on 20240917 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,171 - WARNING - No data found for MATIC/USDT on 20240918 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,172 - WARNING - No data found for MATIC/USDT on 20240919 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,174 - WARNING - No data found for MATIC/USDT on 20240920 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,176 - WARNING - No data found for MATIC/USDT on 20240921 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,178 - WARNING - No data found for MATIC/USDT on 20240922 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,180 - WARNING - No data found for MATIC/USDT on 20240923 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,182 - WARNING - No data found for MATIC/USDT on 20240924 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,184 - WARNING - No data found for MATIC/USDT on 20240925 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,185 - WARNING - No data found for MATIC/USDT on 20240926 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,187 - WARNING - No data found for MATIC/USDT on 20240927 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,190 - WARNING - No data found for MATIC/USDT on 20240928 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,191 - WARNING - No data found for MATIC/USDT on 20240929 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,194 - WARNING - No data found for MATIC/USDT on 20240930 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,196 - WARNING - No data found for MATIC/USDT on 20241001 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,198 - WARNING - No data found for MATIC/USDT on 20241002 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,200 - WARNING - No data found for MATIC/USDT on 20241003 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,201 - WARNING - No data found for MATIC/USDT on 20241004 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,203 - WARNING - No data found for MATIC/USDT on 20241005 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,205 - WARNING - No data found for MATIC/USDT on 20241006 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,206 - WARNING - No data found for MATIC/USDT on 20241007 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,208 - WARNING - No data found for MATIC/USDT on 20241008 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,210 - WARNING - No data found for MATIC/USDT on 20241009 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,213 - WARNING - No data found for MATIC/USDT on 20241010 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,215 - WARNING - No data found for MATIC/USDT on 20241011 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,216 - WARNING - No data found for MATIC/USDT on 20241012 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,218 - WARNING - No data found for MATIC/USDT on 20241013 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,220 - WARNING - No data found for MATIC/USDT on 20241014 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,221 - WARNING - No data found for MATIC/USDT on 20241015 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,223 - WARNING - No data found for MATIC/USDT on 20241016 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,225 - WARNING - No data found for MATIC/USDT on 20241017 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,228 - WARNING - No data found for MATIC/USDT on 20241018 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,230 - WARNING - No data found for MATIC/USDT on 20241019 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,231 - WARNING - No data found for MATIC/USDT on 20241020 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,234 - WARNING - No data found for MATIC/USDT on 20241021 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,236 - WARNING - No data found for MATIC/USDT on 20241022 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,237 - WARNING - No data found for MATIC/USDT on 20241023 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,239 - WARNING - No data found for MATIC/USDT on 20241024 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,241 - WARNING - No data found for MATIC/USDT on 20241025 with frequency 1m, skipping this date.
+2025-04-12 11:47:49,243 - WARNING - No data found for MATIC/USDT on 20241026 with frequency 1m, skipping this date.
+2025-04-12 11:47:50,617 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:47:52,422 - WARNING - No data found for MATIC/USDT on 20241027 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,424 - WARNING - No data found for MATIC/USDT on 20241028 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,426 - WARNING - No data found for MATIC/USDT on 20241029 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,428 - WARNING - No data found for MATIC/USDT on 20241030 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,430 - WARNING - No data found for MATIC/USDT on 20241031 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,432 - WARNING - No data found for MATIC/USDT on 20241101 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,434 - WARNING - No data found for MATIC/USDT on 20241102 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,435 - WARNING - No data found for MATIC/USDT on 20241103 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,437 - WARNING - No data found for MATIC/USDT on 20241104 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,439 - WARNING - No data found for MATIC/USDT on 20241105 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,441 - WARNING - No data found for MATIC/USDT on 20241106 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,443 - WARNING - No data found for MATIC/USDT on 20241107 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,445 - WARNING - No data found for MATIC/USDT on 20241108 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,448 - WARNING - No data found for MATIC/USDT on 20241109 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,450 - WARNING - No data found for MATIC/USDT on 20241110 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,452 - WARNING - No data found for MATIC/USDT on 20241111 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,454 - WARNING - No data found for MATIC/USDT on 20241112 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,456 - WARNING - No data found for MATIC/USDT on 20241113 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,458 - WARNING - No data found for MATIC/USDT on 20241114 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,460 - WARNING - No data found for MATIC/USDT on 20241115 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,462 - WARNING - No data found for MATIC/USDT on 20241116 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,465 - WARNING - No data found for MATIC/USDT on 20241117 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,467 - WARNING - No data found for MATIC/USDT on 20241118 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,469 - WARNING - No data found for MATIC/USDT on 20241119 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,471 - WARNING - No data found for MATIC/USDT on 20241120 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,473 - WARNING - No data found for MATIC/USDT on 20241121 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,474 - WARNING - No data found for MATIC/USDT on 20241122 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,476 - WARNING - No data found for MATIC/USDT on 20241123 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,478 - WARNING - No data found for MATIC/USDT on 20241124 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,480 - WARNING - No data found for MATIC/USDT on 20241125 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,482 - WARNING - No data found for MATIC/USDT on 20241126 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,484 - WARNING - No data found for MATIC/USDT on 20241127 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,485 - WARNING - No data found for MATIC/USDT on 20241128 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,487 - WARNING - No data found for MATIC/USDT on 20241129 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,489 - WARNING - No data found for MATIC/USDT on 20241130 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,491 - WARNING - No data found for MATIC/USDT on 20241201 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,492 - WARNING - No data found for MATIC/USDT on 20241202 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,495 - WARNING - No data found for MATIC/USDT on 20241203 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,497 - WARNING - No data found for MATIC/USDT on 20241204 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,499 - WARNING - No data found for MATIC/USDT on 20241205 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,501 - WARNING - No data found for MATIC/USDT on 20241206 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,503 - WARNING - No data found for MATIC/USDT on 20241207 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,505 - WARNING - No data found for MATIC/USDT on 20241208 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,506 - WARNING - No data found for MATIC/USDT on 20241209 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,508 - WARNING - No data found for MATIC/USDT on 20241210 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,510 - WARNING - No data found for MATIC/USDT on 20241211 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,513 - WARNING - No data found for MATIC/USDT on 20241212 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,515 - WARNING - No data found for MATIC/USDT on 20241213 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,517 - WARNING - No data found for MATIC/USDT on 20241214 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,519 - WARNING - No data found for MATIC/USDT on 20241215 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,520 - WARNING - No data found for MATIC/USDT on 20241216 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,522 - WARNING - No data found for MATIC/USDT on 20241217 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,524 - WARNING - No data found for MATIC/USDT on 20241218 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,526 - WARNING - No data found for MATIC/USDT on 20241219 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,528 - WARNING - No data found for MATIC/USDT on 20241220 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,530 - WARNING - No data found for MATIC/USDT on 20241221 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,532 - WARNING - No data found for MATIC/USDT on 20241222 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,534 - WARNING - No data found for MATIC/USDT on 20241223 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,536 - WARNING - No data found for MATIC/USDT on 20241224 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,538 - WARNING - No data found for MATIC/USDT on 20241225 with frequency 1m, skipping this date.
+2025-04-12 11:47:52,538 - ERROR - No data found for MATIC/USDT from 20241027 to 20241226.
+2025-04-12 11:47:52,539 - WARNING - Failed to fetch data for MATIC/USDT in interval 2024-10-27 00:00:00 to 2024-12-26 00:00:00, skipping.
+2025-04-12 11:47:53,663 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:15,411 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:15,411 - INFO - Reason: test
+2025-04-12 11:48:15,411 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m
+2025-04-12 11:48:15,411 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 11:48:17,563 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:23,307 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:28,971 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:34,608 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:40,237 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:45,777 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:51,315 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-01 00:00:00: IC=-0.07963992945392573, IR=-1.7930485108786587, Sharpe=-1.492481440289162
+2025-04-12 11:48:51,324 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-04-30 00:00:00: IC=-0.03257878516041654, IR=-1.5567829207391284, Sharpe=-1.3548220103172122
+2025-04-12 11:48:51,336 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.008731166701669388, IR=-0.5452853489779012, Sharpe=-0.4844785275054238
+2025-04-12 11:48:51,336 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-12-26 00:00:00: IC=0.00426720983732275, IR=0.21271403207295805, Sharpe=0.10720305909053057
+2025-04-12 11:48:51,336 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-10-27 00:00:00: IC=-0.017155929682591727, IR=-0.8154512817153615, Sharpe=-0.8888986889247364
+2025-04-12 11:48:51,336 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.013250515305402678, IR=-0.734491732772222, Sharpe=-0.7547063598613546
+2025-04-12 11:48:51,354 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 11:48:54,846 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-02-24 00:00:00: IC=0.008027472773770063, IR=0.5577280846166771, Sharpe=0.7773197867225892
+2025-04-12 11:48:54,846 - INFO - Combined IC: -0.0199, IR: -0.7240, Sharpe: -0.5844
+2025-04-12 12:02:10,359 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:02:10,359 - INFO - Reason: test
+2025-04-12 12:02:10,359 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-12 12:02:10,359 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 12:02:13,409 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:02:19,307 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:02:25,224 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:02:31,071 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:02:36,938 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.03598168594909526, IR=-2.1595826792103976, Sharpe=-1.8524794150141959
+2025-04-12 12:02:36,946 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.023364358264721094, IR=-2.2105398500871236, Sharpe=-2.007301860223232
+2025-04-12 12:02:36,946 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.03760863166532161, IR=-2.485117748979871, Sharpe=-1.634340729064718
+2025-04-12 12:02:36,946 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03545476836180025, IR=-2.4294267972888237, Sharpe=-2.0434853433067466
+2025-04-12 12:02:36,951 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:02:39,829 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.020903658780963244, IR=-1.4727415778567239, Sharpe=-0.9118149711405688
+2025-04-12 12:02:39,830 - INFO - Combined IC: -0.0307, IR: -4.3537, Sharpe: -1.6899
+2025-04-12 12:03:00,964 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:03:00,964 - INFO - Reason: test
+2025-04-12 12:03:00,964 - INFO - Start date: 20240101, End date: 20250401, frequency: 5m
+2025-04-12 12:03:00,964 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 12:03:04,023 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:03:09,963 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:03:16,109 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:03:22,141 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:03:28,034 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.05432751138518493, IR=-2.2220212038148834, Sharpe=-1.6815892879318883
+2025-04-12 12:03:28,043 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.05715866632569035, IR=-1.835067550787312, Sharpe=-1.8121416097838645
+2025-04-12 12:03:28,043 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.03608357522646038, IR=-1.215866884688545, Sharpe=-0.7674047512802521
+2025-04-12 12:03:28,053 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.034560583781477944, IR=-1.6211027960261037, Sharpe=-1.6154544939080597
+2025-04-12 12:03:28,068 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:03:30,965 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.0312215618338729, IR=-1.150818789717124, Sharpe=-0.7140663632753903
+2025-04-12 12:03:30,965 - INFO - Combined IC: -0.0427, IR: -3.9414, Sharpe: -1.3181
+2025-04-12 12:08:43,973 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:08:43,973 - INFO - Reason: test
+2025-04-12 12:08:43,973 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m
+2025-04-12 12:08:43,973 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 12:08:47,145 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:08:55,553 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:09:03,777 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:09:12,263 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:09:20,617 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.060654500706231004, IR=-2.0230230395215405, Sharpe=-1.1295792626256889
+2025-04-12 12:09:20,630 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.0015154800879277198, IR=-0.05798092661454355, Sharpe=-0.19734361470346934
+2025-04-12 12:09:20,645 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.021636968627316452, IR=-0.9390826965794776, Sharpe=-0.9139872843518867
+2025-04-12 12:09:20,645 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.004896039722272344, IR=-0.3080008332926857, Sharpe=-0.22800491999361433
+2025-04-12 12:09:20,668 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:09:25,804 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.01102264663656529, IR=-0.2926009955097719, Sharpe=-0.24206973416479427
+2025-04-12 12:09:25,805 - INFO - Combined IC: -0.0199, IR: -0.9288, Sharpe: -0.5422
+2025-04-12 12:09:42,424 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:09:42,424 - INFO - Reason: test
+2025-04-12 12:09:42,424 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m
+2025-04-12 12:09:42,424 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 12:09:45,706 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:09:54,265 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:10:03,126 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:10:11,773 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:10:20,387 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.006316140482690326, IR=-0.9181203100788462, Sharpe=-1.0128114658590444
+2025-04-12 12:10:20,400 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04468345391986775, IR=-1.9791934974022471, Sharpe=-1.2605816212354835
+2025-04-12 12:10:20,416 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.017618007342529093, IR=-1.7406801198329482, Sharpe=-2.0561616052622416
+2025-04-12 12:10:20,416 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=-0.0004673992570473347, IR=-0.048720560276040846, Sharpe=-0.19096608290780423
+2025-04-12 12:10:20,439 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+2025-04-12 12:10:25,603 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.007592969167278303, IR=-0.5752271751599628, Sharpe=-0.37961987048632545
+2025-04-12 12:10:25,603 - INFO - Combined IC: -0.0153, IR: -0.9782, Sharpe: -0.9800
+2025-04-12 12:10:47,999 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:10:47,999 - INFO - Reason: test
+2025-04-12 12:10:47,999 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m
+2025-04-12 12:10:47,999 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 12:10:51,276 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:10:59,670 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:11:08,116 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:11:16,519 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:11:24,870 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.054820278823869334, IR=-1.9684229105434066, Sharpe=-1.4428636821243563
+2025-04-12 12:11:24,885 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.005410224689310431, IR=-0.9203466931597625, Sharpe=-1.018081705802653
+2025-04-12 12:11:24,903 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.007230621192449093, IR=-0.7436859510987561, Sharpe=-0.7569826967057911
+2025-04-12 12:11:24,903 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=0.0036818575143103835, IR=0.33349956587798063, Sharpe=0.26195343074419875
+2025-04-12 12:11:24,925 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 12:11:30,264 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.004238392224266942, IR=-0.4300565671692576, Sharpe=-0.27019228336120416
+2025-04-12 12:11:30,264 - INFO - Combined IC: -0.0136, IR: -0.6495, Sharpe: -0.6452
+2025-04-12 14:19:19,637 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 14:19:19,637 - INFO - Reason: test
+2025-04-12 14:19:19,637 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m
+2025-04-12 14:19:19,637 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 14:19:22,986 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 14:19:31,649 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 14:19:40,248 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 14:19:48,872 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 14:19:57,430 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-06-29 00:00:00: IC=-0.005410224689310431, IR=-0.9203466931597625, Sharpe=-1.018081705802653
+2025-04-12 14:19:57,430 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.054820278823869334, IR=-1.9684229105434066, Sharpe=-1.4428636821243563
+2025-04-12 14:19:57,445 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-12-26 00:00:00: IC=0.0036818575143103835, IR=0.33349956587798063, Sharpe=0.26195343074419875
+2025-04-12 14:19:57,463 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-09-27 00:00:00: IC=-0.007230621192449093, IR=-0.7436859510987561, Sharpe=-0.7569826967057911
+2025-04-12 14:19:57,485 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-12 14:20:02,926 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-03-26 00:00:00: IC=-0.004238392224266942, IR=-0.4300565671692576, Sharpe=-0.27019228336120416
+2025-04-12 14:20:02,927 - INFO - Combined IC: -0.0136, IR: -0.6495, Sharpe: -0.6452

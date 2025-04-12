@@ -22,3 +22,95 @@ Expression: add(subtract(ts_ema(@close,12), ts_ema(@close,26)), multiply(ts_ret(
 Reason: MACD增强完整版：经典MACD差值叠加3周期收益率与9周期成交量EMA的乘积项
 IC Mean: -0.0126, IR: -0.7626, Sharpe Mean: -0.4524, Start Date: 20240101, End Date: 20250401, Frequency: 5m, Symbols: BTC/USDT, ETH/USDT, Interval Days: 90
 --------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 20)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0149, IR: -1.4213, Sharpe Mean: -0.9875, Start Date: 20240101, End Date: 20250401, Frequency: 5m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 10)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0154, IR: -1.5176, Sharpe Mean: -0.9213, Start Date: 20240101, End Date: 20250401, Frequency: 5m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0151, IR: -1.4596, Sharpe Mean: -0.9666, Start Date: 20240101, End Date: 20250401, Frequency: 5m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0120, IR: -1.4280, Sharpe Mean: -0.5021, Start Date: 20240101, End Date: 20250401, Frequency: 5m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0120, IR: -1.4280, Sharpe Mean: -0.5021, Start Date: 20240101, End Date: 20250401, Frequency: 5m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0151, IR: -1.4596, Sharpe Mean: -0.9666, Start Date: 20240101, End Date: 20250401, Frequency: 5m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0126, IR: -0.8970, Sharpe Mean: -0.5331, Start Date: 20240101, End Date: 20250401, Frequency: 1m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0121, IR: -0.6088, Sharpe Mean: -0.4227, Start Date: 20240101, End Date: 20250401, Frequency: 1m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 20
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0109, IR: -1.1049, Sharpe Mean: -0.6929, Start Date: 20240101, End Date: 20250401, Frequency: 1m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 60
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0114, IR: -1.2463, Sharpe Mean: -0.9218, Start Date: 20240101, End Date: 20250401, Frequency: 1m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0114, IR: -1.2463, Sharpe Mean: -0.9218, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 30)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0107, IR: -0.9987, Sharpe Mean: -0.9321, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0114, IR: -1.2463, Sharpe Mean: -0.9218, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 15)),@close)
+Reason: 20日指数移动平均线
+IC Mean: -0.0114, IR: -1.2463, Sharpe Mean: -0.9218, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(ts_sum(multiply(relu(ts_ret(@close,1), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))
+Reason: test
+IC Mean: 0.0195, IR: 1.6554, Sharpe Mean: 1.8847, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+Reason: test
+IC Mean: -0.0200, IR: -0.9762, Sharpe Mean: -1.0425, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, DOGE/USDT, BNB/USDT, XRP/USDT, SOL/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+Reason: test
+IC Mean: -0.0199, IR: -0.7240, Sharpe Mean: -0.5844, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 60
+--------------------------------------------------
+Expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+Reason: test
+IC Mean: -0.0307, IR: -4.3537, Sharpe Mean: -1.6899, Start Date: 20240101, End Date: 20250401, Frequency: 5m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+Reason: test
+IC Mean: -0.0427, IR: -3.9414, Sharpe Mean: -1.3181, Start Date: 20240101, End Date: 20250401, Frequency: 5m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+Reason: test
+IC Mean: -0.0199, IR: -0.9288, Sharpe Mean: -0.5422, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,150)),200),ts_sum(ts_ema(@volume,150),200)),ts_std(@close,30))
+Reason: test
+IC Mean: -0.0153, IR: -0.9782, Sharpe Mean: -0.9800, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+Reason: test
+IC Mean: -0.0136, IR: -0.6495, Sharpe Mean: -0.6452, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+Reason: test
+IC Mean: -0.0136, IR: -0.6495, Sharpe Mean: -0.6452, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------

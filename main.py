@@ -1,5 +1,5 @@
 from mcp.server.fastmcp import FastMCP
-from typing import Tuple, List, Dict
+from typing import Tuple
 from feature_bt import caculate_ic_ir_sharpe
 import config
 
@@ -28,40 +28,28 @@ def read_operators_doc(filepath: str) -> str:
 )
 def factor_performance(expression: str, reason: str) -> Tuple[float, float]:
     return caculate_ic_ir_sharpe(
-        config.symbols,
-        expression,
-        reason,
-        config.start_date,
-        config.end_date,
-        config.frequency,
+        symbols=config.symbols,
+        expression=expression,
+        reason=reason,
+        start_date=config.start_date,
+        end_date=config.end_date,
+        frequency=config.frequency,
+        ret_frequency=config.ret_frequency,
+        interval_days=config.bt_interval_days,
     )
 
 
 @mcp.tool(
     name="read_operators",
     description=(
-        "读取算子文档，返回 operators.md 文件内容。根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
-        "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
-        "回测数据频率为5分钟，预测ret为5分钟之后的收益率，数据较高频\n"
-        "示例：\n"
-        '# expression = "divide(subtract(@close,@open),@close)"\n'
-        "# Combined IC: -0.0065, IR: -1.1323, Sharpe: -1.0541\n"
-        '# expression = "@close"  # basic factor has no performance\n'
-        "# Combined IC: -0.0042, IR: -4.2292, Sharpe: -2.8821\n"
-        '# expression = "divide(subtract(@close, ts_ema(@close, 5)),@close)"\n'
-        "# Combined IC: -0.0119, IR: -1.5558, Sharpe: -1.2019\n"
-        '# expression = "divide(subtract(@close, ts_ema(@close, 10)),@close)"\n'
-        "# Combined IC: -0.0125, IR: -1.7021, Sharpe: -1.2050\n"
-        '# expression = "divide(subtract(@close, ts_ema(@close, 20)),@close)"  # Example factor expression\n'
-        "# Combined IC: -0.0117, IR: -1.5938, Sharpe: -1.1529\n"
-        '# expression = "subtract(@close, ts_mean(@close, 20))"  # Example factor expression'
+        "读取算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
     ),
 )
 def read_operators() -> str:
     """
     读取 operators.md 文件内容。
     """
-    return read_operators_doc("operators.md")
+    return read_operators_doc("finance_data/operators.md")
 
 
 if __name__ == "__main__":
