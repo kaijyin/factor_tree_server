@@ -1,0 +1,740 @@
+Expression: divide(ts_sum(multiply(ts_ret(@close,5),ts_ema(@volume,20),20), add(ts_std(@close,20),#0.001))
+Reason: 动量加权因子：5周期收益率与20周期成交量EMA标准化，符合量价联动原理
+IC Mean: -0.0113, IR: -0.9664, Sharpe Mean: -0.4691, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(cs_rank(divide(ts_sum(multiply(ts_diff(@close,1),@volume),10),add(ts_zscore(@volume,30),#0.001))),subtract(#1,divide(ts_rank(@close,20),#20)))
+Reason: 修正后的量价效率因子：1.调整multiply参数结构 2.补全ts_sum窗口参数 3.添加分母保护项 4.增加横截面排名权重
+IC Mean: 0.0007, IR: 0.2811, Sharpe Mean: 0.0582, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(multiply(ts_ret(@close,5),ts_ema(@volume,20)),20),add(ts_std(@close,20),#0.001))
+Reason: 纯时间序列动量因子：移除横截面排名，改用20周期窗口标准化
+IC Mean: -0.0113, IR: -0.9664, Sharpe Mean: -0.4691, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_sum(multiply(ts_diff(@close,1),@volume),10)
+Reason: 简化量价效率因子：仅保留时间序列求和操作
+IC Mean: -0.0199, IR: -1.3749, Sharpe Mean: -0.4805, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+Reason: EMA增强动量因子：保持原时间序列结构
+IC Mean: -0.0174, IR: -1.4361, Sharpe Mean: -0.8181, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),#0.001))
+Reason: 通道突破因子：维持纯时间序列计算
+IC Mean: -0.0060, IR: -0.9597, Sharpe Mean: -0.4793, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(multiply(ts_ret(@close,5),ts_ema(@volume,20)),20),add(ts_std(@close,20),#0.001))
+Reason: 动量因子结构保持完整
+IC Mean: -0.0113, IR: -0.9664, Sharpe Mean: -0.4691, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_sum(multiply(ts_diff(@close,1),@volume),10)
+Reason: 量价因子参数修正完成
+IC Mean: -0.0199, IR: -1.3749, Sharpe Mean: -0.4805, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+Reason: EMA因子结构优化
+IC Mean: -0.0174, IR: -1.4361, Sharpe Mean: -0.8181, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),#0.001))
+Reason: 通道突破因子参数对齐
+IC Mean: -0.0060, IR: -0.9597, Sharpe Mean: -0.4793, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(divide(subtract(@close,ts_mean(@close,40)),add(ts_ema(@volume,25),#0.001)),ts_ema(@volume,25),10)
+Reason: 修正后的均值回归因子：1.补全divide分母保护项 2.明确ts_wmean参数结构（数据序列,权重序列,窗口参数） 3.修复括号匹配问题
+IC Mean: -0.0041, IR: -0.8323, Sharpe Mean: -0.4738, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(@close,ts_max(@high,60)),add(ts_std(@close,60),#0.001))
+Reason: 阻力突破因子：60周期阻力位，标准差标准化（修正括号并补全参数）
+IC Mean: -0.0097, IR: -1.3906, Sharpe Mean: -0.7031, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(@close,ts_min(@low,40)),add(ts_std(@close,40),#0.001))
+Reason: 支撑突破因子：40周期支撑位，增加分母保护项（修复参数顺序）
+IC Mean: -0.0093, IR: -0.8672, Sharpe Mean: -0.5377, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_zscore(ts_sum(relu(subtract(@close,ts_max(@high,60))),60),60)
+Reason: 完全匹配文档结构：1. relu单参数 2. ts_sum(数据序列,60) 3. ts_zscore(数据序列,60)
+IC Mean: 0.0000, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(relu(subtract(@close,ts_max(@high,60)),60),add(ts_std(@close,60),#0.001))
+Reason: 阻力突破强度v2：1.补全divide分母保护项 2.修正relu参数结构 3.统一60周期窗口
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(relu(subtract(ts_min(@low,40),@close),40),add(ts_std(@close,40),#0.001))
+Reason: 支撑突破强度v2：1.反转subtract参数顺序 2.增加标准差分母 3.40周期窗口优化
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(ts_sum(relu(subtract(@close,ts_max(@high,60)),60),60)
+Reason: 突破持续性v2：维持原60周期排名机制+增加窗口参数
+IC Mean: 0.0008, IR: 0.2525, Sharpe Mean: 0.2574, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(subtract(@close,ts_max(@high,60)),ts_ema(@volume,30),60)
+Reason: 量价确认v2：保持EMA30权重+显式窗口参数
+IC Mean: -0.0043, IR: -0.4833, Sharpe Mean: -0.4474, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(subtract(@close,ts_max(@high,60)),60),ts_rank(@volume,30))
+Reason: 量价协同v2：修正ts_rank窗口参数与运算符结构
+IC Mean: -0.0061, IR: -0.8762, Sharpe Mean: -0.5140, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(relu(subtract(@close,ts_max(@high,60)),60,add(ts_mean(abs(ts_diff(@close,1),60),#0.01))
+Reason: 阻力突破强度v3：1.分母改用60周期平均波动率 2.增加保护常数0.01 3.修正窗口参数顺序
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(relu(subtract(ts_min(@low,40),@close),40,add(ts_mean(abs(ts_diff(@close,1),40),#0.01))
+Reason: 支撑突破强度v3：1.分子修正为支撑价-现价 2.分母使用40周期波动率 3.增加绝对值保护
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(positive(subtract(@close,ts_max(@high,60))),60),add(ts_mean(abs(ts_diff(@close,1)),60),#0.01))
+Reason: 阻力突破强度v4：1.改用positive替代relu 2.修正括号结构 3.窗口参数统一到末尾
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(positive(subtract(ts_min(@low,40),@close)),40),add(ts_mean(abs(ts_diff(@close,1)),40),#0.01))
+Reason: 支撑突破强度v4：1.positive过滤负值 2.ts_diff窗口显式声明 3.分母保护优化
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(ts_sum(positive(subtract(@close,ts_max(@high,60))),60),60)
+Reason: 突破持续性v4：1.positive替代relu 2.ts_rank窗口显式声明
+IC Mean: 0.0008, IR: 0.2525, Sharpe Mean: 0.2574, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(subtract(@close,ts_max(@high,60)),ts_ema(@volume,30),60)
+Reason: 量价确认v4：1.修正参数顺序 2.显式窗口参数
+IC Mean: -0.0043, IR: -0.4833, Sharpe Mean: -0.4474, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(subtract(@close,ts_max(@high,60)),60),ts_rank(@volume,30))
+Reason: 量价协同v4：1.显式ts_rank窗口参数 2.运算符结构优化
+IC Mean: -0.0061, IR: -0.8762, Sharpe Mean: -0.5140, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(ts_sum(positive(subtract(@close,ts_max(@high,60)),60),60)
+Reason: 突破持续性v6：维持核心逻辑+参数校验
+IC Mean: 0.0008, IR: 0.2525, Sharpe Mean: 0.2574, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(subtract(@close,ts_max(@high,60)),ts_ema(@volume,30),60)
+Reason: 量价确认v6：参数顺序优化+显式窗口
+IC Mean: -0.0043, IR: -0.4833, Sharpe Mean: -0.4474, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(subtract(@close,ts_max(@high,60)),60),ts_rank(@volume,30))
+Reason: 量价协同v6：严格窗口参数+运算符校验
+IC Mean: -0.0061, IR: -0.8762, Sharpe Mean: -0.5140, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(positive(subtract(@close,ts_max(@high,60)),60),add(ts_mean(positive(ts_diff(@close,1)),60),#0.001))
+Reason: 阻力突破强度v7：1.移除where算子 2.positive保护分母 3.严格参数校验
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(positive(subtract(ts_min(@low,40),@close)),40),add(ts_mean(positive(ts_diff(@close,1)),40),#0.001))
+Reason: 支撑突破强度v7：1.positive双重保护 2.参数顺序标准化 3.窗口显式声明
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(ts_sum(positive(subtract(@close,ts_max(@high,60)),60),60)
+Reason: 突破持续性v7：维持核心逻辑+参数校验
+IC Mean: 0.0008, IR: 0.2525, Sharpe Mean: 0.2574, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(subtract(@close,ts_max(@high,60)),ts_ema(@volume,30),60)
+Reason: 量价确认v7：参数顺序优化+显式窗口
+IC Mean: -0.0043, IR: -0.4833, Sharpe Mean: -0.4474, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(subtract(@close,ts_max(@high,60)),60),ts_rank(@volume,30))
+Reason: 量价协同v7：严格窗口参数+运算符校验
+IC Mean: -0.0061, IR: -0.8762, Sharpe Mean: -0.5140, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(positive(subtract(@close,ts_max(@high,40)),40),add(ts_ema(ts_std(@close,20),10),#0.01))
+Reason: 阻力突破优化：1.40日突破窗口 2.20日波动率EMA平滑 3.分母双保险机制
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(ts_sum(positive(subtract(@close,ts_max(@high,20)),20),30),ts_rank(divide(@volume,ts_ema(@volume,60)),60))
+Reason: 量价协同v2：1.20日突破与60日成交量EMA结合 2.双时间尺度参数
+IC Mean: 0.0036, IR: 0.6861, Sharpe Mean: 0.3721, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_sum(positive(ts_diff(@close,1),30),ts_sum(negative(ts_diff(@close,1),30))
+Reason: 多空动量差：1.30日上涨动量减下跌动量 2.非标准化处理
+IC Mean: 0.0109, IR: 1.1313, Sharpe Mean: 0.6833, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(subtract(@close,ts_min(@low,60)),ts_ema(@volume,60),60)
+Reason: 低位反弹因子：60日最低价偏离与成交量加权
+IC Mean: 0.0026, IR: 0.2146, Sharpe Mean: 0.2330, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: imbalance(ts_sum(positive(ts_diff(@close,1),30),ts_sum(negative(ts_diff(@close,1),30))
+Reason: 多空不平衡v1：使用imbalance算子计算30日累积多空动量比
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(positive(ts_diff(@close,1),30),add(ts_sum(negative(ts_diff(@close,1),30),#0.001))
+Reason: 多空比率v1：上涨动量/(下跌动量+保护项)结构
+IC Mean: 0.0046, IR: 0.7960, Sharpe Mean: 0.3603, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(imbalance(ts_mean(positive(ts_diff(@close,1),20),ts_mean(negative(ts_diff(@close,1),20)),30)
+Reason: 滚动不平衡排名：20日均值不平衡度的30日排名
+IC Mean: 0.0025, IR: 0.4354, Sharpe Mean: 0.6258, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_ema(positive(ts_diff(@close,1),30),ts_ema(negative(ts_diff(@close,1),30))
+Reason: EMA动量差：30日EMA平滑多空动量差
+IC Mean: 0.0093, IR: 0.9250, Sharpe Mean: 0.5982, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_sum(positive(ts_diff(@close,1),30),ts_sum(negative(ts_diff(@close,1),30)),ts_std(@close,30))
+Reason: 波动率标准化：多空差值除以波动率
+IC Mean: -0.0008, IR: -0.1015, Sharpe Mean: -0.0470, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: imbalance(ts_sum(relu(ts_diff(@close,1),30),ts_sum(relu(minus(ts_diff(@close,1)),30))
+Reason: 多空动量差改进：1.relu替代positive/negative 2.使用minus取反保证分母非负
+IC Mean: -0.0084, IR: -1.0420, Sharpe Mean: -0.5994, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: imbalance(ts_sum(relu(ts_diff(@close,1)),30),ts_sum(relu(minus(ts_diff(@close,1)),30))
+Reason: 多空动量差v3：1.使用minus取反确保分母非零 2.30日窗口平衡敏感度
+IC Mean: -0.0084, IR: -1.0420, Sharpe Mean: -0.5994, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: imbalance(ts_sum(relu(ts_diff(@close,1),30),ts_sum(relu(minus(ts_diff(@close,1)),30))
+Reason: 多空动量修正：1.补全minus函数括号 2.统一参数顺序
+IC Mean: -0.0084, IR: -1.0420, Sharpe Mean: -0.5994, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(relu(subtract(@close,ts_delay(ts_max(@high,60),1),60),add(ts_std(@close,60),#0.5))
+Reason: 阻力突破最终版：1.移除ts_rank 2.显式窗口参数 3.完整括号结构
+IC Mean: 0.0016, IR: 0.1706, Sharpe Mean: 0.0717, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(relu(subtract(ts_delay(ts_min(@low,40),1,@close),40),add(ts_std(@close,40),#0.5))
+Reason: 支撑突破最终版：1.修正ts_min延迟 2.统一参数顺序 3.常量标准化
+IC Mean: 0.0076, IR: 0.6647, Sharpe Mean: 0.5441, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: imbalance(ts_sum(relu(ts_diff(@close,1)),30),ts_sum(relu(minus(ts_diff(@close,1))),30))
+Reason: 多空动量最终版：1.完整函数括号 2.统一参数结构 3.去除归一化
+IC Mean: -0.0084, IR: -1.0420, Sharpe Mean: -0.5994, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_wmean(relu(subtract(@close,ts_delay(ts_max(@high,60),1)),@volume,60),add(ts_std(@close,60),#0.5))
+Reason: 阻力突破加权修正：1.使用文档支持的ts_wmean 2.显式参数顺序 3.窗口对齐
+IC Mean: 0.0046, IR: 0.4717, Sharpe Mean: 0.1197, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(multiply(relu(subtract(ts_delay(ts_min(@low,40),1),@close),@volume),40),add(ts_std(@close,40),#0.5))
+Reason: 支撑突破替代方案：1.multiply实现成交量加权 2.ts_sum累加 3.分母保护
+IC Mean: 0.0150, IR: 0.9811, Sharpe Mean: 0.6984, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(relu(subtract(@close,ts_delay(ts_max(@high,20),1),ts_ema(@volume,10),20),relu(subtract(ts_ema(@close,5),ts_ema(@close,10))),add(ts_std(@close,20),#0.1))
+Reason: 阻力突破终极版：1.20窗口适配高频 2.EMA成交量加权 3.5/10EMA动量过滤 4.分母保护优化
+IC Mean: -0.0015, IR: -0.2258, Sharpe Mean: -0.1156, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(relu(subtract(ts_delay(ts_min(@low,30),1,@close),power2(ts_ret(@volume,5)),30),relu(subtract(ts_ema(@close,20),ts_ema(@close,40))),add(ts_std(@close,30),#0.1))
+Reason: 支撑突破终极版：1.30窗口平衡灵敏度 2.成交量变化率加权 3.20/40EMA趋势确认
+IC Mean: -0.0032, IR: -0.2549, Sharpe Mean: -0.0478, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_max(@high,10),1),@close),ts_ema(@volume,5),10),ts_rank(ts_std(@close,30),60))
+Reason: 反转策略：10周期高点突破后均值回归+30周期波动率分位数过滤
+IC Mean: 0.0140, IR: 1.0341, Sharpe Mean: 0.9493, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(@close,15),ts_rank(@volume,15))
+Reason: 量价背离：15周期价格与成交量排名差值
+IC Mean: -0.0114, IR: -1.5257, Sharpe Mean: -0.8144, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_wmean(relu(subtract(ts_ema(@close,3),ts_ema(@close,6)),ts_ema(@volume,3),8),add(ts_std(@close,8),#0.05))
+Reason: 双EMA动量：3/6周期EMA交叉配合3周期EMA成交量加权
+IC Mean: -0.0072, IR: -1.1033, Sharpe Mean: -0.4850, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(@close,ts_delay(ts_max(@high,8),1),ts_ema(@volume,6),8),ts_rank(ts_std(@close,30),60)),add(ts_std(@close,15),#0.01))
+Reason: 波动率自适应突破：8周期窗口+30周期波动分位数+EMA6成交量加权
+IC Mean: -0.0124, IR: -1.0583, Sharpe Mean: -0.6717, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_min(@low,12),2),@close),power2(ts_ret(@volume,3)),12),relu(subtract(ts_ema(@close,8),ts_ema(@close,16))))
+Reason: 量能加速反转：12周期低点+成交量突变平方加权+8/16EMA趋势确认
+IC Mean: 0.0039, IR: 0.5198, Sharpe Mean: 0.2130, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(ts_ret(@close,3),6),ts_rank(ts_ret(@close,12),24))
+Reason: 双尺度动量：3周期vs12周期收益率排名差值
+IC Mean: 0.0043, IR: 0.3737, Sharpe Mean: 0.3314, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(subtract(ts_rank(divide(ts_ema(@close,3),ts_ema(@close,6)),10),ts_rank(ts_ema(@volume,5),10)),relu(subtract(#0.7,ts_rank(ts_std(@close,30),60))))
+Reason: 量价背离反转：3/6EMA价格比 vs 5EMA成交量排名，叠加30周期波动过滤
+IC Mean: -0.0033, IR: -0.4342, Sharpe Mean: -0.2834, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(@close,ts_wmean(@high,power2(ts_ret(@volume,2)),6)),add(ts_std(@close,10),#0.001))
+Reason: 极端波动回归：6周期高价成交量加权偏离，10周期波动分母保护
+IC Mean: -0.0081, IR: -1.0036, Sharpe Mean: -0.4458, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_min(@low,8),1),@close),ts_ema(subtract(ts_max(@volume,10),@volume),5),8),ts_rank(ts_ret(@close,5),15))
+Reason: 窒息反弹：8周期低点突破+成交量峰值回落EMA5加权，5周期收益排名过滤
+IC Mean: 0.0041, IR: 0.3820, Sharpe Mean: 0.3261, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(subtract(ts_rank(divide(ts_ema(@close,5),ts_ema(@close,10)),20),ts_rank(ts_ema(@volume,10),20),relu(subtract(#0.7,ts_rank(ts_std(@close,30),60)))
+Reason: MACD量价背离：5/10EMA价格差与10EMA成交量排名双重验证
+IC Mean: -0.0039, IR: -0.4270, Sharpe Mean: -0.3472, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2)))
+Reason: 双EMA趋势延续：6/12EMA比率×5分钟量变排名动态加权
+IC Mean: 0.0272, IR: 0.3911, Sharpe Mean: 0.0401, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,10),1),@close),power2(ts_ret(@volume,3)),10),ts_rank(ts_std(@close,30),60)),add(ts_std(@close,15),#0.001))
+Reason: 量价三重验证突破：10周期高点突破+3分钟量变平方加权+30周期波动分位过滤
+IC Mean: 0.0080, IR: 0.9479, Sharpe Mean: 0.5320, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(divide(subtract(ts_ema(@close,12),ts_ema(@close,24)),ts_ema(@volume,6)),20),ts_rank(ts_std(@close,30),60))
+Reason: MACD量价背离：12/24EMA差值÷成交量EMA6排名-波动率反向过滤
+IC Mean: -0.0062, IR: -0.6716, Sharpe Mean: -0.4815, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.3,ts_rank(divide(@close,ts_ema(@close,14)),28))),ts_wmean(subtract(ts_delay(ts_min(@low,8),1),@close),ts_ema(@volume,5),8))
+Reason: RSI超卖反弹：14周期RSI<30区域+8周期低点反弹成交量EMA5加权
+IC Mean: -0.0032, IR: -0.1573, Sharpe Mean: -0.4417, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,10),1),@close),power2(ts_ret(@volume,3)),10),ts_rank(ts_std(@close,30),60)),add(ts_std(@close,15),#0.001))
+Reason: 动态阻力突破：10周期高点突破+3分钟量变平方加权+30周期波动分位过滤
+IC Mean: 0.0080, IR: 0.9479, Sharpe Mean: 0.5320, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(divide(subtract(ts_ema(@close,12),ts_ema(@close,24)),ts_ema(@volume,6)),20),ts_rank(ts_std(@close,30),60))
+Reason: MACD量价背离：12/24EMA差值÷成交量EMA6排名-波动率反向过滤
+IC Mean: -0.0062, IR: -0.6716, Sharpe Mean: -0.4815, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.3,ts_rank(divide(@close,ts_ema(@close,14)),28))),ts_wmean(subtract(ts_delay(ts_min(@low,8),1),@close),ts_ema(subtract(ts_max(@volume,12),@volume),5),8))
+Reason: RSI超卖反弹：14周期RSI<30区域+12周期成交量窒息EMA5加权
+IC Mean: -0.0066, IR: -0.3411, Sharpe Mean: -0.6412, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,6),1),@close),power2(ts_ret(@volume,2)),6),relu(subtract(#0.6,ts_rank(ts_std(@close,30),60)))),add(ts_std(@close,10),#0.001))
+Reason: 高频弹性突破：6周期阻力突破+2分钟量变平方加权+30周期波动分位过滤
+IC Mean: 0.0010, IR: 0.1510, Sharpe Mean: 0.0451, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_min(@low,8),2),@close),ts_ema(subtract(ts_max(@volume,12),@volume),5),8),ts_rank(ts_ret(@close,4),16))
+Reason: 量能窒息反转：8周期低点延迟+12周期成交量窒息EMA5加权+4周期收益排名
+IC Mean: 0.0044, IR: 0.3966, Sharpe Mean: 0.3745, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(ts_ret(@close,3),6),ts_rank(ts_ret(@close,12),24))
+Reason: 多尺度趋势共振：3周期动量排名与12周期反转排名差值
+IC Mean: 0.0043, IR: 0.3737, Sharpe Mean: 0.3314, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,5),1),@close),power2(ts_ret(@volume,3)),5),relu(subtract(#0.7,ts_rank(ts_std(@close,30),60)))),add(ts_std(@close,10),#0.001))
+Reason: 高频突破v5:5周期阻力+3分钟量变平方+阈值0.7
+IC Mean: 0.0020, IR: 0.2567, Sharpe Mean: 0.1321, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,8),1),@close),power2(ts_ret(@volume,5)),8),relu(subtract(#0.6,ts_rank(ts_std(@close,30),60)))),add(ts_std(@close,10),#0.001))
+Reason: 中频突破v8:8周期+5分钟量变+阈值0.6
+IC Mean: -0.0009, IR: -0.1419, Sharpe Mean: -0.0784, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,10),1),@close),power2(ts_ret(@volume,8)),10),relu(subtract(#0.5,ts_rank(ts_std(@close,30),60)))),add(ts_std(@close,10),#0.001))
+Reason: 低频突破v10:10周期+8分钟量变+阈值0.5
+IC Mean: -0.0023, IR: -0.4846, Sharpe Mean: -0.1593, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,6),1),@close),power2(ts_ret(@volume,4)),6),relu(subtract(#0.65,ts_rank(ts_std(@close,30),60)))),add(ts_std(@close,10),#0.001))
+Reason: 非对称突破v6:6周期+4分钟量变+阈值0.65
+IC Mean: 0.0014, IR: 0.1982, Sharpe Mean: 0.0818, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,7),1),@close),power2(ts_ret(@volume,2)),7),relu(subtract(#0.75,ts_rank(ts_std(@close,30),60)))),add(ts_std(@close,10),#0.001))
+Reason: 短期突破v7:7周期+2分钟量变+阈值0.75
+IC Mean: 0.0009, IR: 0.1232, Sharpe Mean: 0.0372, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,9),1),@close),power2(ts_ret(@volume,6)),9),relu(subtract(#0.55,ts_rank(ts_std(@close,30),60)))),add(ts_std(@close,10),#0.001))
+Reason: 长尾突破v9:9周期+6分钟量变+阈值0.55
+IC Mean: -0.0019, IR: -0.3468, Sharpe Mean: -0.1195, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_min(@low,4),2),@close),ts_ema(subtract(ts_max(@volume,12),@volume),5),8),ts_rank(ts_ret(@close,4),15))
+Reason: 急速反转v4:4周期延迟+12周期窒息量+15确认
+IC Mean: 0.0032, IR: 0.2718, Sharpe Mean: 0.3125, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_min(@low,6),2),@close),ts_ema(subtract(ts_max(@volume,10),@volume),5),6),ts_rank(ts_ret(@close,4),10))
+Reason: 中期反转v6:6周期延迟+10周期窒息量+10确认
+IC Mean: 0.0030, IR: 0.2525, Sharpe Mean: 0.2735, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_min(@low,8),2),@close),ts_ema(subtract(ts_max(@volume,8),@volume),5),8),ts_rank(ts_ret(@close,4),9))
+Reason: 延迟反转v8:8周期延迟+8周期窒息量+9确认
+IC Mean: 0.0038, IR: 0.3298, Sharpe Mean: 0.3182, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_min(@low,5),2),@close),ts_ema(subtract(ts_max(@volume,15),@volume),5),5),ts_rank(ts_ret(@close,4),18))
+Reason: 量能窒息v5:5周期延迟+15周期窒息量+18确认
+IC Mean: 0.0027, IR: 0.2455, Sharpe Mean: 0.2751, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_wmean(subtract(ts_delay(ts_min(@low,7),2),@close),ts_ema(subtract(ts_max(@volume,9),@volume),5),7),ts_rank(ts_ret(@close,4),12))
+Reason: 复合反转v7:7周期延迟+9周期窒息量+12确认
+IC Mean: 0.0041, IR: 0.3692, Sharpe Mean: 0.3575, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(ts_ret(@close,3),6),ts_rank(ts_ret(@close,12),24))
+Reason: 动量差v3:3/12周期动量差+6/24排名
+IC Mean: 0.0043, IR: 0.3737, Sharpe Mean: 0.3314, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(ts_ret(@close,5),15),ts_rank(ts_ret(@close,15),20))
+Reason: 双EMA趋势v5:5/15周期EMA差+15/20排名
+IC Mean: 0.0003, IR: 0.0374, Sharpe Mean: 0.0068, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(ts_ret(@close,4),10),ts_rank(ts_ret(@close,10),18))
+Reason: 自适应趋势v4:4/10周期差+10/18排名
+IC Mean: 0.0050, IR: 0.4997, Sharpe Mean: 0.3797, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_rank(ts_ret(@close,6),20),ts_rank(ts_ret(@close,20),30))
+Reason: 长周期趋势v6:6/20周期差+20/30排名
+IC Mean: 0.0025, IR: 0.3121, Sharpe Mean: 0.2325, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(power2(ts_diff(@close,1)),ts_ema(@volume,2),5))
+Reason: 量价平方v2:2周期成交量EMA+5周期平方
+IC Mean: 0.0022, IR: 0.1626, Sharpe Mean: -0.1507, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(sqrt(ts_diff(@close,1)),ts_ema(@volume,3),8))
+Reason: 量价平滑v3:3周期EMA+8周期sqrt
+IC Mean: 0.0023, IR: 0.1965, Sharpe Mean: 0.0496, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(relu(ts_diff(@close,1)),ts_ema(@volume,4),6))
+Reason: 量价单向v4:4周期EMA+6周期relu
+IC Mean: 0.0002, IR: 0.0146, Sharpe Mean: -0.0488, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(ts_rank(ts_diff(@close,1),5),ts_ema(@volume,5),10))
+Reason: 量价排名v5:5周期排名+10周期EMA
+IC Mean: -0.0077, IR: -1.1702, Sharpe Mean: -0.5433, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_wmean(ts_ema(ts_diff(@close,1),3),ts_ema(@volume,3),7))
+Reason: 量价复合v3:3周期EMA+7周期EMA
+IC Mean: -0.0114, IR: -1.2693, Sharpe Mean: -0.5921, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_ema(ts_diff(ts_diff(@close,1),1),3),relu(ts_rank(ts_ret(@volume,2),5)),divide(1,add(ts_std(@close,5),#0.001)))
+Reason: 正向加速度因子：3阶EMA平滑的收盘价二阶差分×成交量增长率排名正向过滤×波动率倒数，捕捉价格加速上涨且成交量同步放大的信号
+IC Mean: -0.0040, IR: -0.8448, Sharpe Mean: -0.2921, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_ema(ts_diff(ts_diff(@close,1),1),3),relu(ts_rank(subtract(#0,ts_ret(@volume,2)),5)),divide(1,add(ts_std(@close,5),#0.001)))
+Reason: 反向加速度因子：3阶EMA平滑的收盘价二阶差分×成交量下降率排名正向过滤×波动率倒数，捕捉价格加速下跌且成交量同步萎缩的信号
+IC Mean: 0.0003, IR: 0.0376, Sharpe Mean: 0.0325, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(multiply(ts_rank(divide(ts_ema(ts_diff(ts_diff(@close,1),1),5),add(ts_ema(@volume,8),#0.001),15),ts_rank(relu(subtract(@close,ts_max(@high,20)),10)),multiply(ts_rank(ts_std(@close,25),50),ts_rank(subtract(#1.0,relu(subtract(ts_mean(@volume,20),#1.5)),10)))
+Reason: 正向量价背离动量：5日EMA二阶差分标准化×突破20日高点排名 - 25日波动率×量能不足惩罚项
+IC Mean: -0.0023, IR: -0.3962, Sharpe Mean: -0.1039, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(multiply(ts_rank(divide(ts_ema(ts_diff(ts_diff(@close,1),1),5),add(ts_ema(@volume,8),#0.001),15),ts_rank(relu(subtract(ts_min(@low,20),@close)),10)),multiply(ts_rank(ts_std(@close,25),50),ts_rank(subtract(#1.0,relu(subtract(ts_mean(@volume,20),#1.5)),10)))
+Reason: 反向量价背离动量：5日EMA二阶差分标准化×跌破20日低点排名 - 25日波动率×量能不足惩罚项
+IC Mean: -0.0023, IR: -0.3962, Sharpe Mean: -0.1039, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),add(ts_ema(@volume,8),#0.01),15),ts_rank(relu(subtract(@close,ts_max(@high,15)),10))
+Reason: 双EMA动量：6日与12日EMA差值标准化 × 突破15日高点确认
+IC Mean: -0.0064, IR: -0.6333, Sharpe Mean: -0.3797, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(@close, ts_ema(@close, 10)),@close)
+Reason: RS改进版-20周期平滑处理
+IC Mean: -0.0152, IR: -1.2811, Sharpe Mean: -0.7187, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(multiply(subtract(@close,ts_mean(@close,20)),ts_rank(@volume,10)),30)
+Reason: 量价配合双突破：结合价格突破20日均线与成交量排名
+IC Mean: -0.0090, IR: -0.9655, Sharpe Mean: -0.5626, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_mean(multiply(ts_diff(@close,5),ts_rank(ts_diff(@volume,5),10)),15)
+Reason: 动量加权突破：价格变化率与成交量变化排名的交互效应
+IC Mean: -0.0110, IR: -0.7076, Sharpe Mean: -0.4188, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(multiply(ts_diff(@close,5),ts_rank(divide(@volume,ts_mean(@volume,10)),15)),20)
+Reason: 量价动量交互：5分钟价格变化与成交量相对强度排名，20分钟窗口评估
+IC Mean: -0.0068, IR: -0.8051, Sharpe Mean: -0.5328, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_ema(@close,8),ts_ema(@close,21)),add(ts_std(@close,15),#0.001))
+Reason: EMA双线突破：8周期与21周期EMA差异标准化，15分钟波动率过滤
+IC Mean: -0.0081, IR: -0.6187, Sharpe Mean: -0.3402, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_mean(multiply(sign(ts_diff(@close,3)),ts_rank(ts_diff(@volume,5),10)),8)
+Reason: 量价同步动量：3分钟价格方向信号与5分钟成交量变化排名交互
+IC Mean: -0.0081, IR: -1.0742, Sharpe Mean: -0.4496, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(subtract(ts_wmean(@close,@volume,8),ts_wmean(@close,@volume,21)),15)
+Reason: 量价加权双均线突破：8周期与21周期成交量加权均线差值排名
+IC Mean: -0.0069, IR: -0.6364, Sharpe Mean: -0.4442, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_ema(@close,5),ts_ema(@close,13)),add(ts_std(@close,20),#0.001))
+Reason: EMA通道突破：5/13周期EMA标准化差值，20周期波动率过滤
+IC Mean: -0.0121, IR: -1.2841, Sharpe Mean: -0.5489, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_wmean(@close,ts_rank(@volume,5),5),ts_wmean(@close,ts_rank(@volume,5),21))
+Reason: 自适应加权突破：动态成交量排名加权短期/长期均线差
+IC Mean: -0.0147, IR: -1.1261, Sharpe Mean: -0.6501, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(subtract(ts_wmean(@close,@volume,15),ts_wmean(@close,@volume,60),20)
+Reason: 量价加权双均线通道突破：15/60分钟加权均线差值排名，20分钟评估窗口
+IC Mean: -0.0091, IR: -0.6344, Sharpe Mean: -0.4954, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_wmean(@close,ts_rank(@volume,10),15),ts_wmean(@close,ts_rank(@volume,10),45))
+Reason: 动态量权均线系统：成交量排名加权15/45分钟均线差
+IC Mean: -0.0074, IR: -0.3741, Sharpe Mean: -0.2107, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(subtract(ts_wmean(@close,@volume,5),ts_wmean(@close,@volume,15)),10)
+Reason: 量价加权双均线突破：5/15分钟动态成交量加权均线差排名
+IC Mean: -0.0048, IR: -0.6147, Sharpe Mean: -0.3357, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_wmean(@high,ts_rank(@volume,5),8),ts_wmean(@low,ts_rank(@volume,5),8)),add(ts_std(@close,10),#0.001))
+Reason: 波动通道突破：成交量排名加权的高低通道标准化差值
+IC Mean: 0.0037, IR: 0.4033, Sharpe Mean: 0.1683, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_diff(ts_mean(@close,5),3),sign(ts_diff(ts_wmean(@volume,@close,10),5)))
+Reason: 动量交互验证：5日均线加速与量价加权动量方向结合
+IC Mean: -0.0077, IR: -0.5513, Sharpe Mean: -0.3305, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(divide(ts_diff(ts_ema(@close,8),5),add(ts_std(@close,12),#0.001)),15)
+Reason: EMA二次差分动量：8周期EMA的5分钟变化率标准化排名
+IC Mean: -0.0056, IR: -0.6432, Sharpe Mean: -0.3965, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_wmean(@close,ts_rank(@volume,8),5),ts_wmean(@close,ts_rank(@volume,8),10))
+Reason: 动态量权均线系统：短期(5)与中期(10)量权均线差
+IC Mean: -0.0115, IR: -1.2395, Sharpe Mean: -0.6573, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_diff(ts_ema(@close,8),5),add(ts_std(@close,12),#0.001000))
+Reason: test
+IC Mean: -0.0112, IR: -1.3714, Sharpe Mean: -0.5617, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(subtract(ts_wmean(@close,@volume,5),ts_wmean(@close,@volume,15),10)
+Reason: 纯量价加权双均线差值：5/15分钟动态成交量加权均线差排名
+IC Mean: -0.0048, IR: -0.6147, Sharpe Mean: -0.3357, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_wmean(@high,ts_rank(@volume,5),8),ts_wmean(@low,ts_rank(@volume,5),8))
+Reason: 高低波动通道突破：成交量排名加权的高低均线绝对差值
+IC Mean: 0.0207, IR: 1.0807, Sharpe Mean: 0.8614, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_diff(ts_mean(@close,5),3),sign(ts_diff(ts_wmean(@volume,@close,10),5))
+Reason: 动量方向验证：5日均线变化率与量价加权动量方向乘积
+IC Mean: -0.0077, IR: -0.5513, Sharpe Mean: -0.3305, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(ts_diff(ts_ema(@close,8),5),15)
+Reason: EMA动量加速：8周期EMA的5分钟变化率直接排名
+IC Mean: -0.0065, IR: -0.7983, Sharpe Mean: -0.4205, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_wmean(@close,ts_rank(@volume,8),5),ts_wmean(@close,ts_rank(@volume,8),10))
+Reason: 动态量权均线系统：纯量权短期/中期均线差值
+IC Mean: -0.0115, IR: -1.2395, Sharpe Mean: -0.6573, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(@close,20),subtract(#1,ts_rank(ts_diff(@volume,3),10))
+Reason: 超卖反弹：价格20日低位且成交量3日动量增强
+IC Mean: -0.0088, IR: -1.7628, Sharpe Mean: -0.6792, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_mean(@close,5),ts_rank(@close,20),ts_std(@close,10))
+Reason: 超买回调：5日均线与20日低位比值的波动标准化
+IC Mean: -0.0045, IR: -0.6307, Sharpe Mean: -0.1926, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(sign(ts_diff(ts_rank(@close,20),5),ts_rank(ts_diff(@volume,5),10))
+Reason: 动量反转：20日价格排名5日变化与成交量变化交互
+IC Mean: -0.0035, IR: -0.6303, Sharpe Mean: -0.3182, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(divide(subtract(ts_mean(@close,10),ts_rank(@close,40)),ts_std(@close,5)),8)
+Reason: 极端波动：10日均线与40日排名差值的波动率排名
+IC Mean: 0.0003, IR: 0.0536, Sharpe Mean: -0.0027, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(@close,20),subtract(#1,ts_rank(ts_diff(@volume,3),10))
+Reason: 优化超卖反弹：20日价格低位且成交量3日动量前10%
+IC Mean: -0.0088, IR: -1.7628, Sharpe Mean: -0.6792, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_mean(@close,5),ts_rank(@close,20),add(ts_std(@close,10),#0.001))
+Reason: 标准化处理：5日均线与20日低位比值波动过滤
+IC Mean: -0.0047, IR: -0.5205, Sharpe Mean: -0.2350, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(sign(ts_diff(ts_rank(@close,20),5)),ts_rank(ts_diff(@volume,5),10))
+Reason: 动量方向验证：价格排名5日变化方向与成交量变化交互
+IC Mean: -0.0035, IR: -0.6303, Sharpe Mean: -0.3182, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(divide(subtract(ts_mean(@close,10),ts_rank(@close,40)),add(ts_std(@close,5),#0.001)),8)
+Reason: 严格波动控制：10日均线与40日排名差值的5日波动率排名
+IC Mean: 0.0010, IR: 0.1968, Sharpe Mean: 0.0220, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(divide(subtract(@close,ts_min(@low,20)),ts_rank(@volume,5),sign(ts_diff(@close,3))
+Reason: 超卖突破：价格突破20日最低点2%且成交量前5日排名80%，3日动量正向
+IC Mean: -0.0057, IR: -0.6340, Sharpe Mean: -0.4352, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(@close,ts_min(@low,20)),add(ts_std(@close,10),#0.001))
+Reason: 极值波动：现价与20日最低点差值标准化
+IC Mean: -0.0067, IR: -0.7530, Sharpe Mean: -0.3981, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(divide(subtract(ts_max(@high,20),@close),subtract(#1,ts_rank(@volume,5)),sign(ts_diff(@close,3))
+Reason: 超买反转：价格触及20日高点98%且成交量萎缩，动量衰减
+IC Mean: -0.0081, IR: -1.5875, Sharpe Mean: -0.6510, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(divide(subtract(@close,ts_min(@low,40)),add(ts_std(@close,20),#0.001)),10)
+Reason: 长周期支撑：现价与40日最低点差值的20日波动率排名
+IC Mean: -0.0027, IR: -0.2718, Sharpe Mean: -0.1532, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(ts_min(@low,120),subtract(#1.01,divide(@close,ts_min(@low,120))),ts_rank(ts_diff(@volume,5),10)
+Reason: 长期支撑反弹：价格在120日最低点1%区间内，成交量5日动量前10%
+IC Mean: -0.0038, IR: -1.0268, Sharpe Mean: -0.3682, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(relu(subtract(ts_max(@high,120),@close),add(ts_std(@close,60),#0.001),negative(ts_diff(@close,3))
+Reason: 历史阻力反转：价格接近240日高点，60日波动率低于长期水平，3日动量负向
+IC Mean: -0.0034, IR: -0.1779, Sharpe Mean: -0.1867, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(divide(subtract(@close,ts_min(@low,240)),add(ts_std(@close,120),#0.001),20),positive(ts_diff(@volume,5))
+Reason: 超长周期支撑：价格与240日最低点差值标准化，成交量5日正向变化
+IC Mean: -0.0066, IR: -0.7176, Sharpe Mean: -0.3782, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(divide(subtract(ts_max(@high,240),@close),subtract(#1,ts_rank(@volume,10)),relu(ts_diff(ts_rank(@close,20),5))
+Reason: 双重阻力验证：价格接近240日高点且成交量萎缩，20日排名加速下跌
+IC Mean: -0.0008, IR: -0.0703, Sharpe Mean: -0.0565, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(divide(subtract(@close,ts_min(@low,240)),add(ts_std(@close,120),#0.001),20),positive(ts_diff(ts_rank(@volume,5),3))
+Reason: 极长周期支撑：240日最低点差值波动率排名，成交量5日排名3日加速
+IC Mean: -0.0066, IR: -0.7176, Sharpe Mean: -0.3782, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(ts_min(@low,120),divide(@close,#1.01)),add(ts_std(@close,60),#0.001)),multiply(ts_rank(@volume,5),positive(ts_diff(@close,3)))
+Reason: 支撑反弹：价格低于120日最低点的1%，60日波动率过滤，5日成交量排名前20%，3日价格正向变化
+IC Mean: -0.0006, IR: -0.0392, Sharpe Mean: -0.0162, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_max(@high,120),multiply(@close,#0.99)),add(ts_std(@close,60),#0.001),multiply(subtract(#1,ts_rank(@volume,5)),negative(ts_diff(@close,3))))
+Reason: 阻力反转：价格高于120日最高点的99%，60日波动率过滤，成交量萎缩至后20%，3日价格负向变化
+IC Mean: -0.0076, IR: -0.4592, Sharpe Mean: -0.3868, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(divide(subtract(@close,ts_min(@low,240)),add(ts_std(@close,120),#0.001)),20,positive(ts_diff(ts_rank(@volume,5),3)))
+Reason: 长周期支撑：价格与240日最低点差值经120日波动率标准化后的20日排名，成交量排名3日加速
+IC Mean: -0.0066, IR: -0.7176, Sharpe Mean: -0.3782, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(divide(subtract(ts_max(@high,240),@close),subtract(#1,ts_rank(@volume,10))),relu(ts_diff(ts_rank(@close,20),5)))
+Reason: 历史阻力突破：价格接近240日高点且成交量萎缩，20日价格排名加速下跌
+IC Mean: -0.0008, IR: -0.0703, Sharpe Mean: -0.0565, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(ts_min(@low,120), multiply(@close,#1.01)), multiply(ts_rank(@volume,5), positive(ts_diff(@close,3)))
+Reason: 支撑反弹：价格低于120日最低点的1%，成交量前20%，3日价格正向动量
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(@close, multiply(ts_max(@high,120),#0.99)), multiply(subtract(#1,ts_rank(@volume,5)), negative(ts_diff(@close,3)))
+Reason: 阻力反转：价格高于120日最高点的99%，成交量后20%，3日价格负向动量
+IC Mean: 0.0024, IR: 0.2606, Sharpe Mean: 0.2176, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_rank(divide(subtract(@close,ts_min(@low,240)), add(ts_std(@close,120),#0.001),20)
+Reason: 长周期支撑：价格与240日最低点差值经波动率标准化后的20日排名
+IC Mean: -0.0066, IR: -0.7176, Sharpe Mean: -0.3782, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2)))
+Reason: test
+IC Mean: -0.0102, IR: -0.1425, Sharpe Mean: -0.1176, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:15m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2)))
+Reason: test
+IC Mean: 0.0087, IR: 0.1567, Sharpe Mean: 0.0108, Start Date: 20240101, End Date: 20250401, Frequency: 5m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2)))
+Reason: test
+IC Mean: 0.0273, IR: 0.6320, Sharpe Mean: 0.0827, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------
+Expression: divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2)))
+Reason: test
+IC Mean: 0.0272, IR: 0.3911, Sharpe Mean: 0.0401, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(@close,20),subtract(#1,ts_rank(ts_diff(@volume,3),10))
+Reason: 超卖反弹：价格20日低位且成交量3日动量增强
+IC Mean: -0.0079, IR: -1.4402, Sharpe Mean: -0.7025, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(@close,20),subtract(#1,ts_rank(ts_diff(@volume,3),10))
+Reason: 超卖反弹：价格20日低位且成交量3日动量增强
+IC Mean: -0.0081, IR: -0.9172, Sharpe Mean: -0.5510, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(@close,60),subtract(#1,ts_rank(ts_diff(@volume,20),30))
+Reason: 超卖反弹：价格20日低位且成交量3日动量增强
+IC Mean: -0.0048, IR: -0.3307, Sharpe Mean: -0.2428, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(@close,60),subtract(#1,ts_rank(ts_diff(@volume,5),30))
+Reason: 超卖反弹：价格20日低位且成交量3日动量增强
+IC Mean: -0.0049, IR: -0.3425, Sharpe Mean: -0.2239, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(@close,60),subtract(#1,ts_rank(ts_diff(@volume,3),30))
+Reason: 超卖反弹：价格20日低位且成交量3日动量增强
+IC Mean: -0.0051, IR: -0.3577, Sharpe Mean: -0.2419, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_rank(@close,20),subtract(#1,ts_rank(ts_diff(@volume,3),10))
+Reason: 超卖反弹：价格20日低位且成交量3日动量增强
+IC Mean: -0.0081, IR: -0.9172, Sharpe Mean: -0.5510, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#1.003, divide(@close, ts_min(@close,20)))), relu(subtract(ts_mom(ts_mom(@volume,3),5),#1.1)))
+Reason: 价格条件：1.003倍20日低位阈值，成交量双动量阈值1.1倍。使用relu实现布尔条件
+IC Mean: 0.0021, IR: 0.3555, Sharpe Mean: 0.2464, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.15, ts_rank(@close,20))), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,10),#1.5)))
+Reason: 价格排名前15%低位+成交量3日总和超10日均量50%。通过减法比较实现条件判断
+IC Mean: 0.0209, IR: 1.2296, Sharpe Mean: 0.9963, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.2, ts_rank(divide(@close,ts_min(@close,40)),10)), relu(subtract(ts_zscore(@volume,30),#2))
+Reason: 40日低位结合短期排名+成交量Z-score突破。完全使用文档支持的算子组合
+IC Mean: 0.0002, IR: 0.0792, Sharpe Mean: 0.0312, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.15, ts_rank(@close,15))), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,10),#1.8))), relu(subtract(#0.02, ts_std(@close,30))))
+Reason: 基础优化版：15日价格排名+3日成交量1.8倍+30分钟波动率<2%
+IC Mean: 0.0194, IR: 1.2539, Sharpe Mean: 0.9816, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.18, ts_rank(@close,20))), relu(subtract(ts_sum(@volume,5), multiply(ts_mean(@volume,15),#2.0)))
+Reason: 宽松参数版：20日价格排名阈值18%+5日成交量2倍
+IC Mean: 0.0248, IR: 1.2143, Sharpe Mean: 1.0319, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.12, ts_rank(@close,10))), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,10),#1.8)), ts_less(ts_std(@close,60),#0.03))
+Reason: 激进参数版：10日价格排名+严格波动控制
+IC Mean: 0.0188, IR: 1.4303, Sharpe Mean: 0.9788, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.18, ts_rank(@close,30)), relu(subtract(ts_sum(@volume,5), multiply(ts_mean(@volume,30),#2.0)), ts_less(ts_std(@close,60),#0.025))
+Reason: 宽松参数版：20日价格排名阈值18%+5日成交量2倍 | 基于量价背离理论：当价格处于30分钟线低位（前18%分位）而成交量放大至30分钟均量2倍时，预示短期反转机会。改进：将时间窗口适配为30/60分钟级别参数，增加60分钟波动率<2.5%的条件以过滤市场噪音
+IC Mean: 0.0269, IR: 1.1320, Sharpe Mean: 0.9874, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.15, ts_rank(@close,45))), relu(subtract(ts_sum(@volume,5), multiply(ts_mean(@volume,30),#2.2)), ts_less(ts_std(@close,90),#0.02)))
+Reason: 量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍并增加90分钟波动率<2%条件，根据《市场微观结构》理论，更严格的波动过滤可减少假突破
+IC Mean: 0.0277, IR: 1.0619, Sharpe Mean: 0.9960, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.12, ts_rank(@close,30))), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,15),#2.5)), divide(ts_mean(@volume,30), ts_std(@volume,30))>#1.2))
+Reason: 流动性溢价理论（Amihud）：在原有量价条件基础上新增成交量波动比>1.2的条件（30分钟均值/标准差），根据Amihud(2002)流动性风险定价理论，高流动性稳定性可增强信号可靠性
+IC Mean: 0.0188, IR: 1.0328, Sharpe Mean: 0.8993, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.15, ts_rank(@close,45)), multiply(relu(subtract(ts_sum(@volume,5), multiply(ts_mean(@volume,30),#2.2)), relu(subtract(#0.02, ts_std(@close,90)))
+Reason: 量价背离理论（Granville）+ 波动率压缩（Bollinger）| 改进：将价格窗口扩展至45分钟捕捉中期趋势（符合《算法交易》中45分钟周期有效性研究），成交量阈值提升至2.2倍（基于加密货币市场波动特性调整），90分钟波动率<2%条件（Bollinger带收缩理论的应用）
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.1562, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.12, ts_rank(@close,30)), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,15),#2.5)), relu(subtract(divide(ts_mean(@volume,30), ts_std(@volume,30)),#1.2))
+Reason: 流动性溢价理论（Amihud）| 改进：新增成交量波动比>1.2（Amihud(2002)流动性比率变体），3日成交量严格阈值2.5倍（适应高频交易流动性需求），30分钟价格排名（匹配订单簿刷新频率）
+IC Mean: 0.0188, IR: 1.0328, Sharpe Mean: 0.8993, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(relu(subtract(#0.18, ts_rank(@close,60)), relu(subtract(ts_mom(ts_sum(@volume,10),5),#1.5), relu(subtract(#0.015, ts_ret(@close,15)))
+Reason: 动量延续理论（Jegadeesh）| 修正：替换ts_greater为relu结构，60分钟价格排名（捕捉小时线级别趋势），10日成交量5日动量（Jegadeesh(1993)中期动量参数），15分钟收益率反转过滤（防范短期过度反应）
+IC Mean: 0.0015, IR: 0.4046, Sharpe Mean: 0.1498, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_wmean(@close, @volume, 5), ts_wmean(@close, @volume, 20))
+Reason: 修正后的双均线差值因子：5日量价加权均线减去20日均线，捕捉均线发散。根据技术分析理论，均线交叉反映趋势变化
+IC Mean: -0.0105, IR: -0.6851, Sharpe Mean: -0.4329, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_ret(subtract(ts_wmean(@close, @volume, 5), ts_wmean(@close, @volume, 20)), 3)
+Reason: 在差值基础上计算3日收益率，增强动量效应。符合行为金融学的趋势延续理论，突破后短期动能增强
+IC Mean: 0.0006, IR: 0.4977, Sharpe Mean: 0.0395, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_zscore(subtract(ts_wmean(@close,@volume,5), ts_wmean(@close,@volume,20)), 20), ts_ret(@volume, 3))
+Reason: 改进版1：将均线差值进行20日Z-score标准化后乘以成交量3日收益率，加强量价配合。根据量价理论，价格上涨伴随成交量放大时信号更强
+IC Mean: -0.0001, IR: -0.0295, Sharpe Mean: -0.0915, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_diff(subtract(ts_wmean(@close,@volume,5), ts_wmean(@close,@volume,20)), 3)
+Reason: 改进版2：计算均线差值的3日变化率，捕捉趋势加速度。符合动量效应中的二阶导数效应，突破后加速更可能持续
+IC Mean: -0.0051, IR: -0.9191, Sharpe Mean: -0.6100, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_meanstd(subtract(ts_wmean(@close,@volume,5),ts_wmean(@close,@volume,20),20), ts_rank(ts_ret(@close,1),5))
+Reason: 改进版3：20日波动调整的均线差值 × 价格5日排名，结合波动率控制和突破强度确认。根据阻力突破理论，高排名突破更具意义
+IC Mean: -0.0045, IR: -0.2409, Sharpe Mean: -0.2239, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: add(divide(ts_wmean(@close,@volume,5),ts_wmean(@close,@volume,20)), multiply(ts_concent(@volume,5), ts_diff(ts_wmean(@close,@volume,3),1))
+Reason: 改进版4：5/20日均线比值 + 成交量集中度×3日均线变化率。量价理论中，成交量集中分布时突破更有效
+IC Mean: -0.0083, IR: -0.7494, Sharpe Mean: -0.3695, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(divide(ts_wmean(@close,@volume,5), ts_wmean(@close,@volume,20)), ts_ret(ts_zscore(subtract(ts_wmean(@close,@volume,5), ts_wmean(@close,@volume,20)), 20), 3))
+Reason: 标准化双均线比率 × 3日Z-score收益率：通过比率形式消除量纲影响，Z-score标准化增强可比性。符合统计套利中的配对交易原理
+IC Mean: -0.0000, IR: -0.0246, Sharpe Mean: 0.0706, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: add(ts_rank(divide(ts_wmean(@close,@volume,5), ts_wmean(@close,@volume,20)), 10), multiply(ts_concent(@volume,5), ts_diff(ts_ret(@close,1), 1))
+Reason: 10日排名比值 + 成交量集中度×价格加速度：结合横截面相对强度和量价配合。根据行为金融学，高集中度成交量伴随价格加速预示趋势延续
+IC Mean: -0.0050, IR: -0.7402, Sharpe Mean: -0.4904, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_zscore(divide(ts_wmean(@close,@volume,5),ts_wmean(@close,@volume,20),20), ts_ret(ts_concent(@volume,5),3))
+Reason: 通道宽度标准化因子：20日Z-score标准化5日/20日均线比率 × 成交量集中度3日动量。通过统计标准化消除量纲，结合成交量分布变化
+IC Mean: -0.0010, IR: -0.2933, Sharpe Mean: -0.0917, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(ts_zscore(divide(ts_wmean(@close,@volume,5),ts_wmean(@close,@volume,20)),20), ts_rank(ts_ret(@volume,3),10), ts_diff(ts_wmean(@close,@volume,5),3))
+Reason: 三重验证因子：20日标准化均线比率 × 成交量变化率10日排名 × 5日均线3日差分。结合量价时空三维验证：价格比率衡量趋势强度，成交量排名确认市场参与度，均线差分捕捉加速度。符合顶级交易员杰西·利弗莫尔的『关键点』理论，只有当价格、成交量、动量三者共振时才是有效突破
+IC Mean: -0.0069, IR: -0.8904, Sharpe Mean: -0.6294, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(sign(ts_diff(ts_rank(@close,90),5), ts_rank(ts_diff(@volume,5),10))
+Reason: 超买背离因子：价格90日排名5日变化方向 × 成交量5日变化10日排名。价格高位但成交量下降时产生背离信号
+IC Mean: -0.0060, IR: -0.7503, Sharpe Mean: -0.4574, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(sign(ts_diff(ts_rank(@close,90),5), ts_rank(ts_diff(@volume,5),10))
+Reason: 修正版超买背离：价格90日排名5日变化方向 × 成交量5日变化10日排名。当价格高位但成交量下降时产生反向信号
+IC Mean: -0.0060, IR: -0.7503, Sharpe Mean: -0.4574, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(sign(ts_diff(ts_rank(@close,90),5)), ts_rank(abs(ts_diff(@volume,5)),10))
+Reason: 超买组合因子：价格90日排名加速上涨 × 成交量波动率排名。引入abs确保成交量变化幅度排名，sign处理价格方向
+IC Mean: -0.0068, IR: -0.9419, Sharpe Mean: -0.5589, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(multiply(less(ts_rsi(@close,14),#30),greater(@close,ts_min(@low,20)),greater(ts_ret(@close,1),#0.02))
+Reason: 超卖支撑反弹因子优化版：RSI14<30且价格突破20日支撑位，叠加单日涨幅>2%过滤假突破。根据行为金融学，超卖区间的放量突破更可能引发空头回补。
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.2388, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(multiply(greater(ts_rsi(@close,14),#70),less(@close,ts_max(@high,20)),less(ts_ret(@close,1),#-0.015))
+Reason: 超买阻力反转因子优化版：RSI14>70且价格跌破20日阻力位，叠加单日跌幅>1.5%确认趋势反转。符合阻力位价格挤压理论，配合加速下跌增强信号有效性。
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(multiply(less(ts_rsi(@close,14),#30),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),#0.02))
+Reason: 超卖支撑反弹因子V2：RSI14<30 + 价格突破20日支撑 + 单日涨幅>2%。结合支撑位量价分析，突破时伴随成交量放大更有效。
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.2388, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(multiply(greater(ts_rsi(@close,14),#70),less(@close,ts_max(@high,20))),multiply(less(ts_ret(@close,1),#-0.015),greater(ts_mean(@volume,5),#100000)))
+Reason: 超买阻力反转因子V2：RSI14>70 + 价格跌破20日阻力 + 单日跌幅>1.5% + 5日平均成交量>10万手。根据阻力区流动性理论，高成交量突破更可能引发趋势反转。
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,20)), 20), ts_std(@close,20))
+Reason: 量价齐升，波动率过滤
+IC Mean: -0.0095, IR: -0.5066, Sharpe Mean: -0.2571, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,20)), 20), ts_std(@close,20))
+Reason: 量价齐升，波动率过滤
+IC Mean: -0.0085, IR: -0.5460, Sharpe Mean: -0.4602, Start Date: 20240101, End Date: 20250401, Frequency: 5m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
+--------------------------------------------------

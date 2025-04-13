@@ -55,8 +55,14 @@ symbols = [
 # expression = "divide(subtract(@close, ts_ema(@close, 10)),@close)"
 expression = "multiply(ts_rank(@close,20),subtract(#1,ts_rank(ts_diff(@volume,3),10))"
 expression = "multiply(ts_rank(@close,20),subtract(#1,ts_rank(ts_diff(@volume,3),10))"
-reason = "超卖反弹：价格20日低位且成交量3日动量增强"
-
+expression = "divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,20)), 20), ts_std(@close,20))"
+expression = "divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,25)), 20), ts_sum(ts_ema(@volume,25),20))"
+expression = "divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,25), 20), ts_sum(ts_ema(@volume,25),20)"
+expression = "minus(divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,25)), 20), ts_sum(ts_ema(@volume,25),20)))"
+expression = "divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,20)),20), ts_sum(ts_ema(@volume,20),20))"
+reason = " 25日EMA成交量加权的20日累计收益率因子。通过EMA平滑成交量，计算加权平均收益率，捕捉量能持续放大期间的动量效应"
+reason = "修正后的25日EMA成交量加权动量因子。计算逻辑：1.用25日EMA平滑成交量 2.计算每日收益率与EMA成交量的乘积 3.20日累计乘积作为分子 4.20日累计EMA成交量作为分母 5.最后取反显示反向交易信号"
+reason = " 优化后的20日EMA成交量加权动量因子。表达式结构：1.使用ts_ema平滑成交量 2.计算收益率与EMA成交量的乘积 3.20日窗口求和并标准化"
 # 回测起始时间
 start_date = "20240101"  # Start date
 # 回测结束时间
