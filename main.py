@@ -19,7 +19,7 @@ def read_operators_doc(filepath: str) -> str:
         return f.read()
 
 
-# todo 只读表达式需要的字段
+# todo 1.只读表达式需要的字段 2. ft解析表达式直接崩溃，应该throw异常才对
 @mcp.tool(
     name="factor_performance",
     description="计算因子性能，输入因子表达式和选择这个表达式的原因，返回因子的[ic,ir,sharpe,err]\n"
@@ -82,17 +82,17 @@ def factors_performance(
     return results
 
 
-@mcp.tool(
-    name="read_operators",
-    description=(
-        "读取回测系统支持的算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
-    ),
-)
-def read_operators() -> str:
-    """
-    读取 operators.md 文件内容。
-    """
-    return read_operators_doc("finiance_data/operators.md")
+# @mcp.tool(
+#     name="read_operators",
+#     description=(
+#         "读取回测系统支持的算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
+#     ),
+# )
+# def read_operators() -> str:
+#     """
+#     读取 operators.md 文件内容。
+#     """
+#     return read_operators_doc("finiance_data/operators_cn.md")
 
 
 if __name__ == "__main__":

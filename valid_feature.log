@@ -182,3 +182,15 @@ Expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.2),ts_botk_mean(
 Reason: 高成交量区与低成交量区价格差异
 IC Mean: -0.0063, IR: -0.9007, Sharpe Mean: -0.4273, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
 --------------------------------------------------
+Expression: subtract(ts_zscore(@close,20), ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+Reason: 价格标准化与成交量相对强度差值：剥离市场整体波动
+IC Mean: -0.0144, IR: -1.7174, Sharpe Mean: -0.8891, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+Reason: EMA增强动量：3周期收益率与成交量乘积的15周期EMA，扣除10周期均值消除趋势
+IC Mean: -0.0174, IR: -1.4361, Sharpe Mean: -0.8181, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),#0.001))
+Reason: 通道突破因子：20周期高低通道突破强度与成交量波动率标准化
+IC Mean: -0.0060, IR: -0.9597, Sharpe Mean: -0.4793, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------

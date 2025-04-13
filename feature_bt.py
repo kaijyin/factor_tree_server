@@ -15,7 +15,7 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
-        logging.StreamHandler(),  # 输出到终端
+        # logging.StreamHandler(),  # 输出到终端
     ],
 )
 logger = logging.getLogger(__name__)
@@ -100,7 +100,7 @@ def caculate_ic_ir_sharpe(
     logger.info(f"Testing performance of expression: {expression}")
     logger.info(f"Reason: {reason}")
     logger.info(
-        f"Start date: {start_date}, End date: {end_date}, frequency: {frequency}"
+        f"Start date: {start_date}, End date: {end_date}, frequency: {frequency}, ret_frequency: {ret_frequency}, interval_days: {interval_days}"
     )
     logger.info(f"Backtesting symbols: {symbols}")
 
@@ -200,17 +200,27 @@ def caculate_ic_ir_sharpe(
         logger.info(
             f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}"
         )
-        if abs(ic_mean) > 0.005:
-            # 将表达式、原因和其他参数写入 valid_feature.log
-            with open("valid_feature.log", "a", encoding="utf-8") as log_file:
-                log_file.write(f"Expression: {expression}\n")  # 第一行：表达式
-                log_file.write(f"Reason: {reason}\n")  # 第二行：原因
-                log_file.write(  # 第三行：其他参数
-                    f"IC Mean: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe Mean: {sharpe_mean:.4f}, "
-                    f"Start Date: {start_date}, End Date: {end_date}, Frequency: {frequency} RetFrequency:{ret_frequency}, "
-                    f"Symbols: {', '.join(symbols)}, Interval Days: {interval_days}\n"
-                )
-                log_file.write("-" * 50 + "\n")  # 分隔符
+
+        # 定义日志写入函数
+        def write_log(file_name, condition=True):
+            if condition:
+                with open(
+                    f"{config.logdir}/{file_name}", "a", encoding="utf-8"
+                ) as log_file:
+                    log_file.write(f"Expression: {expression}\n")  # 第一行：表达式
+                    log_file.write(f"Reason: {reason}\n")  # 第二行：原因
+                    log_file.write(  # 第三行：其他参数
+                        f"IC Mean: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe Mean: {sharpe_mean:.4f}, "
+                        f"Start Date: {start_date}, End Date: {end_date}, Frequency: {frequency} RetFrequency:{ret_frequency}, "
+                        f"Symbols: {', '.join(symbols)}, Interval Days: {interval_days}\n"
+                    )
+                    log_file.write("-" * 50 + "\n")  # 分隔符
+
+        # 写入 features.log
+        write_log("features.log")
+
+        # 如果 IC > 0.01，写入 valid_features.log
+        write_log("valid_features.log", condition=(ic_mean > 0.01))
         return ic_mean, ir, sharpe_mean, "success"
     else:
         logger.warning("No valid metrics calculated.")

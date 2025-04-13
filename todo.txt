@@ -1,8 +1,45 @@
-编写斜率算子
+编写斜率算子,ts_slope
 2025-04-11 19:16:41,388 - INFO - Testing performance of expression: divide(ts_slope(ts_ema(@close,34),5), ts_std(@close,34))
 2025-04-11 19:16:41,388 - INFO - Reason: 均线斜率动量：34周期EMA的5周期斜率经波动率标准化，捕捉趋势加速度
 2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
 
+编写ts_percentage
+2025-04-12 23:23:19,126 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
+2025-04-12 23:23:19,127 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 23:23:35,762 - ERROR - Error in calculating metrics: Unknown operator name: ts_percentile
+2025-04-12 23:23:35,783 - INFO - Testing performance of expression: ts_rank(divide(subtract(ts_mean(@close,10),ts_percentile(@close,20)),add(ts_std(@close,5),#0.001)),8)
+2025-04-12 23:23:35,783 - INFO - Reason: 极端超卖：10日均线与20%分位差标准化排名
+2025-04-12 23:23:35,783 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
+2025-04-12 23:23:35,783 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-12 23:23:52,771 - ERROR - Error in calculating metrics: Unknown operator name: ts_percentile
+2025-04-12 23:23:52,788 - INFO - Testing performance of expression: multiply(sign(ts_diff(ts_percentile(@close,90),5),ts_rank(ts_diff(@volume,5),10))
+2025-04-12 23:23:52,788 - INFO - Reason: 超买背离：价格触及90%分位但成交量下降
+2025-04-12 23:23:52,788 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
+2025-04-12 23:23:52,788 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+
+编写ts_less,ts_greater
+替换比较运算符为函数形式（ts_less/ts_greater）
+
+{
+  "expressions": [
+    "ts_subtract(ts_wmean(@close, @volume, 5), ts_wmean(@close, @volume, 20))",
+    "ts_ret(ts_subtract(ts_wmean(@close, @volume, 5), ts_wmean(@close, @volume, 20)), 3)"
+  ],
+  "reasons": [
+    "基于量价加权的双均线差值因子，5日与20日加权均线差值反映短期动能",
+    "在差值基础上计算3日收益率，捕捉趋势持续性。符合量价理论中的动量效应，当短期均线突破长期均线时形成趋势信号"
+  ]
+}
+
+为什么会NAN
+--------------------------------------------------
+Expression: multiply(multiply(less(ts_rsi(@close,14),#30),greater(@close,ts_min(@low,20)),greater(ts_ret(@close,1),#0.02))
+Reason: 超卖支撑反弹因子优化版：RSI14<30且价格突破20日支撑位，叠加单日涨幅>2%过滤假突破。根据行为金融学，超卖区间的放量突破更可能引发空头回补。
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.2388, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(multiply(greater(ts_rsi(@close,14),#70),less(@close,ts_max(@high,20)),less(ts_ret(@close,1),#-0.015))
+Reason: 超买阻力反转因子优化版：RSI14>70且价格跌破20日阻力位，叠加单日跌幅>1.5%确认趋势反转。符合阻力位价格挤压理论，配合加速下跌增强信号有效性。
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
 
 主观经验：
 算子：不同的窗口也会有区别，但区别普遍不大
@@ -12,4 +49,8 @@
 
 高频的因子普遍ic比较小，1m
 
-
+动量加权因子 (5周期):
+量价效率因子 (10周期):
+EMA增强动量因子 (15周期):
+通道突破因子 (20周期):
+均值回归因子 (40周期):
