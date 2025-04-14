@@ -58,3 +58,39 @@ Expression: minus(divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,15)), 
 Reason: 修正后的25日EMA成交量加权动量因子。计算逻辑：1.用25日EMA平滑成交量 2.计算每日收益率与EMA成交量的乘积 3.20日累计乘积作为分子 4.20日累计EMA成交量作为分母 5.最后取反显示反向交易信号
 IC Mean: 0.0116, IR: 0.6363, Sharpe Mean: 0.3864, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
 --------------------------------------------------
+Expression: ts_zscore(subtract(ts_ema(@close,89),ts_ema(@close,233)),144)
+Reason: EMA动量黄金比例V3：89/233周期EMA差值经144周期标准化（3倍预测窗口）
+IC Mean: 0.0145, IR: 0.5100, Sharpe Mean: 0.4843, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(
+  ts_std(ts_ret(@close,1),5),
+  ts_mean(
+    ts_std(@close,30),
+    30
+  )
+)
+Reason: 动态波动率因子V3：
+1. 分子采用5周期短期波动率
+2. 分母使用30周期波动率的30日均值
+IC Mean: 0.0102, IR: 1.1834, Sharpe Mean: 0.7059, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: multiply(divide(subtract(ts_mean(@close,42),ts_min(@close,42)),subtract(ts_max(@close,42),ts_min(@close,42))),relu(subtract(ts_std(@volume,15),#2.5)),subtract(#1,ts_rank(@close,90)))
+Reason: RSI三重复合优化：1.42周期标准化（匹配30分钟预测*1.4倍） 2.15分钟成交量波动>2.5标准差（异常波动过滤） 3.90分钟价格排名前10%（超买区域确认） | 理论基础：结合《海龟交易法则》突破策略与《以交易为生》中的RSI三重过滤原则
+IC Mean: 0.0156, IR: 0.6864, Sharpe Mean: 0.3793, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))
+Reason: MACD底背离：当价格创60分钟新低时，MACD值未同步新低，预示下跌动能减弱
+IC Mean: 0.0688, IR: 3.6612, Sharpe Mean: 2.0957, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))
+Reason: MACD底背离优化：当价格创60分钟新低时，MACD值未同步新低，差值扩大预示反弹机会
+IC Mean: 0.0688, IR: 3.6612, Sharpe Mean: 2.0957, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: divide(subtract(subtract(ts_mean(@close,20), multiply(#2, ts_std(@close,20))), @close), ts_std(@close,20))
+Reason: 标准化价格差值
+IC Mean: 0.0136, IR: 1.1231, Sharpe Mean: 0.6242, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------
+Expression: ts_ema(@volume,20)
+Reason: 20周期成交量EMA
+IC Mean: 0.0169, IR: 0.4805, Sharpe Mean: 0.3034, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+--------------------------------------------------

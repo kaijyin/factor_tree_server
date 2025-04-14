@@ -122,9 +122,9 @@ Expression: ts_sum(multiply(ts_diff(@close,1), @volume), 30)
 Reason: VPT指标：价格变动与成交量的乘积累积，符合行为金融的动量效应
 IC Mean: -0.0116, IR: -0.9144, Sharpe Mean: -0.3054, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:5m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 90
 --------------------------------------------------
-2025-04-12 15:42:43,318 - INFO - Testing performance of expression: ts_rsi(@close, 14)
-2025-04-12 15:42:43,318 - INFO - Reason: RSI：14周期相对强弱指数
-2025-04-12 15:43:27,042 - INFO - Combined IC: -0.0095, IR: -8.5082, Sharpe: -0.9926
+Expression: ts_rsi(@close, 14)
+Reason: RSI：14周期相对强弱指数
+Combined IC: -0.0095, IR: -8.5082, Sharpe: -0.9926
 --------------------------------------------------
 Expression: ts_wmean(@close, @volume, 20)
 Reason: 优化VWAP窗口到20周期(100分钟)提高灵敏度

@@ -82,17 +82,17 @@ def factors_performance(
     return results
 
 
-# @mcp.tool(
-#     name="read_operators",
-#     description=(
-#         "读取回测系统支持的算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
-#     ),
-# )
-# def read_operators() -> str:
-#     """
-#     读取 operators.md 文件内容。
-#     """
-#     return read_operators_doc("finiance_data/operators_cn.md")
+@mcp.tool(
+    name="read_operators",
+    description=(
+        "读取回测系统支持的算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
+    ),
+)
+def read_operators() -> str:
+    """
+    读取 operators.md 文件内容。
+    """
+    return read_operators_doc("finiance_data/operators_cn.md")
 
 
 if __name__ == "__main__":

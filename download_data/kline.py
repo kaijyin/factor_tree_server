@@ -121,6 +121,9 @@ def download_by_day(
                 "http": proxy_url,
                 "https": proxy_url,
             },
+            "requests_params": {
+                "pool_maxsize": 50,  # 增加连接池大小
+            },
         }
     )
 

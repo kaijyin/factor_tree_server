@@ -33,7 +33,7 @@ end_date = "20250401"  # End date
 # 回测数据频率
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
-ret_frequency = "15m"  # Return frequency
+ret_frequency = "30m"  # Return frequency
 
 # backtest
 bt_interval_days = 30  # compute ic for each interval
