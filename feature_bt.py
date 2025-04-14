@@ -218,9 +218,6 @@ def caculate_ic_ir_sharpe(
 
         # 写入 features.log
         write_log("features.log")
-
-        # 如果 IC > 0.01，写入 valid_features.log
-        write_log("valid_features.log", condition=(ic_mean > 0.01))
         return ic_mean, ir, sharpe_mean, "success"
     else:
         logger.warning("No valid metrics calculated.")

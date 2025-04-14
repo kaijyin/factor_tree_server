@@ -41,6 +41,12 @@ Expression: multiply(multiply(greater(ts_rsi(@close,14),#70),less(@close,ts_max(
 Reason: 超买阻力反转因子优化版：RSI14>70且价格跌破20日阻力位，叠加单日跌幅>1.5%确认趋势反转。符合阻力位价格挤压理论，配合加速下跌增强信号有效性。
 IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
 
+这个算子在某些月份ic非常高，其他月份为nan
+Expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
+IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.7030, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
+
+
 主观经验：
 算子：不同的窗口也会有区别，但区别普遍不大
 修改后区别不大的原因：很可能是只修改了常数级，如果修改10倍的话，可能就会体现出区别
@@ -54,3 +60,7 @@ IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 2
 EMA增强动量因子 (15周期):
 通道突破因子 (20周期):
 均值回归因子 (40周期):
+
+
+尝试算子库的其他算子
+1.用RSI和TOPfilter编写超买超卖因子。
