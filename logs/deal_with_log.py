@@ -1,14 +1,16 @@
 import re
 import csv
+import os
 
 
-def process_log_file(log_file_path, output_csv_path):
+def process_and_filter_log_file(log_file_path, filtered_csv_path, ic_threshold=0.005):
     """
-    处理日志文件并生成 CSV 文件，同时对表达式去重，并按照 IC 值排序。
+    处理日志文件和现有的 CSV 文件，筛选因子并去重，更新 CSV 文件。
 
     参数:
         log_file_path: 日志文件路径
-        output_csv_path: 输出的 CSV 文件路径
+        filtered_csv_path: 已筛选的 CSV 文件路径
+        ic_threshold: IC 值的绝对值阈值（默认 0.005）
     """
     # 正则表达式匹配日志内容
     expression_pattern = r"Expression: (.+)"
@@ -23,9 +25,9 @@ def process_log_file(log_file_path, output_csv_path):
     interval_days_pattern = r"Interval Days: (\d+)"
 
     # 存储解析后的数据
-    data = []
+    log_data = []
 
-    # 打开日志文件并逐行解析
+    # 读取日志文件
     with open(log_file_path, "r", encoding="utf-8") as log_file:
         lines = log_file.readlines()
         current_entry = {}
@@ -68,21 +70,43 @@ def process_log_file(log_file_path, output_csv_path):
             # 如果遇到分隔符，表示一个完整的条目结束
             if "--------------------------------------------------" in line:
                 if current_entry:
-                    data.append(current_entry)
+                    log_data.append(current_entry)
                     current_entry = {}
 
-    # 对表达式去重（保留第一个出现的条目）
-    unique_data = {entry["expression"]: entry for entry in data}.values()
+    # 从 filtered_features.csv 中读取现有数据
+    csv_data = []
+    if os.path.exists(filtered_csv_path):
+        with open(filtered_csv_path, "r", encoding="utf-8") as csv_file:
+            reader = csv.DictReader(csv_file)
+            csv_data = list(reader)
 
-    # 按 IC 值排序（降序）
-    sorted_data = sorted(
-        unique_data,
-        key=lambda x: float(x["ic"]) if x["ic"] not in ["nan", ""] else float("-inf"),
+    # 合并日志数据和 CSV 数据
+    combined_data = log_data + csv_data
+
+    # 对表达式去重（保留第一个出现的条目）
+    unique_data = {entry["expression"]: entry for entry in combined_data}.values()
+
+    # 按 IC 的绝对值排序，并过滤符合条件的因子
+    filtered_and_sorted_data = sorted(
+        (
+            entry
+            for entry in unique_data
+            if (
+                entry.get("ic") not in ["nan", ""]
+                and abs(float(entry["ic"])) > ic_threshold
+            )
+            or (entry.get("ir") not in ["nan", ""] and abs(float(entry["ir"])) > 1)
+            or (
+                entry.get("sharpe") not in ["nan", ""]
+                and abs(float(entry["sharpe"])) > 1
+            )
+        ),
+        key=lambda x: abs(float(x["ic"])) if x.get("ic") not in ["nan", ""] else 0,
         reverse=True,
     )
 
-    # 写入 CSV 文件
-    with open(output_csv_path, "w", encoding="utf-8", newline="") as csv_file:
+    # 写入更新后的数据到 filtered_features.csv
+    with open(filtered_csv_path, "w", encoding="utf-8", newline="") as csv_file:
         writer = csv.writer(csv_file)
         # 写入表头
         writer.writerow(
@@ -100,7 +124,7 @@ def process_log_file(log_file_path, output_csv_path):
             ]
         )
         # 写入数据
-        for entry in sorted_data:
+        for entry in filtered_and_sorted_data:
             writer.writerow(
                 [
                     entry.get("expression", ""),
@@ -116,9 +140,10 @@ def process_log_file(log_file_path, output_csv_path):
                 ]
             )
 
+    print(f"处理完成，更新后的文件位于: {filtered_csv_path}")
+
 
 # 示例调用
 log_file_path = "features.log"  # 日志文件路径
-output_csv_path = "features_sorted.csv"  # 输出的 CSV 文件路径
-process_log_file(log_file_path, output_csv_path)
-print(f"日志文件已处理完成，生成的 CSV 文件位于: {output_csv_path}")
+filtered_csv_path = "filtered_features.csv"  # 已筛选的 CSV 文件路径
+process_and_filter_log_file(log_file_path, filtered_csv_path)

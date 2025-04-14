@@ -4714,16 +4714,8 @@
 2025-04-14 16:58:51,383 - INFO - Factor tree created for expression: ts_zscore(ts_diff(ts_rsi(@close, 30),3),30)
 2025-04-14 16:58:52,472 - INFO - Metrics for interval 2025-02-19 00:00:00 to 2025-03-21 00:00:00: IC=0.017191874268401592, IR=2.3429839263743415, Sharpe=2.3854543246342366
 2025-04-14 16:58:52,472 - INFO - Combined IC: -0.0050, IR: -0.5203, Sharpe: -0.4901
-2025-04-14 16:58:52,473 - INFO - Testing performance of expression: divide(
-  ts_std(ts_ret(@close,1),5),
-  ts_mean(
-    ts_std(@close,30),
-    30
-  )
-)
-2025-04-14 16:58:52,473 - INFO - Reason: 动态波动率因子V3：
-1. 分子采用5周期短期波动率
-2. 分母使用30周期波动率的30日均值
+2025-04-14 16:58:52,473 - INFO - Testing performance of expression: divide(ts_std(ts_ret(@close,1),5),ts_mean(ts_std(@close,30),30))
+2025-04-14 16:58:52,473 - INFO - Reason: 动态波动率因子V3：1. 分子采用5周期短期波动率2. 分母使用30周期波动率的30日均值
 2025-04-14 16:58:52,473 - INFO - Start date: 20230101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
 2025-04-14 16:58:52,473 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
 2025-04-14 16:58:53,243 - INFO - Factor tree created for expression: divide(ts_std(ts_ret(@close,1),5),ts_mean(ts_std(@close,30),30))
@@ -8580,3 +8572,746 @@
 2025-04-14 19:23:40,316 - INFO - Factor tree created for expression: ts_filter_up(ts_rsi(@close, 14),subtract(ts_ema(@close,12),ts_ema(@close,26)),3)
 2025-04-14 19:23:41,434 - INFO - Metrics for interval 2025-02-19 00:00:00 to 2025-03-21 00:00:00: IC=-0.020130427484663076, IR=-0.9278632009644525, Sharpe=-0.9373114565988775
 2025-04-14 19:23:41,434 - INFO - Combined IC: -0.0076, IR: -0.5568, Sharpe: -0.3016
+2025-04-14 22:30:09,991 - INFO - Testing performance of expression: @close
+2025-04-14 22:30:09,991 - INFO - Reason:  优化后的20日EMA成交量加权动量因子。表达式结构：1.使用ts_ema平滑成交量 2.计算收益率与EMA成交量的乘积 3.20日窗口求和并标准化
+2025-04-14 22:30:09,991 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-14 22:30:09,991 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-14 22:30:11,203 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:14,043 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:16,847 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:19,612 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:22,387 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:25,177 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:27,970 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:30,784 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:33,583 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:36,401 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:39,201 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:42,042 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:44,806 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:47,609 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:50,433 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.07002732671192753, IR=-2.8770879631946125, Sharpe=-1.8652103530863262
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.08419094011579117, IR=-6.606415816433704, Sharpe=-4.068117003614977
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.0952389183943273, IR=-3.1078554539100827, Sharpe=-2.794385702556593
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.07409428378076856, IR=-2.7832040298919307, Sharpe=-2.506668531498807
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.018896970729512894, IR=-0.6795838353316817, Sharpe=-0.535742776605014
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.07135008106796263, IR=-1.8999437603719793, Sharpe=-1.970156345563854
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.003279738968445177, IR=-0.06784069698621979, Sharpe=0.061098265254486674
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.09110760986016597, IR=-4.889196221910354, Sharpe=-3.0828517372792157
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.07067300530718407, IR=-5.5157739301755075, Sharpe=-3.417711348989547
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.07926643798884496, IR=-3.6221372224727593, Sharpe=-2.179751416715535
+2025-04-14 22:30:50,443 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.028479882437105516, IR=-0.7295418786987916, Sharpe=-0.5746932748699517
+2025-04-14 22:30:50,444 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.0750601062005961, IR=-2.811798332693665, Sharpe=-2.1304690757346623
+2025-04-14 22:30:50,444 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.04730404743045974, IR=-2.6328833375562275, Sharpe=-1.3765606817891336
+2025-04-14 22:30:50,444 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.09115266585972316, IR=-3.2597145934473084, Sharpe=-1.0049634368698181
+2025-04-14 22:30:50,450 - INFO - Factor tree created for expression: @close
+2025-04-14 22:30:52,128 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.10842718580803833, IR=-5.954175236325438, Sharpe=-3.433830194086754
+2025-04-14 22:30:52,128 - INFO - Combined IC: -0.0672, IR: -2.3267, Sharpe: -2.0587
+2025-04-14 22:31:29,934 - INFO - Testing performance of expression: ts_zscore(@close,20)
+2025-04-14 22:31:29,934 - INFO - Reason:  优化后的20日EMA成交量加权动量因子。表达式结构：1.使用ts_ema平滑成交量 2.计算收益率与EMA成交量的乘积 3.20日窗口求和并标准化
+2025-04-14 22:31:29,934 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-14 22:31:29,934 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-14 22:31:31,153 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:34,024 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:36,802 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:39,576 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:42,408 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:45,204 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:48,143 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:51,017 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:53,872 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:56,638 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:31:59,541 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:32:02,405 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:32:05,219 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:32:08,079 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:32:11,099 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.028891844213683942, IR=-0.9938538782355093, Sharpe=-1.142236078986551
+2025-04-14 22:32:11,108 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.007255472013581211, IR=-0.39679850177406684, Sharpe=-0.26185935710646513
+2025-04-14 22:32:11,108 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.019591633483086943, IR=-0.9380927668413366, Sharpe=-0.9564062673909052
+2025-04-14 22:32:11,108 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.004558943309964727, IR=-0.2969313925221775, Sharpe=-0.3101972689278345
+2025-04-14 22:32:11,108 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.0023268210384217673, IR=-0.149891315250266, Sharpe=-0.17500775989146244
+2025-04-14 22:32:11,108 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.01617685543805484, IR=-0.8036776234105382, Sharpe=-0.8388962475068535
+2025-04-14 22:32:11,109 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.003838661746197169, IR=-0.3348121227224325, Sharpe=-0.4000919556384427
+2025-04-14 22:32:11,109 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0018429491710213071, IR=-0.11096753862233356, Sharpe=-0.013843067561722223
+2025-04-14 22:32:11,109 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03798739445988435, IR=-1.6491846027643324, Sharpe=-1.2318268794293026
+2025-04-14 22:32:11,109 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.031213721259481044, IR=-1.3836595910463438, Sharpe=-1.134893990746949
+2025-04-14 22:32:11,109 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.018401311861552864, IR=-0.7802855941989328, Sharpe=-1.0359454804203485
+2025-04-14 22:32:11,109 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.0017051927111496792, IR=0.0682645711566822, Sharpe=0.041709009880619506
+2025-04-14 22:32:11,109 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.004574062072075306, IR=0.18558209012352442, Sharpe=0.5026849761305379
+2025-04-14 22:32:11,109 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.008550265820498596, IR=0.3378513831303617, Sharpe=0.3049124635594885
+2025-04-14 22:32:11,115 - INFO - Factor tree created for expression: ts_zscore(@close,20)
+2025-04-14 22:32:12,819 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.012862821950582056, IR=-0.6359773156211265, Sharpe=-0.7456735232556704
+2025-04-14 22:32:12,820 - INFO - Combined IC: -0.0113, IR: -0.8507, Sharpe: -0.4932
+2025-04-14 22:35:24,193 - INFO - Testing performance of expression: add(ts_mean(@close,20), multiply(#2, ts_std(@close,20)))
+2025-04-14 22:35:24,193 - INFO - Reason: 布林带上轨
+2025-04-14 22:35:24,193 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-14 22:35:24,193 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-14 22:35:25,428 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:28,218 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:31,069 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:33,970 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:36,747 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:39,525 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:42,284 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:45,055 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:47,885 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:50,749 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:53,557 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:56,426 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:35:59,222 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:02,064 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:04,793 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.07552152096563469, IR=-2.706650026312046, Sharpe=-2.071392473164061
+2025-04-14 22:36:04,793 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.07008603894573752, IR=-5.580076158514279, Sharpe=-3.425675492471221
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.04564615064485045, IR=-2.649034662688759, Sharpe=-1.3749778146688094
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.08549768883409849, IR=-3.062384414296043, Sharpe=-0.9627385206251229
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0016842796954058708, IR=-0.034800003865252734, Sharpe=0.08512101992920063
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.017345316388646156, IR=-0.6333248374840169, Sharpe=-0.4887782496979606
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.06848699952198484, IR=-1.9099072617941804, Sharpe=-1.9748087152001683
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.07033722288741209, IR=-2.7198040416115576, Sharpe=-2.451228291516628
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.08645494940588024, IR=-6.615961812401728, Sharpe=-4.005226125374762
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.07703185734449794, IR=-3.601416063989015, Sharpe=-2.1774840399841144
+2025-04-14 22:36:04,803 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.0949546348758559, IR=-3.0566182107239355, Sharpe=-2.7617640417661615
+2025-04-14 22:36:04,804 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.07145935776310605, IR=-2.935006315098872, Sharpe=-1.91866559516493
+2025-04-14 22:36:04,804 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.026994276774011818, IR=-0.6895385355858792, Sharpe=-0.5358817964721274
+2025-04-14 22:36:04,804 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.0834679618811009, IR=-5.117919858977007, Sharpe=-3.0565003863712055
+2025-04-14 22:36:04,810 - INFO - Factor tree created for expression: add(ts_mean(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:06,494 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.10158903914047397, IR=-5.419920174051565, Sharpe=-3.585592937535326
+2025-04-14 22:36:06,495 - INFO - Combined IC: -0.0651, IR: -2.3095, Sharpe: -2.0470
+2025-04-14 22:36:21,929 - INFO - Testing performance of expression: add(ts_ema(@close,20), multiply(#2, ts_std(@close,20)))
+2025-04-14 22:36:21,929 - INFO - Reason: 布林带上轨
+2025-04-14 22:36:21,930 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-14 22:36:21,930 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-14 22:36:23,067 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:25,895 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:28,763 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:31,597 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:34,428 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:37,263 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:40,068 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:42,920 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:45,752 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:48,667 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:51,476 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:54,295 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:57,145 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:36:59,956 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:37:02,816 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.07078054225759664, IR=-2.7186606988443187, Sharpe=-2.453799143800709
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0016606605962818288, IR=-0.0342866344674623, Sharpe=0.08680852212939165
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.07141462674800358, IR=-2.9330140295599785, Sharpe=-1.9153709891380357
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.09512993985981869, IR=-3.060978740853946, Sharpe=-2.767592766450984
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.045653215244648514, IR=-2.630296527115367, Sharpe=-1.3674108615529297
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.07028856791613501, IR=-5.585034283939731, Sharpe=-3.427570225860342
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.01764057129712206, IR=-0.643977054396534, Sharpe=-0.49938275412038596
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.026961525186012632, IR=-0.6853319236817131, Sharpe=-0.5319046701267226
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.07562340084237806, IR=-2.7101197901941916, Sharpe=-2.07317555960176
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.06898156339709367, IR=-1.909652549520972, Sharpe=-1.9716507087400557
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.08384580847037151, IR=-5.108129793848491, Sharpe=-3.0605008391756066
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.08644635646927389, IR=-6.612482707039863, Sharpe=-4.005057938326483
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.07728163559608217, IR=-3.6061271986150683, Sharpe=-2.179769142768935
+2025-04-14 22:37:02,821 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.08589406801161945, IR=-3.090208707828755, Sharpe=-0.9680819542625742
+2025-04-14 22:37:02,824 - INFO - Factor tree created for expression: add(ts_ema(@close,20),multiply(2.000000,ts_std(@close,20)))
+2025-04-14 22:37:04,522 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.10204568185300615, IR=-5.4644316348400395, Sharpe=-3.5859887114652427
+2025-04-14 22:37:04,522 - INFO - Combined IC: -0.0653, IR: -2.3102, Sharpe: -2.0480
+2025-04-14 23:39:48,322 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:39:48,322 - INFO - Reason: 终极空头动量优化
+2025-04-14 23:39:48,322 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-14 23:39:48,322 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-14 23:39:49,463 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:39:52,284 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:39:55,197 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:39:58,106 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:01,000 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:03,893 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:06,727 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:09,543 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:12,399 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:15,238 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:18,102 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:21,047 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:23,927 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:26,787 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:29,620 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.03521523007767876, IR=2.0794574262319885, Sharpe=1.725513549015977
+2025-04-14 23:40:29,630 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.020297190351860023, IR=1.1449385302743653, Sharpe=1.0838018176614908
+2025-04-14 23:40:29,630 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.04922119738396172, IR=-0.9465726835953013, Sharpe=-0.4971884687049672
+2025-04-14 23:40:29,630 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03918226350805383, IR=-0.8811361328075816, Sharpe=-0.8302930725989686
+2025-04-14 23:40:29,630 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.007543970725605323, IR=-0.544611028480391, Sharpe=-0.5812065664848737
+2025-04-14 23:40:29,630 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.03896156167520837, IR=-0.826857111972847, Sharpe=-0.6631714552421444
+2025-04-14 23:40:29,630 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.024485098566428894, IR=-1.297963979210389, Sharpe=-1.1357265960767928
+2025-04-14 23:40:29,631 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.030558176394928662, IR=-1.382938628701485, Sharpe=-1.6887727429214237
+2025-04-14 23:40:29,631 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.021763376384973318, IR=-0.4968985960848923, Sharpe=-0.5727400238170214
+2025-04-14 23:40:29,631 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.022954503309236395, IR=0.7905765192895181, Sharpe=0.43225835680877556
+2025-04-14 23:40:29,631 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.0144983248613934, IR=-0.5210783344851426, Sharpe=-0.5171733411993399
+2025-04-14 23:40:29,631 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.10606790971694645, IR=-2.1010686552580933, Sharpe=-1.6372468410268197
+2025-04-14 23:40:29,631 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.010020729972401927, IR=-0.41968266213151645, Sharpe=-0.2735463779862608
+2025-04-14 23:40:29,631 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.008279315722595082, IR=-0.2831582463452143, Sharpe=-0.3656012206557216
+2025-04-14 23:40:29,637 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-14 23:40:31,364 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.040868484523599945, IR=-1.1090225469863457, Sharpe=-0.7507773201041988
+2025-04-14 23:40:31,365 - INFO - Combined IC: -0.0209, IR: -0.6293, Sharpe: -0.4181
+2025-04-14 23:58:11,217 - INFO - Processing request of type ListToolsRequest
+2025-04-14 23:58:11,220 - INFO - Processing request of type ListResourcesRequest
+2025-04-14 23:58:11,221 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-14 23:58:36,434 - INFO - Processing request of type ListToolsRequest
+2025-04-14 23:58:36,438 - INFO - Processing request of type ListResourcesRequest
+2025-04-14 23:58:36,441 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-15 00:03:11,756 - INFO - Processing request of type CallToolRequest
+2025-04-15 00:03:11,756 - INFO - Testing performance of expression: divide(ts_sum(multiply(relu(ts_ret(@close,1), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25)
+2025-04-15 00:03:11,756 - INFO - Reason: 动量纯度因子优化版：1.修复括号问题 2.价格1周期收益率 3.20周期成交量EMA 4.25日动量窗口
+2025-04-15 00:03:11,756 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:03:11,756 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:03:13,013 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:15,910 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:18,835 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:21,752 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:24,672 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:27,592 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:30,506 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:33,367 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:36,297 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:39,272 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:42,239 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:45,171 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:48,101 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:51,028 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:53,972 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.02893253198812324, IR=0.830323658411217, Sharpe=0.989809942195552
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.028845742205527387, IR=1.1445997126321286, Sharpe=1.0658792641987747
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.007637638653032198, IR=-0.22051510911598268, Sharpe=-0.3646256254069293
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.016204528191423987, IR=0.5701297175043681, Sharpe=0.48479364754432525
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.02222277790619631, IR=1.4979414866663898, Sharpe=1.4780401214420789
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.009160929293058515, IR=0.22022156763685746, Sharpe=0.20225063282879904
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.012094906213178436, IR=0.4101109352795954, Sharpe=0.34385481886471986
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.05417418048430692, IR=0.6886531084043201, Sharpe=0.383130159056676
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.008187875956424541, IR=0.37192836355065145, Sharpe=0.40315146097936183
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.010856064855159137, IR=0.3842868724741554, Sharpe=0.36483820101038006
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.03499029951853418, IR=1.544625876707197, Sharpe=1.3165089150078833
+2025-04-15 00:03:53,977 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.07897796136486412, IR=3.76234640547333, Sharpe=3.17972764915224
+2025-04-15 00:03:53,978 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.020063654270159045, IR=0.6495890879171045, Sharpe=0.44284985736877497
+2025-04-15 00:03:53,978 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.03178253945901107, IR=-1.0128219306583566, Sharpe=-0.9171102274750548
+2025-04-15 00:03:53,980 - INFO - Factor tree created for expression: divide(ts_sum(multiply(relu(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:55,753 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=0.007466083381126504, IR=0.12545429719069334, Sharpe=0.23105080179322524
+2025-04-15 00:03:55,753 - INFO - Combined IC: 0.0195, IR: 0.7946, Sharpe: 0.6403
+2025-04-15 00:03:55,756 - INFO - Testing performance of expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:55,756 - INFO - Reason: 空头纯度因子终极版：1.负收益捕捉 2.成交量EMA平滑 3.参数周期对齐
+2025-04-15 00:03:55,757 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:03:55,757 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:03:56,873 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:03:59,780 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:02,703 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:05,630 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:08,512 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:11,443 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:14,428 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:17,364 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:20,257 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:23,176 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:26,160 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:29,082 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:32,019 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:34,943 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:38,097 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.026229493604009363, IR=-0.7220355785814989, Sharpe=-0.6310288407258966
+2025-04-15 00:04:38,107 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.054382244390290504, IR=-1.089853506399645, Sharpe=-0.7282764218332073
+2025-04-15 00:04:38,107 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.029403305442300926, IR=-0.7876141894002552, Sharpe=-0.6313523385638105
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.01514094041548647, IR=-0.6846886919800182, Sharpe=-0.6260263711682964
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.055851406865419846, IR=-2.1177207276693504, Sharpe=-2.0534937577010854
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.030662296398109648, IR=-0.760895634267819, Sharpe=-1.0150779028210577
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.06225515186373262, IR=-1.4636934624571674, Sharpe=-1.4843682970776668
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.007695158310982432, IR=-0.2699455607751528, Sharpe=-0.41657888056348125
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.029746903408577455, IR=-1.0683950439462897, Sharpe=-0.8842125436295889
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.05464506889467033, IR=-3.047958520387736, Sharpe=-3.200185490204412
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.06404824294537699, IR=-1.486331911608138, Sharpe=-1.3449643169358987
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.0075998543449897465, IR=0.27861269367649155, Sharpe=0.4417927579355681
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.01886347818930902, IR=-0.5157531362099994, Sharpe=-0.5341973021586122
+2025-04-15 00:04:38,108 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.014381103202919944, IR=-0.6774914583778177, Sharpe=-0.6155457362866166
+2025-04-15 00:04:38,116 - INFO - Factor tree created for expression: divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,20)),25),ts_sum(ts_ema(@volume,20),25))
+2025-04-15 00:04:39,922 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.048208614784191445, IR=-1.6272209543895233, Sharpe=-0.995841990362105
+2025-04-15 00:04:39,922 - INFO - Combined IC: -0.0336, IR: -1.5869, Sharpe: -0.9813
+2025-04-15 00:04:39,925 - INFO - Testing performance of expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:04:39,925 - INFO - Reason: 复合增强因子：1.15周期成交量响应 2.20日动量窗口 3.30周期波动率过滤
+2025-04-15 00:04:39,925 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:04:39,925 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:04:41,002 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:04:43,948 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:04:46,966 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:04:49,936 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:04:52,826 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:04:55,785 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:04:58,707 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:01,596 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:04,467 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:07,313 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:10,516 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:13,491 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:16,508 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:19,686 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:22,746 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.024485098566428894, IR=-1.297963979210389, Sharpe=-1.1357265960767928
+2025-04-15 00:05:22,751 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.008279315722595082, IR=-0.2831582463452143, Sharpe=-0.3656012206557216
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.10606790971694645, IR=-2.1010686552580933, Sharpe=-1.6372468410268197
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.03896156167520837, IR=-0.826857111972847, Sharpe=-0.6631714552421444
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.007543970725605323, IR=-0.544611028480391, Sharpe=-0.5812065664848737
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.022954503309236395, IR=0.7905765192895181, Sharpe=0.43225835680877556
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.021763376384973318, IR=-0.4968985960848923, Sharpe=-0.5727400238170214
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.010020729972401927, IR=-0.41968266213151645, Sharpe=-0.2735463779862608
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.03521523007767876, IR=2.0794574262319885, Sharpe=1.725513549015977
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.020297190351860023, IR=1.1449385302743653, Sharpe=1.0838018176614908
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.04922119738396172, IR=-0.9465726835953013, Sharpe=-0.4971884687049672
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03918226350805383, IR=-0.8811361328075816, Sharpe=-0.8302930725989686
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.0144983248613934, IR=-0.5210783344851426, Sharpe=-0.5171733411993399
+2025-04-15 00:05:22,752 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.030558176394928662, IR=-1.382938628701485, Sharpe=-1.6887727429214237
+2025-04-15 00:05:22,755 - INFO - Factor tree created for expression: multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))
+2025-04-15 00:05:24,581 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.040868484523599945, IR=-1.1090225469863457, Sharpe=-0.7507773201041988
+2025-04-15 00:05:24,582 - INFO - Combined IC: -0.0209, IR: -0.6293, Sharpe: -0.4181
+2025-04-15 00:08:59,412 - INFO - Processing request of type CallToolRequest
+2025-04-15 00:08:59,413 - INFO - Testing performance of expression: divide(subtract(@close, ts_ema(@close, 10)), @close)
+2025-04-15 00:08:59,413 - INFO - Reason: 修正EMA偏离因子：1.修复subtract参数错误 2.10周期EMA偏离度
+2025-04-15 00:08:59,413 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:08:59,413 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:09:00,586 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:03,446 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:06,286 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:09,169 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:12,148 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:15,051 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:17,997 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:20,878 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:23,931 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:26,837 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:29,780 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:32,701 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:35,620 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:38,534 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:41,442 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.02745825438521403, IR=-1.4292526652330946, Sharpe=-1.2676059689959462
+2025-04-15 00:09:41,448 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.022505036325349163, IR=-0.9025129163757364, Sharpe=-1.0429471906017944
+2025-04-15 00:09:41,465 - INFO - Factor tree created for expression: divide(subtract(@close,ts_ema(@close,10)),@close)
+2025-04-15 00:09:41,465 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.028464262457738317, IR=-0.8592798243788965, Sharpe=-1.0295044917765601
+2025-04-15 00:09:41,466 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.0008264156108993944, IR=-0.047617243138499674, Sharpe=0.053178430663121015
+2025-04-15 00:09:41,466 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.014256273741698498, IR=1.7239740816674516, Sharpe=1.335026796883483
+2025-04-15 00:09:41,466 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.02253607284773128, IR=-1.066984059992781, Sharpe=-1.0501898883849454
+2025-04-15 00:09:41,467 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.003588477713735395, IR=-0.21042764327605068, Sharpe=-0.3541984701601646
+2025-04-15 00:09:41,467 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.0030271753302443445, IR=0.17568032812111253, Sharpe=0.11120844224269116
+2025-04-15 00:09:41,467 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.02293464873542849, IR=-0.7781979206762766, Sharpe=-0.7956812772455547
+2025-04-15 00:09:41,467 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04187141701163946, IR=-2.0048868358682226, Sharpe=-1.6975796488028536
+2025-04-15 00:09:41,467 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.005678516363587389, IR=0.3459109163032357, Sharpe=0.45583606448115505
+2025-04-15 00:09:41,467 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.010717014408227145, IR=0.1949928964862697, Sharpe=0.2666376817954468
+2025-04-15 00:09:41,467 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0050845970258292204, IR=-0.22397701855615215, Sharpe=-0.12726706274226207
+2025-04-15 00:09:41,467 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.02183379509522571, IR=-1.4049248641383945, Sharpe=-1.634859811062293
+2025-04-15 00:09:43,228 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.027969865289087497, IR=-0.9941203226089852, Sharpe=-0.6473988730108449
+2025-04-15 00:09:43,229 - INFO - Combined IC: -0.0128, IR: -0.7743, Sharpe: -0.4950
+2025-04-15 00:09:43,233 - INFO - Testing performance of expression: ts_wmean(@close, @volume, 30)
+2025-04-15 00:09:43,233 - INFO - Reason: VWAP因子：30个5分钟周期成交量加权
+2025-04-15 00:09:43,233 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:09:43,233 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:09:44,423 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:09:47,359 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:09:50,293 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:09:53,202 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:09:56,137 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:09:59,014 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:01,936 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:04,844 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:07,724 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:10,679 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:13,631 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:16,526 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:19,389 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:22,247 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:25,122 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.07657611803552782, IR=-3.622584452705386, Sharpe=-2.1779943517468854
+2025-04-15 00:10:25,132 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.08496774315017835, IR=-6.433799456412956, Sharpe=-4.0590618862098875
+2025-04-15 00:10:25,132 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.04591013341560199, IR=-2.609500134896619, Sharpe=-1.3524378911189365
+2025-04-15 00:10:25,132 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0037644782091246966, IR=-0.07861268733357063, Sharpe=0.045676264182959114
+2025-04-15 00:10:25,132 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.07059031815197801, IR=-2.8042470117889393, Sharpe=-2.5272405507765154
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.08936963541417309, IR=-4.933000079605948, Sharpe=-3.092541620827074
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.06999482063399888, IR=-2.8861209988207692, Sharpe=-1.9049126697717162
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.018379309215749626, IR=-0.6565534288704339, Sharpe=-0.5126055016760656
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.07546093416554064, IR=-2.7851088732128697, Sharpe=-2.112344652942054
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.07141021272336283, IR=-5.297808535100448, Sharpe=-3.4255864998001293
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.08869450228089437, IR=-3.0660968278656275, Sharpe=-0.9702936172042783
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.09567336731838165, IR=-3.129295080154417, Sharpe=-2.7931371810216215
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.02850912629402622, IR=-0.7544695071407685, Sharpe=-0.5998244358687153
+2025-04-15 00:10:25,133 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.06813467952314949, IR=-1.9006551075020135, Sharpe=-1.9812468656104298
+2025-04-15 00:10:25,139 - INFO - Factor tree created for expression: ts_wmean(@close,@volume,30)
+2025-04-15 00:10:26,902 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.10675301168610228, IR=-5.807466297810189, Sharpe=-3.2049088187826547
+2025-04-15 00:10:26,903 - INFO - Combined IC: -0.0663, IR: -2.3256, Sharpe: -2.0446
+2025-04-15 00:10:26,906 - INFO - Testing performance of expression: ts_sum(multiply(ts_diff(@close,1), @volume), 30)
+2025-04-15 00:10:26,906 - INFO - Reason: VPT指标：价格变动与成交量累积效应
+2025-04-15 00:10:26,906 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:10:26,906 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:10:28,083 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:30,963 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:33,857 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:36,798 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:39,761 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:42,687 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:45,624 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:48,627 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:51,509 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:54,412 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:10:57,334 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:11:00,424 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:11:03,310 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:11:06,282 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:11:09,143 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.01910988385116111, IR=-0.5293639389304517, Sharpe=-0.520950643647813
+2025-04-15 00:11:09,148 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.00528941394095802, IR=0.12470927529667904, Sharpe=0.14317462758039154
+2025-04-15 00:11:09,148 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.08230643192331494, IR=2.3210502720095527, Sharpe=1.9477126338075563
+2025-04-15 00:11:09,148 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.018877850155683582, IR=-0.5277454107367268, Sharpe=-0.2554708962961344
+2025-04-15 00:11:09,148 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04557703944356352, IR=-0.7798886536354582, Sharpe=-0.5512192222780681
+2025-04-15 00:11:09,148 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.02441268546088084, IR=0.7009290456076971, Sharpe=0.7682277511618065
+2025-04-15 00:11:09,148 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.029718440520831866, IR=-0.672907607104181, Sharpe=-0.7062910249958416
+2025-04-15 00:11:09,148 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.054416714430612675, IR=-0.8903159822217193, Sharpe=-0.6706308259071864
+2025-04-15 00:11:09,148 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.023457590435580537, IR=0.25698528703929546, Sharpe=0.3000301826048894
+2025-04-15 00:11:09,149 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.013476028799485711, IR=0.24153903090598097, Sharpe=-0.01726587371346224
+2025-04-15 00:11:09,149 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.08897711221414623, IR=-1.591481570467499, Sharpe=-1.4832640224535378
+2025-04-15 00:11:09,149 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.007299079456731857, IR=0.20695399585978827, Sharpe=0.009753155542261015
+2025-04-15 00:11:09,149 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.03054240980207045, IR=-0.46079704106031105, Sharpe=-0.42275790656893975
+2025-04-15 00:11:09,149 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.0005903367057035345, IR=0.018100212996305255, Sharpe=0.11100588410663478
+2025-04-15 00:11:09,151 - INFO - Factor tree created for expression: ts_sum(multiply(ts_diff(@close,1),@volume),30)
+2025-04-15 00:11:10,892 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.04853576915724448, IR=-0.55408616476222, Sharpe=-0.08675621615864024
+2025-04-15 00:11:10,892 - INFO - Combined IC: -0.0119, IR: -0.2988, Sharpe: -0.0956
+2025-04-15 00:11:10,895 - INFO - Testing performance of expression: ts_rsi(@close, 10)
+2025-04-15 00:11:10,895 - INFO - Reason: RSI快速响应(10周期)
+2025-04-15 00:11:10,895 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:11:10,895 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:11:12,037 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:14,991 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:18,018 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:20,923 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:23,811 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:26,774 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:29,708 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:32,633 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:35,530 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:38,443 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:41,391 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:44,341 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:47,292 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:50,229 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:53,160 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.013188841216351022, IR=-0.6791837931138136, Sharpe=-0.6947684264681409
+2025-04-15 00:11:53,165 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.023101285861177042, IR=-0.845325852826284, Sharpe=-0.9655426089313244
+2025-04-15 00:11:53,165 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.00024055652111666323, IR=-0.017119225685276115, Sharpe=-0.050295293193141424
+2025-04-15 00:11:53,165 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.006303322253107677, IR=0.27074517234783235, Sharpe=0.21025676648048502
+2025-04-15 00:11:53,165 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.018169809228887876, IR=-0.827911172677775, Sharpe=-1.092113131767974
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.004845083981268806, IR=0.23320477490135058, Sharpe=0.4510631230346405
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.0049606642261559135, IR=-0.3913755674884083, Sharpe=-0.43648829112093007
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0006318322182080707, IR=-0.04434197183759921, Sharpe=0.07426941145405591
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03579117003912082, IR=-1.7716983142656144, Sharpe=-1.2686708005422838
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.005090429725008815, IR=-0.4185860678875432, Sharpe=-0.47352691959359966
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0019140729399165595, IR=-0.08224086329239501, Sharpe=-0.06705529619973644
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.018196133855504112, IR=-0.9793813840651405, Sharpe=-1.0456654701774635
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.0008862643021753305, IR=-0.05178147471262719, Sharpe=0.0019464753360456226
+2025-04-15 00:11:53,166 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.022412219480652463, IR=-1.1198039074216855, Sharpe=-0.9544043560114739
+2025-04-15 00:11:53,168 - INFO - Factor tree created for expression: ts_rsi(@close, 10)
+2025-04-15 00:11:54,948 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.012703572318849481, IR=-0.6857887029324373, Sharpe=-0.7920561300768785
+2025-04-15 00:11:54,949 - INFO - Combined IC: -0.0097, IR: -0.8420, Sharpe: -0.4735
+2025-04-15 00:11:54,953 - INFO - Testing performance of expression: multiply(ts_wmean(@close,@volume,20), ts_rsi(@close,14))
+2025-04-15 00:11:54,953 - INFO - Reason: VWAP-RSI复合信号增强
+2025-04-15 00:11:54,953 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:11:54,953 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:11:56,104 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:11:59,100 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:02,079 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:05,006 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:07,925 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:10,888 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:13,849 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:16,872 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:19,915 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:22,821 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:25,797 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:28,768 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:31,681 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:34,610 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:37,518 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.012246911254382912, IR=-0.8305796985416067, Sharpe=-0.8437648054525947
+2025-04-15 00:12:37,528 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.03632535194211643, IR=-1.415866158083501, Sharpe=-1.5849304214017705
+2025-04-15 00:12:37,528 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.03709533841808776, IR=-1.5619305121128078, Sharpe=-1.2254581973887546
+2025-04-15 00:12:37,528 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.05864615175162096, IR=-2.8473110022484596, Sharpe=-1.5908596872909755
+2025-04-15 00:12:37,528 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.03753005716573046, IR=-1.2200718851548806, Sharpe=-1.2960825414620762
+2025-04-15 00:12:37,528 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0038421150029023174, IR=-0.1250400340210736, Sharpe=-0.1145975128141185
+2025-04-15 00:12:37,529 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.028607757681418378, IR=-1.5738676274886048, Sharpe=-1.7312054196942361
+2025-04-15 00:12:37,529 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.024054900595142432, IR=-1.2326447271056986, Sharpe=-1.0566081504100937
+2025-04-15 00:12:37,529 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.014173121416081727, IR=-0.9007249077728191, Sharpe=-0.9676433143253492
+2025-04-15 00:12:37,529 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.0017857232015859562, IR=0.07397627348041555, Sharpe=0.136876013213531
+2025-04-15 00:12:37,529 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.031304812813849954, IR=-1.3589523411737165, Sharpe=-1.3285927383117748
+2025-04-15 00:12:37,529 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.0022728255796300566, IR=0.09711400795287393, Sharpe=0.22794901383039065
+2025-04-15 00:12:37,529 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.026465193125715207, IR=-1.3429435557646066, Sharpe=-1.4791699836911163
+2025-04-15 00:12:37,529 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.011397242105797116, IR=-0.37816490557431826, Sharpe=-0.6106524211462186
+2025-04-15 00:12:37,535 - INFO - Factor tree created for expression: multiply(ts_wmean(@close,@volume,20),ts_rsi(@close, 14))
+2025-04-15 00:12:39,344 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.03981161792939583, IR=-1.9270373206164197, Sharpe=-1.9693020013543785
+2025-04-15 00:12:39,344 - INFO - Combined IC: -0.0238, IR: -1.4254, Sharpe: -1.0289
+2025-04-15 00:12:39,348 - INFO - Testing performance of expression: ts_rsi(@close, 7)
+2025-04-15 00:12:39,348 - INFO - Reason: 超短期RSI(7周期)监控
+2025-04-15 00:12:39,348 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:12:39,348 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:12:40,511 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:12:43,464 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:12:46,416 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:12:49,392 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:12:52,484 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:12:55,470 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:12:58,429 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:01,376 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:04,316 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:07,202 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:10,091 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:13,004 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:15,900 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:18,823 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:21,753 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.004286962281529827, IR=-0.3921734164362888, Sharpe=-0.4278988112757414
+2025-04-15 00:13:21,762 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.0023670062676555397, IR=0.12732921693865443, Sharpe=0.3492739524278196
+2025-04-15 00:13:21,762 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.01924990969702183, IR=-1.0509498720147405, Sharpe=-0.8864169738501344
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.0005424081187697769, IR=-0.044620806883861434, Sharpe=-0.08687434951937327
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03129154032182842, IR=-1.7759032044813972, Sharpe=-1.2400799167592873
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.0027142093644123735, IR=0.1368847530264061, Sharpe=0.04620283263678488
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.010928016096294811, IR=-0.6342186161511414, Sharpe=-0.6233981200807095
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.01610024644548123, IR=-0.8358593032672152, Sharpe=-1.118006267008351
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.006099033747196513, IR=-0.5558617379571551, Sharpe=-0.5673801037971578
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.0011712111796880209, IR=0.09838306799384454, Sharpe=0.20325354119102526
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.023701727996450015, IR=-1.0061035218418968, Sharpe=-1.1132205696186253
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.0008735411695940622, IR=-0.05954109379777218, Sharpe=0.007323933535128375
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.015048855342674777, IR=-0.940713556853824, Sharpe=-1.0361436542451596
+2025-04-15 00:13:21,763 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0039585668733154115, IR=-0.21373069721127028, Sharpe=-0.19679090316552392
+2025-04-15 00:13:21,770 - INFO - Factor tree created for expression: ts_rsi(@close, 7)
+2025-04-15 00:13:23,569 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.008910200818782223, IR=-0.5754196148029875, Sharpe=-0.7272452616060636
+2025-04-15 00:13:23,569 - INFO - Combined IC: -0.0090, IR: -0.9067, Sharpe: -0.4945
+2025-04-15 00:13:23,571 - INFO - Testing performance of expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:23,572 - INFO - Reason: 布林带zscore标准化指标
+2025-04-15 00:13:23,572 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:13:23,572 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:13:24,701 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:27,575 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:30,535 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:33,424 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:36,403 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:39,340 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:42,276 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:45,173 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:48,114 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:51,041 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:53,982 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:56,915 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:13:59,859 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:14:02,789 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:14:05,688 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.01959175790474488, IR=-0.9381000623764136, Sharpe=-0.9564140608076382
+2025-04-15 00:14:05,693 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.002326824813439576, IR=-0.14989193421538027, Sharpe=-0.175012635422328
+2025-04-15 00:14:05,693 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.016177275375615682, IR=-0.8036895998226397, Sharpe=-0.8389045466011685
+2025-04-15 00:14:05,693 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0018429566224463364, IR=-0.11096773331008379, Sharpe=-0.01383969096897804
+2025-04-15 00:14:05,693 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.008550330234298834, IR=0.33785547506086305, Sharpe=0.30491924823552125
+2025-04-15 00:14:05,693 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.028895406405225792, IR=-0.9939193011120169, Sharpe=-1.1422507296327464
+2025-04-15 00:14:05,694 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.018401295660117965, IR=-0.7802852789623859, Sharpe=-1.0359457688765128
+2025-04-15 00:14:05,694 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.0017051610226187933, IR=0.06826335821709599, Sharpe=0.041707788823093055
+2025-04-15 00:14:05,694 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.004558890043690766, IR=-0.29692797161649637, Sharpe=-0.3101938498363771
+2025-04-15 00:14:05,694 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.031213955813984656, IR=-1.3836661486629378, Sharpe=-1.1348964731372984
+2025-04-15 00:14:05,694 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.037987552426214266, IR=-1.6491914003376633, Sharpe=-1.2318298223075017
+2025-04-15 00:14:05,694 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.007255943043933054, IR=-0.3968215954844636, Sharpe=-0.26187031738890504
+2025-04-15 00:14:05,694 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.004573795703131598, IR=0.18556889575020885, Sharpe=0.5026454122301754
+2025-04-15 00:14:05,694 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.003838776718006421, IR=-0.33482045355099527, Sharpe=-0.40010172034839997
+2025-04-15 00:14:05,696 - INFO - Factor tree created for expression: divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))
+2025-04-15 00:14:07,450 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.01286215345636838, IR=-0.6359316156292814, Sharpe=-0.7456033256103732
+2025-04-15 00:14:07,450 - INFO - Combined IC: -0.0113, IR: -0.8507, Sharpe: -0.4932
+2025-04-15 00:14:07,454 - INFO - Testing performance of expression: ts_diff(@close,10)
+2025-04-15 00:14:07,454 - INFO - Reason: 10日价格动量因子
+2025-04-15 00:14:07,454 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:14:07,454 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:14:08,602 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:11,509 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:14,406 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:17,369 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:20,318 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:23,282 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:26,331 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:29,234 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:32,160 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:35,057 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:37,927 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:40,780 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:43,718 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:46,684 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:49,537 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.007254624130918829, IR=0.43032050026758767, Sharpe=0.5495646628888128
+2025-04-15 00:14:49,542 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0013745351470171865, IR=-0.05891793207374897, Sharpe=0.034135694107506546
+2025-04-15 00:14:49,542 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.018780237433377686, IR=-1.124774280530173, Sharpe=-1.325930968709607
+2025-04-15 00:14:49,542 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.0016494434295380748, IR=-0.08714275494077012, Sharpe=-0.08323241579201036
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.007329551478895754, IR=0.8111767821566328, Sharpe=0.6822849727547464
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.009789342353214462, IR=0.20531070759573702, Sharpe=0.28323947668589095
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.02542018594273535, IR=-1.3171438934789454, Sharpe=-1.1506009062177407
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04325316410614283, IR=-1.853650672244818, Sharpe=-1.3559307749744762
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.021368157280563807, IR=-0.6238342380603143, Sharpe=-0.5982778177206587
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.0032373717435443938, IR=-0.1907615836755763, Sharpe=-0.12126599794330416
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.025873915505067114, IR=-1.0738585543284762, Sharpe=-1.201948141566264
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.0016349650428054774, IR=-0.09052771296643514, Sharpe=-0.21958614544712438
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.020607599761006616, IR=-0.6804443660551917, Sharpe=-0.794724772777869
+2025-04-15 00:14:49,543 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.022984072982786003, IR=-0.9975867234979017, Sharpe=-0.980211940427492
+2025-04-15 00:14:49,545 - INFO - Factor tree created for expression: ts_diff(@close,10)
+2025-04-15 00:14:51,290 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.028000870739530122, IR=-1.0064406384791444, Sharpe=-0.663394758780556
+2025-04-15 00:14:51,291 - INFO - Combined IC: -0.0127, IR: -0.8225, Sharpe: -0.4631
+2025-04-15 00:14:51,294 - INFO - Testing performance of expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:14:51,294 - INFO - Reason: 改进版真实波动幅度均值
+2025-04-15 00:14:51,294 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:14:51,294 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:14:52,495 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:14:55,357 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:14:58,266 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:01,144 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:04,060 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:06,914 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:09,820 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:12,688 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:15,550 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:18,435 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:21,331 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:24,360 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:27,486 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:30,334 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:33,322 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.07718503318041842, IR=2.898914398273413, Sharpe=3.093323993974744
+2025-04-15 00:15:33,332 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.012683080434523913, IR=0.35610611020849203, Sharpe=0.3003605822199772
+2025-04-15 00:15:33,332 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.0071623869695231455, IR=-0.18539526209239493, Sharpe=-0.2812931332584226
+2025-04-15 00:15:33,332 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.041889683862938606, IR=1.1539464985852137, Sharpe=1.1151746652369035
+2025-04-15 00:15:33,332 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.05473233259740784, IR=1.3567390579658005, Sharpe=1.2416204445414831
+2025-04-15 00:15:33,332 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.01488143843132967, IR=0.803888499166051, Sharpe=0.744765826889906
+2025-04-15 00:15:33,333 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.03814111300225678, IR=0.7657078596816536, Sharpe=0.547152914171477
+2025-04-15 00:15:33,333 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.015436613075328145, IR=-0.43571786196425555, Sharpe=-0.42042530483138635
+2025-04-15 00:15:33,333 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.049580494518904374, IR=0.9573337561467496, Sharpe=0.6957215324203258
+2025-04-15 00:15:33,333 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.015239875301675964, IR=-0.4183383275419889, Sharpe=-0.5819519682242497
+2025-04-15 00:15:33,333 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.027133060138195237, IR=-0.8419231285027127, Sharpe=-0.6685699222225743
+2025-04-15 00:15:33,333 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.014801688709563193, IR=0.415822651465405, Sharpe=0.26039879899062734
+2025-04-15 00:15:33,333 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.03711350768975228, IR=0.8747236485324096, Sharpe=1.0115277489806473
+2025-04-15 00:15:33,333 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.009859672256057652, IR=0.23829807234153352, Sharpe=0.19385832227013894
+2025-04-15 00:15:33,340 - INFO - Factor tree created for expression: ts_mean(ts_max(subtract(@high,@low),14),14)
+2025-04-15 00:15:35,227 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=0.0007181384267200294, IR=0.018889332989140757, Sharpe=0.14384556468356913
+2025-04-15 00:15:35,227 - INFO - Combined IC: 0.0191, IR: 0.6625, Sharpe: 0.4930
+2025-04-15 00:15:35,230 - INFO - Testing performance of expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.2),ts_botk_mean(@close,@volume,48,0.2)),24)
+2025-04-15 00:15:35,230 - INFO - Reason: 高低成交量区域价差zscore
+2025-04-15 00:15:35,230 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:15:35,230 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:15:36,386 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:15:40,233 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:15:43,768 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:15:47,349 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:15:50,986 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:15:54,928 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:15:58,687 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:02,534 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:06,214 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:10,119 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:13,800 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:17,353 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:20,973 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:24,558 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:28,205 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.008140924648021262, IR=0.44307676285950914, Sharpe=0.3280846108882428
+2025-04-15 00:16:28,205 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.025492604885096685, IR=-1.343940232665654, Sharpe=-0.9905486230509634
+2025-04-15 00:16:28,205 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.007371614765560554, IR=0.27824771304182633, Sharpe=0.25975560017832383
+2025-04-15 00:16:28,205 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.02292459638744711, IR=-0.9699125438054679, Sharpe=-0.6732120438928619
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03109458281500633, IR=-1.18152318491549, Sharpe=-1.0034496581266301
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.007576749762436899, IR=-0.5159539654525386, Sharpe=-0.5950066471815665
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.016246854390833246, IR=-0.7232561931892729, Sharpe=-0.8113256738507345
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.014943145823606773, IR=-0.5730941173649476, Sharpe=-0.7269336139359105
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.003132127761568061, IR=-0.13177280291943116, Sharpe=-0.11076962213120825
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.00834773908658461, IR=0.2752620753102403, Sharpe=0.3472543571935275
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.0017431919116946653, IR=0.09034453618021286, Sharpe=0.09709091978884934
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.0037527302300724478, IR=0.15601073285012979, Sharpe=0.10196829976781772
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.01358008543711523, IR=0.4827617181103625, Sharpe=0.3661440421305546
+2025-04-15 00:16:28,215 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.006583694337494637, IR=0.3063772307261169, Sharpe=0.3683677346730052
+2025-04-15 00:16:28,222 - INFO - Factor tree created for expression: ts_zscore(subtract(ts_topk_mean(@close,@volume,48,0.200000),ts_botk_mean(@close,@volume,48,0.200000)),24)
+2025-04-15 00:16:30,648 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=0.010629195174545712, IR=0.5180768341911034, Sharpe=0.457473473491243
+2025-04-15 00:16:30,649 - INFO - Combined IC: -0.0041, IR: -0.2890, Sharpe: -0.1723
+2025-04-15 00:16:30,651 - INFO - Testing performance of expression: subtract(ts_zscore(@close,20), ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:30,651 - INFO - Reason: 价格标准化-成交量强度差值
+2025-04-15 00:16:30,651 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:16:30,652 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:16:31,851 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:34,747 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:37,655 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:40,615 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:43,582 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:46,515 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:50,009 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:53,125 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:56,111 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:16:59,356 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:17:02,416 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:17:05,429 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:17:08,342 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:17:11,206 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:17:14,161 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.0020529456884995825, IR=0.11901769033583712, Sharpe=0.20599755993564597
+2025-04-15 00:17:14,165 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.0505562385655137, IR=-2.2394644375787363, Sharpe=-1.8735521326778992
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.01574032072084669, IR=-1.1377382544172128, Sharpe=-1.1488301077233147
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.019252559866392065, IR=-0.9998369214164424, Sharpe=-0.9745366385774068
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.0330287694246651, IR=-1.306516263155787, Sharpe=-1.4939728981424292
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.016793401379012182, IR=-0.6742410100704876, Sharpe=-0.8586881170436521
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.0010029784808417534, IR=0.04011259848031648, Sharpe=-0.0037292147597743144
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.0005876603596932065, IR=0.02527812848181868, Sharpe=0.17462292662370973
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.026859210609766544, IR=-1.2234880437630913, Sharpe=-1.289964811999131
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.004099404625611182, IR=-0.27326671192210933, Sharpe=-0.2806175465878284
+2025-04-15 00:17:14,166 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.014439619048168227, IR=-0.7988648561541983, Sharpe=-0.495679665830736
+2025-04-15 00:17:14,167 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.009323067261999506, IR=0.3319008644203576, Sharpe=0.2923728108632898
+2025-04-15 00:17:14,167 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.02913204199491143, IR=-1.3325925015761553, Sharpe=-1.0834701615912237
+2025-04-15 00:17:14,167 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.0023745660443953483, IR=-0.14299884335185614, Sharpe=-0.1496018210263327
+2025-04-15 00:17:14,168 - INFO - Factor tree created for expression: subtract(ts_zscore(@close,20),ts_ema(divide(@volume,ts_mean(@volume,40)),15))
+2025-04-15 00:17:16,102 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.01568083069688354, IR=-0.7501335285153117, Sharpe=-0.9060939963807069
+2025-04-15 00:17:16,103 - INFO - Combined IC: -0.0143, IR: -0.9245, Sharpe: -0.6590
+2025-04-15 00:17:16,107 - INFO - Testing performance of expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:16,108 - INFO - Reason: EMA动量增强-成交量趋势过滤
+2025-04-15 00:17:16,108 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:17:16,108 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:17:17,290 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:20,184 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:23,115 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:26,039 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:28,896 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:31,770 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:34,677 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:37,578 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:40,468 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:43,366 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:46,236 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:49,167 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:52,118 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:55,424 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:17:58,665 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.06895140909883418, IR=-1.1996693518498693, Sharpe=-0.8524247547766601
+2025-04-15 00:17:58,670 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.013878452243949973, IR=-0.3289271234812795, Sharpe=-0.3793475039524722
+2025-04-15 00:17:58,670 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.014698245573142346, IR=-0.25505574640634804, Sharpe=-0.29204557304129825
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.005289251646043146, IR=0.1570586018623285, Sharpe=0.27059559509482145
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.017325163044526286, IR=0.4214173876453441, Sharpe=0.39893609300597305
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.03975207906074193, IR=-0.742423718077618, Sharpe=-0.9570712578607365
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.02958018970038258, IR=-0.6328185241372704, Sharpe=-0.48832460251812887
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.06562832456609037, IR=-1.4566673631054956, Sharpe=-1.2343258988707164
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.017974985108322707, IR=-0.38613166367710394, Sharpe=-0.33371961250491367
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.01016173283099374, IR=0.31466490457111695, Sharpe=0.2954890252851784
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.036789714394281296, IR=-0.6899606012739985, Sharpe=-0.5719620772244479
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.03920682669992939, IR=-1.624860848337088, Sharpe=-1.5305630060153095
+2025-04-15 00:17:58,671 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.07726689193321891, IR=-1.0920938755311014, Sharpe=-0.6203004164297868
+2025-04-15 00:17:58,672 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.08210559968976082, IR=-2.445439503960997, Sharpe=-2.056792291772829
+2025-04-15 00:17:58,674 - INFO - Factor tree created for expression: subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))
+2025-04-15 00:18:00,536 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.026391386115611266, IR=-0.49875617409677825, Sharpe=-0.4244874228469412
+2025-04-15 00:18:00,536 - INFO - Combined IC: -0.0320, IR: -1.0594, Sharpe: -0.5851
+2025-04-15 00:18:00,541 - INFO - Testing performance of expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),#0.001))
+2025-04-15 00:18:00,541 - INFO - Reason: 通道突破因子(保留#0.001常量写法)
+2025-04-15 00:18:00,541 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-15 00:18:00,541 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-15 00:18:01,664 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:04,618 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:07,569 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:10,501 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:13,469 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:16,420 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:19,389 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:22,278 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:25,191 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:28,122 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:31,079 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:34,037 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:36,995 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:39,964 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:42,886 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.012896544999928249, IR=-0.5220890887963865, Sharpe=-0.4858542203454842
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.013381941927933912, IR=-0.8153141516394544, Sharpe=-0.743649860254049
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.031430658157437535, IR=-1.9629918029880848, Sharpe=-1.4964040826019964
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.0069529122243297365, IR=-0.28834730247698215, Sharpe=-0.4172040376408097
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.020844849034271182, IR=-1.0142436311038896, Sharpe=-0.8565324064084826
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.0004968710896118523, IR=0.024865428209841067, Sharpe=0.012468287007413903
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.023400425790269, IR=-0.9192250078751036, Sharpe=-0.7044388784049408
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.035817675885203355, IR=-1.0813436359873332, Sharpe=-1.2639150580513565
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.008444501335659329, IR=0.37490473348801134, Sharpe=0.27860651007786924
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.00944634229653455, IR=-0.40067728671789876, Sharpe=-0.35475359147139984
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.004340425860098051, IR=0.24178540022779502, Sharpe=0.2189176621758558
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.011991041081013242, IR=0.5643269865290754, Sharpe=0.5445686343327923
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.00889932050068558, IR=-0.4788406439622563, Sharpe=-0.45534921318814886
+2025-04-15 00:18:42,893 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0311444732156193, IR=-1.0532328113104277, Sharpe=-0.9602814706240292
+2025-04-15 00:18:42,896 - INFO - Factor tree created for expression: divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),0.001000))
+2025-04-15 00:18:44,688 - INFO - Metrics for interval 2025-02-24 00:00:00 to 2025-03-26 00:00:00: IC=-0.007689634572901041, IR=-0.32814837399153207, Sharpe=-0.2954340576277075
+2025-04-15 00:18:44,688 - INFO - Combined IC: -0.0118, IR: -0.8329, Sharpe: -0.4653
