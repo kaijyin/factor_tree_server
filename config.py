@@ -1,8 +1,8 @@
-# datadir = "/root/code/data/"
-datadir = "/home/yin/code/agent/data"
+datadir = "/root/code/data/"
+# datadir = "/home/yin/code/agent/data"
 
-logdir = "/home/yin/code/agent/factor_tree_server/logs"
-# logdir = "/root/code/factor_tree_server/logs"
+# logdir = "/home/yin/code/agent/factor_tree_server/logs"
+logdir = "/root/code/factor_tree_server/logs"
 
 
 # 代理地址，方便国内访问Binance接口

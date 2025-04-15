@@ -77,9 +77,7 @@ def calculate_factors_corr(
 
     # 合并所有 symbols 的数据
     combined_df = (
-        pd.concat(data_frames)
-        .sort_values(by=["timestamp", "symbol"])
-        .reset_index(drop=True)
+        pd.concat(data_frames).sort_values(by=["timestamp", "symbol"]).reset_index()
     )
 
     # 计算因子值
