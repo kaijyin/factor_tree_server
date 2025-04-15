@@ -147,19 +147,6 @@ def caculate_ic_ir_sharpe(
                 )  # 计算下一步收益率
                 data_frames.append(df)
 
-            if not data_frames:
-                logger.error(
-                    f"No data available for interval {interval_start} to {interval_end}."
-                )
-                return (
-                    0.0,
-                    0.0,
-                    0.0,
-                    f"No data available for interval {interval_start} to {interval_end}.",
-                )
-                # start_time += pd.Timedelta(days=interval_days)
-                # continue
-
             # 合并所有 symbols 的数据
             interval_df = (
                 pd.concat(data_frames)

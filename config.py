@@ -70,7 +70,7 @@ reason = "终极空头动量优化"
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
 
 # 回测起始时间
-start_date = "20240101"  # Start date
+start_date = "20250101"  # Start date
 # 回测结束时间
 end_date = "20250401"  # End date
 # 最大回撤限制
