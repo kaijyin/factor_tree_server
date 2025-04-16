@@ -27,9 +27,9 @@ def calculate_factors_corr(
     end_date: str,
     frequency: str,
     base_path: str,
-) -> pd.DataFrame:
+) -> Dict[str, pd.DataFrame]:
     """
-    读取因子文件并计算因子之间的相关性。
+    读取因子文件并计算每个 symbol 的因子之间的相关性。
 
     参数:
         symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
@@ -40,13 +40,30 @@ def calculate_factors_corr(
         base_path: 因子文件的基础路径
 
     返回:
-        因子相关性矩阵的 Pandas DataFrame
+        每个 symbol 的因子相关性矩阵的字典，键为 symbol，值为 Pandas DataFrame。
     """
     logger.info(f"Calculating factor correlations for symbols: {symbols}")
     logger.info(f"Expressions: {expressions}")
     logger.info(
         f"Start date: {start_date}, end date: {end_date}, frequency: {frequency}"
     )
+
+    # 加载映射文件
+    mapping_file = os.path.join(base_path, "expression_mapping.json")
+    if not os.path.exists(mapping_file):
+        logger.error(f"Mapping file not found: {mapping_file}")
+        return {}
+
+    with open(mapping_file, "r", encoding="utf-8") as f:
+        expression_mapping = json.load(f)
+
+    # 检查表达式是否在映射文件中
+    missing_expressions = [
+        expr for expr in expressions if expr not in expression_mapping
+    ]
+    if missing_expressions:
+        logger.error(f"Expressions not found in mapping file: {missing_expressions}")
+        return {}
 
     # 生成日期范围
     date_range = (
@@ -56,11 +73,14 @@ def calculate_factors_corr(
     )
 
     # 初始化存储因子值的字典
-    factor_values = {expression: [] for expression in expressions}
+    symbol_factor_values = {
+        symbol: {expression: [] for expression in expressions} for symbol in symbols
+    }
 
     # 遍历日期范围和因子编号，读取因子文件
     for day in date_range:
-        for idx, expression in enumerate(expressions, start=1):
+        for expression in expressions:
+            idx = expression_mapping[expression]
             factor_file = os.path.join(
                 base_path, day, frequency, f"factor_{idx}.parquet"
             )
@@ -71,36 +91,48 @@ def calculate_factors_corr(
             # 读取因子文件
             try:
                 factor_df = pd.read_parquet(factor_file)
-                # 将因子值按列展开并存储
-                factor_values[expression].append(factor_df.values.flatten())
+                for symbol in symbols:
+                    column_name = symbol.replace("/", "_").lower()
+                    if column_name in factor_df.columns:
+                        symbol_factor_values[symbol][expression].append(
+                            factor_df[column_name].values
+                        )
+                    else:
+                        logger.warning(
+                            f"Column {column_name} not found in {factor_file}"
+                        )
             except Exception as e:
                 logger.error(f"Failed to read factor file {factor_file}: {e}")
                 continue
 
     # 合并所有日期的因子值
-    combined_factors = {}
-    for expression, values in factor_values.items():
-        if values:
-            combined_factors[expression] = np.concatenate(values)
-        else:
-            logger.warning(f"No data available for expression: {expression}")
-
-    # 转换为 DataFrame
-    factor_df = pd.DataFrame(combined_factors)
+    symbol_combined_factors = {}
+    for symbol, factors in symbol_factor_values.items():
+        combined_factors = {}
+        for expression, values in factors.items():
+            if values:
+                combined_factors[expression] = np.concatenate(values)
+            else:
+                logger.warning(
+                    f"No data available for expression: {expression} and symbol: {symbol}"
+                )
+        symbol_combined_factors[symbol] = pd.DataFrame(combined_factors)
 
     # 检查是否有足够的数据
-    if factor_df.empty:
-        logger.error("No factor data available for correlation calculation.")
-        return pd.DataFrame()
+    for symbol, factor_df in symbol_combined_factors.items():
+        if factor_df.empty:
+            logger.warning(f"No factor data available for symbol: {symbol}")
 
-    # 计算相关性矩阵
-    corr_matrix = factor_df.corr()
-    logger.info(f"Correlation matrix:\n{corr_matrix}")
+    # 计算每个 symbol 的相关性矩阵
+    symbol_corr_matrices = {}
+    for symbol, factor_df in symbol_combined_factors.items():
+        if not factor_df.empty:
+            corr_matrix = factor_df.corr()
+            symbol_corr_matrices[symbol] = corr_matrix
+            logger.info(f"Correlation matrix for {symbol}:\n{corr_matrix}")
+        else:
+            logger.warning(
+                f"Skipping correlation calculation for {symbol} due to lack of data."
+            )
 
-    return corr_matrix
-
-
-if __name__ == "__main__":
-
-    # 读取 filtered_features.csv 文件
-    filtered_features_path = "logs/filtered_features.csv"
+    return symbol_corr_matrices
