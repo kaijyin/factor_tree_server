@@ -1,5 +1,3 @@
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from feature_bt import ft
 import json
 import os
 import pandas as pd

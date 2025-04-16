@@ -12,7 +12,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from factor_tree_server.load_data.kline_loader import get_kline
+from load_data.kline_loader import get_kline
 
 logging.basicConfig(
     level=logging.INFO,

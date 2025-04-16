@@ -1,8 +1,7 @@
 import os
 import config
 import pandas as pd
-from factor_helper import calculate_new_factor_corr
-from factor_helper import calculate_factors_corr
+from factor_helper import calculate_new_factor_corr, calculate_factors_corr
 import logging
 
 # 配置日志
@@ -215,7 +214,7 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float):
                 ic_j = df.loc[df["expression"] == expr_j, "ic"].values[0]
                 ir_i = df.loc[df["expression"] == expr_i, "ir"].values[0]
                 ir_j = df.loc[df["expression"] == expr_j, "ir"].values[0]
-                if abs(ic_i * ir_i) < abs(ic_j * ir_i):
+                if abs(ic_i * ir_i) < abs(ic_j * ir_j):
                     to_remove.add(expr_i)
                 else:
                     to_remove.add(expr_j)
@@ -225,7 +224,7 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float):
 
 # 示例调用
 if __name__ == "__main__":
-    input_csv_path = config.filtered_feature_file_path
+    input_csv_path = config.filtered_features_file_path
     correlation_threshold = config.correlation_threshold  # 相关性阈值
 
     to_remove = filter_corr_features(input_csv_path, correlation_threshold)

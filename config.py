@@ -1,13 +1,20 @@
 # datadir = "/root/code/data/"
-datadir = "/home/yin/code/agent/data"
+datadir = "/home/yin/code/crypto_data"
 
-logdir = "/home/yin/code/agent/factor_tree_server/logs"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+logdir = f"{repositorydir}/logs"
+
+# 因子值表达式路径
+filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
+
+feature_file_path = f"{repositorydir}/features/features.csv"
+
 # logdir = "/root/code/factor_tree_server/logs"
 
 
 # 代理地址，方便国内访问Binance接口
-proxy_url = "http://172.29.80.1:7890"
-# proxy_url = "http://127.0.0.1:7890"
+# proxy_url = "http://172.29.80.1:7890"
+proxy_url = "http://127.0.0.1:7890"
 
 prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
 "表达式中只能包含\n"
@@ -65,7 +72,8 @@ expression = "divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,20)),20), 
 expression = "ts_zscore(@close,20)"
 expression = "add(ts_ema(@close,20), multiply(#2, ts_std(@close,20)))"
 expression = "multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))"
-reason = "终极空头动量优化"
+expression = "subtract(ts_ema(@close,15), multiply(#2, ts_std(@close,30)))"
+reason = "布林带下轨"
 
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
 
@@ -76,15 +84,13 @@ end_date = "20250301"  # End date
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 dump_factor_within_bt = True
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.08  # Correlation threshold for filtering new features
+correlation_threshold = 0.8  # Correlation threshold for filtering new features
 
 # 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性
 factor_start_date = "20250101"  # Start date
 # 有效因子存储结束时间
 factor_end_date = "20250301"  # End date
 
-# 因子值表达式路径
-filtered_feature_file_path = f"{logdir}/filtered_features.csv"
 
 # 最大回撤限制
 max_drawdown = 0.15

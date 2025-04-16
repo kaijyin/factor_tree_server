@@ -1,4 +1,5 @@
 from load_data.kline_loader import get_kline
+import csv
 from math_helper import calculate_ic, calculate_ir, calculate_sharpe
 from typing import Tuple, List
 from dump_data.factors import dump_factors
@@ -11,6 +12,15 @@ import logging
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
+        # logging.StreamHandler(),  # 输出到终端
+    ],
+)
 # 配置日志
 logger = logging.getLogger(__name__)
 
@@ -91,6 +101,27 @@ def caculate_ic_ir_sharpe(
     返回:
         (IC 平均值, IR, Sharpe 平均值): 所有区间的 IC 平均值、IR 和 Sharpe 平均值
     """
+
+    # 检查是否已经回测过
+    try:
+        with open(f"{config.feature_file_path}", "r", encoding="utf-8") as csv_file:
+            reader = csv.reader(csv_file)
+            # 跳过表头
+            next(reader, None)
+            for row in reader:
+                if row[0] == expression:  # 检查表达式是否已存在
+                    logger.info(
+                        f"Expression '{expression}' already backtested. Skipping computation."
+                    )
+                    return (
+                        float(row[2]),
+                        float(row[3]),
+                        float(row[4]),
+                        "Already backtested",
+                    )
+    except FileNotFoundError:
+        logger.info("features.csv not found. Proceeding with backtesting.")
+
     logger.info(f"Testing performance of expression: {expression}")
     logger.info(f"Reason: {reason}")
     logger.info(
@@ -176,23 +207,26 @@ def caculate_ic_ir_sharpe(
             f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}"
         )
 
-        # 定义日志写入函数
-        def write_log(file_name, condition=True):
-            if condition:
-                with open(
-                    f"{config.logdir}/{file_name}", "a", encoding="utf-8"
-                ) as log_file:
-                    log_file.write(f"Expression: {expression}\n")  # 第一行：表达式
-                    log_file.write(f"Reason: {reason}\n")  # 第二行：原因
-                    log_file.write(  # 第三行：其他参数
-                        f"IC Mean: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe Mean: {sharpe_mean:.4f}, "
-                        f"Start Date: {start_date}, End Date: {end_date}, Frequency: {frequency} RetFrequency:{ret_frequency}, "
-                        f"Symbols: {', '.join(symbols)}, Interval Days: {interval_days}\n"
-                    )
-                    log_file.write("-" * 50 + "\n")  # 分隔符
+        with open(
+            f"{config.feature_file_path}", "a", encoding="utf-8", newline=""
+        ) as csv_file:
+            writer = csv.writer(csv_file)
+            # 写入一行数据到 CSV 文件
+            writer.writerow(
+                [
+                    expression,  # 表达式
+                    reason,  # 原因
+                    f"{ic_mean:.4f}",  # IC 平均值
+                    f"{ir:.4f}",  # IR
+                    f"{sharpe_mean:.4f}",  # Sharpe 平均值
+                    start_date,  # 起始日期
+                    end_date,  # 截止日期
+                    frequency,  # 时间频率
+                    ret_frequency,  # 收益率计算的周期
+                    interval_days,  # 时间间隔天数
+                ]
+            )
 
-        # 写入 features.log
-        write_log("features.log")
         if (
             config.dump_factor_within_bt
             and ic_mean > 0.05
@@ -209,12 +243,12 @@ def caculate_ic_ir_sharpe(
             )
             valid = filter_new_feature(
                 new_expression=expression,
-                input_csv_path=config.filtered_feature_file_path,
+                input_csv_path=config.filtered_features_file_path,
                 correlation_threshold=config.correlation_threshold,
             )
             add_new_feature(
                 new_expression=expression,
-                input_csv_path=config.filtered_feature_file_path,
+                input_csv_path=config.filtered_features_file_path,
                 reason=reason,
                 ic=ic_mean,
                 ir=ir,
