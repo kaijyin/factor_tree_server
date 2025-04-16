@@ -1,8 +1,8 @@
-datadir = "/root/code/data/"
-# datadir = "/home/yin/code/agent/data"
+# datadir = "/root/code/data/"
+datadir = "/home/yin/code/agent/data"
 
-# logdir = "/home/yin/code/agent/factor_tree_server/logs"
-logdir = "/root/code/factor_tree_server/logs"
+logdir = "/home/yin/code/agent/factor_tree_server/logs"
+# logdir = "/root/code/factor_tree_server/logs"
 
 
 # 代理地址，方便国内访问Binance接口
@@ -70,9 +70,9 @@ reason = "终极空头动量优化"
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
 
 # 回测起始时间
-start_date = "20250101"  # Start date
+start_date = "20240101"  # Start date
 # 回测结束时间
-end_date = "20250401"  # End date
+end_date = "20250301"  # End date
 # 最大回撤限制
 max_drawdown = 0.15
 # 回测数据频率

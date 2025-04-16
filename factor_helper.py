@@ -1,17 +1,20 @@
-from data_loader import get_kline
-from typing import Tuple, List
-import factor_tree_py as ft
-import numpy as np
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from feature_bt import ft
+import json
+import os
 import pandas as pd
-import config
+import numpy as np
+from typing import List, Dict
 import logging
+import config
+from data_loader import get_kline
 
-# 配置日志
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler(f"{config.logdir}/feature_corr.log"),  # 输出到日志文件
+        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
+        logging.StreamHandler(),  # 输出到终端
     ],
 )
 logger = logging.getLogger(__name__)
@@ -23,93 +26,81 @@ def calculate_factors_corr(
     start_date: str,
     end_date: str,
     frequency: str,
-) -> List[dict]:
+    base_path: str,
+) -> pd.DataFrame:
     """
-    计算多个因子在指定时间段内的相关性。
+    读取因子文件并计算因子之间的相关性。
 
     参数:
         symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
-        expressions: 因子表达式列表，例如 ["ts_mean(@close, 5)", "ts_std(@close, 10)"]
+        expressions: 因子表达式列表
         start_date: 起始日期（格式：YYYYMMDD）
         end_date: 截止日期（格式：YYYYMMDD）
         frequency: 时间频率，例如 "5m"
+        base_path: 因子文件的基础路径
 
     返回:
-        因子相关性结果的列表，每个元素是一个字典，包含因子表达式和相关性矩阵。
+        因子相关性矩阵的 Pandas DataFrame
     """
     logger.info(f"Calculating factor correlations for symbols: {symbols}")
     logger.info(f"Expressions: {expressions}")
     logger.info(
-        f"Start date: {start_date}, End date: {end_date}, frequency: {frequency}"
+        f"Start date: {start_date}, end date: {end_date}, frequency: {frequency}"
     )
 
-    # 初始化因子树
-    stock_count = len(symbols)
-    init_args = ft.InitArgs(stock_count)
-    factor_trees = [ft.FactorTree(init_args) for _ in expressions]
-
-    # 创建因子树
-    for tree, expression in zip(factor_trees, expressions):
-        tree.create_tree(expression)
-        logger.info(f"Factor tree created for expression: {expression}")
-
-    # 按时间段获取数据
-    start_date = pd.to_datetime(start_date, format="%Y%m%d")
-    end_date = pd.to_datetime(end_date, format="%Y%m%d")
-    data_frames = []
-
-    for symbol in symbols:
-        df = get_kline(
-            symbol,
-            start_date.strftime("%Y%m%d"),
-            end_date.strftime("%Y%m%d"),
-            frequency,
-        )
-        if df.empty:
-            logger.warning(f"No data available for symbol: {symbol}")
-            continue
-        df["symbol"] = symbol  # 添加品种标识
-        data_frames.append(df)
-
-    if not data_frames:
-        logger.error("No data available for any symbols.")
-        return []
-
-    # 合并所有 symbols 的数据
-    combined_df = (
-        pd.concat(data_frames).sort_values(by=["timestamp", "symbol"]).reset_index()
+    # 生成日期范围
+    date_range = (
+        pd.date_range(start=start_date, end=end_date, freq="D")
+        .strftime("%Y%m%d")
+        .tolist()
     )
 
-    # 计算因子值
+    # 初始化存储因子值的字典
     factor_values = {expression: [] for expression in expressions}
-    for timestamp, group in combined_df.groupby("timestamp"):
-        data = {
-            "open": group["open"].values.astype(np.float64),
-            "high": group["high"].values.astype(np.float64),
-            "low": group["low"].values.astype(np.float64),
-            "close": group["close"].values.astype(np.float64),
-            "volume": group["volume"].values.astype(np.float64),
-        }
-        for tree, expression in zip(factor_trees, expressions):
-            factor_values[expression].append(tree.update(data))
+
+    # 遍历日期范围和因子编号，读取因子文件
+    for day in date_range:
+        for idx, expression in enumerate(expressions, start=1):
+            factor_file = os.path.join(
+                base_path, day, frequency, f"factor_{idx}.parquet"
+            )
+            if not os.path.exists(factor_file):
+                logger.warning(f"Factor file not found: {factor_file}")
+                continue
+
+            # 读取因子文件
+            try:
+                factor_df = pd.read_parquet(factor_file)
+                # 将因子值按列展开并存储
+                factor_values[expression].append(factor_df.values.flatten())
+            except Exception as e:
+                logger.error(f"Failed to read factor file {factor_file}: {e}")
+                continue
+
+    # 合并所有日期的因子值
+    combined_factors = {}
+    for expression, values in factor_values.items():
+        if values:
+            combined_factors[expression] = np.concatenate(values)
+        else:
+            logger.warning(f"No data available for expression: {expression}")
 
     # 转换为 DataFrame
-    factor_df = pd.DataFrame(
-        {expr: np.concatenate(values) for expr, values in factor_values.items()}
-    )
+    factor_df = pd.DataFrame(combined_factors)
+
+    # 检查是否有足够的数据
+    if factor_df.empty:
+        logger.error("No factor data available for correlation calculation.")
+        return pd.DataFrame()
 
     # 计算相关性矩阵
     corr_matrix = factor_df.corr()
     logger.info(f"Correlation matrix:\n{corr_matrix}")
 
-    # 构造结果
-    results = []
-    for i, expression in enumerate(expressions):
-        results.append(
-            {
-                "expression": expression,
-                "correlation": corr_matrix.iloc[i].to_dict(),
-            }
-        )
+    return corr_matrix
 
-    return results
+
+if __name__ == "__main__":
+
+    # 读取 filtered_features.csv 文件
+    filtered_features_path = "logs/filtered_features.csv"

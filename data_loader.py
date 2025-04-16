@@ -1,19 +1,12 @@
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 from datetime import datetime
 import config
+from typing import List
 import logging
 
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
-        logging.StreamHandler(),  # 输出到终端
-    ],
-)
 logger = logging.getLogger(__name__)
 
 

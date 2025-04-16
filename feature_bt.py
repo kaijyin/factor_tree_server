@@ -10,14 +10,6 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
-        # logging.StreamHandler(),  # 输出到终端
-    ],
-)
 logger = logging.getLogger(__name__)
 
 
@@ -131,16 +123,10 @@ def caculate_ic_ir_sharpe(
                     frequency,
                 )
                 if df.empty:
-                    logger.error(
-                        f"Failed to fetch data for {symbol} in interval {interval_start} to {interval_end}, skipping."
-                    )
+                    err = f"No data available for {symbol} in interval {interval_start} to {interval_end}."
+                    logger.error(err)
                     # continue
-                    return (
-                        0,
-                        0,
-                        0,
-                        f"No data available for {symbol} in interval {interval_start} to {interval_end}.",
-                    )
+                    return (0, 0, 0, err)
                 df["symbol"] = symbol  # 添加品种标识
                 df["next_return"] = (
                     df["close"].pct_change(ret_step).shift(-ret_step)

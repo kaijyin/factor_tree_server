@@ -24,7 +24,12 @@ logger = logging.getLogger(__name__)
 
 
 def fetch_and_save_futures_data_for_day(
-    base_path: str, date: datetime, symbol: str, timeframe: str, exchange
+    base_path: str,
+    date: datetime,
+    symbol: str,
+    timeframe: str,
+    data_format: str,
+    exchange,
 ):
     """
     获取某一天的期货历史 K 线数据并保存到文件。
@@ -79,12 +84,12 @@ def fetch_and_save_futures_data_for_day(
 
         # 保存到文件
         os.makedirs(daily_path, exist_ok=True)
-        if config.data_format == "parquet":
+        if data_format == "parquet":
             file_path = os.path.join(
                 daily_path, f"{symbol.replace('/', '_').lower()}.parquet"
             )
             df.to_parquet(file_path, compression="snappy", index=True)
-        elif config.data_format == "csv":
+        elif data_format == "csv":
             file_path = os.path.join(
                 daily_path, f"{symbol.replace('/', '_').lower()}.csv"
             )
@@ -99,7 +104,12 @@ def fetch_and_save_futures_data_for_day(
 
 
 def download_by_day(
-    base_path: str, start_date: str, end_date: str, symbols: str, timeframe: str
+    base_path: str,
+    start_date: str,
+    end_date: str,
+    symbols: str,
+    timeframe: str,
+    data_format: str,
 ):
     """
     按天并行下载多个 symbols 的数据。
@@ -138,6 +148,7 @@ def download_by_day(
                         start_time,
                         symbol,
                         timeframe,
+                        data_format,
                         exchange,
                     )
                 )
@@ -155,7 +166,12 @@ if __name__ == "__main__":
 
     # 按天并行获取并保存数据
     download_by_day(
-        base_path, config.start_date, config.end_date, config.symbols, config.frequency
+        base_path,
+        config.start_date,
+        config.end_date,
+        config.symbols,
+        config.frequency,
+        config.data_format,
     )
     # 下载完成后，输出本轮下载的所有参数信息
     logger.info(
