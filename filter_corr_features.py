@@ -1,10 +1,145 @@
-import pandas as pd
 import os
-from factor_helper import calculate_factors_corr
 import config
+import pandas as pd
+from factor_helper import calculate_new_factor_corr
+from factor_helper import calculate_factors_corr
+import logging
+
+# 配置日志
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.StreamHandler(),  # 输出到终端
+        logging.FileHandler(
+            os.path.join(config.logdir, "feature_bt.log")
+        ),  # 输出到日志文件
+    ],
+)
+logger = logging.getLogger(__name__)
 
 
-def filter_corr_features(input_csv_path: str, correlation_threshold: float = 0.9):
+def filter_new_feature(
+    new_expression: str, input_csv_path: str, correlation_threshold: float = 0.9
+) -> bool:
+    """
+    检查新因子与现有因子的相关性是否低于阈值。
+
+    参数:
+        new_expression: 新因子表达式。
+        input_csv_path: 包含现有因子表达式的 CSV 文件路径。
+        correlation_threshold: 相关性阈值，低于该值则认为相关性较低。
+
+    返回:
+        bool: 如果新因子与所有现有因子的相关性均低于阈值，返回 True；否则返回 False。
+    """
+    # 读取现有因子表达式
+    df = pd.read_csv(input_csv_path)
+    existing_expressions = df["expression"].tolist()
+
+    # 配置参数
+    symbols = config.symbols
+    start_date = config.factor_start_date
+    end_date = config.factor_end_date
+    frequency = config.frequency
+    base_path = os.path.join(config.datadir, "future/kline")  # 因子文件路径
+
+    # 调用 calculate_new_factor_corr 计算新因子与现有因子的相关性
+    correlation_results = calculate_new_factor_corr(
+        new_expression,
+        symbols,
+        existing_expressions,
+        start_date,
+        end_date,
+        frequency,
+        base_path,
+    )
+
+    if not correlation_results:
+        logger.warning(f"无法计算新因子 {new_expression} 的相关性，可能是数据不足。")
+        return False
+
+    # 检查相关性是否低于阈值
+    for expression, corr in correlation_results.items():
+        if abs(corr) >= correlation_threshold:
+            logger.info(
+                f"新因子 {new_expression} 与因子 {expression} 的相关性为 {corr}，高于阈值 {correlation_threshold}。"
+            )
+            return False
+
+    logger.info(
+        f"新因子 {new_expression} 与所有现有因子的相关性均低于阈值 {correlation_threshold}。"
+    )
+    return True
+
+
+def add_new_feature(
+    new_expression: str,
+    input_csv_path: str,
+    reason: str,
+    ic: float,
+    ir: float,
+    sharpe: float,
+    start_date: str,
+    end_date: str,
+    frequency: str,
+    ret_frequency: str,
+    interval_days: int,
+    delete: bool = False,
+):
+    """
+    将新因子表达式添加到 CSV 文件中。
+
+    参数:
+        new_expression: 新因子表达式。
+        input_csv_path: CSV 文件路径。
+        reason: 新因子设计的原因或描述。
+        ic: 因子 IC 值。
+        ir: 因子 IR 值。
+        sharpe: 因子 Sharpe 比率。
+        start_date: 因子起始日期（格式：YYYYMMDD）。
+        end_date: 因子结束日期（格式：YYYYMMDD）。
+        frequency: 因子频率，例如 "1m"。
+        ret_frequency: 收益频率，例如 "30m"。
+        interval_days: 因子间隔天数。
+        delete: 是否标记为删除，默认为 False。
+    """
+    # 检查 CSV 文件是否存在
+    if not os.path.exists(input_csv_path):
+        raise FileNotFoundError(f"CSV 文件未找到: {input_csv_path}")
+
+    # 读取现有 CSV 文件
+    df = pd.read_csv(input_csv_path)
+
+    # 检查新表达式是否已存在
+    if new_expression in df["expression"].values:
+        logger.warning(f"新因子表达式已存在于 CSV 文件中: {new_expression}")
+        return
+
+    # 创建新因子记录
+    new_feature = {
+        "expression": new_expression,
+        "reason": reason,
+        "ic": ic,
+        "ir": ir,
+        "sharpe": sharpe,
+        "start_date": start_date,
+        "end_date": end_date,
+        "frequency": frequency,
+        "ret_frequency": ret_frequency,
+        "interval_days": interval_days,
+        "delete": delete,
+    }
+
+    # 将新因子记录添加到 DataFrame
+    df = df.append(new_feature, ignore_index=True)
+
+    # 保存更新后的 CSV 文件
+    df.to_csv(input_csv_path, index=False, encoding="utf-8")
+    logger.info(f"新因子已添加到 CSV 文件: {input_csv_path}")
+
+
+def filter_corr_features(input_csv_path: str, correlation_threshold: float):
     """
     读取因子表达式文件，调用 factor_helper.py 的接口计算因子相关性，
     如果相关性矩阵文件已存在，则直接读取矩阵并输出，否则重新计算。
@@ -21,15 +156,16 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float = 0.9
 
     # 如果相关性矩阵文件已存在，直接读取
     if os.path.exists(corr_matrix_path):
-        print(f"相关性矩阵文件已存在，直接读取: {corr_matrix_path}")
+        # TODO:新加进来的因子并不在这个矩阵中
+        logger.info(f"相关性矩阵文件已存在，直接读取: {corr_matrix_path}")
         final_corr_matrix = pd.read_csv(corr_matrix_path, index_col=0)
     else:
         # 读取 CSV 文件
         df = pd.read_csv(input_csv_path)
         expressions = df["expression"].tolist()
         symbols = config.symbols
-        start_date = config.start_date
-        end_date = config.end_date
+        start_date = config.factor_start_date
+        end_date = config.factor_end_date
         frequency = config.frequency
         base_path = os.path.join(config.datadir, "future/kline")  # 保存路径
 
@@ -39,7 +175,7 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float = 0.9
         )
 
         if not symbol_corr_matrices:
-            print("未能计算出相关性矩阵，可能是数据不足。")
+            logger.warning("未能计算出相关性矩阵，可能是数据不足。")
             return []
 
         # 初始化最终相关性矩阵
@@ -52,18 +188,18 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float = 0.9
                 final_corr_matrix += corr_matrix
                 valid_symbols += 1
             else:
-                print(f"Symbol {symbol} 的相关性矩阵为空，跳过。")
+                logger.warning(f"Symbol {symbol} 的相关性矩阵为空，跳过。")
 
         # 取平均值
         if valid_symbols > 0:
             final_corr_matrix /= valid_symbols
         else:
-            print("没有有效的相关性矩阵，无法计算最终结果。")
+            logger.warning("没有有效的相关性矩阵，无法计算最终结果。")
             return []
 
         # 保存最终相关性矩阵到 CSV 文件
         final_corr_matrix.to_csv(corr_matrix_path, encoding="utf-8")
-        print(f"最终相关性矩阵已保存到: {corr_matrix_path}")
+        logger.info(f"最终相关性矩阵已保存到: {corr_matrix_path}")
 
     # 找出相关性强的因子对
     to_remove = set()
@@ -79,24 +215,31 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float = 0.9
                 ic_j = df.loc[df["expression"] == expr_j, "ic"].values[0]
                 ir_i = df.loc[df["expression"] == expr_i, "ir"].values[0]
                 ir_j = df.loc[df["expression"] == expr_j, "ir"].values[0]
-                if ic_i * ir_i < ic_j * ir_i:
+                if abs(ic_i * ir_i) < abs(ic_j * ir_i):
                     to_remove.add(expr_i)
                 else:
                     to_remove.add(expr_j)
-
-    # 打印需要剔除的因子
-    print("需要剔除的因子:")
-    for factor in to_remove:
-        print(factor)
 
     return list(to_remove)
 
 
 # 示例调用
 if __name__ == "__main__":
-    input_csv_path = "logs/filtered_features.csv"  # 包含因子表达式的 CSV 文件
-    correlation_threshold = 0.8  # 相关性阈值
+    input_csv_path = config.filtered_feature_file_path
+    correlation_threshold = config.correlation_threshold  # 相关性阈值
 
     to_remove = filter_corr_features(input_csv_path, correlation_threshold)
-    print("需要剔除因子个数:", len(to_remove))
-    print("最终需要剔除的因子:", to_remove)
+
+    df = pd.read_csv(input_csv_path)
+    logger.info(
+        f"需要剔除因子个数:{len(to_remove)} 剩余因子个数:{len(df) - len(to_remove)}"
+    )
+    # 打印需要剔除的因子
+    logger.info("需要剔除的因子:")
+    for factor in to_remove:
+        logger.info(factor)
+    # 增加 delete 列：标记需要剔除的因子为 True，其它为 False
+    df["delete"] = df["expression"].apply(lambda x: x in to_remove)
+    # 保存更新后的 CSV 文件
+    df.to_csv(input_csv_path, index=False, encoding="utf-8")
+    logger.info(f"原 CSV 文件已更新，增加 'delete' 列：{input_csv_path}")

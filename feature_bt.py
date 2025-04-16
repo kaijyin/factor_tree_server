@@ -1,6 +1,8 @@
-from data_loader import get_kline
+from load_data.kline_loader import get_kline
 from math_helper import calculate_ic, calculate_ir, calculate_sharpe
 from typing import Tuple, List
+from dump_data.factors import dump_factors
+from filter_corr_features import filter_new_feature, add_new_feature
 import factor_tree_py as ft
 import numpy as np
 import pandas as pd
@@ -191,6 +193,40 @@ def caculate_ic_ir_sharpe(
 
         # 写入 features.log
         write_log("features.log")
+        if (
+            config.dump_factor_within_bt
+            and ic_mean > 0.05
+            and ir > 0.5
+            and sharpe_mean > 0.2
+            and (ic_mean > 0.08 or ir > 0.8 or sharpe_mean > 0.6)
+        ):
+            dump_factors(
+                symbols=symbols,
+                expressions=[expression],
+                start_date=config.factor_start_date,
+                end_date=config.factor_end_date,
+                frequency=frequency,
+            )
+            valid = filter_new_feature(
+                new_expression=expression,
+                input_csv_path=config.filtered_feature_file_path,
+                correlation_threshold=config.correlation_threshold,
+            )
+            add_new_feature(
+                new_expression=expression,
+                input_csv_path=config.filtered_feature_file_path,
+                reason=reason,
+                ic=ic_mean,
+                ir=ir,
+                sharpe=sharpe_mean,
+                start_date=start_date,
+                end_date=end_date,
+                frequency=frequency,
+                ret_frequency=ret_frequency,
+                interval_days=interval_days,
+                delete=not valid,
+            )
+
         return ic_mean, ir, sharpe_mean, "success"
     else:
         logger.warning("No valid metrics calculated.")
