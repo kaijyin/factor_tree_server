@@ -2,7 +2,7 @@ from load_data.kline_loader import get_kline
 import csv
 from math_helper import calculate_ic, calculate_ir, calculate_sharpe
 from typing import Tuple, List
-from dump_data.factors import dump_factors
+from dump_data.factors import dump_factors, remove_factors
 from filter_corr_features import filter_new_feature, add_new_feature
 import factor_tree_py as ft
 import numpy as np
@@ -72,10 +72,6 @@ def calculate_metrics_for_interval(
     # 转换为 numpy 数组
     factors = np.array(factors)
     returns = np.array(returns)
-
-    logger.info(
-        f"Calculating ic,ir,sharpe for interval: {df['timestamp'].iloc[0]} to {df['timestamp'].iloc[-1]}"
-    )
 
     # 计算 IC 和 Sharpe
     ic_mean, ic_std = calculate_ic(factors, returns)
@@ -235,7 +231,7 @@ def caculate_ic_ir_sharpe(
 
         if (
             config.dump_factor_within_bt
-            and abs(ic_mean) > (0.005)
+            and abs(ic_mean) > (0.003)
             and abs(ir) > 0.4
             and abs(sharpe_mean) > 0.2
             and (abs(ic_mean) > 0.008 or abs(ir) > 0.8 or abs(sharpe_mean) > 0.5)

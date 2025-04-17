@@ -208,19 +208,181 @@ def dump_factors(
     logger.info(f"Expression mapping updated and saved to: {mapping_file}")
 
 
+def remove_factors(
+    symbols: List[str],
+    expressions: List[str],
+    start_date: str,
+    end_date: str,
+    frequency: str,
+    data_format: str = "parquet",
+):
+    """
+    删除不在表达式列表中的因子文件
+
+    Args:
+        symbols: 股票代码列表
+        expressions: 要保留的因子表达式列表
+        start_date: 开始日期
+        end_date: 结束日期
+        frequency: 数据频率
+        data_format: 数据格式，默认为parquet
+    """
+    logger.info(f"开始删除不在表达式列表中的因子文件...")
+
+    # 构建映射文件路径，与dump_factors保持一致
+    mapping_file = os.path.join(
+        config.datadir, "future/kline", "expression_mapping.json"
+    )
+
+    # 读取现有的表达式映射
+    try:
+        with open(mapping_file, "r", encoding="utf-8") as f:
+            expression_mapping = json.load(f)
+    except FileNotFoundError:
+        logger.warning(f"映射文件不存在: {mapping_file}")
+        return
+
+    # 将需要保留的表达式转换为集合，方便查找
+    expressions_set = set(expressions)
+
+    # 找出要删除的因子（在映射中但不在expressions列表中）
+    factors_to_remove = [
+        factor for factor in expression_mapping.keys() if factor not in expressions_set
+    ]
+
+    if not factors_to_remove:
+        logger.info("没有需要删除的因子文件")
+        return
+
+    logger.info(f"将删除 {len(factors_to_remove)} 个因子的数据")
+
+    # 生成日期范围
+    date_range = (
+        pd.date_range(start=start_date, end=end_date, freq="D")
+        .strftime("%Y%m%d")
+        .tolist()
+    )
+
+    # 删除因子文件
+    removed_count = 0
+    for factor in factors_to_remove:
+        factor_idx = expression_mapping[factor]
+
+        # 遍历日期范围，删除每一天的因子文件
+        for day in date_range:
+            # 构造与dump_factors相同路径的文件
+            output_dir = os.path.join(config.datadir, "future/kline", day, frequency)
+            factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
+
+            if os.path.exists(factor_file):
+                try:
+                    os.remove(factor_file)
+                    removed_count += 1
+                except Exception as e:
+                    logger.error(f"删除因子文件失败: {factor_file}, 错误: {e}")
+
+        # 从映射中删除该表达式
+        expression_mapping.pop(factor)
+
+    # 保存更新后的映射文件
+    with open(mapping_file, "w", encoding="utf-8") as f:
+        json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
+
+    logger.info(
+        f"因子清理完成，共删除了 {len(factors_to_remove)} 个因子的 {removed_count} 个文件"
+    )
+    logger.info(f"表达式映射已更新并保存到: {mapping_file}")
+
+
+def sync_factors(
+    csv_file: str,
+    symbols: List[str],
+    start_date: str,
+    end_date: str,
+    frequency: str,
+    data_format: str = "parquet",
+    filter_deleted: bool = True,
+):
+    """
+    从CSV文件同步因子数据，生成CSV中的因子数据，并删除不在CSV中的因子数据
+
+    Args:
+        csv_file: 因子表达式CSV文件路径
+        symbols: 股票代码列表
+        start_date: 开始日期
+        end_date: 结束日期
+        frequency: 数据频率
+        data_format: 数据格式，默认为parquet
+        filter_deleted: 是否过滤掉标记为删除的因子，默认为True
+    """
+    logger.info(f"开始从CSV文件同步因子数据: {csv_file}")
+
+    # 读取CSV文件
+    try:
+        df = pd.read_csv(csv_file)
+
+        # 检查所需列是否存在
+        if "expression" not in df.columns:
+            logger.error(f"CSV文件中缺少必要的'expression'列: {csv_file}")
+            return
+
+        # 根据filter_deleted参数决定是否过滤掉标记为删除的因子
+        if filter_deleted and "delete" in df.columns:
+            expressions = (
+                df[df["delete"] == False]["expression"].dropna().unique().tolist()
+            )
+            logger.info(
+                f"从CSV中加载了{len(expressions)}个有效因子表达式（已过滤删除标记）"
+            )
+        else:
+            expressions = df["expression"].dropna().unique().tolist()
+            logger.info(f"从CSV中加载了{len(expressions)}个有效因子表达式")
+
+        # 如果没有有效表达式则退出
+        if not expressions:
+            logger.warning("没有找到有效的因子表达式，操作取消")
+            return
+
+        # 1. 生成CSV中的因子数据
+        logger.info("开始生成因子数据...")
+        dump_factors(
+            symbols=symbols,
+            expressions=expressions,
+            start_date=start_date,
+            end_date=end_date,
+            frequency=frequency,
+            data_format=data_format,
+        )
+
+        # 2. 删除不在CSV中的因子数据
+        logger.info("开始清理不需要的因子数据...")
+        remove_factors(
+            symbols=symbols,
+            expressions=expressions,
+            start_date=start_date,
+            end_date=end_date,
+            frequency=frequency,
+            data_format=data_format,
+        )
+
+        logger.info(f"因子数据同步完成，共处理{len(expressions)}个因子")
+
+    except Exception as e:
+        logger.error(f"同步因子数据时发生错误: {e}")
+        raise
+
+
 if __name__ == "__main__":
 
     # 读取 filtered_features.csv 文件
     filtered_features_path = f"{config.repositorydir}/features/filtered_features.csv"
-    df = pd.read_csv(filtered_features_path)
-    expressions = df["expression"].dropna().unique().tolist()
-    print(len(expressions), "个因子表达式")
     # 调用 dump_factors 函数
-    dump_factors(
+    sync_factors(
+        csv_file=filtered_features_path,
         symbols=config.symbols,  # 从配置中读取 symbols
-        expressions=expressions,
         start_date=config.factor_start_date,
         end_date=config.factor_end_date,
         frequency=config.frequency,
         data_format=config.data_format,
+        filter_deleted=False,
     )
