@@ -55,9 +55,8 @@ symbols = [
 
 # 是否强制回测，不检查因子表达式是否已经回测过
 force_bt = True
-
-expression = "multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))"
-reason = "阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）"
+expression = "multiply(divide(subtract(@close,ts_min(@low,30)),subtract(ts_max(@high,30),ts_min(@low,30))),ts_mean(@volume,15))"
+reason = "弹性突破增强版：30分钟区间位置乘15分钟均量"
 
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
 
@@ -73,7 +72,7 @@ correlation_threshold = 0.8  # Correlation threshold for filtering new features
 # 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性
 factor_start_date = "20250101"  # Start date
 # 有效因子存储结束时间
-factor_end_date = "20250301"  # End date
+factor_end_date = "20250201"  # End date
 
 
 # 最大回撤限制

@@ -44,7 +44,6 @@ def process_factor_for_day(
         factor_idx: 因子编号
         data_format: 文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
     """
-    logger.info(f"Processing factor {factor_idx} for day {day}")
 
     # 构造输出文件路径
     output_dir = os.path.join(config.datadir, "future/kline", day, frequency)
@@ -209,7 +208,6 @@ def dump_factors(
 
 
 def remove_factors(
-    symbols: List[str],
     expressions: List[str],
     start_date: str,
     end_date: str,
@@ -220,7 +218,6 @@ def remove_factors(
     删除不在表达式列表中的因子文件
 
     Args:
-        symbols: 股票代码列表
         expressions: 要保留的因子表达式列表
         start_date: 开始日期
         end_date: 结束日期
@@ -282,11 +279,11 @@ def remove_factors(
                     logger.error(f"删除因子文件失败: {factor_file}, 错误: {e}")
 
         # 从映射中删除该表达式
-        expression_mapping.pop(factor)
+    #     expression_mapping.pop(factor)
 
-    # 保存更新后的映射文件
-    with open(mapping_file, "w", encoding="utf-8") as f:
-        json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
+    # # 保存更新后的映射文件
+    # with open(mapping_file, "w", encoding="utf-8") as f:
+    #     json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
 
     logger.info(
         f"因子清理完成，共删除了 {len(factors_to_remove)} 个因子的 {removed_count} 个文件"
@@ -373,6 +370,15 @@ def sync_factors(
 
 
 if __name__ == "__main__":
+
+    # filtered_features_path = f"{config.repositorydir}/features/filtered_features.csv"
+    # df = pd.read_csv(filtered_features_path)
+    # remove_factors(
+    #     expressions=df["expression"].dropna().unique().tolist(),
+    #     start_date=config.factor_end_date,
+    #     end_date=config.factor_end_date,
+    #     frequency=config.frequency,
+    # )
 
     # 读取 filtered_features.csv 文件
     filtered_features_path = f"{config.repositorydir}/features/filtered_features.csv"
