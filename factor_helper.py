@@ -286,6 +286,6 @@ def calculate_new_factor_corr(
                     correlation = np.corrcoef(new_values, other_values)[0, 1]
                     correlations.append(correlation)
         if correlations:
-            correlation_results[expression] = np.mean(correlations)
+            correlation_results[expression] = np.nanmean(correlations)
 
     return correlation_results

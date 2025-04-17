@@ -232,9 +232,9 @@ def caculate_ic_ir_sharpe(
         if (
             config.dump_factor_within_bt
             and abs(ic_mean) > (0.003)
-            and abs(ir) > 0.4
+            and abs(ir) > 0.3
             and abs(sharpe_mean) > 0.2
-            and (abs(ic_mean) > 0.008 or abs(ir) > 0.8 or abs(sharpe_mean) > 0.5)
+            and (abs(ic_mean) > 0.006 or abs(ir) > 0.6 or abs(sharpe_mean) > 0.5)
         ):
             dump_factors(
                 symbols=symbols,

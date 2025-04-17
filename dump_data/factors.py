@@ -83,7 +83,6 @@ def process_factor_for_day(
     init_args = ft.InitArgs(stock_count)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
-    logger.info(f"Factor tree created for expression: {expression}")
 
     # 初始化因子值存储
     factor_values = []

@@ -54,7 +54,8 @@ symbols = [
 # Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
 
 # 是否强制回测，不检查因子表达式是否已经回测过
-force_bt = True
+force_bt = False
+
 expression = "multiply(divide(subtract(@close,ts_min(@low,30)),subtract(ts_max(@high,30),ts_min(@low,30))),ts_mean(@volume,15))"
 reason = "弹性突破增强版：30分钟区间位置乘15分钟均量"
 

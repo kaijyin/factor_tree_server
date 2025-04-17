@@ -316,3 +316,22 @@ expression,reason,ic,ir,sharpe,start_date,end_date,frequency,ret_frequency,inter
 "multiply(divide(subtract(@close,ts_min(@low,30)),subtract(ts_max(@high,30),ts_min(@low,30))),ts_mean(@volume,15))",弹性突破增强版：30分钟区间位置乘15分钟均量,0.0163,0.5120,0.3089,20240101,20250301,1m,30m,30
 "multiply(divide(subtract(@close,ts_min(@low,30)),subtract(ts_max(@high,30),ts_min(@low,30))),ts_mean(@volume,15))",弹性突破增强版：30分钟区间位置乘15分钟均量,0.0163,0.5120,0.3089,20240101,20250301,1m,30m,30
 "multiply(divide(subtract(@close,ts_min(@low,30)),subtract(ts_max(@high,30),ts_min(@low,30))),ts_mean(@volume,15))",弹性突破增强版：30分钟区间位置乘15分钟均量,0.0163,0.5120,0.3089,20240101,20250301,1m,30m,30
+"ts_corr(ts_ret(@close,5),ts_ret(@volume,5),15)",量价协同性：5分钟收益率与成交量的15分钟相关性,-0.0033,-0.2021,-0.0860,20240101,20250301,1m,30m,30
+"divide(subtract(ts_ema(@close,10),ts_ema(@close,30)),ts_std(@close,30))",双EMA趋势强度：10分钟与30分钟EMA差值的波动标准化,-0.0021,-0.0992,-0.0562,20240101,20250301,1m,30m,30
+"multiply(divide(subtract(@close,ts_min(@low,20)),subtract(ts_max(@high,20),ts_min(@low,20))),ts_mean(@volume,10))",弹性突破：20分钟区间位置×10分钟均量,0.0158,0.5096,0.3120,20240101,20250301,1m,30m,30
+"divide(subtract(ts_mean(@high,15),@close),ts_std(@close,15))",标准化突破：15分钟高点均值与价格的波动比,0.0100,0.8513,0.3534,20240101,20250301,1m,30m,30
+"ts_sum(divide(subtract(@close,@open),add(subtract(@high,@low),#0.001)),20)",基础价格变化率因子，衡量单位波动幅度的价格变化累计,-0.0044,-0.2110,-0.1011,20240101,20250301,1m,30m,30
+"ts_sum(multiply(divide(subtract(@close,@open),add(subtract(@high,@low),#0.001)),@volume),20)",订单流不平衡因子，捕捉资金流向持续性（窗口20对应30分钟预测）,-0.0125,-0.4496,-0.2592,20240101,20250301,1m,30m,30
+"divide(ts_sum(multiply(divide(abs(subtract(@close,@open)),add(subtract(@high,@low),#0.001)),@volume),20),add(ts_sum(@volume,20),#0.001))",攻击性交易强度指标，衡量单位成交量的价格推动效率,0.0041,0.3447,0.1263,20240101,20250301,1m,30m,30
+"divide(ts_sum(multiply(abs(subtract(@close,@open)),@volume),20),add(ts_sum(@volume,20),#0.001))",攻击性因子-单位成交量推动力,0.0208,0.8306,0.5602,20240101,20250301,1m,30m,30
+"ts_mean(divide(add(multiply(subtract(@close,@low),greater(@close,@open),multiply(subtract(@high,@close),less(@close,@open)),add(subtract(@high,@low),#0.001)),20)",弹性均值-基础条件表达式实现,0.0091,0.6803,0.2327,20240101,20250301,1m,30m,30
+"ts_mean(divide(abs(subtract(@close,@open)),add(@volume,#0.001)),20)",阳线攻击性-标准化阳线期间单位成交量推动力,-0.0093,-0.5134,-0.3857,20240101,20250301,1m,30m,30
+"ts_mean(divide(abs(subtract(@high,@low)),add(@volume,#0.001)),20)",阴线攻击性-标准化阴线期间单位成交量推动力,-0.0101,-0.5584,-0.4208,20240101,20250301,1m,30m,30
+"ts_mean(divide(subtract(@close,@open),add(multiply(@volume,greater(@close,ts_mean(@close,20)),#0.001),20)",阳线攻击性v3-标准化趋势跟随型攻击强度,-0.0263,-1.6186,-0.8740,20240101,20250301,1m,30m,30
+"ts_mean(divide(subtract(@open,@close),add(multiply(@volume,less(@close,ts_mean(@close,20)),#0.001),20)",阴线攻击性v3-标准化趋势跟随型攻击强度,-0.0033,-0.1055,-0.0649,20240101,20250301,1m,30m,30
+"ts_mean(divide(subtract(@close,@open),multiply(@volume,add(ts_std(@close,20),#0.001)),20)",阳线攻击性v6-使用ts_std进行波动率标准化,-0.0003,-0.0369,0.0098,20240101,20250301,1m,30m,30
+"ts_mean(divide(subtract(@open,@close),multiply(@volume,add(ts_std(@close,20),#0.001)),20)",阴线攻击性v6-严格遵循算子文档要求,0.0003,0.0369,-0.0098,20240101,20250301,1m,30m,30
+"ts_mean(divide(multiply(ts_ret(@close,5),power2(@volume)),multiply(add(ts_std(@close,20),#0.001),#100)),20)",动量攻击性v9-标准化量价组合,-0.0065,-0.1904,-0.1706,20240101,20250301,1m,30m,30
+"ts_mean(divide(multiply(ts_ret(@open,5),multiply(@volume,@volume)),multiply(add(ts_std(@open,20),#0.001),#100)),20)",开盘动量v9-严格参数校验,-0.0066,-0.1754,-0.1250,20240101,20250301,1m,30m,30
+"multiply(ts_ret(@close,5), divide(ts_ema(@volume,10), add(ts_std(@close,20),#0.01)))",量价协同v11-5日收益率与EMA成交量加权,-0.0124,-0.6875,-0.4911,20240101,20250301,1m,30m,30
+"subtract(ts_rank(ts_ret(@volume,5),10), ts_zscore(@open,20))",背离因子v11-成交量动量与开盘价标准化差值,0.0087,0.6487,0.3903,20240101,20250301,1m,30m,30

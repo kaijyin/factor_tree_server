@@ -3,6 +3,19 @@
 2025-04-11 19:16:41,388 - INFO - Reason: 均线斜率动量：34周期EMA的5周期斜率经波动率标准化，捕捉趋势加速度
 2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
 
+编写ts_atr算子
+2025-04-18 00:54:50,978 - INFO - Testing performance of expression: ts_mean(divide(subtract(@close,@open),multiply(@volume,add(ts_atr(20),#0.001)),20)
+2025-04-18 00:54:50,978 - INFO - Reason: 阳线攻击性v5-ATR标准化+成交量加权
+2025-04-18 00:54:50,978 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 00:54:50,978 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 00:55:07,750 - ERROR - Error in calculating metrics: Unknown operator name: ts_atr
+2025-04-18 00:55:07,764 - INFO - Testing performance of expression: ts_mean(divide(subtract(@open,@close),multiply(@volume,add(ts_atr(20),#0.001)),20)
+2025-04-18 00:55:07,765 - INFO - Reason: 阴线攻击性v5-ATR标准化+成交量加权
+2025-04-18 00:55:07,765 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 00:55:07,765 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 00:55:24,441 - ERROR - Error in calculating metrics: Unknown operator name: ts_atr
+
+
 feature_bt.py:如果某些标的在这个时间段内没有数据，可能会导致因子值和收益率的长度不一致
 
 编写ts_percentage
