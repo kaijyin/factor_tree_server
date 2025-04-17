@@ -130,8 +130,11 @@ def add_new_feature(
         "delete": delete,
     }
 
-    # 将新因子记录添加到 DataFrame
-    df = df.append(new_feature, ignore_index=True)
+    # 将新因子记录转换为 DataFrame
+    new_feature_df = pd.DataFrame([new_feature])
+
+    # 使用 pd.concat 添加新因子
+    df = pd.concat([df, new_feature_df], ignore_index=True)
 
     # 保存更新后的 CSV 文件
     df.to_csv(input_csv_path, index=False, encoding="utf-8")

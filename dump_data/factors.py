@@ -148,8 +148,7 @@ def dump_factors(
         end_date: 截止日期（格式：YYYYMMDD）
         frequency: 时间频率，例如 "5m"
     """
-    logger.info(f"Dumping factors for symbols: {symbols}")
-    logger.info(f"Expressions: {expressions}")
+    logger.info(f"Dumping factors: {expressions}")
     logger.info(
         f"Start date: {start_date}, end date: {end_date}, frequency: {frequency}"
     )
@@ -212,7 +211,7 @@ def dump_factors(
 if __name__ == "__main__":
 
     # 读取 filtered_features.csv 文件
-    filtered_features_path = f"{config.logdir}/filtered_features.csv"
+    filtered_features_path = f"{config.repositorydir}/features/filtered_features.csv"
     df = pd.read_csv(filtered_features_path)
     expressions = df["expression"].dropna().unique().tolist()
     print(len(expressions), "个因子表达式")
@@ -220,8 +219,8 @@ if __name__ == "__main__":
     dump_factors(
         symbols=config.symbols,  # 从配置中读取 symbols
         expressions=expressions,
-        start_date=config.start_date,
-        end_date=config.end_date,
+        start_date=config.factor_start_date,
+        end_date=config.factor_end_date,
         frequency=config.frequency,
         data_format=config.data_format,
     )

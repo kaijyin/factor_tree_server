@@ -160,7 +160,6 @@ def calculate_new_factor_corr(
         新表达式与其他表达式的相关性字典，键为表达式名称，值为相关性系数。
     """
     logger.info(f"Calculating correlation for new expression: {new_expression}")
-    logger.info(f"Symbols: {symbols}, Expressions: {expressions}")
     logger.info(
         f"Start date: {start_date}, End date: {end_date}, Frequency: {frequency}"
     )

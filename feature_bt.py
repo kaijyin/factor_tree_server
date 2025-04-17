@@ -111,8 +111,9 @@ def caculate_ic_ir_sharpe(
             for row in reader:
                 if row[0] == expression:  # 检查表达式是否已存在
                     logger.info(
-                        f"Expression '{expression}' already backtested. Skipping computation."
+                        f"Expression {expression} already backtested. Skipping."
                     )
+                    logger.info(f"IC: {row[2]}, IR: {row[3]}, Sharpe: {row[4]}")
                     return (
                         float(row[2]),
                         float(row[3]),
@@ -229,10 +230,10 @@ def caculate_ic_ir_sharpe(
 
         if (
             config.dump_factor_within_bt
-            and ic_mean > 0.05
-            and ir > 0.5
-            and sharpe_mean > 0.2
-            and (ic_mean > 0.08 or ir > 0.8 or sharpe_mean > 0.6)
+            and abs(ic_mean) > (0.005)
+            and abs(ir) > 0.4
+            and abs(sharpe_mean) > 0.2
+            and (abs(ic_mean) > 0.08 or abs(ir) > 0.8 or abs(sharpe_mean) > 0.5)
         ):
             dump_factors(
                 symbols=symbols,
