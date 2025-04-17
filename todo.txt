@@ -3,6 +3,8 @@
 2025-04-11 19:16:41,388 - INFO - Reason: 均线斜率动量：34周期EMA的5周期斜率经波动率标准化，捕捉趋势加速度
 2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
 
+feature_bt.py:如果某些标的在这个时间段内没有数据，可能会导致因子值和收益率的长度不一致
+
 编写ts_percentage
 2025-04-12 23:23:19,126 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
 2025-04-12 23:23:19,127 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
@@ -32,6 +34,19 @@
 }
 
 为什么会NAN
+
+2025-04-17 16:24:00,305 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:24:01,431 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:01,431 - INFO - Combined IC: nan, IR: 0.0000, Sharpe: 0.0000
+2025-04-17 16:24:01,434 - INFO - Testing performance of expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120))
+2025-04-17 16:24:01,434 - INFO - Reason: 支撑位反弹：60周期EMA与120周期最低价差值
+2025-04-17 16:24:01,434 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:24:01,434 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:24:11,783 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+
 --------------------------------------------------
 Expression: multiply(multiply(less(ts_rsi(@close,14),#30),greater(@close,ts_min(@low,20)),greater(ts_ret(@close,1),#0.02))
 Reason: 超卖支撑反弹因子优化版：RSI14<30且价格突破20日支撑位，叠加单日涨幅>2%过滤假突破。根据行为金融学，超卖区间的放量突破更可能引发空头回补。

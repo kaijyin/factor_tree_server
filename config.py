@@ -50,9 +50,14 @@ symbols = [
 # has problems
 # symbols = ["XMR/USDT","MATIC/USDT"]
 
+# Expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+# Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
 
-expression = "ts_filter_up(ts_ema(@close,12),ts_ema(@close,25),5)"
-reason = "最高价"
+# 是否强制回测，不检查因子表达式是否已经回测过
+force_bt = True
+
+expression = "multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))"
+reason = "阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）"
 
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
 

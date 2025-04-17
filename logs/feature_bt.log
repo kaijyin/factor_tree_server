@@ -26503,3 +26503,1322 @@
 2025-04-17 15:29:45,900 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
 2025-04-17 15:30:04,782 - INFO - 新因子 ts_filter_up(ts_ema(@close,12),ts_ema(@close,25),5 与所有现有因子的相关性均低于阈值 0.8。
 2025-04-17 15:30:04,787 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-17 15:32:35,438 - INFO - Processing request of type ListToolsRequest
+2025-04-17 15:32:35,443 - INFO - Processing request of type ListResourcesRequest
+2025-04-17 15:32:35,446 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-17 16:01:36,537 - INFO - Expression divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2))) already backtested. Skipping.
+2025-04-17 16:01:36,537 - INFO - IC: 0.0272, IR: 0.3911, Sharpe: 0.0401
+2025-04-17 16:02:08,519 - INFO - Testing performance of expression: divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2))))
+2025-04-17 16:02:08,519 - INFO - Reason:
+2025-04-17 16:02:08,519 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:02:08,519 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:02:09,516 - INFO - Factor tree created for expression: divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),1.200000))))
+2025-04-17 16:02:11,423 - INFO - Factor tree created for expression: divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),1.200000))))
+2025-04-17 16:10:39,079 - INFO - Testing performance of expression: subtract(ts_zscore(ts_rsi(@close,30,60), ts_zscore(ts_delay(ts_rsi(@close,30,60),3,6)))
+2025-04-17 16:10:39,080 - INFO - Reason:
+2025-04-17 16:10:39,080 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:10:39,080 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:10:40,234 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:10:42,208 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:10:44,102 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:10:45,974 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:10:48,139 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:10:50,195 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:23,726 - INFO - Testing performance of expression: subtract(ts_zscore(ts_rsi(@close,30,60), ts_zscore(ts_delay(ts_rsi(@close,30,60),3,6)))
+2025-04-17 16:11:23,726 - INFO - Reason:
+2025-04-17 16:11:23,726 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:11:23,726 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:11:24,613 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:26,510 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:28,385 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:30,347 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:32,206 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:36,511 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:38,706 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:40,723 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:42,714 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:44,771 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:11:46,666 - INFO - Factor tree created for expression: subtract(ts_zscore(ts_rsi(@close, 30),60),ts_zscore(ts_delay(ts_rsi(@close, 30),60),3))
+2025-04-17 16:16:14,952 - INFO - Processing request of type ListToolsRequest
+2025-04-17 16:16:14,954 - INFO - Processing request of type ListResourcesRequest
+2025-04-17 16:16:14,955 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-17 16:20:15,078 - INFO - Processing request of type CallToolRequest
+2025-04-17 16:20:15,080 - INFO - Testing performance of expression: divide(subtract(ts_max(high,120), ts_ema(close,60)), ts_ema(close,60))
+2025-04-17 16:20:15,080 - INFO - Reason: 阻力突破优化：使用120分钟窗口的ts_max捕捉关键阻力位，结合60周期EMA平滑价格，当价格突破EMA基准时产生信号
+2025-04-17 16:20:15,080 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:20:15,080 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:20:26,285 - ERROR - Error in calculating metrics: Unknown operator name: high
+2025-04-17 16:20:26,289 - INFO - Testing performance of expression: multiply(greater(divide(subtract(high,ts_max(high,120)),ts_max(high,120)),#0.03), less(volume,ts_mean(volume,90)))
+2025-04-17 16:20:26,290 - INFO - Reason: 三重滤网严格版：价格突破120周期最高点3%且成交量低于90周期均量，满足Alexander Elder三重滤网系统的量价确认要求
+2025-04-17 16:20:26,290 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:20:26,290 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:20:38,925 - ERROR - Error in calculating metrics: Unknown operator name: high
+2025-04-17 16:20:38,929 - INFO - Testing performance of expression: subtract(divide(ts_ema(close,60),ts_min(low,120)), #1)
+2025-04-17 16:20:38,929 - INFO - Reason: 支撑反弹策略：价格从120周期最低点反弹至60周期EMA均线，结合布林带收缩后的突破模式
+2025-04-17 16:20:38,929 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:20:38,929 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:20:49,142 - ERROR - Error in calculating metrics: Unknown operator name: close
+2025-04-17 16:21:34,514 - INFO - Processing request of type CallToolRequest
+2025-04-17 16:21:34,515 - INFO - Testing performance of expression: divide(subtract(ts_max(@high,90), ts_ema(@close,30))
+2025-04-17 16:21:34,515 - INFO - Reason: 阻力突破EMA验证：使用90周期最高价与30周期收盘价EMA的比值，捕捉价格突破EMA基准时的动量
+2025-04-17 16:21:34,515 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:21:34,515 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:21:47,032 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:21:47,037 - INFO - Testing performance of expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),#0.03), less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:21:47,037 - INFO - Reason: 严格量价确认：价格突破90周期高点3%且成交量低于60周期均量，符合三重滤网系统的双重确认原则
+2025-04-17 16:21:47,037 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:21:47,037 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:21:47,812 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:21:49,753 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:21:51,536 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:21:53,478 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:21:55,276 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:21:57,011 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:21:58,861 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:22:00,649 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:22:02,577 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:22:04,394 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:22:06,245 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:22:08,207 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:22:10,127 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:22:14,331 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,334 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:14,335 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),0.030000),less(@volume,ts_mean(@volume,60)))
+2025-04-17 16:22:15,464 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:22:15,465 - INFO - Combined IC: nan, IR: 0.0000, Sharpe: 0.0000
+2025-04-17 16:22:15,467 - INFO - Testing performance of expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120))
+2025-04-17 16:22:15,467 - INFO - Reason: 支撑位反弹策略：60周期EMA与120周期最低价的差值，识别价格从长期支撑位反弹的信号
+2025-04-17 16:22:15,467 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:22:15,467 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:22:25,731 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,736 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,737 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,738 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,739 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,740 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,740 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,740 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,740 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:22:25,740 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:23:21,801 - INFO - Processing request of type CallToolRequest
+2025-04-17 16:23:21,802 - INFO - Testing performance of expression: divide(subtract(ts_max(@high,120), ts_ema(@close,60))
+2025-04-17 16:23:21,803 - INFO - Reason: 阻力突破EMA验证：120周期最高价与60周期EMA的比值变化
+2025-04-17 16:23:21,803 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:23:21,803 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:23:32,138 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:23:32,143 - INFO - Testing performance of expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),#0.03), less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:32,143 - INFO - Reason: 严格量价确认：价格突破3%且成交量低于90周期均量
+2025-04-17 16:23:32,143 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:23:32,143 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:23:32,964 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:34,924 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:36,739 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:38,775 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:40,597 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:42,564 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:44,601 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:46,526 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:48,519 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:50,391 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:52,405 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:56,491 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:23:58,356 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:24:00,299 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,302 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,303 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:00,305 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
+2025-04-17 16:24:01,431 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-17 16:24:01,431 - INFO - Combined IC: nan, IR: 0.0000, Sharpe: 0.0000
+2025-04-17 16:24:01,434 - INFO - Testing performance of expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120))
+2025-04-17 16:24:01,434 - INFO - Reason: 支撑位反弹：60周期EMA与120周期最低价差值
+2025-04-17 16:24:01,434 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:24:01,434 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:24:11,783 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,789 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,790 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,791 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:24:11,792 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-17 16:25:19,580 - INFO - Processing request of type CallToolRequest
+2025-04-17 16:25:19,581 - INFO - Testing performance of expression: divide(subtract(ts_max(@high,120), ts_ema(@close,60))
+2025-04-17 16:25:19,581 - INFO - Reason: 阻力突破EMA验证：120周期最高价与60周期EMA的差值比率，EMA用于平滑高频噪声
+2025-04-17 16:25:19,581 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:25:19,581 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:25:29,527 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:25:29,532 - INFO - Expression multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),#0.03), less(@volume,ts_mean(@volume,90))) already backtested. Skipping.
+2025-04-17 16:25:29,532 - INFO - IC: nan, IR: 0.0000, Sharpe: 0.0000
+2025-04-17 16:25:29,533 - INFO - Testing performance of expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:29,533 - INFO - Reason: 支撑反弹策略：60周期EMA与120周期最低价的相对差值，捕捉长期支撑位反弹信号
+2025-04-17 16:25:29,533 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:25:29,533 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:25:30,317 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:32,288 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:34,109 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:36,129 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:40,147 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:41,952 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:43,925 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:45,757 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:47,738 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:49,550 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:51,379 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:53,319 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:55,129 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:57,028 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.044825761975574085, IR=2.209990384427655, Sharpe=1.2060149438287446
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.09273011760029176, IR=3.3434337034657564, Sharpe=2.9174767283384146
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.08332538032374916, IR=1.998952216901656, Sharpe=1.1873708420862517
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.03503747479830683, IR=1.693445818880371, Sharpe=1.7140690751216838
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.06879109706389412, IR=2.300123178643541, Sharpe=1.8020772082385537
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.01738739564274343, IR=0.5305711501039535, Sharpe=0.3478661016939091
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.08463502461803776, IR=2.8462071957814756, Sharpe=2.704050143192188
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.06698328987926874, IR=3.2521072338697468, Sharpe=2.366207106403561
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.02005878131278869, IR=0.5912151282266926, Sharpe=0.669727198292959
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.06176102527321435, IR=2.6114121804099653, Sharpe=2.2481045216145517
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.06202517461795793, IR=1.5528209810610225, Sharpe=1.3444142154668468
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.10687618900612195, IR=4.690337015354781, Sharpe=2.9971750185883144
+2025-04-17 16:25:57,030 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.07089039959724101, IR=2.164108765718685, Sharpe=1.9408731218087443
+2025-04-17 16:25:57,032 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,087 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.07751741901128022, IR=4.7898768797208895, Sharpe=3.4276853015572493
+2025-04-17 16:25:58,087 - INFO - Combined IC: 0.0638, IR: 2.5093, Sharpe: 1.9195
+2025-04-17 16:25:58,088 - INFO - Dumping factors: ['subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))']
+2025-04-17 16:25:58,088 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-17 16:25:58,096 - INFO - Processing factor 127 for day 20250101
+2025-04-17 16:25:58,096 - INFO - Processing factor 127 for day 20250102
+2025-04-17 16:25:58,098 - INFO - Processing factor 127 for day 20250103
+2025-04-17 16:25:58,099 - INFO - Processing factor 127 for day 20250104
+2025-04-17 16:25:58,100 - INFO - Processing factor 127 for day 20250105
+2025-04-17 16:25:58,102 - INFO - Processing factor 127 for day 20250106
+2025-04-17 16:25:58,104 - INFO - Processing factor 127 for day 20250107
+2025-04-17 16:25:58,105 - INFO - Processing factor 127 for day 20250108
+2025-04-17 16:25:58,106 - INFO - Processing factor 127 for day 20250109
+2025-04-17 16:25:58,108 - INFO - Processing factor 127 for day 20250110
+2025-04-17 16:25:58,109 - INFO - Processing factor 127 for day 20250111
+2025-04-17 16:25:58,110 - INFO - Processing factor 127 for day 20250112
+2025-04-17 16:25:58,580 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,593 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,598 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,714 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,764 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,764 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,768 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,797 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,843 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,897 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,908 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:58,938 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250101/1m/factor_127.parquet
+2025-04-17 16:25:58,944 - INFO - Processing factor 127 for day 20250113
+2025-04-17 16:25:58,976 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250105/1m/factor_127.parquet
+2025-04-17 16:25:58,988 - INFO - Processing factor 127 for day 20250114
+2025-04-17 16:25:58,989 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,008 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250108/1m/factor_127.parquet
+2025-04-17 16:25:59,020 - INFO - Processing factor 127 for day 20250115
+2025-04-17 16:25:59,110 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250106/1m/factor_127.parquet
+2025-04-17 16:25:59,117 - INFO - Processing factor 127 for day 20250116
+2025-04-17 16:25:59,157 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250102/1m/factor_127.parquet
+2025-04-17 16:25:59,167 - INFO - Processing factor 127 for day 20250117
+2025-04-17 16:25:59,207 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250107/1m/factor_127.parquet
+2025-04-17 16:25:59,213 - INFO - Processing factor 127 for day 20250118
+2025-04-17 16:25:59,266 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250103/1m/factor_127.parquet
+2025-04-17 16:25:59,269 - INFO - Processing factor 127 for day 20250119
+2025-04-17 16:25:59,291 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250104/1m/factor_127.parquet
+2025-04-17 16:25:59,292 - INFO - Processing factor 127 for day 20250120
+2025-04-17 16:25:59,294 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250111/1m/factor_127.parquet
+2025-04-17 16:25:59,296 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250112/1m/factor_127.parquet
+2025-04-17 16:25:59,298 - INFO - Processing factor 127 for day 20250121
+2025-04-17 16:25:59,302 - INFO - Processing factor 127 for day 20250122
+2025-04-17 16:25:59,304 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250110/1m/factor_127.parquet
+2025-04-17 16:25:59,311 - INFO - Processing factor 127 for day 20250123
+2025-04-17 16:25:59,336 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250109/1m/factor_127.parquet
+2025-04-17 16:25:59,337 - INFO - Processing factor 127 for day 20250124
+2025-04-17 16:25:59,758 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,764 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,822 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,918 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,927 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,931 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250113/1m/factor_127.parquet
+2025-04-17 16:25:59,933 - INFO - Processing factor 127 for day 20250125
+2025-04-17 16:25:59,968 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,977 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250115/1m/factor_127.parquet
+2025-04-17 16:25:59,979 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,984 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:25:59,985 - INFO - Processing factor 127 for day 20250126
+2025-04-17 16:26:00,005 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:00,111 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:00,147 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:00,223 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250114/1m/factor_127.parquet
+2025-04-17 16:26:00,223 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:00,225 - INFO - Processing factor 127 for day 20250127
+2025-04-17 16:26:00,233 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250117/1m/factor_127.parquet
+2025-04-17 16:26:00,236 - INFO - Processing factor 127 for day 20250128
+2025-04-17 16:26:00,361 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250120/1m/factor_127.parquet
+2025-04-17 16:26:00,372 - INFO - Processing factor 127 for day 20250129
+2025-04-17 16:26:00,391 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250116/1m/factor_127.parquet
+2025-04-17 16:26:00,392 - INFO - Processing factor 127 for day 20250130
+2025-04-17 16:26:00,398 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250118/1m/factor_127.parquet
+2025-04-17 16:26:00,401 - INFO - Processing factor 127 for day 20250131
+2025-04-17 16:26:00,404 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250122/1m/factor_127.parquet
+2025-04-17 16:26:00,408 - INFO - Processing factor 127 for day 20250201
+2025-04-17 16:26:00,418 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250119/1m/factor_127.parquet
+2025-04-17 16:26:00,418 - INFO - Processing factor 127 for day 20250202
+2025-04-17 16:26:00,436 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250121/1m/factor_127.parquet
+2025-04-17 16:26:00,438 - INFO - Processing factor 127 for day 20250203
+2025-04-17 16:26:00,438 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250123/1m/factor_127.parquet
+2025-04-17 16:26:00,442 - INFO - Processing factor 127 for day 20250204
+2025-04-17 16:26:00,449 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250124/1m/factor_127.parquet
+2025-04-17 16:26:00,451 - INFO - Processing factor 127 for day 20250205
+2025-04-17 16:26:00,963 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,029 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,038 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,087 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,101 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250126/1m/factor_127.parquet
+2025-04-17 16:26:01,102 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,104 - INFO - Processing factor 127 for day 20250206
+2025-04-17 16:26:01,167 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,189 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,244 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250125/1m/factor_127.parquet
+2025-04-17 16:26:01,247 - INFO - Processing factor 127 for day 20250207
+2025-04-17 16:26:01,275 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,342 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250127/1m/factor_127.parquet
+2025-04-17 16:26:01,349 - INFO - Processing factor 127 for day 20250208
+2025-04-17 16:26:01,350 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,379 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250129/1m/factor_127.parquet
+2025-04-17 16:26:01,383 - INFO - Processing factor 127 for day 20250209
+2025-04-17 16:26:01,385 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250131/1m/factor_127.parquet
+2025-04-17 16:26:01,385 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,387 - INFO - Processing factor 127 for day 20250210
+2025-04-17 16:26:01,392 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,396 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:01,441 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250130/1m/factor_127.parquet
+2025-04-17 16:26:01,442 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250128/1m/factor_127.parquet
+2025-04-17 16:26:01,443 - INFO - Processing factor 127 for day 20250211
+2025-04-17 16:26:01,446 - INFO - Processing factor 127 for day 20250212
+2025-04-17 16:26:01,561 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250202/1m/factor_127.parquet
+2025-04-17 16:26:01,564 - INFO - Processing factor 127 for day 20250213
+2025-04-17 16:26:01,584 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250201/1m/factor_127.parquet
+2025-04-17 16:26:01,586 - INFO - Processing factor 127 for day 20250214
+2025-04-17 16:26:01,591 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250205/1m/factor_127.parquet
+2025-04-17 16:26:01,596 - INFO - Processing factor 127 for day 20250215
+2025-04-17 16:26:01,600 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250204/1m/factor_127.parquet
+2025-04-17 16:26:01,601 - INFO - Processing factor 127 for day 20250216
+2025-04-17 16:26:01,613 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250203/1m/factor_127.parquet
+2025-04-17 16:26:01,615 - INFO - Processing factor 127 for day 20250217
+2025-04-17 16:26:01,972 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,036 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,052 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,157 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,164 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250206/1m/factor_127.parquet
+2025-04-17 16:26:02,165 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,167 - INFO - Processing factor 127 for day 20250218
+2025-04-17 16:26:02,178 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,300 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250207/1m/factor_127.parquet
+2025-04-17 16:26:02,304 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,306 - INFO - Processing factor 127 for day 20250219
+2025-04-17 16:26:02,326 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250208/1m/factor_127.parquet
+2025-04-17 16:26:02,332 - INFO - Processing factor 127 for day 20250220
+2025-04-17 16:26:02,407 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,416 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,420 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250210/1m/factor_127.parquet
+2025-04-17 16:26:02,421 - INFO - Processing factor 127 for day 20250221
+2025-04-17 16:26:02,423 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,426 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,426 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250211/1m/factor_127.parquet
+2025-04-17 16:26:02,430 - INFO - Processing factor 127 for day 20250222
+2025-04-17 16:26:02,473 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:02,480 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250209/1m/factor_127.parquet
+2025-04-17 16:26:02,490 - INFO - Processing factor 127 for day 20250223
+2025-04-17 16:26:02,542 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250212/1m/factor_127.parquet
+2025-04-17 16:26:02,547 - INFO - Processing factor 127 for day 20250224
+2025-04-17 16:26:02,659 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250213/1m/factor_127.parquet
+2025-04-17 16:26:02,662 - INFO - Processing factor 127 for day 20250225
+2025-04-17 16:26:02,671 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250217/1m/factor_127.parquet
+2025-04-17 16:26:02,673 - INFO - Processing factor 127 for day 20250226
+2025-04-17 16:26:02,674 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250216/1m/factor_127.parquet
+2025-04-17 16:26:02,675 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250214/1m/factor_127.parquet
+2025-04-17 16:26:02,680 - INFO - Processing factor 127 for day 20250227
+2025-04-17 16:26:02,682 - INFO - Processing factor 127 for day 20250228
+2025-04-17 16:26:02,691 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250215/1m/factor_127.parquet
+2025-04-17 16:26:02,692 - INFO - Processing factor 127 for day 20250301
+2025-04-17 16:26:03,165 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,180 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,281 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,297 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,305 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250218/1m/factor_127.parquet
+2025-04-17 16:26:03,370 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,393 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250219/1m/factor_127.parquet
+2025-04-17 16:26:03,394 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,395 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,515 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250220/1m/factor_127.parquet
+2025-04-17 16:26:03,525 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250221/1m/factor_127.parquet
+2025-04-17 16:26:03,533 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250222/1m/factor_127.parquet
+2025-04-17 16:26:03,549 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,550 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250223/1m/factor_127.parquet
+2025-04-17 16:26:03,552 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250224/1m/factor_127.parquet
+2025-04-17 16:26:03,560 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,560 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,563 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,710 - INFO - Factor tree created for expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,778 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250225/1m/factor_127.parquet
+2025-04-17 16:26:03,794 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250226/1m/factor_127.parquet
+2025-04-17 16:26:03,798 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250301/1m/factor_127.parquet
+2025-04-17 16:26:03,799 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250228/1m/factor_127.parquet
+2025-04-17 16:26:03,799 - INFO - Factor 127 saved to: /root/code/data/future/kline/20250227/1m/factor_127.parquet
+2025-04-17 16:26:03,801 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-17 16:26:03,805 - INFO - Calculating correlation for new expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))
+2025-04-17 16:26:03,805 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-17 16:26:03,805 - ERROR - Expressions not found in mapping file: ['divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2))))', 'divide(ts_sum(multiply(relu(ts_ret(@close,1)), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))', 'multiply(relu(subtract(#0.12, ts_rank(@close,10))), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,10),#1.8))), ts_less(ts_std(@close,60),#0.03))', 'divide(ts_sum(multiply(relu(subtract(ts_delay(ts_min(@low,40),1),@close)),@volume),40),add(ts_std(@close,40),#0.5))', 'multiply(ts_ret(@close,21),relu(subtract(@close,ts_min(@low,377))))', 'subtract(ts_sum(positive(ts_diff(@close,1)),30),ts_sum(negative(ts_diff(@close,1)),30))', 'ts_filter_up(ts_ema(@close,12),ts_ema(@close,25),5)']
+2025-04-17 16:26:03,805 - WARNING - 无法计算新因子 subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120)) 的相关性，可能是数据不足。
+2025-04-17 16:26:03,811 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-17 16:26:52,887 - INFO - Processing request of type CallToolRequest
+2025-04-17 16:26:52,887 - INFO - Testing performance of expression: divide(subtract(ts_ema(@high,60),add(ts_ema(@close,120),#0.001))
+2025-04-17 16:26:52,887 - INFO - Reason: EMA双平滑策略：60周期EMA最高价与120周期EMA收盘价的相对强度，减少高频噪声干扰
+2025-04-17 16:26:52,888 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:26:52,888 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:27:03,183 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:27:03,188 - INFO - Testing performance of expression: multiply(greater(divide(subtract(ts_ema(@high,90),ts_max(@high,180)),#1.03),less(ts_mean(@volume,60),ts_ema(@volume,120)))
+2025-04-17 16:27:03,188 - INFO - Reason: 动态窗口突破：90周期EMA与180周期最高价的比值突破3%，配合60/120周期成交量EMA交叉过滤
+2025-04-17 16:27:03,188 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:27:03,188 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:27:14,279 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:27:14,285 - INFO - Testing performance of expression: subtract(divide(ts_ema(@close,60),ts_min(@low,120))
+2025-04-17 16:27:14,285 - INFO - Reason: 支撑位动量策略：保持原有成功因子，60周期EMA与120周期最低价的差值动量
+2025-04-17 16:27:14,285 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:27:14,285 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:27:27,457 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-17 16:46:31,016 - INFO - Expression multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7))) already backtested. Skipping.
+2025-04-17 16:46:31,017 - INFO - IC: , IR: 0.0, Sharpe: 0.703
+2025-04-17 16:50:26,921 - INFO - Expression multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7))) already backtested. Skipping.
+2025-04-17 16:50:26,922 - INFO - IC: , IR: 0.0, Sharpe: 0.703
+2025-04-17 16:54:01,464 - INFO - Testing performance of expression: multiply(relu(subtract(ts_max(@high,19), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 16:54:01,464 - INFO - Reason: Test
+2025-04-17 16:54:01,464 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:54:01,464 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:54:02,402 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:03,662 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-01 08:00:00 to 2024-01-30 16:39:00
+2025-04-17 16:54:04,619 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:05,708 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-31 08:00:00 to 2024-02-29 16:39:00
+2025-04-17 16:54:06,768 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:07,916 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-01 08:00:00 to 2024-03-30 16:39:00
+2025-04-17 16:54:08,803 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:09,977 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-31 08:00:00 to 2024-04-29 16:39:00
+2025-04-17 16:54:10,858 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:11,955 - INFO - Calculating ic,ir,sharpe for interval: 2024-04-30 08:00:00 to 2024-05-29 16:39:00
+2025-04-17 16:54:12,819 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:14,051 - INFO - Calculating ic,ir,sharpe for interval: 2024-05-30 08:00:00 to 2024-06-28 16:39:00
+2025-04-17 16:54:14,895 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:15,945 - INFO - Calculating ic,ir,sharpe for interval: 2024-06-29 08:00:00 to 2024-07-28 16:39:00
+2025-04-17 16:54:16,809 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:18,067 - INFO - Calculating ic,ir,sharpe for interval: 2024-07-29 08:00:00 to 2024-08-27 16:39:00
+2025-04-17 16:54:18,972 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:20,057 - INFO - Calculating ic,ir,sharpe for interval: 2024-08-28 08:00:00 to 2024-09-26 16:39:00
+2025-04-17 16:54:20,943 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:22,131 - INFO - Calculating ic,ir,sharpe for interval: 2024-09-27 08:00:00 to 2024-10-26 16:39:00
+2025-04-17 16:54:22,994 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:26,702 - INFO - Calculating ic,ir,sharpe for interval: 2024-10-27 08:00:00 to 2024-11-25 16:39:00
+2025-04-17 16:54:27,612 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:28,880 - INFO - Calculating ic,ir,sharpe for interval: 2024-11-26 08:00:00 to 2024-12-25 16:39:00
+2025-04-17 16:54:29,810 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:30,898 - INFO - Calculating ic,ir,sharpe for interval: 2024-12-26 08:00:00 to 2025-01-24 16:39:00
+2025-04-17 16:54:31,817 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.008007498647054355, IR=-0.39613895333820925, Sharpe=-0.5206345783345311
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.005464927794628639, IR=0.20756346300487916, Sharpe=0.18544079542326147
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=nan, IR=0, Sharpe=0.7678010218619191
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.04658746534716036, IR=0.7882665723810035, Sharpe=0.8169913459453476
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=nan, IR=0, Sharpe=0.8563446804432844
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=nan, IR=0, Sharpe=0.9743933151485964
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.04926512679574448, IR=0.7959897533825743, Sharpe=0.8416117955322419
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.014838308773219067, IR=0.4490511292230168, Sharpe=0.5256793850206187
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.1042756961037544, IR=2.279688330435578, Sharpe=2.097972003781565
+2025-04-17 16:54:31,820 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.011972931242972808, IR=1.051230989743302, Sharpe=1.0524231661255996
+2025-04-17 16:54:31,821 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=nan, IR=0, Sharpe=0.480973036736109
+2025-04-17 16:54:31,821 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.01441808383124611, IR=-0.5068303793557919, Sharpe=-0.3200405703421751
+2025-04-17 16:54:31,821 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=nan, IR=0, Sharpe=0.4038183136523985
+2025-04-17 16:54:31,822 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,19),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:54:33,013 - INFO - Calculating ic,ir,sharpe for interval: 2025-01-25 08:00:00 to 2025-02-23 16:39:00
+2025-04-17 16:54:33,022 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.023042658798417076, IR=-2.0909494158834354, Sharpe=-2.0049071774091405
+2025-04-17 16:54:33,023 - INFO - Combined IC: nan, IR: 0.0000, Sharpe: 0.4398
+2025-04-17 16:57:46,889 - INFO - Testing performance of expression: multiply(relu(subtract(ts_max(@high,21), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 16:57:46,889 - INFO - Reason: Test
+2025-04-17 16:57:46,889 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 16:57:46,889 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 16:57:47,705 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:57:49,010 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-01 08:00:00 to 2024-01-30 16:39:00
+2025-04-17 16:57:49,819 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:57:50,963 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-31 08:00:00 to 2024-02-29 16:39:00
+2025-04-17 16:57:51,730 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:57:54,919 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-01 08:00:00 to 2024-03-30 16:39:00
+2025-04-17 16:57:55,697 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:57:56,803 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-31 08:00:00 to 2024-04-29 16:39:00
+2025-04-17 16:57:57,567 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:57:58,764 - INFO - Calculating ic,ir,sharpe for interval: 2024-04-30 08:00:00 to 2024-05-29 16:39:00
+2025-04-17 16:57:59,547 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:00,669 - INFO - Calculating ic,ir,sharpe for interval: 2024-05-30 08:00:00 to 2024-06-28 16:39:00
+2025-04-17 16:58:01,527 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:02,742 - INFO - Calculating ic,ir,sharpe for interval: 2024-06-29 08:00:00 to 2024-07-28 16:39:00
+2025-04-17 16:58:03,447 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:04,476 - INFO - Calculating ic,ir,sharpe for interval: 2024-07-29 08:00:00 to 2024-08-27 16:39:00
+2025-04-17 16:58:05,260 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:06,411 - INFO - Calculating ic,ir,sharpe for interval: 2024-08-28 08:00:00 to 2024-09-26 16:39:00
+2025-04-17 16:58:07,118 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:08,140 - INFO - Calculating ic,ir,sharpe for interval: 2024-09-27 08:00:00 to 2024-10-26 16:39:00
+2025-04-17 16:58:08,936 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:10,134 - INFO - Calculating ic,ir,sharpe for interval: 2024-10-27 08:00:00 to 2024-11-25 16:39:00
+2025-04-17 16:58:10,881 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:11,924 - INFO - Calculating ic,ir,sharpe for interval: 2024-11-26 08:00:00 to 2024-12-25 16:39:00
+2025-04-17 16:58:12,671 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:13,874 - INFO - Calculating ic,ir,sharpe for interval: 2024-12-26 08:00:00 to 2025-01-24 16:39:00
+2025-04-17 16:58:14,601 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.004727246652093172, IR=0.17623608135763918, Sharpe=0.15760085681669234
+2025-04-17 16:58:14,604 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.04970773759781705, IR=0.8194497104658304, Sharpe=0.8777888314787765
+2025-04-17 16:58:14,604 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=nan, IR=0, Sharpe=1.11857311869072
+2025-04-17 16:58:14,604 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=nan, IR=0, Sharpe=0.45633610043382444
+2025-04-17 16:58:14,604 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=nan, IR=0, Sharpe=0.9126410503502246
+2025-04-17 16:58:14,604 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.010804369198205554, IR=-0.5323665705905436, Sharpe=-0.6623836001304692
+2025-04-17 16:58:14,604 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.011712075172048626, IR=0.3460292653253528, Sharpe=0.44325529069484787
+2025-04-17 16:58:14,605 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=nan, IR=0, Sharpe=0.9077695864758272
+2025-04-17 16:58:14,605 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.014457718387560227, IR=-0.49613619666074676, Sharpe=-0.31023789904553767
+2025-04-17 16:58:14,605 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=nan, IR=0, Sharpe=0.5612599969043885
+2025-04-17 16:58:14,605 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.04843553026649396, IR=0.8168694541089759, Sharpe=0.8403533356703463
+2025-04-17 16:58:14,605 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.1048497147595044, IR=2.253580972826638, Sharpe=2.0847567298561804
+2025-04-17 16:58:14,605 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.011646662770589112, IR=1.0616392113329602, Sharpe=1.064063826721607
+2025-04-17 16:58:14,606 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,21),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 16:58:15,633 - INFO - Calculating ic,ir,sharpe for interval: 2025-01-25 08:00:00 to 2025-02-23 16:39:00
+2025-04-17 16:58:15,643 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.02324118824592754, IR=-2.103741059517099, Sharpe=-2.0525371000128265
+2025-04-17 16:58:15,644 - INFO - Combined IC: 0.0203, IR: 0.5284, Sharpe: 0.4571
+2025-04-17 17:00:39,252 - INFO - Expression multiply(relu(subtract(ts_max(@high,21), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7))) already backtested. Skipping.
+2025-04-17 17:00:39,252 - INFO - IC: 0.0203, IR: 0.5284, Sharpe: 0.4571
+2025-04-17 17:00:53,159 - INFO - Testing performance of expression: multiply(relu(subtract(ts_max(@high,18), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:00:53,159 - INFO - Reason: Test
+2025-04-17 17:00:53,159 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 17:00:53,159 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 17:00:53,945 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:00:55,093 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-01 08:00:00 to 2024-01-30 16:39:00
+2025-04-17 17:00:56,082 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:00:57,213 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-31 08:00:00 to 2024-02-29 16:39:00
+2025-04-17 17:00:57,952 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:00:59,167 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-01 08:00:00 to 2024-03-30 16:39:00
+2025-04-17 17:00:59,884 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:00,982 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-31 08:00:00 to 2024-04-29 16:39:00
+2025-04-17 17:01:01,730 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:02,970 - INFO - Calculating ic,ir,sharpe for interval: 2024-04-30 08:00:00 to 2024-05-29 16:39:00
+2025-04-17 17:01:03,719 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:04,809 - INFO - Calculating ic,ir,sharpe for interval: 2024-05-30 08:00:00 to 2024-06-28 16:39:00
+2025-04-17 17:01:05,545 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:06,756 - INFO - Calculating ic,ir,sharpe for interval: 2024-06-29 08:00:00 to 2024-07-28 16:39:00
+2025-04-17 17:01:07,494 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:08,594 - INFO - Calculating ic,ir,sharpe for interval: 2024-07-29 08:00:00 to 2024-08-27 16:39:00
+2025-04-17 17:01:09,319 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:10,615 - INFO - Calculating ic,ir,sharpe for interval: 2024-08-28 08:00:00 to 2024-09-26 16:39:00
+2025-04-17 17:01:11,357 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:12,445 - INFO - Calculating ic,ir,sharpe for interval: 2024-09-27 08:00:00 to 2024-10-26 16:39:00
+2025-04-17 17:01:13,265 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:14,475 - INFO - Calculating ic,ir,sharpe for interval: 2024-10-27 08:00:00 to 2024-11-25 16:39:00
+2025-04-17 17:01:15,233 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:16,409 - INFO - Calculating ic,ir,sharpe for interval: 2024-11-26 08:00:00 to 2024-12-25 16:39:00
+2025-04-17 17:01:17,181 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:18,457 - INFO - Calculating ic,ir,sharpe for interval: 2024-12-26 08:00:00 to 2025-01-24 16:39:00
+2025-04-17 17:01:19,171 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.04871223455148725, IR=0.7887492113268307, Sharpe=0.825981781440974
+2025-04-17 17:01:19,173 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.022270960430188003, IR=0.5432299235228553, Sharpe=0.390118011024687
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.029678383664196072, IR=1.1988299046472326, Sharpe=0.9378512501717584
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.04516685911356136, IR=0.7667732058454214, Sharpe=0.7942788275602307
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.014400177929302285, IR=-0.5175947819759228, Sharpe=-0.32478264113362254
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.006921523755991047, IR=0.4517936871924001, Sharpe=0.42055819341046097
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.1041013634568275, IR=2.2936964665856645, Sharpe=2.1081967936166452
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.01676414945144764, IR=0.5178369556085165, Sharpe=0.5854559187316581
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.014110211797403162, IR=0.6649027407463487, Sharpe=0.7177620850576433
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.03303833271803648, IR=1.3189371784143982, Sharpe=0.8674068829052926
+2025-04-17 17:01:19,174 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.005657835254525028, IR=0.21748714890807522, Sharpe=0.19244575937703456
+2025-04-17 17:01:19,175 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.012184234649986582, IR=1.0536778243049818, Sharpe=1.0424609201509352
+2025-04-17 17:01:19,175 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.007216760918816133, IR=-0.3595734148358637, Sharpe=-0.47905816968552567
+2025-04-17 17:01:19,175 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,18),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:01:20,237 - INFO - Calculating ic,ir,sharpe for interval: 2025-01-25 08:00:00 to 2025-02-23 16:39:00
+2025-04-17 17:01:20,247 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.022552761453917887, IR=-2.0762293945619126, Sharpe=-1.9608731783248943
+2025-04-17 17:01:20,248 - INFO - Combined IC: 0.0210, IR: 0.6901, Sharpe: 0.4370
+2025-04-17 17:03:27,174 - INFO - Expression multiply(multiply(less(ts_rsi(@close,14),#30),greater(@close,ts_min(@low,20)),greater(ts_ret(@close,1),#0.02)) already backtested. Skipping.
+2025-04-17 17:03:27,174 - INFO - IC: , IR: 0.0, Sharpe: 0.2388
+2025-04-17 17:03:39,002 - INFO - Testing performance of expression: multiply(multiply(less(ts_rsi(@close,15),#30),greater(@close,ts_min(@low,20)),greater(ts_ret(@close,1),#0.02))
+2025-04-17 17:03:39,003 - INFO - Reason: Test
+2025-04-17 17:03:39,003 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 17:03:39,003 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 17:03:39,936 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:43,750 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-01 08:00:00 to 2024-01-30 16:39:00
+2025-04-17 17:03:44,474 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:45,674 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-31 08:00:00 to 2024-02-29 16:39:00
+2025-04-17 17:03:46,428 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:47,588 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-01 08:00:00 to 2024-03-30 16:39:00
+2025-04-17 17:03:48,535 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:49,767 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-31 08:00:00 to 2024-04-29 16:39:00
+2025-04-17 17:03:50,517 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:51,584 - INFO - Calculating ic,ir,sharpe for interval: 2024-04-30 08:00:00 to 2024-05-29 16:39:00
+2025-04-17 17:03:52,339 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:53,627 - INFO - Calculating ic,ir,sharpe for interval: 2024-05-30 08:00:00 to 2024-06-28 16:39:00
+2025-04-17 17:03:54,348 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:55,431 - INFO - Calculating ic,ir,sharpe for interval: 2024-06-29 08:00:00 to 2024-07-28 16:39:00
+2025-04-17 17:03:56,152 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:57,680 - INFO - Calculating ic,ir,sharpe for interval: 2024-07-29 08:00:00 to 2024-08-27 16:39:00
+2025-04-17 17:03:58,455 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:03:59,558 - INFO - Calculating ic,ir,sharpe for interval: 2024-08-28 08:00:00 to 2024-09-26 16:39:00
+2025-04-17 17:04:00,283 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:04:01,480 - INFO - Calculating ic,ir,sharpe for interval: 2024-09-27 08:00:00 to 2024-10-26 16:39:00
+2025-04-17 17:04:02,462 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:04:03,635 - INFO - Calculating ic,ir,sharpe for interval: 2024-10-27 08:00:00 to 2024-11-25 16:39:00
+2025-04-17 17:04:04,389 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:04:05,559 - INFO - Calculating ic,ir,sharpe for interval: 2024-11-26 08:00:00 to 2024-12-25 16:39:00
+2025-04-17 17:04:06,568 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:04:07,751 - INFO - Calculating ic,ir,sharpe for interval: 2024-12-26 08:00:00 to 2025-01-24 16:39:00
+2025-04-17 17:04:08,563 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.0016564872972121673, IR=0.5883161186238752, Sharpe=0.5930674898302921
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.006847789083399346, IR=0.1856199224655524, Sharpe=0.1912317055272774
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.016153916755631697, IR=1.3471491595189917, Sharpe=1.382167025226143
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.010192512315835288, IR=0.6600435247810125, Sharpe=0.7737232310643194
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.0007046142314308514, IR=0.20142605958684276, Sharpe=0.2002585366568322
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.006152380203350717, IR=0.31166962590673436, Sharpe=0.3064311128048795
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0035619727106341263, IR=-0.6131974330752691, Sharpe=-0.5595745125577208
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.00484256908243796, IR=0.5401671942202454, Sharpe=0.6022525671347094
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.003979508785291845, IR=-0.5840181530811289, Sharpe=-0.5214012294049064
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.002635723360181134, IR=0.4642632328429305, Sharpe=0.3164745159003148
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.00041870118498466973, IR=-0.06563046287247884, Sharpe=0.01640153575689796
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.0004487919650369083, IR=-0.0537273222680349, Sharpe=0.04478724334228037
+2025-04-17 17:04:08,566 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.0043690291069069815, IR=-0.8745200859465662, Sharpe=-0.8363303138412346
+2025-04-17 17:04:08,568 - WARNING - parsing expression multiply(multiply(less(ts_rsi(@close, 15),30.000000),greater(@close,ts_min(@low,20))),greater(ts_ret(@close,1),0.020000)) do not match origin expression.
+2025-04-17 17:04:09,654 - INFO - Calculating ic,ir,sharpe for interval: 2025-01-25 08:00:00 to 2025-02-23 16:39:00
+2025-04-17 17:04:09,664 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.002426026301778268, IR=0.7184318694626181, Sharpe=0.6967329857117636
+2025-04-17 17:04:09,665 - INFO - Combined IC: 0.0028, IR: 0.5009, Sharpe: 0.2290
+2025-04-17 17:08:49,750 - INFO - Expression multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7))) already backtested. Skipping.
+2025-04-17 17:08:49,750 - INFO - IC: , IR: 0.0, Sharpe: 0.703
+2025-04-17 17:09:57,626 - INFO - Testing performance of expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:09:57,626 - INFO - Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
+2025-04-17 17:09:57,626 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 17:09:57,626 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 17:09:58,394 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:09:59,456 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-01 08:00:00 to 2024-01-30 16:39:00
+2025-04-17 17:10:02,357 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:03,419 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-31 08:00:00 to 2024-02-29 16:39:00
+2025-04-17 17:10:04,300 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:05,363 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-01 08:00:00 to 2024-03-30 16:39:00
+2025-04-17 17:10:06,086 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:07,123 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-31 08:00:00 to 2024-04-29 16:39:00
+2025-04-17 17:10:07,833 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:08,840 - INFO - Calculating ic,ir,sharpe for interval: 2024-04-30 08:00:00 to 2024-05-29 16:39:00
+2025-04-17 17:10:09,700 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:10,853 - INFO - Calculating ic,ir,sharpe for interval: 2024-05-30 08:00:00 to 2024-06-28 16:39:00
+2025-04-17 17:10:11,622 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:12,707 - INFO - Calculating ic,ir,sharpe for interval: 2024-06-29 08:00:00 to 2024-07-28 16:39:00
+2025-04-17 17:10:13,832 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:15,010 - INFO - Calculating ic,ir,sharpe for interval: 2024-07-29 08:00:00 to 2024-08-27 16:39:00
+2025-04-17 17:10:15,802 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:16,936 - INFO - Calculating ic,ir,sharpe for interval: 2024-08-28 08:00:00 to 2024-09-26 16:39:00
+2025-04-17 17:10:17,917 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:19,252 - INFO - Calculating ic,ir,sharpe for interval: 2024-09-27 08:00:00 to 2024-10-26 16:39:00
+2025-04-17 17:10:20,023 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:21,217 - INFO - Calculating ic,ir,sharpe for interval: 2024-10-27 08:00:00 to 2024-11-25 16:39:00
+2025-04-17 17:10:22,021 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:23,286 - INFO - Calculating ic,ir,sharpe for interval: 2024-11-26 08:00:00 to 2024-12-25 16:39:00
+2025-04-17 17:10:24,080 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:25,187 - INFO - Calculating ic,ir,sharpe for interval: 2024-12-26 08:00:00 to 2025-01-24 16:39:00
+2025-04-17 17:10:26,177 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.011732768642510799, IR=1.060331883880576, Sharpe=1.0649299098982434
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.10460936501252777, IR=2.269674317314234, Sharpe=2.0911491438523804
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.016638727329504534, IR=0.8018874279498268, Sharpe=0.8442193844567539
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.005079605769477594, IR=0.19076469199274784, Sharpe=0.17075893912833734
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.009417093339886655, IR=-0.4643831750007405, Sharpe=-0.5917937047689985
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.047696792348811995, IR=0.8054748661326034, Sharpe=0.830284042799046
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.049580116232898895, IR=0.8064408271318599, Sharpe=0.8596363750164302
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.03479665629726309, IR=1.3973771004435815, Sharpe=1.0537681306358804
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.01448022436396066, IR=-0.49763920669706085, Sharpe=-0.31251149082087976
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.022300482990360714, IR=0.5898075789420207, Sharpe=0.4419936038198908
+2025-04-17 17:10:26,180 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.013101280563920185, IR=0.39083080856849334, Sharpe=0.4788884784740371
+2025-04-17 17:10:26,181 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.008461560615825845, IR=0.5570809534800637, Sharpe=0.5180003505557544
+2025-04-17 17:10:26,181 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.03175494557859392, IR=1.2118938920309454, Sharpe=0.8933377409244477
+2025-04-17 17:10:26,182 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:10:27,236 - INFO - Calculating ic,ir,sharpe for interval: 2025-01-25 08:00:00 to 2025-02-23 16:39:00
+2025-04-17 17:10:27,244 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.023139922891580563, IR=-2.1094139803215564, Sharpe=-2.0390626306469333
+2025-04-17 17:10:27,245 - INFO - Combined IC: 0.0213, IR: 0.6862, Sharpe: 0.4503
+2025-04-17 17:11:41,591 - INFO - Testing performance of expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:11:41,591 - INFO - Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
+2025-04-17 17:11:41,591 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 17:11:41,591 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 17:11:42,404 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:11:45,930 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-01 08:00:00 to 2024-01-30 16:39:00
+2025-04-17 17:11:47,028 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:11:48,197 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-31 08:00:00 to 2024-02-29 16:39:00
+2025-04-17 17:11:48,996 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:11:50,324 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-01 08:00:00 to 2024-03-30 16:39:00
+2025-04-17 17:11:51,227 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:11:52,371 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-31 08:00:00 to 2024-04-29 16:39:00
+2025-04-17 17:11:53,162 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:11:54,283 - INFO - Calculating ic,ir,sharpe for interval: 2024-04-30 08:00:00 to 2024-05-29 16:39:00
+2025-04-17 17:11:55,243 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:11:56,369 - INFO - Calculating ic,ir,sharpe for interval: 2024-05-30 08:00:00 to 2024-06-28 16:39:00
+2025-04-17 17:11:57,147 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:11:58,290 - INFO - Calculating ic,ir,sharpe for interval: 2024-06-29 08:00:00 to 2024-07-28 16:39:00
+2025-04-17 17:11:59,220 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:00,398 - INFO - Calculating ic,ir,sharpe for interval: 2024-07-29 08:00:00 to 2024-08-27 16:39:00
+2025-04-17 17:12:01,179 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:02,296 - INFO - Calculating ic,ir,sharpe for interval: 2024-08-28 08:00:00 to 2024-09-26 16:39:00
+2025-04-17 17:12:03,233 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:04,379 - INFO - Calculating ic,ir,sharpe for interval: 2024-09-27 08:00:00 to 2024-10-26 16:39:00
+2025-04-17 17:12:05,182 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:06,357 - INFO - Calculating ic,ir,sharpe for interval: 2024-10-27 08:00:00 to 2024-11-25 16:39:00
+2025-04-17 17:12:07,382 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:08,549 - INFO - Calculating ic,ir,sharpe for interval: 2024-11-26 08:00:00 to 2024-12-25 16:39:00
+2025-04-17 17:12:09,461 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:10,613 - INFO - Calculating ic,ir,sharpe for interval: 2024-12-26 08:00:00 to 2025-01-24 16:39:00
+2025-04-17 17:12:11,560 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.016638727329504534, IR=0.8018874279498268, Sharpe=0.8442193844567539
+2025-04-17 17:12:11,563 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.01448022436396066, IR=-0.49763920669706085, Sharpe=-0.31251149082087976
+2025-04-17 17:12:11,563 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.047696792348811995, IR=0.8054748661326034, Sharpe=0.830284042799046
+2025-04-17 17:12:11,563 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.005079605769477594, IR=0.19076469199274784, Sharpe=0.17075893912833734
+2025-04-17 17:12:11,563 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.03479665629726309, IR=1.3973771004435815, Sharpe=1.0537681306358804
+2025-04-17 17:12:11,563 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.022300482990360714, IR=0.5898075789420207, Sharpe=0.4419936038198908
+2025-04-17 17:12:11,563 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.009417093339886655, IR=-0.4643831750007405, Sharpe=-0.5917937047689985
+2025-04-17 17:12:11,563 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.013101280563920185, IR=0.39083080856849334, Sharpe=0.4788884784740371
+2025-04-17 17:12:11,564 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.011732768642510799, IR=1.060331883880576, Sharpe=1.0649299098982434
+2025-04-17 17:12:11,564 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.10460936501252777, IR=2.269674317314234, Sharpe=2.0911491438523804
+2025-04-17 17:12:11,564 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.008461560615825845, IR=0.5570809534800637, Sharpe=0.5180003505557544
+2025-04-17 17:12:11,564 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.03175494557859392, IR=1.2118938920309454, Sharpe=0.8933377409244477
+2025-04-17 17:12:11,564 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.049580116232898895, IR=0.8064408271318599, Sharpe=0.8596363750164302
+2025-04-17 17:12:11,565 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:12,647 - INFO - Calculating ic,ir,sharpe for interval: 2025-01-25 08:00:00 to 2025-02-23 16:39:00
+2025-04-17 17:12:12,665 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.023139922891580563, IR=-2.1094139803215564, Sharpe=-2.0390626306469333
+2025-04-17 17:12:12,666 - INFO - Combined IC: 0.0213, IR: 0.6862, Sharpe: 0.4503
+2025-04-17 17:12:42,497 - INFO - Testing performance of expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:12:42,497 - INFO - Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
+2025-04-17 17:12:42,497 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 17:12:42,497 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 17:12:43,279 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:44,381 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-01 08:00:00 to 2024-01-30 16:39:00
+2025-04-17 17:12:45,320 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:46,461 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-31 08:00:00 to 2024-02-29 16:39:00
+2025-04-17 17:12:47,224 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:48,329 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-01 08:00:00 to 2024-03-30 16:39:00
+2025-04-17 17:12:49,245 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:50,342 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-31 08:00:00 to 2024-04-29 16:39:00
+2025-04-17 17:12:51,136 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:54,457 - INFO - Calculating ic,ir,sharpe for interval: 2024-04-30 08:00:00 to 2024-05-29 16:39:00
+2025-04-17 17:12:55,372 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:56,491 - INFO - Calculating ic,ir,sharpe for interval: 2024-05-30 08:00:00 to 2024-06-28 16:39:00
+2025-04-17 17:12:57,256 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:12:58,336 - INFO - Calculating ic,ir,sharpe for interval: 2024-06-29 08:00:00 to 2024-07-28 16:39:00
+2025-04-17 17:12:59,271 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:13:00,326 - INFO - Calculating ic,ir,sharpe for interval: 2024-07-29 08:00:00 to 2024-08-27 16:39:00
+2025-04-17 17:13:01,083 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:13:02,145 - INFO - Calculating ic,ir,sharpe for interval: 2024-08-28 08:00:00 to 2024-09-26 16:39:00
+2025-04-17 17:13:03,066 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:13:04,113 - INFO - Calculating ic,ir,sharpe for interval: 2024-09-27 08:00:00 to 2024-10-26 16:39:00
+2025-04-17 17:13:04,863 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:13:05,964 - INFO - Calculating ic,ir,sharpe for interval: 2024-10-27 08:00:00 to 2024-11-25 16:39:00
+2025-04-17 17:13:06,884 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:13:07,996 - INFO - Calculating ic,ir,sharpe for interval: 2024-11-26 08:00:00 to 2024-12-25 16:39:00
+2025-04-17 17:13:08,774 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:13:09,989 - INFO - Calculating ic,ir,sharpe for interval: 2024-12-26 08:00:00 to 2025-01-24 16:39:00
+2025-04-17 17:13:10,984 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.013101280563920185, IR=0.39083080856849334, Sharpe=0.4788884784740371
+2025-04-17 17:13:10,988 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:38,676 - INFO - Testing performance of expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:14:38,676 - INFO - Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
+2025-04-17 17:14:38,676 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-17 17:14:38,677 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-17 17:14:39,468 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:40,599 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-01 08:00:00 to 2024-01-30 16:39:00
+2025-04-17 17:14:41,417 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:42,734 - INFO - Calculating ic,ir,sharpe for interval: 2024-01-31 08:00:00 to 2024-02-29 16:39:00
+2025-04-17 17:14:43,485 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:44,593 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-01 08:00:00 to 2024-03-30 16:39:00
+2025-04-17 17:14:45,337 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:46,597 - INFO - Calculating ic,ir,sharpe for interval: 2024-03-31 08:00:00 to 2024-04-29 16:39:00
+2025-04-17 17:14:47,340 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:48,436 - INFO - Calculating ic,ir,sharpe for interval: 2024-04-30 08:00:00 to 2024-05-29 16:39:00
+2025-04-17 17:14:49,143 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:50,355 - INFO - Calculating ic,ir,sharpe for interval: 2024-05-30 08:00:00 to 2024-06-28 16:39:00
+2025-04-17 17:14:51,073 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:52,140 - INFO - Calculating ic,ir,sharpe for interval: 2024-06-29 08:00:00 to 2024-07-28 16:39:00
+2025-04-17 17:14:52,901 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:54,184 - INFO - Calculating ic,ir,sharpe for interval: 2024-07-29 08:00:00 to 2024-08-27 16:39:00
+2025-04-17 17:14:55,024 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:56,167 - INFO - Calculating ic,ir,sharpe for interval: 2024-08-28 08:00:00 to 2024-09-26 16:39:00
+2025-04-17 17:14:56,952 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:14:58,375 - INFO - Calculating ic,ir,sharpe for interval: 2024-09-27 08:00:00 to 2024-10-26 16:39:00
+2025-04-17 17:14:59,130 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:15:00,268 - INFO - Calculating ic,ir,sharpe for interval: 2024-10-27 08:00:00 to 2024-11-25 16:39:00
+2025-04-17 17:15:01,038 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:15:02,145 - INFO - Calculating ic,ir,sharpe for interval: 2024-11-26 08:00:00 to 2024-12-25 16:39:00
+2025-04-17 17:15:03,101 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:15:04,195 - INFO - Calculating ic,ir,sharpe for interval: 2024-12-26 08:00:00 to 2025-01-24 16:39:00
+2025-04-17 17:15:04,988 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.01448022436396066, IR=-0.49763920669706085, Sharpe=-0.31251149082087976
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.022300482990360714, IR=0.5898075789420207, Sharpe=0.4419936038198908
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.009417093339886655, IR=-0.4643831750007405, Sharpe=-0.5917937047689985
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.047696792348811995, IR=0.8054748661326034, Sharpe=0.830284042799046
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.03479665629726309, IR=1.3973771004435815, Sharpe=1.0537681306358804
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.03175494557859392, IR=1.2118938920309454, Sharpe=0.8933377409244477
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.016638727329504534, IR=0.8018874279498268, Sharpe=0.8442193844567539
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.005079605769477594, IR=0.19076469199274784, Sharpe=0.17075893912833734
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.011732768642510799, IR=1.060331883880576, Sharpe=1.0649299098982434
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.049580116232898895, IR=0.8064408271318599, Sharpe=0.8596363750164302
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.013101280563920185, IR=0.39083080856849334, Sharpe=0.4788884784740371
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.008461560615825845, IR=0.5570809534800637, Sharpe=0.5180003505557544
+2025-04-17 17:15:04,991 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.10460936501252777, IR=2.269674317314234, Sharpe=2.0911491438523804
+2025-04-17 17:15:04,993 - WARNING - parsing expression multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.030000))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.700000)))) do not match origin expression.
+2025-04-17 17:15:06,008 - INFO - Calculating ic,ir,sharpe for interval: 2025-01-25 08:00:00 to 2025-02-23 16:39:00
+2025-04-17 17:15:06,018 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.023139922891580563, IR=-2.1094139803215564, Sharpe=-2.0390626306469333
+2025-04-17 17:15:06,018 - INFO - Combined IC: 0.0213, IR: 0.6862, Sharpe: 0.4503
+2025-04-17 17:15:06,019 - INFO - Dumping factors: ['multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))']
+2025-04-17 17:15:06,019 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-17 17:15:06,025 - INFO - Processing factor 128 for day 20250101
+2025-04-17 17:15:06,025 - INFO - Processing factor 128 for day 20250102
+2025-04-17 17:15:06,027 - INFO - Processing factor 128 for day 20250103
+2025-04-17 17:15:06,027 - INFO - Processing factor 128 for day 20250104
+2025-04-17 17:15:06,029 - INFO - Processing factor 128 for day 20250105
+2025-04-17 17:15:06,031 - INFO - Processing factor 128 for day 20250106
+2025-04-17 17:15:06,032 - INFO - Processing factor 128 for day 20250107
+2025-04-17 17:15:06,033 - INFO - Processing factor 128 for day 20250108
+2025-04-17 17:15:06,034 - INFO - Processing factor 128 for day 20250109
+2025-04-17 17:15:06,035 - INFO - Processing factor 128 for day 20250110
+2025-04-17 17:15:06,035 - INFO - Processing factor 128 for day 20250111
+2025-04-17 17:15:06,036 - INFO - Processing factor 128 for day 20250112
+2025-04-17 17:15:06,544 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,550 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,550 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,584 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,653 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,684 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,720 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,722 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,776 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,783 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,827 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,938 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:06,964 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250103/1m/factor_128.parquet
+2025-04-17 17:15:06,973 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250101/1m/factor_128.parquet
+2025-04-17 17:15:06,980 - INFO - Processing factor 128 for day 20250113
+2025-04-17 17:15:07,007 - INFO - Processing factor 128 for day 20250114
+2025-04-17 17:15:07,035 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250108/1m/factor_128.parquet
+2025-04-17 17:15:07,127 - INFO - Processing factor 128 for day 20250115
+2025-04-17 17:15:07,237 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250110/1m/factor_128.parquet
+2025-04-17 17:15:07,275 - INFO - Processing factor 128 for day 20250116
+2025-04-17 17:15:07,308 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250109/1m/factor_128.parquet
+2025-04-17 17:15:07,313 - INFO - Processing factor 128 for day 20250117
+2025-04-17 17:15:07,327 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250102/1m/factor_128.parquet
+2025-04-17 17:15:07,327 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250106/1m/factor_128.parquet
+2025-04-17 17:15:07,329 - INFO - Processing factor 128 for day 20250118
+2025-04-17 17:15:07,331 - INFO - Processing factor 128 for day 20250119
+2025-04-17 17:15:07,333 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250111/1m/factor_128.parquet
+2025-04-17 17:15:07,334 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250112/1m/factor_128.parquet
+2025-04-17 17:15:07,336 - INFO - Processing factor 128 for day 20250120
+2025-04-17 17:15:07,337 - INFO - Processing factor 128 for day 20250121
+2025-04-17 17:15:07,342 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250105/1m/factor_128.parquet
+2025-04-17 17:15:07,343 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250104/1m/factor_128.parquet
+2025-04-17 17:15:07,346 - INFO - Processing factor 128 for day 20250122
+2025-04-17 17:15:07,351 - INFO - Processing factor 128 for day 20250123
+2025-04-17 17:15:07,357 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250107/1m/factor_128.parquet
+2025-04-17 17:15:07,360 - INFO - Processing factor 128 for day 20250124
+2025-04-17 17:15:07,854 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:07,920 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:07,922 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:07,923 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:07,955 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,057 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,079 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,083 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250115/1m/factor_128.parquet
+2025-04-17 17:15:08,084 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,085 - INFO - Processing factor 128 for day 20250125
+2025-04-17 17:15:08,132 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,143 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,143 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,244 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,311 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250114/1m/factor_128.parquet
+2025-04-17 17:15:08,373 - INFO - Processing factor 128 for day 20250126
+2025-04-17 17:15:08,385 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250113/1m/factor_128.parquet
+2025-04-17 17:15:08,388 - INFO - Processing factor 128 for day 20250127
+2025-04-17 17:15:08,399 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250116/1m/factor_128.parquet
+2025-04-17 17:15:08,408 - INFO - Processing factor 128 for day 20250128
+2025-04-17 17:15:08,447 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250124/1m/factor_128.parquet
+2025-04-17 17:15:08,449 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250118/1m/factor_128.parquet
+2025-04-17 17:15:08,451 - INFO - Processing factor 128 for day 20250129
+2025-04-17 17:15:08,454 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250121/1m/factor_128.parquet
+2025-04-17 17:15:08,455 - INFO - Processing factor 128 for day 20250130
+2025-04-17 17:15:08,458 - INFO - Processing factor 128 for day 20250131
+2025-04-17 17:15:08,474 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250120/1m/factor_128.parquet
+2025-04-17 17:15:08,477 - INFO - Processing factor 128 for day 20250201
+2025-04-17 17:15:08,477 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250119/1m/factor_128.parquet
+2025-04-17 17:15:08,478 - INFO - Processing factor 128 for day 20250202
+2025-04-17 17:15:08,480 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250117/1m/factor_128.parquet
+2025-04-17 17:15:08,481 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250123/1m/factor_128.parquet
+2025-04-17 17:15:08,483 - INFO - Processing factor 128 for day 20250203
+2025-04-17 17:15:08,484 - INFO - Processing factor 128 for day 20250204
+2025-04-17 17:15:08,500 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250122/1m/factor_128.parquet
+2025-04-17 17:15:08,501 - INFO - Processing factor 128 for day 20250205
+2025-04-17 17:15:08,911 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,994 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:08,997 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,077 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250125/1m/factor_128.parquet
+2025-04-17 17:15:09,083 - INFO - Processing factor 128 for day 20250206
+2025-04-17 17:15:09,107 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,108 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,122 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,195 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,209 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,224 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,250 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250129/1m/factor_128.parquet
+2025-04-17 17:15:09,254 - INFO - Processing factor 128 for day 20250207
+2025-04-17 17:15:09,255 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,316 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250126/1m/factor_128.parquet
+2025-04-17 17:15:09,322 - INFO - Processing factor 128 for day 20250208
+2025-04-17 17:15:09,495 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,509 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:09,511 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250128/1m/factor_128.parquet
+2025-04-17 17:15:09,511 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250127/1m/factor_128.parquet
+2025-04-17 17:15:09,513 - INFO - Processing factor 128 for day 20250209
+2025-04-17 17:15:09,518 - INFO - Processing factor 128 for day 20250210
+2025-04-17 17:15:09,538 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250131/1m/factor_128.parquet
+2025-04-17 17:15:09,538 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250201/1m/factor_128.parquet
+2025-04-17 17:15:09,551 - INFO - Processing factor 128 for day 20250211
+2025-04-17 17:15:09,563 - INFO - Processing factor 128 for day 20250212
+2025-04-17 17:15:09,574 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250204/1m/factor_128.parquet
+2025-04-17 17:15:09,614 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250130/1m/factor_128.parquet
+2025-04-17 17:15:09,615 - INFO - Processing factor 128 for day 20250213
+2025-04-17 17:15:09,617 - INFO - Processing factor 128 for day 20250214
+2025-04-17 17:15:09,633 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250202/1m/factor_128.parquet
+2025-04-17 17:15:09,635 - INFO - Processing factor 128 for day 20250215
+2025-04-17 17:15:09,653 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250205/1m/factor_128.parquet
+2025-04-17 17:15:09,654 - INFO - Processing factor 128 for day 20250216
+2025-04-17 17:15:09,655 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250203/1m/factor_128.parquet
+2025-04-17 17:15:09,660 - INFO - Processing factor 128 for day 20250217
+2025-04-17 17:15:10,158 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,622 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,663 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,684 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,829 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,842 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,855 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250206/1m/factor_128.parquet
+2025-04-17 17:15:12,862 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,879 - INFO - Processing factor 128 for day 20250218
+2025-04-17 17:15:12,894 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,894 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,956 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:12,983 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250212/1m/factor_128.parquet
+2025-04-17 17:15:13,018 - INFO - Processing factor 128 for day 20250219
+2025-04-17 17:15:13,035 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250208/1m/factor_128.parquet
+2025-04-17 17:15:13,038 - INFO - Processing factor 128 for day 20250220
+2025-04-17 17:15:13,039 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250207/1m/factor_128.parquet
+2025-04-17 17:15:13,042 - INFO - Processing factor 128 for day 20250221
+2025-04-17 17:15:13,063 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:13,126 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250210/1m/factor_128.parquet
+2025-04-17 17:15:13,126 - INFO - Processing factor 128 for day 20250222
+2025-04-17 17:15:13,191 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250214/1m/factor_128.parquet
+2025-04-17 17:15:13,192 - INFO - Processing factor 128 for day 20250223
+2025-04-17 17:15:13,193 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250211/1m/factor_128.parquet
+2025-04-17 17:15:13,199 - INFO - Processing factor 128 for day 20250224
+2025-04-17 17:15:13,200 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250213/1m/factor_128.parquet
+2025-04-17 17:15:13,205 - INFO - Processing factor 128 for day 20250225
+2025-04-17 17:15:13,207 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250215/1m/factor_128.parquet
+2025-04-17 17:15:13,210 - INFO - Processing factor 128 for day 20250226
+2025-04-17 17:15:13,211 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250209/1m/factor_128.parquet
+2025-04-17 17:15:13,213 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:13,214 - INFO - Processing factor 128 for day 20250227
+2025-04-17 17:15:13,229 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250216/1m/factor_128.parquet
+2025-04-17 17:15:13,230 - INFO - Processing factor 128 for day 20250228
+2025-04-17 17:15:13,309 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250217/1m/factor_128.parquet
+2025-04-17 17:15:13,311 - INFO - Processing factor 128 for day 20250301
+2025-04-17 17:15:13,690 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:13,741 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:13,805 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:13,815 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:13,851 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:13,912 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250218/1m/factor_128.parquet
+2025-04-17 17:15:13,920 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250221/1m/factor_128.parquet
+2025-04-17 17:15:13,979 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:13,986 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250219/1m/factor_128.parquet
+2025-04-17 17:15:13,986 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250220/1m/factor_128.parquet
+2025-04-17 17:15:13,987 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:14,013 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:14,043 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:14,062 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250222/1m/factor_128.parquet
+2025-04-17 17:15:14,081 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:14,083 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:14,214 - INFO - Factor tree created for expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:14,253 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250223/1m/factor_128.parquet
+2025-04-17 17:15:14,304 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250225/1m/factor_128.parquet
+2025-04-17 17:15:14,305 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250227/1m/factor_128.parquet
+2025-04-17 17:15:14,305 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250224/1m/factor_128.parquet
+2025-04-17 17:15:14,310 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250226/1m/factor_128.parquet
+2025-04-17 17:15:14,311 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250228/1m/factor_128.parquet
+2025-04-17 17:15:14,311 - INFO - Factor 128 saved to: /root/code/data/future/kline/20250301/1m/factor_128.parquet
+2025-04-17 17:15:14,314 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-17 17:15:14,317 - INFO - Calculating correlation for new expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
+2025-04-17 17:15:14,317 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-17 17:15:14,317 - ERROR - Expressions not found in mapping file: ['divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2))))', 'divide(ts_sum(multiply(relu(ts_ret(@close,1)), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))', 'multiply(relu(subtract(#0.12, ts_rank(@close,10))), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,10),#1.8))), ts_less(ts_std(@close,60),#0.03))', 'divide(ts_sum(multiply(relu(subtract(ts_delay(ts_min(@low,40),1),@close)),@volume),40),add(ts_std(@close,40),#0.5))', 'multiply(ts_ret(@close,21),relu(subtract(@close,ts_min(@low,377))))', 'subtract(ts_sum(positive(ts_diff(@close,1)),30),ts_sum(negative(ts_diff(@close,1)),30))', 'ts_filter_up(ts_ema(@close,12),ts_ema(@close,25),5)']
+2025-04-17 17:15:14,317 - WARNING - 无法计算新因子 multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7))) 的相关性，可能是数据不足。
+2025-04-17 17:15:14,322 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv

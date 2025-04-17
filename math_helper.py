@@ -37,8 +37,8 @@ def calculate_time_series_ic(
 
     # 计算时序 IC 的均值和标准差
     if time_series_ic:
-        ic_mean = np.mean(time_series_ic)
-        ic_std = np.std(time_series_ic)
+        ic_mean = np.nanmean(time_series_ic)
+        ic_std = np.nanstd(time_series_ic)
     else:
         ic_mean, ic_std = 0.0, 0.0
 
@@ -74,8 +74,8 @@ def calculate_cross_sectional_ic(
 
     # 计算截面 IC 的均值和标准差
     if cross_sectional_ic:
-        ic_mean = np.mean(cross_sectional_ic)
-        ic_std = np.std(cross_sectional_ic)
+        ic_mean = np.nanmean(cross_sectional_ic)
+        ic_std = np.nanstd(cross_sectional_ic)
     else:
         ic_mean, ic_std = 0.0, 0.0
 

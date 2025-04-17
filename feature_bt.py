@@ -44,7 +44,11 @@ def calculate_metrics_for_interval(
     init_args = ft.InitArgs(stock_count)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
-    logger.info(f"Factor tree created for expression: {factor_tree.to_string()}")
+
+    if factor_tree.to_string() != expression:
+        logger.warning(
+            f"parsing expression {factor_tree.to_string()} do not match origin expression."
+        )
 
     factors = []
     returns = []
@@ -65,10 +69,13 @@ def calculate_metrics_for_interval(
         next_returns = group["next_return"].values.astype(np.float64)
         returns.append(next_returns)
 
-    # TODO 如果某些标的在这个时间段内没有数据，可能会导致因子值和收益率的长度不一致
     # 转换为 numpy 数组
     factors = np.array(factors)
     returns = np.array(returns)
+
+    logger.info(
+        f"Calculating ic,ir,sharpe for interval: {df['timestamp'].iloc[0]} to {df['timestamp'].iloc[-1]}"
+    )
 
     # 计算 IC 和 Sharpe
     ic_mean, ic_std = calculate_ic(factors, returns)
@@ -103,7 +110,7 @@ def caculate_ic_ir_sharpe(
     """
 
     # 检查是否已经回测过
-    try:
+    if not config.force_bt:
         with open(f"{config.feature_file_path}", "r", encoding="utf-8") as csv_file:
             reader = csv.reader(csv_file)
             # 跳过表头
@@ -115,13 +122,11 @@ def caculate_ic_ir_sharpe(
                     )
                     logger.info(f"IC: {row[2]}, IR: {row[3]}, Sharpe: {row[4]}")
                     return (
-                        float(row[2]),
-                        float(row[3]),
-                        float(row[4]),
+                        row[2],
+                        row[3],
+                        row[4],
                         "Already backtested",
                     )
-    except FileNotFoundError:
-        logger.info("features.csv not found. Proceeding with backtesting.")
 
     logger.info(f"Testing performance of expression: {expression}")
     logger.info(f"Reason: {reason}")
@@ -201,9 +206,9 @@ def caculate_ic_ir_sharpe(
                 return 0.0, 0.0, 0.0, str(e)
     # 计算 IC 平均值、IR 和 Sharpe 平均值
     if all_ic_values and all_sharpe_values:
-        ic_mean = np.mean(all_ic_values)
-        ir = calculate_ir(ic_mean, np.std(all_ic_values))
-        sharpe_mean = np.mean(all_sharpe_values)
+        ic_mean = np.nanmean(all_ic_values)
+        ir = calculate_ir(ic_mean, np.nanstd(all_ic_values))
+        sharpe_mean = np.nanmean(all_sharpe_values)
         logger.info(
             f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}"
         )
@@ -233,7 +238,7 @@ def caculate_ic_ir_sharpe(
             and abs(ic_mean) > (0.005)
             and abs(ir) > 0.4
             and abs(sharpe_mean) > 0.2
-            and (abs(ic_mean) > 0.08 or abs(ir) > 0.8 or abs(sharpe_mean) > 0.5)
+            and (abs(ic_mean) > 0.008 or abs(ir) > 0.8 or abs(sharpe_mean) > 0.5)
         ):
             dump_factors(
                 symbols=symbols,

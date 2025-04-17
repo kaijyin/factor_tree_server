@@ -301,3 +301,13 @@ expression,reason,ic,ir,sharpe,start_date,end_date,frequency,ret_frequency,inter
 @low,最高价,-0.0644,-2.3348,-1.9626,20240101,20250301,1m,30m,30
 "ts_wmean(ts_ret(@close,21),ts_corr(@close,@volume,85),144)",最高价,0.0037,0.4270,0.0919,20240101,20250301,1m,30m,30
 "ts_filter_up(ts_ema(@close,12),ts_ema(@close,25),5",最高价,-0.0619,-1.6565,-1.5477,20240101,20250301,1m,30m,30
+"multiply(greater(divide(subtract(@high,ts_max(@high,90)),ts_max(@high,90)),#0.03), less(@volume,ts_mean(@volume,60)))",严格量价确认：价格突破90周期高点3%且成交量低于60周期均量，符合三重滤网系统的双重确认原则,nan,0.0000,0.0000,20240101,20250301,1m,30m,30
+"multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),#0.03), less(@volume,ts_mean(@volume,90)))",严格量价确认：价格突破3%且成交量低于90周期均量,nan,0.0000,0.0000,20240101,20250301,1m,30m,30
+"subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))",支撑反弹策略：60周期EMA与120周期最低价的相对差值，捕捉长期支撑位反弹信号,0.0638,2.5093,1.9195,20240101,20250301,1m,30m,30
+"multiply(relu(subtract(ts_max(@high,19), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))",Test,nan,0.0000,0.4398,20240101,20250301,1m,30m,30
+"multiply(relu(subtract(ts_max(@high,21), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))",Test,0.0203,0.5284,0.4571,20240101,20250301,1m,30m,30
+"multiply(relu(subtract(ts_max(@high,18), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))",Test,0.0210,0.6901,0.4370,20240101,20250301,1m,30m,30
+"multiply(multiply(less(ts_rsi(@close,15),#30),greater(@close,ts_min(@low,20)),greater(ts_ret(@close,1),#0.02))",Test,0.0028,0.5009,0.2290,20240101,20250301,1m,30m,30
+"multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))",阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）,0.0213,0.6862,0.4503,20240101,20250301,1m,30m,30
+"multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))",阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）,0.0213,0.6862,0.4503,20240101,20250301,1m,30m,30
+"multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))",阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）,0.0213,0.6862,0.4503,20240101,20250301,1m,30m,30
