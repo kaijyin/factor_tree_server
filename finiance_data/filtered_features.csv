@@ -1,0 +1,137 @@
+expression,reason,ic,ir,sharpe,start_date,end_date,frequency,ret_frequency,interval_days,delete
+"ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)",EMA趋势动量：12日EMA上穿26日EMA持续5周期,-0.071,-2.8217,-1.797,20230101,20250401,1m,30m,30,True
+@close,直接用价格,-0.0693,-3.9146,-2.1475,20230101,20250401,1m,30m,30,False
+"subtract(ts_mean(@close,20), multiply(#2, ts_std(@close,20)))",布林带下轨计算,-0.0689,-3.7704,-2.1292,20230101,20250401,1m,30m,30,True
+"subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))",MACD底背离优化：当价格创60分钟新低时，MACD值未同步新低，差值扩大预示反弹机会,0.0688,3.6612,2.0957,20230101,20250401,1m,30m,30,True
+"ts_ema(@close,12)",12周期价格EMA,-0.0687,-3.8634,-2.1404,20230101,20250401,1m,30m,30,True
+"subtract(ts_max(ts_ema(@close,12),60),ts_max(subtract(ts_ema(@close,12),ts_ema(@close,26)),60))",MACD顶背离：价格12EMA创60分钟新高而MACD值未同步新高，捕捉动量衰竭,-0.0675,-3.8922,-2.1129,20230101,20250401,1m,30m,30,True
+"ts_wmean(@close, @volume, 30)",VWAP因子：30个5分钟周期成交量加权,-0.0663,-2.3256,-2.0446,20240101,20250401,1m,30m,30,True
+"add(ts_ema(@close,20), multiply(#2, ts_std(@close,20)))",布林带上轨,-0.0653,-2.3102,-2.048,20240101,20250401,1m,30m,30,True
+"divide(ts_sum(multiply(negative(ts_ret(@close,1)), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))",空头纯度因子终极版：1.负收益捕捉 2.成交量EMA平滑 3.参数周期对齐,-0.0336,-1.5869,-0.9813,20240101,20250401,1m,30m,30,False
+"multiply(relu(subtract(#0.15, ts_rank(@close,45))), relu(subtract(ts_sum(@volume,5), multiply(ts_mean(@volume,30),#2.2)), ts_less(ts_std(@close,90),#0.02)))",量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍并增加90分钟波动率<2%条件，根据《市场微观结构》理论，更严格的波动过滤可减少假突破,0.0277,1.0619,0.996,20240101,20250401,1m,30m,30,False
+"divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),multiply(ts_rank(ts_ret(@volume,5),15),relu(subtract(ts_std(@close,25),#1.2))))",双EMA趋势延续：6/12EMA比率×5分钟量变排名动态加权,0.0272,0.3911,0.0401,20240101,20250401,1m,5m,30,False
+"multiply(ts_wmean(@close,@volume,20), ts_rsi(@close,14))",VWAP-RSI复合信号增强,-0.0238,-1.4254,-1.0289,20240101,20250401,1m,30m,30,False
+"multiply(divide(ts_sum(multiply(negative(ts_ret(@close,1)),ts_ema(@volume,15)),20),ts_sum(ts_ema(@volume,15),20)),ts_std(@close,30))",复合增强因子：1.15周期成交量响应 2.20日动量窗口 3.30周期波动率过滤,-0.0209,-0.6293,-0.4181,20240101,20250401,1m,30m,30,False
+"subtract(ts_wmean(@high,ts_rank(@volume,5),8),ts_wmean(@low,ts_rank(@volume,5),8))",高低波动通道突破：成交量排名加权的高低均线绝对差值,0.0207,1.0807,0.8614,20240101,20250401,1m,15m,30,False
+"ts_sum(multiply(ts_diff(@close,1),@volume),10)",量价因子,-0.0199,-1.3749,-0.4805,20240101,20250401,1m,5m,30,False
+"divide(ts_sum(multiply(relu(ts_ret(@close,1)), ts_ema(@volume,20)),25), ts_sum(ts_ema(@volume,20),25))",动量纯度因子优化版：1.修复括号问题 2.价格1周期收益率 3.20周期成交量EMA 4.25日动量窗口,0.0195,0.7946,0.6403,20240101,20250401,1m,30m,30,False
+"multiply(relu(subtract(#0.15, ts_rank(@close,15))), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,10),#1.8))), relu(subtract(#0.02, ts_std(@close,30))))",基础优化版：15日价格排名+3日成交量1.8倍+30分钟波动率<2%,0.0194,1.2539,0.9816,20240101,20250401,1m,30m,30,True
+"ts_mean(ts_max(subtract(@high,@low),14),14)",改进版真实波动幅度均值,0.0191,0.6625,0.493,20240101,20250401,1m,30m,30,True
+"multiply(relu(subtract(#0.12, ts_rank(@close,10))), relu(subtract(ts_sum(@volume,3), multiply(ts_mean(@volume,10),#1.8))), ts_less(ts_std(@close,60),#0.03))",激进参数版：10日价格排名+严格波动控制,0.0188,1.4303,0.9788,20240101,20250401,1m,30m,30,False
+"subtract(ts_ema(multiply(ts_ret(@close,3),@volume),15),ts_mean(ts_ema(@volume,20),10))",EMA因子结构优化,-0.0174,-1.4361,-0.8181,20240101,20250401,1m,5m,30,False
+"ts_botk_mean(divide(@close,ts_ema(@close,20)),ts_ret(@close,10),10,0.3)",超跌反弹：10日收益后30%个股的现价与20日EMA比值,-0.0168,-0.7425,-0.4163,20230101,20250401,1m,30m,30,False
+"ts_zscore(subtract(ts_ema(@close,20),ts_ema(@close,50)),60)",双EMA趋势因子：20日与50日EMA差值经60日zscore标准化。捕捉中期趋势强度,-0.0163,-0.6237,-0.5663,20240101,20250401,1m,30m,30,True
+"multiply(divide(subtract(ts_mean(@close,42),ts_min(@close,42)),subtract(ts_max(@close,42),ts_min(@close,42))),relu(subtract(ts_std(@volume,15),#2.5)),subtract(#1,ts_rank(@close,90)))",RSI三重复合优化：1.42周期标准化（匹配30分钟预测*1.4倍） 2.15分钟成交量波动>2.5标准差（异常波动过滤） 3.90分钟价格排名前10%（超买区域确认） | 理论基础：结合《海龟交易法则》突破策略与《以交易为生》中的RSI三重过滤原则,0.0156,0.6864,0.3793,20230101,20250401,1m,30m,30,False
+"ts_filter_down(subtract(ts_ema(@close,12),ts_ema(@close,26)),ts_ret(@close,5),3)",EMA差值趋势反转：12-26日EMA差值连续3期下降,-0.0154,-0.6452,-0.2992,20230101,20250401,1m,30m,30,True
+"ts_ret(ts_mean(@close, 20), 1)",布林带收缩突破：20日均线动量反映趋势强度，配合波动率收缩后的突破信号，符合Volatility Squeeze策略逻辑。,-0.0153,-0.7379,-0.3821,20230101,20250401,1m,30m,30,True
+"divide(subtract(@close, ts_ema(@close, 10)),@close)",RS改进版-20周期平滑处理,-0.0152,-1.2811,-0.7187,20240101,20250401,1m,15m,30,False
+"divide(ts_sum(multiply(relu(subtract(ts_delay(ts_min(@low,40),1),@close)),@volume),40),add(ts_std(@close,40),#0.5))",支撑突破替代方案：1.multiply实现成交量加权 2.ts_sum累加 3.分母保护,0.015,0.9811,0.6984,20240101,20250401,1m,5m,30,False
+"subtract(ts_wmean(@close,ts_rank(@volume,5),5),ts_wmean(@close,ts_rank(@volume,5),21))",自适应加权突破：动态成交量排名加权短期/长期均线差,-0.0147,-1.1261,-0.6501,20240101,20250401,1m,15m,30,False
+"subtract(ts_zscore(@close,20), ts_ema(divide(@volume,ts_mean(@volume,40)),15))",价格标准化-成交量强度差值,-0.0143,-0.9245,-0.659,20240101,20250401,1m,30m,30,True
+"multiply(ts_wmean(subtract(ts_delay(ts_max(@high,10),1),@close),ts_ema(@volume,5),10),ts_rank(ts_std(@close,30),60))",反转策略：10周期高点突破后均值回归+30周期波动率分位数过滤,0.014,1.0341,0.9493,20240101,20250401,1m,5m,30,False
+"ts_zscore(subtract(ts_ema(@close,20),ts_ema(@close,50)),30)",EMA动量优化：缩短EMA窗口至20/50周期，标准化窗口调整为30周期，符合《趋势跟踪》最佳实践,-0.0137,-0.8207,-0.5302,20230101,20250401,1m,30m,30,False
+"divide(subtract(@close, ts_mean(@close, 20)), ts_std(@close, 20))",布林带下轨突破：标准化价格与布林带下轨的偏离度，结合Bollinger Bounce理论，价格触及下轨后向中轨回归的概率增大。,-0.0136,-1.1231,-0.6242,20230101,20250401,1m,30m,30,True
+"subtract(divide(ts_ema(@close,12),ts_ema(@close,26)),#1)",EMA动量基础因子：EMA12/EMA26比值变化,-0.0135,-0.5749,-0.2729,20230101,20250401,1m,30m,30,True
+"ts_filter_top_ratio(ts_zscore(@close,60),add(ts_ret(@close,30),ts_skew(@close,30)),30,0.2)",复合突破因子：60周期Z-score前20%且30周期收益+偏度综合排序,-0.0135,-0.5247,-0.1887,20230101,20250401,1m,30m,30,False
+"ts_filter_top_ratio(ts_zscore(@close,20),ts_ret(@close,5),10,0.3)",突破因子：价格Z-score在前30%且5日收益率前30%,-0.0131,-1.1203,-0.5777,20230101,20250401,1m,30m,30,True
+"ts_corr(ts_diff(@close,1), ts_rank(@volume,10),20)","量价背离因子：1. ts_diff(@close,1)计算价格日变化 2. ts_rank(@volume,10)对成交量进行10日滚动排名消除量纲 3. 20日窗口计算相关性捕捉中期量价背离现象。基于《Market Microstructure Theory》量价关系理论",-0.013,-0.9341,-0.437,20240101,20250401,1m,30m,30,False
+"divide(subtract(@close,ts_ema(@close,18)),multiply(ts_std(@close,18),#1.8))",布林带突破改进：18周期参数组合，1.8倍标准差通道，提升突破信号有效性,-0.013,-1.0703,-0.5941,20230101,20250401,1m,30m,30,True
+"divide(subtract(@close, ts_ema(@close, 10)), @close)",修正EMA偏离因子：1.修复subtract参数错误 2.10周期EMA偏离度,-0.0128,-0.7743,-0.495,20240101,20250401,1m,30m,30,True
+"ts_zscore(subtract(ts_ema(@close,24),ts_ema(@close,60)),36)",EMA动量三重过滤：24/60周期EMA差值经36周期标准化，符合30分钟预测窗口,-0.0128,-0.6733,-0.4565,20230101,20250401,1m,30m,30,True
+"multiply(ts_ret(@close,21),relu(subtract(@close,ts_min(@low,377))))",支撑反弹V6：21周期收益率乘以377周期最低价突破确认,-0.0128,-0.7069,-0.3527,20230101,20250401,1m,30m,30,False
+"ts_diff(@close,10)",10日价格动量因子,-0.0127,-0.8225,-0.4631,20240101,20250401,1m,30m,30,True
+"ts_filter_bot_ratio(ts_zscore(@close,20),ts_ret(@close,5),10,0.2)",尾部风控：5日收益后20%且价格Z-score后20%,-0.0125,-0.7532,-0.459,20230101,20250401,1m,30m,30,True
+"divide(subtract(@close,ts_ema(@close,24)),multiply(ts_std(@close,24),#1.5,relu(ts_rank(@volume,30),#0.3)))",布林带突破V3：24周期参数，1.5倍标准差通道，叠加成交量前30%过滤（《量价分析》第5章）,-0.0124,-0.8791,-0.5426,20230101,20250401,1m,30m,30,True
+"divide(multiply(ts_wmean(subtract(@close,ts_delay(ts_max(@high,8),1),ts_ema(@volume,6),8),ts_rank(ts_std(@close,30),60)),add(ts_std(@close,15),#0.01))",波动率自适应突破：8周期窗口+30周期波动分位数+EMA6成交量加权,-0.0124,-1.0583,-0.6717,20240101,20250401,1m,5m,30,True
+"divide(subtract(@close,ts_max(@high,34)),multiply(ts_std(@close,34),#1.618,relu(ts_rank(@volume,55),#0.382)))",海龟突破改进：34周期最高价通道，1.618倍标准差，成交量前38.2%过滤（黄金分割原则）,-0.0122,-0.8909,-0.4361,20230101,20250401,1m,30m,30,True
+"divide(subtract(ts_ema(@close,5),ts_ema(@close,13)),add(ts_std(@close,20),#0.001))",EMA通道突破：5/13周期EMA标准化差值，20周期波动率过滤,-0.0121,-1.2841,-0.5489,20240101,20250401,1m,15m,30,False
+"ts_sum(multiply(ts_diff(@close,1), @volume), 30)",VPT指标：价格变动与成交量累积效应,-0.0119,-0.2988,-0.0956,20240101,20250401,1m,30m,30,False
+"ts_mean(ts_ret(@close,3),10)",趋势延续因子：3日收益率10日均值。捕捉动量效应,-0.0118,-0.7053,-0.45,20240101,20250401,1m,30m,30,True
+"ts_filter_up(ts_zscore(@close,20),ts_ret(@close,5),3)",趋势反转：5日收益上升时保留价格Z-score,-0.0118,-0.9788,-0.4895,20230101,20250401,1m,30m,30,True
+"minus(divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,15)), 15), ts_sum(ts_ema(@volume,15),15)))",修正后的25日EMA成交量加权动量因子。计算逻辑：1.用25日EMA平滑成交量 2.计算每日收益率与EMA成交量的乘积 3.20日累计乘积作为分子 4.20日累计EMA成交量作为分母 5.最后取反显示反向交易信号,0.0116,0.6363,0.3864,20240101,20250401,1m,30m,30,True
+"subtract(ts_wmean(@close,ts_rank(@volume,8),5),ts_wmean(@close,ts_rank(@volume,8),10))",动态量权均线系统：纯量权短期/中期均线差值,-0.0115,-1.2395,-0.6573,20240101,20250401,1m,15m,30,False
+"multiply(subtract(divide(ts_ema(@close,12),ts_ema(@close,26)),#1),ts_rank(@volume,5))",量价结合：动量与成交量排名结合,-0.0114,-0.6369,-0.3287,20230101,20250401,1m,30m,30,False
+"subtract(ts_rank(@close,15),ts_rank(@volume,15))",量价背离：15周期价格与成交量排名差值,-0.0114,-1.5257,-0.8144,20240101,20250401,1m,5m,30,False
+"ts_wmean(ts_ema(ts_diff(@close,1),3),ts_ema(@volume,3),7))",量价复合v3:3周期EMA+7周期EMA,-0.0114,-1.2693,-0.5921,20240101,20250401,1m,5m,30,True
+"divide(subtract(@close,ts_mean(@close,20)),ts_std(@close,20))",布林带zscore标准化指标,-0.0113,-0.8507,-0.4932,20240101,20250401,1m,30m,30,True
+"divide(ts_diff(ts_ema(@close,8),5),add(ts_std(@close,12),#0.001000))",test,-0.0112,-1.3714,-0.5617,20240101,20250401,1m,15m,30,True
+"ts_mean(multiply(ts_diff(@close,5),ts_rank(ts_diff(@volume,5),10)),15)",动量加权突破：价格变化率与成交量变化排名的交互效应,-0.011,-0.7076,-0.4188,20240101,20250401,1m,15m,30,True
+"subtract(ts_sum(positive(ts_diff(@close,1)),30),ts_sum(negative(ts_diff(@close,1)),30))",多空动量差：1.30日上涨动量减下跌动量 2.非标准化处理,0.0109,1.1313,0.6833,20240101,20250401,1m,5m,30,True
+"subtract(ts_wmean(@close, @volume, 5), ts_wmean(@close, @volume, 20))",修正后的双均线差值因子：5日量价加权均线减去20日均线，捕捉均线发散。根据技术分析理论，均线交叉反映趋势变化,-0.0105,-0.6851,-0.4329,20240101,20250401,1m,30m,30,True
+"divide(ts_std(ts_ret(@close,1),5),ts_mean(ts_std(@close,30),30))",动态波动率因子V3：,0.0102,1.1834,0.7059,20230101,20250401,1m,30m,30,False
+"divide(subtract(@close,ts_max(@high,55)),multiply(ts_std(@close,55),#1.618,relu(ts_rank(@volume,89),#0.382)))",海龟突破终极版：55周期最高价通道，1.618倍标准差，成交量前38.2%过滤（黄金分割严格应用）,-0.01,-0.5544,-0.3418,20230101,20250401,1m,30m,30,True
+"multiply(divide(subtract(@close,add(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))),ts_std(@close,20)),ts_rank(@volume,10))",布林带突破优化：价格突破上轨2σ时，结合成交量10分钟排名过滤假突破,-0.0099,-0.9745,-0.5702,20230101,20250401,1m,30m,30,True
+"ts_rsi(@close, 10)",RSI快速响应(10周期),-0.0097,-0.842,-0.4735,20240101,20250401,1m,30m,30,True
+"ts_zscore(subtract(ts_ema(@close,12),ts_ema(@close,26)),9)",MACD经典策略优化：12/26周期EMA差值经9周期标准化，符合传统MACD参数设置,-0.0097,-1.0187,-0.6436,20230101,20250401,1m,30m,30,False
+"divide(subtract(@close,ts_max(@high,60)),add(ts_std(@close,60),#0.001))",阻力突破因子：60周期阻力位，标准差标准化（修正括号并补全参数）,-0.0097,-1.3906,-0.7031,20240101,20250401,1m,5m,30,False
+"ts_diff(ts_zscore(subtract(ts_ema(@close,21),ts_ema(@close,55)),89),3)",MACD动量加速V2：21/55周期MACD的89周期标准化值3阶差分,-0.0096,-0.8915,-0.6035,20230101,20250401,1m,30m,30,False
+"ts_filter_up(ts_zscore(@close,30),ts_ret(@close,30),6)",趋势延续：30周期收益率持续6周期上升时保留Z-score,-0.0096,-0.636,-0.3429,20230101,20250401,1m,30m,30,True
+"subtract(ts_zscore(ts_rsi(@close,30,60), ts_zscore(ts_delay(ts_rsi(@close,30,60),3,6))",RSI双窗口背离：60窗口z-score的3日变化，6窗口标准化。根据Statistical Arbitrage原理，窗口差异化可捕捉不同时间尺度的背离。,-0.0094,-0.6163,-0.4687,20230101,20250401,1m,30m,30,False
+"ts_topk_std(ts_ret(@close,1),@volume,20,0.2)",动量波动：成交量前20%个股的收益波动率,0.0094,0.4299,0.2288,20230101,20250401,1m,30m,30,False
+"subtract(ts_ema(positive(ts_diff(@close,1),30),ts_ema(negative(ts_diff(@close,1),30))",EMA动量差：30日EMA平滑多空动量差,0.0093,0.925,0.5982,20240101,20250401,1m,5m,30,True
+"divide(subtract(@close,ts_min(@low,40)),add(ts_std(@close,40),#0.001))",支撑突破因子：40周期支撑位，增加分母保护项（修复参数顺序）,-0.0093,-0.8672,-0.5377,20240101,20250401,1m,5m,30,False
+"ts_rank(subtract(ts_wmean(@close,@volume,15),ts_wmean(@close,@volume,60),20)",量价加权双均线通道突破：15/60分钟加权均线差值排名，20分钟评估窗口,-0.0091,-0.6344,-0.4954,20240101,20250401,1m,15m,30,False
+"ts_rsi(@close, 7)",超短期RSI(7周期)监控,-0.009,-0.9067,-0.4945,20240101,20250401,1m,30m,30,True
+"ts_botk_mean(divide(@close,ts_ema(@close,30)),ts_ret(@close,30),30,0.3)",超跌反弹优化：30周期收益后30%个股现价与30日EMA比值,-0.009,-0.3604,-0.1826,20230101,20250401,1m,30m,30,False
+"ts_rank(multiply(subtract(@close,ts_mean(@close,20)),ts_rank(@volume,10)),30)",量价配合双突破：结合价格突破20日均线与成交量排名,-0.009,-0.9655,-0.5626,20240101,20250401,1m,15m,30,False
+"divide(ts_ema(multiply(ts_ret(@close,1), @volume),15), ts_ema(@volume,15))",量价齐升,-0.0089,-0.9217,-0.2564,20240101,20250401,1m,30m,90,False
+"ts_zscore(subtract(ts_ema(@close,30),ts_ema(@close,90),60)",双EMA动量策略：30分钟与90分钟EMA差值标准化，捕捉中期趋势。根据《趋势跟踪》第四章，EMA交叉策略在30分钟周期表现最佳,-0.0086,-0.3777,-0.252,20230101,20250401,1m,30m,30,True
+"ts_zscore(subtract(ts_ema(@close,34),ts_ema(@close,89)),55)",EMA动量黄金比例：34/89周期EMA差值经55周期标准化（斐波那契数列优化）,-0.0085,-0.3743,-0.2554,20230101,20250401,1m,30m,30,True
+"imbalance(ts_sum(relu(ts_diff(@close,1),30),ts_sum(relu(minus(ts_diff(@close,1)),30))",多空动量修正：1.补全minus函数括号 2.统一参数顺序,-0.0084,-1.042,-0.5994,20240101,20250401,1m,5m,30,False
+"add(divide(ts_wmean(@close,@volume,5),ts_wmean(@close,@volume,20)), multiply(ts_concent(@volume,5), ts_diff(ts_wmean(@close,@volume,3),1))",改进版4：5/20日均线比值 + 成交量集中度×3日均线变化率。量价理论中，成交量集中分布时突破更有效,-0.0083,-0.7494,-0.3695,20240101,20250401,1m,30m,30,False
+"multiply(divide(subtract(subtract(ts_mean(@close,20), multiply(#2, ts_std(@close,20))), @close), ts_std(@close,20)), ts_rank(@volume,10))",最终组合因子：标准化价格差值与成交量排名的乘积,0.0082,0.9457,0.5136,20230101,20250401,1m,30m,30,False
+"ts_ret(ts_mean(@close,60),3)",趋势延续因子：60均线3周期收益率，窗口参数匹配30分钟×3=90分钟周期。符合Momentum Effect理论。,-0.0081,-0.3208,-0.224,20230101,20250401,1m,30m,30,False
+"divide(subtract(@close,ts_wmean(@high,power2(ts_ret(@volume,2)),6)),add(ts_std(@close,10),#0.001))",极端波动回归：6周期高价成交量加权偏离，10周期波动分母保护,-0.0081,-1.0036,-0.4458,20240101,20250401,1m,5m,30,False
+"divide(subtract(ts_ema(@close,8),ts_ema(@close,21)),add(ts_std(@close,15),#0.001))",EMA双线突破：8周期与21周期EMA差异标准化，15分钟波动率过滤,-0.0081,-0.6187,-0.3402,20240101,20250401,1m,15m,30,True
+"ts_mean(multiply(sign(ts_diff(@close,3)),ts_rank(ts_diff(@volume,5),10)),8)",量价同步动量：3分钟价格方向信号与5分钟成交量变化排名交互,-0.0081,-1.0742,-0.4496,20240101,20250401,1m,15m,30,False
+"multiply(ts_rank(@close,20),subtract(#1,ts_rank(ts_diff(@volume,3),10))",超卖反弹：价格20日低位且成交量3日动量增强,-0.0081,-0.9172,-0.551,20240101,20250401,1m,30m,30,False
+"multiply(divide(subtract(ts_max(@high,20),@close),subtract(#1,ts_rank(@volume,5)),sign(ts_diff(@close,3))",超买反转：价格触及20日高点98%且成交量萎缩，动量衰减,-0.0081,-1.5875,-0.651,20240101,20250401,1m,15m,30,False
+"divide(multiply(ts_wmean(subtract(ts_delay(ts_max(@high,10),1),@close),power2(ts_ret(@volume,3)),10),ts_rank(ts_std(@close,30),60)),add(ts_std(@close,15),#0.001))",动态阻力突破：10周期高点突破+3分钟量变平方加权+30周期波动分位过滤,0.008,0.9479,0.532,20240101,20250401,1m,5m,30,True
+"multiply(ts_topk_std(ts_ret(@close,1),@volume,20,0.3),ts_rank(ts_zscore(@volume,5),10))",量价波动因子：收益波动率×成交量zscore排名,0.0077,0.4522,0.2447,20230101,20250401,1m,30m,30,False
+"ts_wmean(ts_rank(ts_diff(@close,1),5),ts_ema(@volume,5),10))",量价排名v5:5周期排名+10周期EMA,-0.0077,-1.1702,-0.5433,20240101,20250401,1m,5m,30,False
+"multiply(ts_diff(ts_mean(@close,5),3),sign(ts_diff(ts_wmean(@volume,@close,10),5)))",动量交互验证：5日均线加速与量价加权动量方向结合,-0.0077,-0.5513,-0.3305,20240101,20250401,1m,15m,30,False
+"divide(subtract(ts_ema(@close,55),ts_wmean(ts_ema(@close,34),ts_rank(@volume,55),144)),ts_std(@close,144))",量价突破V11：55/34周期EMA差值经成交量排名144周期加权，144周期波动率标准化,0.0076,0.2525,0.3454,20230101,20250401,1m,30m,30,False
+"ts_filter_up(ts_rsi(@close,14),subtract(ts_ema(@close,12),ts_ema(@close,26)),3)",MACD-RSI共振：RSI在MACD差值上升时保留,-0.0076,-0.5568,-0.3016,20230101,20250401,1m,30m,30,True
+"divide(ts_sum(relu(subtract(ts_delay(ts_min(@low,40),1,@close),40),add(ts_std(@close,40),#0.5))",支撑突破最终版：1.修正ts_min延迟 2.统一参数顺序 3.常量标准化,0.0076,0.6647,0.5441,20240101,20250401,1m,5m,30,False
+"divide(subtract(ts_max(@high,120),multiply(@close,#0.99)),add(ts_std(@close,60),#0.001),multiply(subtract(#1,ts_rank(@volume,5)),negative(ts_diff(@close,3))))",阻力反转：价格高于120日最高点的99%，60日波动率过滤，成交量萎缩至后20%，3日价格负向变化,-0.0076,-0.4592,-0.3868,20240101,20250401,1m,15m,30,False
+"subtract(subtract(ts_mean(@close,20), multiply(#2, ts_std(@close,20))), @close)",价格与下轨差值,0.0075,0.37,0.2875,20230101,20250401,1m,30m,30,False
+"divide(ts_sum(multiply(ts_ret(@close,1), ts_ema(@volume,25)), 20), ts_sum(ts_ema(@volume,25),20))",量价齐升,-0.0074,-0.8597,-0.1807,20240101,20250401,1m,30m,90,True
+"ts_topk_std(ts_ret(@close,3),@volume,30,0.2)*ts_rank(ts_std(@close,30),30)",动量波动率加权：30周期成交量前20%个股的3周期收益波动率*30周期波动率排名,0.0074,0.2724,0.0819,20230101,20250401,1m,30m,30,False
+"subtract(ts_wmean(@close,ts_rank(@volume,10),15),ts_wmean(@close,ts_rank(@volume,10),45))",动态量权均线系统：成交量排名加权15/45分钟均线差,-0.0074,-0.3741,-0.2107,20240101,20250401,1m,15m,30,True
+"divide(ts_wmean(relu(subtract(ts_ema(@close,3),ts_ema(@close,6)),ts_ema(@volume,3),8),add(ts_std(@close,8),#0.05))",双EMA动量：3/6周期EMA交叉配合3周期EMA成交量加权,-0.0072,-1.1033,-0.485,20240101,20250401,1m,5m,30,False
+"divide(ts_sum(ts_rank(multiply(ts_ret(@close,3),ts_ema(@volume,20)),30),10),ts_std(@close,30))",量价协同动量：3日收益与20日EMA成交量乘积的30日滚动秩，10日求和后波动率调整。引入非线性秩变换,-0.0071,-0.483,-0.2982,20240101,20250401,1m,30m,30,False
+"divide(ts_diff(ts_ema(@close,12),3),multiply(ts_std(@close,24),ts_rank(ts_corr(@close,@volume,36),24)))",量价背离因子：3阶MACD差值除以24周期波动率，叠加36周期量价相关性排名过滤,-0.0069,-0.8253,-0.4721,20230101,20250401,1m,30m,30,False
+"ts_rank(subtract(ts_wmean(@close,@volume,8),ts_wmean(@close,@volume,21)),15)",量价加权双均线突破：8周期与21周期成交量加权均线差值排名,-0.0069,-0.6364,-0.4442,20240101,20250401,1m,15m,30,False
+"multiply(ts_zscore(divide(ts_wmean(@close,@volume,5),ts_wmean(@close,@volume,20)),20), ts_rank(ts_ret(@volume,3),10), ts_diff(ts_wmean(@close,@volume,5),3))",三重验证因子：20日标准化均线比率 × 成交量变化率10日排名 × 5日均线3日差分。结合量价时空三维验证：价格比率衡量趋势强度，成交量排名确认市场参与度，均线差分捕捉加速度。符合顶级交易员杰西·利弗莫尔的『关键点』理论，只有当价格、成交量、动量三者共振时才是有效突破,-0.0069,-0.8904,-0.6294,20240101,20250401,1m,30m,30,False
+"ts_zscore(subtract(ts_ema(@close,5),ts_delay(@close,5)),30)",短期动量调整：5日EMA与5日前收盘价的差值经30日zscore标准化。捕捉短期趋势强度,-0.0068,-1.0361,-0.679,20240101,20250401,1m,30m,30,False
+"ts_rank(multiply(ts_diff(@close,5),ts_rank(divide(@volume,ts_mean(@volume,10)),15)),20)",量价动量交互：5分钟价格变化与成交量相对强度排名，20分钟窗口评估,-0.0068,-0.8051,-0.5328,20240101,20250401,1m,15m,30,False
+"multiply(sign(ts_diff(ts_rank(@close,90),5)), ts_rank(abs(ts_diff(@volume,5)),10))",超买组合因子：价格90日排名加速上涨 × 成交量波动率排名。引入abs确保成交量变化幅度排名，sign处理价格方向,-0.0068,-0.9419,-0.5589,20240101,20250401,1m,30m,30,False
+"ts_filter_top_ratio(ts_zscore(@close,30),ts_ret(@close,30),30,0.3)",30分钟窗口突破：价格Z-score和30周期收益率双前30%,-0.0067,-0.3589,-0.1899,20230101,20250401,1m,30m,30,True
+"divide(subtract(@close,ts_min(@low,20)),add(ts_std(@close,10),#0.001))",极值波动：现价与20日最低点差值标准化,-0.0067,-0.753,-0.3981,20240101,20250401,1m,15m,30,False
+"multiply(relu(subtract(#0.3,ts_rank(divide(@close,ts_ema(@close,14)),28))),ts_wmean(subtract(ts_delay(ts_min(@low,8),1),@close),ts_ema(subtract(ts_max(@volume,12),@volume),5),8))",RSI超卖反弹：14周期RSI<30区域+12周期成交量窒息EMA5加权,-0.0066,-0.3411,-0.6412,20240101,20250401,1m,5m,30,False
+"ts_rank(divide(subtract(@close,ts_min(@low,240)),add(ts_std(@close,120),#0.001),20),positive(ts_diff(@volume,5))",超长周期支撑：价格与240日最低点差值标准化，成交量5日正向变化,-0.0066,-0.7176,-0.3782,20240101,20250401,1m,15m,30,False
+"ts_rank(ts_diff(ts_ema(@close,8),5),15)",EMA动量加速：8周期EMA的5分钟变化率直接排名,-0.0065,-0.7983,-0.4205,20240101,20250401,1m,15m,30,False
+"multiply(ts_rank(divide(subtract(ts_ema(@close,6),ts_ema(@close,12)),add(ts_ema(@volume,8),#0.01),15),ts_rank(relu(subtract(@close,ts_max(@high,15)),10))",双EMA动量：6日与12日EMA差值标准化 × 突破15日高点确认,-0.0064,-0.6333,-0.3797,20240101,20250401,1m,5m,30,False
+"multiply(ts_rank(@volume,20), ts_zscore(ts_diff(@close,1),20))",量价协同因子：成交量排名与价格变化zscore相乘。反映量价同步运动,-0.0063,-1.6588,-0.789,20240101,20250401,1m,30m,30,False
+"multiply(ts_rank(subtract(@close,ts_max(@high,60)),60),ts_rank(@volume,30))",量价协同v7：严格窗口参数+运算符校验,-0.0061,-0.8762,-0.514,20240101,20250401,1m,5m,30,False
+"divide(add(ts_max(@high,20),subtract(@close,ts_min(@low,20))),add(ts_std(@volume,30),#0.001))",通道突破因子参数对齐,-0.006,-0.9597,-0.4793,20240101,20250401,1m,5m,30,False
+"divide(ts_sum(multiply(ts_ret(@close,5),ts_ema(@volume,30)),30),ts_std(@close,30))",量价动量优化：30日EMA成交量加权的5日收益累计，波动率调整。加入成交量平滑处理,-0.006,-0.2337,-0.0693,20240101,20250401,1m,30m,30,False
+"ts_botk_std(ts_ret(@close,1),@volume,20,0.2)",风险预警：成交量后20%个股的收益波动率,0.006,0.3685,0.2715,20230101,20250401,1m,30m,30,False
+"multiply(sign(ts_diff(ts_rank(@close,90),5), ts_rank(ts_diff(@volume,5),10))",修正版超买背离：价格90日排名5日变化方向 × 成交量5日变化10日排名。当价格高位但成交量下降时产生反向信号,-0.006,-0.7503,-0.4574,20240101,20250401,1m,30m,30,False
+"multiply(ts_topk_mean(@close,ts_ret(@close,5),10,0.3),ts_rank(@volume,10))",龙头股动量：5日收益前30%个股的收盘价均值*成交量排名,-0.0058,-1.1477,-0.6439,20230101,20250401,1m,30m,30,False
+"multiply(divide(subtract(@close,ts_min(@low,20)),ts_rank(@volume,5),sign(ts_diff(@close,3))",超卖突破：价格突破20日最低点2%且成交量前5日排名80%，3日动量正向,-0.0057,-0.634,-0.4352,20240101,20250401,1m,15m,30,False
+"subtract(ts_rsi(@close, 14), ts_delay(ts_rsi(@close, 14), 3))",RSI底背离检测：当前RSI高于3日前值但价格创新低，根据Divergence Trading原理，表明下跌动能衰减。,-0.0054,-0.9133,-0.7075,20230101,20250401,1m,30m,30,False
+"ts_diff(subtract(ts_wmean(@close,@volume,5), ts_wmean(@close,@volume,20)), 3)",改进版2：计算均线差值的3日变化率，捕捉趋势加速度。符合动量效应中的二阶导数效应，突破后加速更可能持续,-0.0051,-0.9191,-0.61,20240101,20250401,1m,30m,30,False
+@low,最高价,-0.0643960259007256,-2.334826157901551,-1.9625880668386009,20240101,20250301,1m,30m,30,True
+"ts_filter_up(ts_ema(@close,12),ts_ema(@close,25),5)",最高价,-0.0618890054209456,-1.6564558177935524,-1.5476732165681175,20240101,20250301,1m,30m,30,False
+"subtract(divide(ts_ema(@close,60), ts_min(@low,120)),ts_min(@low,120))",支撑反弹策略：60周期EMA与120周期最低价的相对差值，捕捉长期支撑位反弹信号,0.0637746093371764,2.509267057471867,1.919507966159427,20240101,20250301,1m,30m,30,True
+"multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))",阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）,0.0213367900561619,0.6861821747411218,0.4502570195231707,20240101,20250301,1m,30m,30,True
+"multiply(divide(subtract(@close,ts_min(@low,30)),subtract(ts_max(@high,30),ts_min(@low,30))),ts_mean(@volume,15))",弹性突破增强版：30分钟区间位置乘15分钟均量,0.0163021749638643,0.5119960998845287,0.3088817059678283,20240101,20250301,1m,30m,30,False
+"ts_sum(multiply(divide(subtract(@close,@open),add(subtract(@high,@low),#0.001)),@volume),20)",订单流不平衡因子，捕捉资金流向持续性（窗口20对应30分钟预测）,-0.0124614375624182,-0.4496083025324163,-0.2591733880103204,20240101,20250301,1m,30m,30,False
+"divide(ts_sum(multiply(abs(subtract(@close,@open)),@volume),20),add(ts_sum(@volume,20),#0.001))",攻击性因子-单位成交量推动力,0.0207584940837634,0.8305921526888742,0.5602388350795667,20240101,20250301,1m,30m,30,True
+"ts_mean(divide(add(multiply(subtract(@close,@low),greater(@close,@open),multiply(subtract(@high,@close),less(@close,@open)),add(subtract(@high,@low),#0.001)),20)",弹性均值-基础条件表达式实现,0.0090726447300209,0.6802813128153941,0.232703011601053,20240101,20250301,1m,30m,30,False
+"ts_mean(divide(abs(subtract(@close,@open)),add(@volume,#0.001)),20)",阳线攻击性-标准化阳线期间单位成交量推动力,-0.0093073504411916,-0.5133601510950896,-0.3857228175156005,20240101,20250301,1m,30m,30,False
+"ts_mean(divide(abs(subtract(@high,@low)),add(@volume,#0.001)),20)",阴线攻击性-标准化阴线期间单位成交量推动力,-0.0100753288215738,-0.5583556144622575,-0.4208239045006614,20240101,20250301,1m,30m,30,True
+"ts_mean(divide(subtract(@close,@open),add(multiply(@volume,greater(@close,ts_mean(@close,20)),#0.001),20)",阳线攻击性v3-标准化趋势跟随型攻击强度,-0.02626963515042,-1.618606212876565,-0.8740209864079216,20240101,20250301,1m,30m,30,False
+"multiply(ts_ret(@close,5), divide(ts_ema(@volume,10), add(ts_std(@close,20),#0.01)))",量价协同v11-5日收益率与EMA成交量加权,-0.0124158832057634,-0.6875209273669259,-0.491108341541055,20240101,20250301,1m,30m,30,False
+"subtract(ts_rank(ts_ret(@volume,5),10), ts_zscore(@open,20))",背离因子v11-成交量动量与开盘价标准化差值,0.008744841857817888,0.6486938784568015,0.39031430493580715,20240101,20250301,1m,30m,30,False

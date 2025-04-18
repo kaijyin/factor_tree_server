@@ -1,8 +1,8 @@
-# datadir = "/root/code/data/"
-datadir = "/home/yin/code/crypto_data"
+datadir = "/root/code/data/"
+# datadir = "/home/yin/code/crypto_data"
 
-repositorydir = "/home/yin/code/agent/factor_tree_server"
-# repositorydir = "/root/code/factor_tree_server"
+# repositorydir = "/home/yin/code/agent/factor_tree_server"
+repositorydir = "/root/code/factor_tree_server"
 logdir = f"{repositorydir}/logs"
 
 # 因子值表达式路径

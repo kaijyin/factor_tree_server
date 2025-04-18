@@ -335,3 +335,5 @@ expression,reason,ic,ir,sharpe,start_date,end_date,frequency,ret_frequency,inter
 "ts_mean(divide(multiply(ts_ret(@open,5),multiply(@volume,@volume)),multiply(add(ts_std(@open,20),#0.001),#100)),20)",开盘动量v9-严格参数校验,-0.0066,-0.1754,-0.1250,20240101,20250301,1m,30m,30
 "multiply(ts_ret(@close,5), divide(ts_ema(@volume,10), add(ts_std(@close,20),#0.01)))",量价协同v11-5日收益率与EMA成交量加权,-0.0124,-0.6875,-0.4911,20240101,20250301,1m,30m,30
 "subtract(ts_rank(ts_ret(@volume,5),10), ts_zscore(@open,20))",背离因子v11-成交量动量与开盘价标准化差值,0.0087,0.6487,0.3903,20240101,20250301,1m,30m,30
+"multiply(ts_zscore(subtract(ts_ema(@close,8), ts_ema(@close,21)),15), ts_ema(@volume,15))",MACD多周期：8/21EMA差值经15周期标准化，叠加15周期成交量EMA确认趋势强度。符合MACD黄金交叉理论,-0.0140,-1.1689,-0.4861,20240101,20250301,1m,30m,30
+"divide(subtract(@close, ts_min(@low,40)), multiply(ts_std(@close,40), add(ts_rank(@volume,10),#0.5)))",弹性支撑：40周期动态支撑位突破，波动率与成交量排名加权标准化。根据支撑阻力转换原理设计,-0.0085,-0.4846,-0.3025,20240101,20250301,1m,30m,30

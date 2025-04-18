@@ -278,11 +278,11 @@ def remove_factors(
                     logger.error(f"删除因子文件失败: {factor_file}, 错误: {e}")
 
         # 从映射中删除该表达式
-    #     expression_mapping.pop(factor)
+        expression_mapping.pop(factor)
 
-    # # 保存更新后的映射文件
-    # with open(mapping_file, "w", encoding="utf-8") as f:
-    #     json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
+    # 保存更新后的映射文件
+    with open(mapping_file, "w", encoding="utf-8") as f:
+        json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
 
     logger.info(
         f"因子清理完成，共删除了 {len(factors_to_remove)} 个因子的 {removed_count} 个文件"
@@ -353,7 +353,6 @@ def sync_factors(
         # 2. 删除不在CSV中的因子数据
         logger.info("开始清理不需要的因子数据...")
         remove_factors(
-            symbols=symbols,
             expressions=expressions,
             start_date=start_date,
             end_date=end_date,
