@@ -1,14 +1,16 @@
-datadir = "/root/code/data/"
-# datadir = "/home/yin/code/crypto_data"
+# datadir = "/root/code/data/"
+datadir = "/home/yin/code/crypto_data"
 
-# repositorydir = "/home/yin/code/agent/factor_tree_server"
-repositorydir = "/root/code/factor_tree_server"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/root/code/factor_tree_server"
+
 logdir = f"{repositorydir}/logs"
 
 # 因子值表达式路径
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 
 feature_file_path = f"{repositorydir}/features/features.csv"
+featuresdir = f"{repositorydir}/features"
 
 
 # 代理地址，方便国内访问Binance接口
@@ -55,9 +57,9 @@ symbols = [
 # Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
 
 # 是否强制回测，不检查因子表达式是否已经回测过
-force_bt = False
+force_bt = True
 
-expression = "multiply(divide(subtract(@close,ts_min(@low,30)),subtract(ts_max(@high,30),ts_min(@low,30))),ts_mean(@volume,15))"
+expression = "multiply(ts_wmean(ts_ret(@close,30), ts_ema(@volume,30),30), subtract(#1.5, ts_zscore(@close,90)))"
 reason = "弹性突破增强版：30分钟区间位置乘15分钟均量"
 
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
@@ -74,7 +76,7 @@ correlation_threshold = 0.8  # Correlation threshold for filtering new features
 # 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性
 factor_start_date = "20250101"  # Start date
 # 有效因子存储结束时间
-factor_end_date = "20250201"  # End date
+factor_end_date = "20250301"  # End date
 
 
 # 最大回撤限制

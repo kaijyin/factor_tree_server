@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 def filter_new_feature(
-    new_expression: str, input_csv_path: str, correlation_threshold: float = 0.9
+    new_expression: str, input_csv_path: str, correlation_threshold: float = 0.8
 ) -> bool:
     """
     检查新因子与现有因子的相关性是否低于阈值。
@@ -141,7 +141,7 @@ def add_new_feature(
     logger.info(f"新因子已添加到 CSV 文件: {input_csv_path}")
 
 
-def filter_corr_features(input_csv_path: str, correlation_threshold: float):
+def filter_corr_features(input_csv_path: str, correlation_threshold: float, force=True):
     """
     读取因子表达式文件，调用 factor_helper.py 的接口计算因子相关性，
     如果相关性矩阵文件已存在，则直接读取矩阵并输出，否则重新计算。
@@ -153,15 +153,41 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float):
     返回:
         to_remove: 需要剔除的因子列表。
     """
-    # 相关性矩阵文件路径
-    corr_matrix_path = "final_factor_correlation_matrix.csv"
+    # 读取输入文件
+    df = pd.read_csv(input_csv_path)
+    logger.info(f"从 {input_csv_path} 读取了 {len(df)} 行数据")
 
-    # 如果相关性矩阵文件已存在，直接读取
-    if os.path.exists(corr_matrix_path):
-        # TODO:新加进来的因子并不在这个矩阵中
-        logger.info(f"相关性矩阵文件已存在，直接读取: {corr_matrix_path}")
-        final_corr_matrix = pd.read_csv(corr_matrix_path, index_col=0)
+    # 过滤掉已经标记为删除的特征
+    if not force and "delete" in df.columns:
+        active_df = df[df["delete"] == False].copy()
+        logger.info(f"过滤后剩余 {len(active_df)} 个有效特征")
     else:
+        active_df = df.copy()
+
+    # 提取所有有效的表达式
+    expressions = active_df["expression"].dropna().unique().tolist()
+    logger.info(f"提取了 {len(expressions)} 个唯一表达式")
+
+    # 相关性矩阵文件路径
+    corr_matrix_path = f"{config.featuresdir}/final_factor_correlation_matrix.csv"
+    need_recalculate = True
+    # 如果相关性矩阵文件已存在，检查是否包含所有最新的因子表达式
+    if os.path.exists(corr_matrix_path):
+        # 读取现有的相关性矩阵
+        existing_corr_matrix = pd.read_csv(corr_matrix_path, index_col=0)
+
+        # 检查矩阵是否包含所有表达式
+        existing_expressions = existing_corr_matrix.index.tolist()
+        missing_expressions = [
+            expr for expr in expressions if expr not in existing_expressions
+        ]
+
+        if not missing_expressions:
+            logger.info("现有相关性矩阵包含所有最新因子表达式，直接使用")
+            final_corr_matrix = existing_corr_matrix
+            need_recalculate = False
+
+    if need_recalculate:
         # 读取 CSV 文件
         df = pd.read_csv(input_csv_path)
         expressions = df["expression"].tolist()

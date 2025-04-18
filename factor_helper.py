@@ -24,6 +24,8 @@ def calculate_factors_corr(
     end_date: str,
     frequency: str,
     base_path: str,
+    min_valid_ratio: float = 0.3,  # 最小有效数据比例
+    min_valid_pairs: int = 10,  # 计算相关系数的最小有效数据对
 ) -> Dict[str, pd.DataFrame]:
     """
     读取因子文件并计算每个 symbol 的因子之间的相关性。
@@ -39,11 +41,11 @@ def calculate_factors_corr(
     返回:
         每个 symbol 的因子相关性矩阵的字典，键为 symbol，值为 Pandas DataFrame。
     """
-    logger.info(f"Calculating factor correlations for symbols: {symbols}")
-    logger.info(f"Expressions: {expressions}")
-    logger.info(
-        f"Start date: {start_date}, end date: {end_date}, frequency: {frequency}"
-    )
+    # logger.info(f"Calculating factor correlations for symbols: {symbols}")
+    # logger.info(f"Expressions: {expressions}")
+    # logger.info(
+    #     f"Start date: {start_date}, end date: {end_date}, frequency: {frequency}"
+    # )
 
     # 加载映射文件
     mapping_file = os.path.join(base_path, "expression_mapping.json")
@@ -123,13 +125,37 @@ def calculate_factors_corr(
     # 计算每个 symbol 的相关性矩阵
     symbol_corr_matrices = {}
     for symbol, factor_df in symbol_combined_factors.items():
-        if not factor_df.empty:
-            corr_matrix = factor_df.corr()
-            symbol_corr_matrices[symbol] = corr_matrix
-            logger.info(f"Correlation matrix for {symbol}:\n{corr_matrix}")
-        else:
+        if factor_df.empty:
+            logger.warning(f"No factor data available for symbol: {symbol}")
+            continue
+
+        # 计算每个因子的有效数据点比例
+        valid_ratio = factor_df.count() / len(factor_df)
+        logger.info(f"Valid data ratio for {symbol}:\n{valid_ratio}")
+
+        # 过滤掉有效数据点比例过低的因子
+        valid_factors = factor_df.loc[:, valid_ratio >= min_valid_ratio]
+        if valid_factors.shape[1] < factor_df.shape[1]:
             logger.warning(
-                f"Skipping correlation calculation for {symbol} due to lack of data."
+                f"Removed {factor_df.shape[1] - valid_factors.shape[1]} factors with insufficient data for {symbol}"
+            )
+
+        if valid_factors.empty:
+            logger.warning(f"No valid factors left after filtering for {symbol}")
+            continue
+
+        # 使用带有最小配对数据点要求的相关系数计算
+        corr_matrix = valid_factors.corr(min_periods=min_valid_pairs)
+
+        # 保存相关矩阵
+        symbol_corr_matrices[symbol] = corr_matrix
+        logger.info(f"Correlation matrix for {symbol}:\n{corr_matrix}")
+
+        # 检查计算后的相关矩阵中是否存在NaN值
+        nan_count = corr_matrix.isna().sum().sum()
+        if nan_count > 0:
+            logger.warning(
+                f"Correlation matrix for {symbol} contains {nan_count} NaN values"
             )
 
     return symbol_corr_matrices
@@ -271,6 +297,8 @@ def calculate_new_factor_corr(
                 )
 
     # 计算相关性
+
+    # 计算相关性
     correlation_results = {}
     for expression in expressions:
         correlations = []
@@ -282,9 +310,19 @@ def calculate_new_factor_corr(
             ):
                 new_values = new_combined_values[symbol]
                 other_values = other_combined_values[symbol][expression]
+
                 if len(new_values) > 0 and len(other_values) > 0:
-                    correlation = np.corrcoef(new_values, other_values)[0, 1]
-                    correlations.append(correlation)
+                    # 过滤掉两个数组中对应位置都有NaN的情况
+                    mask = ~(np.isnan(new_values) | np.isnan(other_values))
+                    if np.sum(mask) > 1:  # 至少需要两个有效点才能计算相关系数
+                        correlation = np.corrcoef(
+                            np.array(new_values)[mask], np.array(other_values)[mask]
+                        )[0, 1]
+                        correlations.append(correlation)
+                    else:
+                        logger.warning(
+                            f"有效数据点不足，无法计算相关系数 ({np.sum(mask)} 个有效点)"
+                        )
         if correlations:
             correlation_results[expression] = np.nanmean(correlations)
 
