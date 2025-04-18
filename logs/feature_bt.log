@@ -90038,3 +90038,1270 @@ Trying to import the above resulted in these errors:
 2025-04-18 18:36:00,449 - INFO - 因子清理完成，共删除了 15 个因子的 480 个文件
 2025-04-18 18:36:00,449 - INFO - 表达式映射已更新并保存到: /root/code/data/future/kline/expression_mapping.json
 2025-04-18 18:36:00,449 - INFO - 因子数据同步完成，共处理138个因子
+2025-04-18 18:38:03,829 - INFO - Processing request of type ListToolsRequest
+2025-04-18 18:38:03,831 - INFO - Processing request of type ListResourcesRequest
+2025-04-18 18:38:03,833 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-18 18:39:46,225 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:39:46,227 - INFO - Testing performance of expression: divide(subtract(ts_max(@high,40),add(ts_ema(@close,40),multiply(#2.0,ts_std(@close,40)))
+2025-04-18 18:39:46,227 - INFO - Reason: 动态突破v2：40周期窗口+2倍标准差通道，适配30分钟预测周期
+2025-04-18 18:39:46,227 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:39:46,227 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:40:00,927 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-18 18:40:00,934 - INFO - Testing performance of expression: multiply(ts_zscore(subtract(ts_ema(@close,15),ts_ema(@close,30)),20),ts_ema(@volume,20))
+2025-04-18 18:40:00,934 - INFO - Reason: MACD黄金参数：15/30EMA标准化差值叠加20周期成交量EMA
+2025-04-18 18:40:00,934 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:40:00,934 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:40:29,652 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.04440695341278062, IR=-1.0031764919120103, Sharpe=-0.9188429829830641
+2025-04-18 18:40:29,656 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.014376220801690178, IR=-0.5896281936867868, Sharpe=-0.6217190116064069
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.010307065882539303, IR=0.38878961825071034, Sharpe=0.275936673885686
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.0009323212458621893, IR=0.029268702920888647, Sharpe=0.008349185052964902
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.025668709506382312, IR=-1.213230776890903, Sharpe=-0.9890854930077584
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.011335286039575985, IR=0.23351538262678403, Sharpe=0.4061984988531897
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.012830657344579952, IR=-0.4335634081637416, Sharpe=-0.45701885749295196
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.012706788501643121, IR=-0.5119302806802033, Sharpe=-0.45920342550427146
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.005210518265891461, IR=0.1865089020161637, Sharpe=0.20722157608954642
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.030732046626557638, IR=-1.0564670096970075, Sharpe=-1.2329912684211015
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.04190811580697555, IR=-1.3370090883779977, Sharpe=-1.3014709134935338
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03759000063508491, IR=-0.8152855259139383, Sharpe=-0.38238607251153767
+2025-04-18 18:40:29,657 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.022944198120989842, IR=-0.8114938211350248, Sharpe=-0.9829845636070028
+2025-04-18 18:40:30,893 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.0020784494051007767, IR=-0.06126468741792482, Sharpe=-0.14374058266021014
+2025-04-18 18:40:30,894 - INFO - Combined IC: -0.0155, IR: -0.8483, Sharpe: -0.4708
+2025-04-18 18:40:30,894 - INFO - Dumping factors: ['multiply(ts_zscore(subtract(ts_ema(@close,15),ts_ema(@close,30)),20),ts_ema(@volume,20))']
+2025-04-18 18:40:30,894 - INFO - Start date: 20250101, end date: 20250201, frequency: 1m
+2025-04-18 18:40:31,998 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250109/1m/factor_162.parquet
+2025-04-18 18:40:32,021 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250101/1m/factor_162.parquet
+2025-04-18 18:40:32,027 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250107/1m/factor_162.parquet
+2025-04-18 18:40:32,030 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250102/1m/factor_162.parquet
+2025-04-18 18:40:32,031 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250106/1m/factor_162.parquet
+2025-04-18 18:40:32,034 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250103/1m/factor_162.parquet
+2025-04-18 18:40:32,040 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250110/1m/factor_162.parquet
+2025-04-18 18:40:32,043 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250105/1m/factor_162.parquet
+2025-04-18 18:40:32,046 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250104/1m/factor_162.parquet
+2025-04-18 18:40:32,052 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250108/1m/factor_162.parquet
+2025-04-18 18:40:32,066 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250111/1m/factor_162.parquet
+2025-04-18 18:40:32,075 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250112/1m/factor_162.parquet
+2025-04-18 18:40:33,095 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250113/1m/factor_162.parquet
+2025-04-18 18:40:33,134 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250115/1m/factor_162.parquet
+2025-04-18 18:40:33,140 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250118/1m/factor_162.parquet
+2025-04-18 18:40:33,147 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250114/1m/factor_162.parquet
+2025-04-18 18:40:33,153 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250120/1m/factor_162.parquet
+2025-04-18 18:40:33,155 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250122/1m/factor_162.parquet
+2025-04-18 18:40:33,159 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250116/1m/factor_162.parquet
+2025-04-18 18:40:33,171 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250117/1m/factor_162.parquet
+2025-04-18 18:40:33,207 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250121/1m/factor_162.parquet
+2025-04-18 18:40:33,270 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250124/1m/factor_162.parquet
+2025-04-18 18:40:33,287 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250119/1m/factor_162.parquet
+2025-04-18 18:40:33,308 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250123/1m/factor_162.parquet
+2025-04-18 18:40:33,998 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250201/1m/factor_162.parquet
+2025-04-18 18:40:33,998 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250126/1m/factor_162.parquet
+2025-04-18 18:40:34,043 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250128/1m/factor_162.parquet
+2025-04-18 18:40:34,043 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250127/1m/factor_162.parquet
+2025-04-18 18:40:34,050 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250130/1m/factor_162.parquet
+2025-04-18 18:40:34,051 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250129/1m/factor_162.parquet
+2025-04-18 18:40:34,055 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250131/1m/factor_162.parquet
+2025-04-18 18:40:34,056 - INFO - Factor 162 saved to: /root/code/data/future/kline/20250125/1m/factor_162.parquet
+2025-04-18 18:40:34,058 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-18 18:40:34,060 - INFO - Calculating correlation for new expression: multiply(ts_zscore(subtract(ts_ema(@close,15),ts_ema(@close,30)),20),ts_ema(@volume,20))
+2025-04-18 18:40:34,060 - INFO - Start date: 20250101, End date: 20250201, Frequency: 1m
+2025-04-18 18:40:47,479 - INFO - 新因子 multiply(ts_zscore(subtract(ts_ema(@close,15),ts_ema(@close,30)),20),ts_ema(@volume,20)) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-18 18:40:47,487 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-18 18:40:47,489 - INFO - Testing performance of expression: divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),#0.5)))
+2025-04-18 18:40:47,490 - INFO - Reason: 弹性支撑v3：50周期动态支撑+15周期成交量排名过滤
+2025-04-18 18:40:47,490 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:40:47,490 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:40:48,592 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:40:50,935 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:40:53,080 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:40:55,197 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:40:57,217 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:01,538 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:03,598 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:05,638 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:07,693 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:09,688 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:11,696 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:13,568 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:15,431 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:17,395 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.012276562947833816, IR=-0.699502732932275, Sharpe=0.12322026084622408
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.0316664285140427, IR=1.231586709361575, Sharpe=0.7971189307918072
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.004770627807437473, IR=-0.20735241504294039, Sharpe=-0.11962971996391218
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.027761411578488444, IR=-1.0030015671653343, Sharpe=-1.124999662946662
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.005650208821145312, IR=0.37691183794511274, Sharpe=0.3186564981260955
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04651673673742709, IR=-1.7202471615045452, Sharpe=-1.541052445652736
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.024915609505749114, IR=-0.955571784896868, Sharpe=-1.17910484838406
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.007030560861275858, IR=0.2865247498763561, Sharpe=0.5130553929678686
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.013681898422951207, IR=-0.638311411792171, Sharpe=-0.44352466360072107
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.01790013423772456, IR=-1.0573808144243302, Sharpe=-1.0405602797994815
+2025-04-18 18:41:17,397 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.010520934158437072, IR=0.44782362858796027, Sharpe=0.4706026188323515
+2025-04-18 18:41:17,398 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.003412165077398119, IR=0.14933518834003004, Sharpe=0.12762042976515856
+2025-04-18 18:41:17,398 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.009516848980356775, IR=-0.47406884936005744, Sharpe=-0.5212419109411349
+2025-04-18 18:41:17,399 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),0.500000))) do not match origin expression.
+2025-04-18 18:41:18,475 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.018846423982148728, IR=-0.8052966099410156, Sharpe=-0.9279471915690227
+2025-04-18 18:41:18,476 - INFO - Combined IC: -0.0084, IR: -0.4504, Sharpe: -0.3248
+2025-04-18 18:41:18,476 - INFO - Dumping factors: ['divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),#0.5)))']
+2025-04-18 18:41:18,476 - INFO - Start date: 20250101, end date: 20250201, frequency: 1m
+2025-04-18 18:41:19,519 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250104/1m/factor_163.parquet
+2025-04-18 18:41:19,519 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250110/1m/factor_163.parquet
+2025-04-18 18:41:19,531 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250102/1m/factor_163.parquet
+2025-04-18 18:41:19,533 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250105/1m/factor_163.parquet
+2025-04-18 18:41:19,533 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250109/1m/factor_163.parquet
+2025-04-18 18:41:19,539 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250112/1m/factor_163.parquet
+2025-04-18 18:41:19,539 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250106/1m/factor_163.parquet
+2025-04-18 18:41:19,539 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250107/1m/factor_163.parquet
+2025-04-18 18:41:19,541 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250111/1m/factor_163.parquet
+2025-04-18 18:41:19,549 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250108/1m/factor_163.parquet
+2025-04-18 18:41:19,551 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250101/1m/factor_163.parquet
+2025-04-18 18:41:19,557 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250103/1m/factor_163.parquet
+2025-04-18 18:41:20,467 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250114/1m/factor_163.parquet
+2025-04-18 18:41:20,512 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250116/1m/factor_163.parquet
+2025-04-18 18:41:20,520 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250122/1m/factor_163.parquet
+2025-04-18 18:41:20,548 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250113/1m/factor_163.parquet
+2025-04-18 18:41:20,554 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250118/1m/factor_163.parquet
+2025-04-18 18:41:20,555 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250121/1m/factor_163.parquet
+2025-04-18 18:41:20,566 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250123/1m/factor_163.parquet
+2025-04-18 18:41:20,572 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250117/1m/factor_163.parquet
+2025-04-18 18:41:20,573 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250120/1m/factor_163.parquet
+2025-04-18 18:41:20,575 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250115/1m/factor_163.parquet
+2025-04-18 18:41:20,593 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250124/1m/factor_163.parquet
+2025-04-18 18:41:20,598 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250119/1m/factor_163.parquet
+2025-04-18 18:41:21,181 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250128/1m/factor_163.parquet
+2025-04-18 18:41:21,245 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250201/1m/factor_163.parquet
+2025-04-18 18:41:21,256 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250125/1m/factor_163.parquet
+2025-04-18 18:41:21,256 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250131/1m/factor_163.parquet
+2025-04-18 18:41:21,259 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250129/1m/factor_163.parquet
+2025-04-18 18:41:21,284 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250126/1m/factor_163.parquet
+2025-04-18 18:41:21,307 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250127/1m/factor_163.parquet
+2025-04-18 18:41:21,310 - INFO - Factor 163 saved to: /root/code/data/future/kline/20250130/1m/factor_163.parquet
+2025-04-18 18:41:21,312 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-18 18:41:21,314 - INFO - Calculating correlation for new expression: divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),#0.5)))
+2025-04-18 18:41:21,314 - INFO - Start date: 20250101, End date: 20250201, Frequency: 1m
+2025-04-18 18:41:31,823 - INFO - 新因子 divide(subtract(@close,ts_min(@low,50)),multiply(ts_std(@close,50),add(ts_rank(@volume,15),#0.5))) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-18 18:41:31,828 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-18 18:41:31,832 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 18:41:31,832 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 18:41:31,832 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 18:41:31,832 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 18:42:23,413 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:42:23,414 - INFO - Testing performance of expression: divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(#1.618,ts_std(@close,55)))),add(ts_std(@close,55),#0.001))
+2025-04-18 18:42:23,414 - INFO - Reason: 黄金突破策略：55周期最高价突破(34EMA+1.618倍55周期标准差)，符合斐波那契通道理论，分母增加波动率保护项
+2025-04-18 18:42:23,414 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:42:23,414 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:42:24,320 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:26,202 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:28,069 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:29,983 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:31,810 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:33,670 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:35,604 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:37,551 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:39,501 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:41,581 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:46,084 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:48,190 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:50,275 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:52,279 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.009165067190031764, IR=0.4417003667647197, Sharpe=0.5105078371344909
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.027489100865158194, IR=-0.8746012526172142, Sharpe=-0.9172009433471305
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.012911346229502891, IR=0.29170233207164914, Sharpe=0.47096826946341236
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.033030285475891624, IR=0.8698397042570977, Sharpe=0.7796754964320067
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.03566045295902429, IR=-1.4891191171053164, Sharpe=-1.1800780855907826
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.006978146422567478, IR=-0.31255495562349916, Sharpe=-0.1339646475700004
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.0027063419536437544, IR=0.17331755089060857, Sharpe=0.20031533969766843
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.015776700151786564, IR=-0.6286049678567028, Sharpe=-0.5453125773787366
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.027542504490647816, IR=1.0577091695627958, Sharpe=1.128484853673484
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.005249993538378396, IR=-0.3730783969202361, Sharpe=-0.33763021222451967
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.016580887946132165, IR=-0.6215816751209453, Sharpe=-0.5191443716588112
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.008428612851161124, IR=0.4339534574288934, Sharpe=0.4117004223144945
+2025-04-18 18:42:52,281 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.008603711561978422, IR=-0.27917859867280875, Sharpe=-0.19424259115896525
+2025-04-18 18:42:52,283 - WARNING - parsing expression divide(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),add(ts_std(@close,55),0.001000)) do not match origin expression.
+2025-04-18 18:42:53,385 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.014197262897417842, IR=0.5921183871128064, Sharpe=0.607736685706321
+2025-04-18 18:42:53,385 - INFO - Combined IC: -0.0006, IR: -0.0313, Sharpe: 0.0201
+2025-04-18 18:42:53,387 - INFO - Testing performance of expression: multiply(ts_zscore(subtract(ts_ema(@close,13),ts_ema(@close,21)),34),ts_ema(@volume,20))
+2025-04-18 18:42:53,387 - INFO - Reason: MACD-斐波那契优化：13/21EMA差值经34周期标准化（黄金比例），叠加20周期成交量EMA确认趋势强度
+2025-04-18 18:42:53,387 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:42:53,387 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:43:19,807 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.016420235756801557, IR=-0.5658356583108937, Sharpe=-0.576862900612325
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.018805811480341453, IR=0.5738580409334817, Sharpe=0.4488888865665312
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.02761690780970076, IR=-1.230019029101666, Sharpe=-1.0222138851117184
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.045703262176304243, IR=-1.352548181238353, Sharpe=-1.3403006850127446
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.0071809662137496694, IR=-0.22623554184555766, Sharpe=-0.22328507135144354
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.008929806713983088, IR=0.29356074591766346, Sharpe=0.23004409998413378
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.0235320449286869, IR=-0.7900709140293328, Sharpe=-0.9141255251310264
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.005361839305123152, IR=0.19516117789802434, Sharpe=0.12035325456350361
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.04379195414451845, IR=-0.8473365370388609, Sharpe=-0.7997417802990681
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03803698397063846, IR=-0.6569707516494704, Sharpe=-0.32056081374708834
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.020863310702326842, IR=-0.6350565682913805, Sharpe=-0.5468086228915954
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.023026310834948778, IR=0.3534148666974826, Sharpe=0.3645829547672246
+2025-04-18 18:43:19,810 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.03993806330969099, IR=-1.2891913010583949, Sharpe=-1.4251882618604146
+2025-04-18 18:43:20,932 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.01382861848377901, IR=0.3570374061228059, Sharpe=0.3780751461634651
+2025-04-18 18:43:20,932 - INFO - Combined IC: -0.0138, IR: -0.5905, Sharpe: -0.4019
+2025-04-18 18:43:20,932 - INFO - Dumping factors: ['multiply(ts_zscore(subtract(ts_ema(@close,13),ts_ema(@close,21)),34),ts_ema(@volume,20))']
+2025-04-18 18:43:20,932 - INFO - Start date: 20250101, end date: 20250201, frequency: 1m
+2025-04-18 18:43:21,888 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250103/1m/factor_164.parquet
+2025-04-18 18:43:21,946 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250101/1m/factor_164.parquet
+2025-04-18 18:43:22,018 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250112/1m/factor_164.parquet
+2025-04-18 18:43:22,020 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250109/1m/factor_164.parquet
+2025-04-18 18:43:22,056 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250106/1m/factor_164.parquet
+2025-04-18 18:43:22,056 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250105/1m/factor_164.parquet
+2025-04-18 18:43:22,057 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250108/1m/factor_164.parquet
+2025-04-18 18:43:22,061 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250102/1m/factor_164.parquet
+2025-04-18 18:43:22,066 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250107/1m/factor_164.parquet
+2025-04-18 18:43:22,079 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250111/1m/factor_164.parquet
+2025-04-18 18:43:22,082 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250104/1m/factor_164.parquet
+2025-04-18 18:43:22,091 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250110/1m/factor_164.parquet
+2025-04-18 18:43:22,862 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250113/1m/factor_164.parquet
+2025-04-18 18:43:23,049 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250118/1m/factor_164.parquet
+2025-04-18 18:43:23,205 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250117/1m/factor_164.parquet
+2025-04-18 18:43:23,227 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250123/1m/factor_164.parquet
+2025-04-18 18:43:23,229 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250122/1m/factor_164.parquet
+2025-04-18 18:43:23,229 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250114/1m/factor_164.parquet
+2025-04-18 18:43:23,265 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250116/1m/factor_164.parquet
+2025-04-18 18:43:23,276 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250119/1m/factor_164.parquet
+2025-04-18 18:43:23,289 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250121/1m/factor_164.parquet
+2025-04-18 18:43:23,300 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250120/1m/factor_164.parquet
+2025-04-18 18:43:23,311 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250115/1m/factor_164.parquet
+2025-04-18 18:43:23,320 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250124/1m/factor_164.parquet
+2025-04-18 18:43:23,827 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250125/1m/factor_164.parquet
+2025-04-18 18:43:23,969 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250129/1m/factor_164.parquet
+2025-04-18 18:43:23,984 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250126/1m/factor_164.parquet
+2025-04-18 18:43:24,013 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250201/1m/factor_164.parquet
+2025-04-18 18:43:24,014 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250130/1m/factor_164.parquet
+2025-04-18 18:43:24,016 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250127/1m/factor_164.parquet
+2025-04-18 18:43:24,030 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250131/1m/factor_164.parquet
+2025-04-18 18:43:24,036 - INFO - Factor 164 saved to: /root/code/data/future/kline/20250128/1m/factor_164.parquet
+2025-04-18 18:43:24,039 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-18 18:43:24,042 - INFO - Calculating correlation for new expression: multiply(ts_zscore(subtract(ts_ema(@close,13),ts_ema(@close,21)),34),ts_ema(@volume,20))
+2025-04-18 18:43:24,042 - INFO - Start date: 20250101, End date: 20250201, Frequency: 1m
+2025-04-18 18:43:34,794 - INFO - 新因子 multiply(ts_zscore(subtract(ts_ema(@close,13),ts_ema(@close,21)),34),ts_ema(@volume,20)) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-18 18:43:34,799 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-18 18:43:34,801 - INFO - Testing performance of expression: divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),#0.382))))
+2025-04-18 18:43:34,802 - INFO - Reason: 动态支撑系统：89周期支撑位突破，21周期成交量排名+0.382黄金比例阈值过滤，波动率动态标准化
+2025-04-18 18:43:34,802 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:43:34,802 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:43:35,636 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:37,657 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:39,576 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:41,468 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:43,396 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:45,379 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:47,391 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:49,450 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:51,461 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:56,029 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:43:58,112 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:44:00,140 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:44:02,232 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:44:04,178 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.017935756475634296, IR=1.116477705268676, Sharpe=0.8967799578754545
+2025-04-18 18:44:04,180 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.016330615141796397, IR=-0.852361846170541, Sharpe=0.07223389847253545
+2025-04-18 18:44:04,180 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.00961049858653961, IR=0.48259217946805666, Sharpe=0.5194820621502579
+2025-04-18 18:44:04,180 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.01316171505414013, IR=-0.5971324748871355, Sharpe=-0.6951372783589447
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04681182322155903, IR=-1.7655276568242253, Sharpe=-1.590400693703784
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.008426527219083317, IR=-0.32793441506847043, Sharpe=-0.637450097106316
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.028785709702507736, IR=1.356786251713786, Sharpe=1.1955388303589065
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.013713768434907014, IR=0.5304524611887337, Sharpe=0.5969476530040114
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.023267878552327745, IR=0.8823319036690526, Sharpe=0.6360280257177111
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0017026840911963026, IR=-0.08756615159766512, Sharpe=-0.1299397169827658
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.0006063687731541783, IR=0.0262278257398524, Sharpe=0.10854512856428197
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.00993498672455994, IR=-0.6601015671590273, Sharpe=-0.5930888720034573
+2025-04-18 18:44:04,181 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=4.962403214750191e-05, IR=0.00260305369174224, Sharpe=-0.3488782819058608
+2025-04-18 18:44:04,182 - WARNING - parsing expression divide(subtract(@close,ts_min(@low,89)),multiply(ts_std(@close,89),relu(add(ts_rank(@volume,21),0.382000)))) do not match origin expression.
+2025-04-18 18:44:05,249 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.010693187819472458, IR=-0.4755092667411295, Sharpe=-0.5461279100416234
+2025-04-18 18:44:05,250 - INFO - Combined IC: -0.0009, IR: -0.0501, Sharpe: -0.0368
+2025-04-18 18:44:05,251 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 18:44:05,252 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 18:45:38,809 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:45:38,811 - INFO - Testing performance of expression: multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(#1.618,ts_std(@close,55)),30),relu(subtract(ts_rank(@volume,21),#0.382),ts_less(ts_std(@close,21),multiply(#0.5,ts_std(@close,55)))
+2025-04-18 18:45:38,811 - INFO - Reason: 三维突破系统v2：55周期价格通道+21周期成交量黄金比例过滤+波动率压缩
+2025-04-18 18:45:38,811 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:45:38,811 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:45:39,695 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:41,712 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:43,703 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:45,620 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:47,613 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:49,590 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:51,626 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:53,602 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:55,556 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:57,504 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:45:59,432 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:46:01,404 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:46:03,438 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:46:05,438 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.0014480717368053593, IR=0.08264174844289122, Sharpe=0.06522920206546161
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.021410714012904574, IR=-1.1543191616128639, Sharpe=-1.2305898431484699
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.0023270537765337105, IR=0.14689945082670916, Sharpe=0.12965527285473238
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.014559645239029893, IR=-0.8713922337525773, Sharpe=-0.7487758375573025
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.0033950185770742587, IR=-0.16769055685526904, Sharpe=0.04788634298413167
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.01105548275629378, IR=0.7901484393795806, Sharpe=0.7685385084879099
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.007193908803880455, IR=0.4999362513920103, Sharpe=0.4856435893939673
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.009233019985572218, IR=-0.8148023767021421, Sharpe=-0.7788605120195965
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.034436042848047604, IR=-2.8051847782706383, Sharpe=-2.4474286495591513
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.0056250871268898744, IR=0.24360014201518757, Sharpe=0.28283083079711463
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.0037900913228994548, IR=-0.1843008913704079, Sharpe=-0.10523586878980125
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.026533852431963004, IR=1.8154015367857654, Sharpe=1.528171040149562
+2025-04-18 18:46:05,441 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.012415501260695539, IR=0.8387939406852762, Sharpe=0.7805361740447545
+2025-04-18 18:46:05,443 - WARNING - parsing expression multiply(ts_zscore(subtract(ts_max(@high,55),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,55)))),30),relu(subtract(ts_rank(@volume,21),0.382000))) do not match origin expression.
+2025-04-18 18:46:06,549 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.0066459910637893, IR=-0.4058799710300738, Sharpe=-0.4443590761851947
+2025-04-18 18:46:06,550 - INFO - Combined IC: -0.0019, IR: -0.1304, Sharpe: -0.1191
+2025-04-18 18:46:06,552 - INFO - Testing performance of expression: divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),#0.001))
+2025-04-18 18:46:06,552 - INFO - Reason: MACD柱状线标准化v2：13/21EMA差值经9周期EMA，60周期最小值标准化
+2025-04-18 18:46:06,552 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:46:06,552 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:46:07,400 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:09,379 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:13,564 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:15,587 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:17,485 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:19,440 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:21,424 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:23,383 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:25,284 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:27,309 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:29,311 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:31,233 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:33,150 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:35,032 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.017239726632816144, IR=-0.669429118947987, Sharpe=-0.7572838356598363
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.043323163363594215, IR=-1.4564321110650815, Sharpe=-1.0840361625965176
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.072959928396859, IR=-2.044788911305274, Sharpe=-1.9546019037348943
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.016210154039070026, IR=0.4709058273974279, Sharpe=0.40219283516851595
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.028113261819860617, IR=0.8325707094019358, Sharpe=0.8015997715285289
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.03174382060458559, IR=1.6189116524051432, Sharpe=1.6323039935764558
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.02140592840314962, IR=-0.6900683479387846, Sharpe=-0.7358039890505405
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.018504069487108074, IR=-0.6668133744939936, Sharpe=-0.7030883600629018
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.017216377396499862, IR=-0.6542730765638015, Sharpe=-0.7322691443482574
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.0008409688954062523, IR=-0.033474745459843566, Sharpe=0.08439319720260167
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.035479167689769525, IR=-1.8533745932225139, Sharpe=-1.598453432008514
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.015757058130445437, IR=-0.5828087630174538, Sharpe=-0.5438767218663926
+2025-04-18 18:46:35,035 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.003649015552143321, IR=-0.07618809671502194, Sharpe=0.12156879651443203
+2025-04-18 18:46:35,037 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),0.001000)) do not match origin expression.
+2025-04-18 18:46:36,128 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.0001850422673711726, IR=0.005621043590811256, Sharpe=0.08927579351252925
+2025-04-18 18:46:36,128 - INFO - Combined IC: -0.0122, IR: -0.4522, Sharpe: -0.3556
+2025-04-18 18:46:36,129 - INFO - Dumping factors: ['divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),#0.001))']
+2025-04-18 18:46:36,129 - INFO - Start date: 20250101, end date: 20250201, frequency: 1m
+2025-04-18 18:46:37,153 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250111/1m/factor_165.parquet
+2025-04-18 18:46:37,189 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250110/1m/factor_165.parquet
+2025-04-18 18:46:37,196 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250105/1m/factor_165.parquet
+2025-04-18 18:46:37,208 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250102/1m/factor_165.parquet
+2025-04-18 18:46:37,209 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250104/1m/factor_165.parquet
+2025-04-18 18:46:37,215 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250112/1m/factor_165.parquet
+2025-04-18 18:46:37,217 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250103/1m/factor_165.parquet
+2025-04-18 18:46:37,220 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250106/1m/factor_165.parquet
+2025-04-18 18:46:37,221 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250108/1m/factor_165.parquet
+2025-04-18 18:46:37,222 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250107/1m/factor_165.parquet
+2025-04-18 18:46:37,224 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250101/1m/factor_165.parquet
+2025-04-18 18:46:37,245 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250109/1m/factor_165.parquet
+2025-04-18 18:46:38,204 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250113/1m/factor_165.parquet
+2025-04-18 18:46:38,243 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250114/1m/factor_165.parquet
+2025-04-18 18:46:38,253 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250118/1m/factor_165.parquet
+2025-04-18 18:46:38,276 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250120/1m/factor_165.parquet
+2025-04-18 18:46:38,282 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250116/1m/factor_165.parquet
+2025-04-18 18:46:38,304 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250117/1m/factor_165.parquet
+2025-04-18 18:46:38,375 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250115/1m/factor_165.parquet
+2025-04-18 18:46:38,380 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250119/1m/factor_165.parquet
+2025-04-18 18:46:38,403 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250122/1m/factor_165.parquet
+2025-04-18 18:46:38,405 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250121/1m/factor_165.parquet
+2025-04-18 18:46:38,418 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250124/1m/factor_165.parquet
+2025-04-18 18:46:38,423 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250123/1m/factor_165.parquet
+2025-04-18 18:46:39,094 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250126/1m/factor_165.parquet
+2025-04-18 18:46:39,120 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250127/1m/factor_165.parquet
+2025-04-18 18:46:39,131 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250129/1m/factor_165.parquet
+2025-04-18 18:46:39,132 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250130/1m/factor_165.parquet
+2025-04-18 18:46:39,138 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250201/1m/factor_165.parquet
+2025-04-18 18:46:39,145 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250128/1m/factor_165.parquet
+2025-04-18 18:46:39,148 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250125/1m/factor_165.parquet
+2025-04-18 18:46:39,148 - INFO - Factor 165 saved to: /root/code/data/future/kline/20250131/1m/factor_165.parquet
+2025-04-18 18:46:39,150 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-18 18:46:39,152 - INFO - Calculating correlation for new expression: divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),#0.001))
+2025-04-18 18:46:39,153 - INFO - Start date: 20250101, End date: 20250201, Frequency: 1m
+2025-04-18 18:46:52,120 - INFO - 新因子 divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),9),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),60)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),60),#0.001)) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-18 18:46:52,124 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-18 18:46:52,126 - INFO - Testing performance of expression: ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),#0.001)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30)
+2025-04-18 18:46:52,126 - INFO - Reason: 量权支撑突破v3：89周期支撑位结合5/21EMA量差平方加权
+2025-04-18 18:46:52,126 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:46:52,126 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:46:52,983 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:46:55,055 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:46:57,180 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:46:59,331 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:01,410 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:03,421 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:05,375 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:07,456 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:09,402 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:11,379 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:13,359 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:15,324 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:17,737 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:22,490 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.020293831639325396, IR=0.49720377322042975, Sharpe=0.5413462440011467
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.023686263675363323, IR=0.7099811963193937, Sharpe=0.6903005213920641
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.007367425416702879, IR=-0.25324547936227765, Sharpe=-0.2007837280063821
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.009738629941273239, IR=-0.5601096350271327, Sharpe=-0.5581640576949726
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.007584759612917638, IR=0.2505818121937012, Sharpe=0.1807574615900896
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.061585845675355334, IR=2.2621624128121023, Sharpe=1.7507244898704366
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.05190594337510682, IR=1.809082011730413, Sharpe=1.6790900537151923
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.008187850838679893, IR=-0.39254797629698296, Sharpe=-0.5525702287436436
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.014007098034273286, IR=0.3827640053795909, Sharpe=0.4301694549579777
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.013386088558246774, IR=-0.5054326643817949, Sharpe=-0.4411367643614172
+2025-04-18 18:47:22,493 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.05270263011902985, IR=-1.6572947550499255, Sharpe=-1.644001755247561
+2025-04-18 18:47:22,494 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.007199713565264606, IR=0.25722579904372184, Sharpe=0.21748844594770778
+2025-04-18 18:47:22,494 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.05052507865118428, IR=1.8361340187250532, Sharpe=1.800318877041099
+2025-04-18 18:47:22,495 - WARNING - parsing expression ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),0.001000)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) do not match origin expression.
+2025-04-18 18:47:23,921 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.0012385610624232849, IR=-0.047421652868319196, Sharpe=-0.03143131495695933
+2025-04-18 18:47:23,922 - INFO - Combined IC: 0.0103, IR: 0.3516, Sharpe: 0.2759
+2025-04-18 18:47:23,922 - INFO - Dumping factors: ['ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),#0.001)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30)']
+2025-04-18 18:47:23,922 - INFO - Start date: 20250101, end date: 20250201, frequency: 1m
+2025-04-18 18:47:25,098 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250109/1m/factor_166.parquet
+2025-04-18 18:47:25,109 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250103/1m/factor_166.parquet
+2025-04-18 18:47:25,115 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250101/1m/factor_166.parquet
+2025-04-18 18:47:25,157 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250102/1m/factor_166.parquet
+2025-04-18 18:47:25,210 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250106/1m/factor_166.parquet
+2025-04-18 18:47:25,214 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250104/1m/factor_166.parquet
+2025-04-18 18:47:25,223 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250111/1m/factor_166.parquet
+2025-04-18 18:47:25,231 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250110/1m/factor_166.parquet
+2025-04-18 18:47:25,239 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250112/1m/factor_166.parquet
+2025-04-18 18:47:25,242 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250107/1m/factor_166.parquet
+2025-04-18 18:47:25,258 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250108/1m/factor_166.parquet
+2025-04-18 18:47:25,281 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250105/1m/factor_166.parquet
+2025-04-18 18:47:25,955 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250113/1m/factor_166.parquet
+2025-04-18 18:47:26,062 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250115/1m/factor_166.parquet
+2025-04-18 18:47:26,479 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250114/1m/factor_166.parquet
+2025-04-18 18:47:26,511 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250122/1m/factor_166.parquet
+2025-04-18 18:47:26,513 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250118/1m/factor_166.parquet
+2025-04-18 18:47:26,515 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250120/1m/factor_166.parquet
+2025-04-18 18:47:26,524 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250119/1m/factor_166.parquet
+2025-04-18 18:47:26,527 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250116/1m/factor_166.parquet
+2025-04-18 18:47:26,528 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250121/1m/factor_166.parquet
+2025-04-18 18:47:26,535 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250123/1m/factor_166.parquet
+2025-04-18 18:47:26,544 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250117/1m/factor_166.parquet
+2025-04-18 18:47:26,551 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250124/1m/factor_166.parquet
+2025-04-18 18:47:27,186 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250125/1m/factor_166.parquet
+2025-04-18 18:47:27,190 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250126/1m/factor_166.parquet
+2025-04-18 18:47:27,404 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250128/1m/factor_166.parquet
+2025-04-18 18:47:27,408 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250127/1m/factor_166.parquet
+2025-04-18 18:47:27,461 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250129/1m/factor_166.parquet
+2025-04-18 18:47:27,461 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250201/1m/factor_166.parquet
+2025-04-18 18:47:27,462 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250130/1m/factor_166.parquet
+2025-04-18 18:47:27,463 - INFO - Factor 166 saved to: /root/code/data/future/kline/20250131/1m/factor_166.parquet
+2025-04-18 18:47:27,465 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-18 18:47:27,467 - INFO - Calculating correlation for new expression: ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),#0.001)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30)
+2025-04-18 18:47:27,468 - INFO - Start date: 20250101, End date: 20250201, Frequency: 1m
+2025-04-18 18:47:41,863 - INFO - 新因子 ts_wmean(divide(subtract(@close,ts_min(@low,89)),add(ts_std(@close,89),#0.001)),power2(ts_rank(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),10)),30) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-18 18:47:41,870 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-18 18:47:41,875 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 18:47:41,875 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 18:47:41,875 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 18:47:41,876 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 18:49:24,587 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:49:24,588 - INFO - Testing performance of expression: multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),#0.001),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)),ts_less(ts_std(@close,21),multiply(#0.5,ts_std(@close,55)))
+2025-04-18 18:49:24,588 - INFO - Reason: 黄金支撑系统v3：55周期动态支撑标准化×5/21量差×波动率压缩
+2025-04-18 18:49:24,588 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:49:24,588 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:49:25,495 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:27,531 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:29,544 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:31,580 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:33,519 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:35,550 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:37,553 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:41,890 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:43,891 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:45,872 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:47,855 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:49,891 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:51,867 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:53,796 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.00876455453670374, IR=0.5407508742682052, Sharpe=0.47791730508200325
+2025-04-18 18:49:53,798 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.005975739675888753, IR=0.4131535019239452, Sharpe=0.3283863913683536
+2025-04-18 18:49:53,798 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.008021533794164676, IR=0.30123772703410195, Sharpe=0.1968961395119706
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.007444385583862487, IR=-0.4527077124531517, Sharpe=-0.4373641444037205
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.0028260806323241313, IR=-0.1490439693243617, Sharpe=-0.28232639256643327
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.013332799161182718, IR=-0.7466643254134251, Sharpe=-0.8488799789480207
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.022092508918690513, IR=1.0960726995375718, Sharpe=1.1094656352315553
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.023756406435803724, IR=-0.5962908053988262, Sharpe=-0.5634319646100228
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.04041271768160253, IR=-1.7778223603458314, Sharpe=-1.6501781459258718
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.019480963025661033, IR=-0.6293378483464546, Sharpe=-0.7139064905929022
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.006155777698082151, IR=-0.25353463303559637, Sharpe=-0.08877751068589432
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.03640604044066273, IR=0.4921477002094654, Sharpe=0.40476296325350236
+2025-04-18 18:49:53,799 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.012319224101021306, IR=0.6155330508806143, Sharpe=0.6454842061539161
+2025-04-18 18:49:53,800 - WARNING - parsing expression multiply(ts_zscore(divide(subtract(@close,ts_min(@low,55)),add(ts_std(@close,55),0.001000)),30),relu(subtract(ts_ema(@volume,5),ts_ema(@volume,21)))) do not match origin expression.
+2025-04-18 18:49:54,938 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.006008991159200097, IR=0.25776607914326954, Sharpe=0.26703893314182764
+2025-04-18 18:49:54,939 - INFO - Combined IC: -0.0010, IR: -0.0521, Sharpe: -0.0825
+2025-04-18 18:49:54,942 - INFO - Testing performance of expression: ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(#2.0,ts_std(@close,34)),add(ts_std(@close,34),#0.001)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5)
+2025-04-18 18:49:54,942 - INFO - Reason: 突破系统v4：34周期2σ通道突破×8/13量差平方动态加权
+2025-04-18 18:49:54,942 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:49:54,942 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:49:55,829 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:49:57,868 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:49:59,802 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:01,798 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:03,813 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:05,855 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:07,808 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:09,808 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:11,816 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:16,181 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:18,192 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:20,189 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:22,188 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:24,158 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.04554766273265167, IR=2.2084971631559234, Sharpe=2.1639298792805652
+2025-04-18 18:50:24,160 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.01311399779220327, IR=-0.5611222325340088, Sharpe=-0.4654133989446282
+2025-04-18 18:50:24,160 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.007123867690581061, IR=0.5416589480720925, Sharpe=0.5700112226906251
+2025-04-18 18:50:24,160 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.007258162504750869, IR=-0.5152723121817829, Sharpe=-0.49672254902309704
+2025-04-18 18:50:24,160 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.011538720968889483, IR=-0.8958752196337346, Sharpe=-0.8984172037913208
+2025-04-18 18:50:24,160 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.0020764809177725254, IR=0.08031418885416294, Sharpe=0.0981828904806993
+2025-04-18 18:50:24,160 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.005965292790568796, IR=0.18166219688198257, Sharpe=0.07104403488449423
+2025-04-18 18:50:24,160 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.0023591897317410486, IR=0.09690803011935947, Sharpe=0.049308476815454805
+2025-04-18 18:50:24,160 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.021808766319314877, IR=-1.7862081298446555, Sharpe=-1.7668261992952667
+2025-04-18 18:50:24,161 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.020816097047838187, IR=-0.8253976889726922, Sharpe=-0.5492358880152308
+2025-04-18 18:50:24,161 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.009233323331623376, IR=0.46126498632347124, Sharpe=0.46065994717017056
+2025-04-18 18:50:24,161 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.005723550938306179, IR=0.29819459208811255, Sharpe=0.2644085425536537
+2025-04-18 18:50:24,161 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.01693245386716462, IR=0.6696079147498624, Sharpe=0.28111751282581876
+2025-04-18 18:50:24,162 - WARNING - parsing expression ts_wmean(divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(2.000000,ts_std(@close,34)))),add(ts_std(@close,34),0.001000)),power2(ts_zscore(subtract(ts_ema(@volume,8),ts_ema(@volume,13)),21)),5) do not match origin expression.
+2025-04-18 18:50:25,244 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.0023494623290558196, IR=-0.11399981790164414, Sharpe=0.02206704836704229
+2025-04-18 18:50:25,245 - INFO - Combined IC: 0.0013, IR: 0.0781, Sharpe: -0.0140
+2025-04-18 18:50:25,247 - INFO - Testing performance of expression: divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),#0.001))
+2025-04-18 18:50:25,247 - INFO - Reason: MACD动量v3：13/21EMA差值8周期平滑与21周期极值比
+2025-04-18 18:50:25,247 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:50:25,247 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:50:26,142 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:28,163 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:30,130 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:32,187 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:34,190 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:36,172 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:38,144 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:40,155 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:42,145 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:44,108 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:46,072 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:50,286 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:52,270 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:54,226 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.011906051593323487, IR=0.28388950979727046, Sharpe=0.34606772156262394
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.025504534441156673, IR=0.7352389859920722, Sharpe=0.7059375196311507
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.043733499163961666, IR=-1.5541567343008074, Sharpe=-1.5290492009088703
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.004492898195514046, IR=0.19960891940380626, Sharpe=0.08202744968592232
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.029337990347189518, IR=-1.1702351435389928, Sharpe=-1.1606497898834705
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.007239047519791593, IR=0.24294601774776634, Sharpe=0.2033895768387383
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.005886063574426327, IR=-0.3118154951526657, Sharpe=0.03266903818736199
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.022418188910453607, IR=-1.0074186070787647, Sharpe=-0.8231391174403119
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.00393660627580692, IR=0.23764101535461873, Sharpe=0.11500606235412733
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.007403900875645265, IR=-0.3808094405362562, Sharpe=-0.30354041632281714
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.003983524303483073, IR=-0.19133177934870793, Sharpe=-0.26249350352487605
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.017897530144915675, IR=-0.942883380861974, Sharpe=-0.9059269761493084
+2025-04-18 18:50:54,229 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.00618850958380194, IR=-0.23650014517543153, Sharpe=-0.1855810076420319
+2025-04-18 18:50:54,231 - WARNING - parsing expression divide(subtract(ts_ema(subtract(ts_ema(@close,13),ts_ema(@close,21)),8),ts_min(subtract(ts_ema(@close,13),ts_ema(@close,21)),21)),add(ts_std(subtract(ts_ema(@close,13),ts_ema(@close,21)),21),0.001000)) do not match origin expression.
+2025-04-18 18:50:55,318 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.0025328061285682657, IR=0.12606030774466734, Sharpe=0.12002020533352932
+2025-04-18 18:50:55,318 - INFO - Combined IC: -0.0058, IR: -0.3368, Sharpe: -0.2547
+2025-04-18 18:53:17,241 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:54:06,366 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:54:06,367 - INFO - Testing performance of expression: multiply(ts_skew(@close,30),ts_concent(@volume,15),relu(ts_imbalance(@high,@low))
+2025-04-18 18:54:06,367 - INFO - Reason: 偏度-集中度复合因子：30日价格偏度×15日成交量集中度×高低价失衡率，捕捉非对称波动中的主力动向
+2025-04-18 18:54:06,367 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:54:06,367 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:54:07,243 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:09,389 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:11,483 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:13,639 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:18,084 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:20,153 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:22,190 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:24,233 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:26,258 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:28,242 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:30,262 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:32,293 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:34,322 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:36,379 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.015710453503882765, IR=0.7290865499695012, Sharpe=0.7485978947531836
+2025-04-18 18:54:36,381 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.014580198101225359, IR=0.8718039490933964, Sharpe=0.7930637343121134
+2025-04-18 18:54:36,381 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.006897546839920848, IR=-0.24641493330035216, Sharpe=-0.22369670413651735
+2025-04-18 18:54:36,381 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.0023585018404169962, IR=0.12785756212552135, Sharpe=0.08058208881638497
+2025-04-18 18:54:36,381 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0156660194746591, IR=-1.0755550624788581, Sharpe=-1.0817853425435737
+2025-04-18 18:54:36,381 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.0043998328962052274, IR=-0.2929219583326021, Sharpe=-0.40630374197101715
+2025-04-18 18:54:36,382 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.031692950469471036, IR=-0.7913247512872069, Sharpe=-0.7335258020038933
+2025-04-18 18:54:36,382 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.016899092604352895, IR=-0.6744841808513059, Sharpe=-0.5222294594435248
+2025-04-18 18:54:36,382 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.01804398837980642, IR=0.6465074226841035, Sharpe=0.6156047403307539
+2025-04-18 18:54:36,382 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.009365645671689894, IR=-0.15692700459945966, Sharpe=0.17010003039831334
+2025-04-18 18:54:36,382 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.0010850612878181844, IR=0.06125656424375121, Sharpe=-0.022123437925659725
+2025-04-18 18:54:36,382 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0026610464088000886, IR=-0.1707801543800429, Sharpe=-0.04942094295496044
+2025-04-18 18:54:36,382 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.0021755280749800017, IR=0.08954054975720377, Sharpe=-0.11211655853860411
+2025-04-18 18:54:36,383 - WARNING - parsing expression multiply(ts_skew(@close,30),ts_concent(@volume,15)) do not match origin expression.
+2025-04-18 18:54:37,590 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.00785435106061303, IR=-0.4530007550845958, Sharpe=-0.4053670581186707
+2025-04-18 18:54:37,590 - INFO - Combined IC: -0.0030, IR: -0.2248, Sharpe: -0.0820
+2025-04-18 18:54:37,592 - INFO - Testing performance of expression: divide(ts_ols_beta(ts_ret(@close,1),@volume,30),ts_zscore(ts_topk_mean(@close,ts_ret(@volume,5),20,0.3))
+2025-04-18 18:54:37,592 - INFO - Reason: 量价回归因子：30日收益率-成交量回归系数×龙头股量价zscore，捕捉资金推动的结构性行情
+2025-04-18 18:54:37,592 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:54:37,592 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:54:48,680 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-18 18:54:48,685 - INFO - Testing performance of expression: ts_wmean(ts_rank(ts_imbalance(@volume,ts_delay(@volume,1)),15),power2(ts_concent(ts_diff(@close,1),10))
+2025-04-18 18:54:48,686 - INFO - Reason: 量失衡动量：15日订单失衡排名加权×10日价格变化集中度平方，识别资金持续流入标的
+2025-04-18 18:54:48,686 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:54:48,686 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:55:01,980 - ERROR - Error in calculating metrics: Unknown operator name: ts_imbalance
+2025-04-18 18:55:54,523 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:55:54,525 - INFO - Testing performance of expression: multiply(ts_skew(divide(@close,ts_delay(@close,1),30),ad_mean(imbalance(@high,@low),ts_concent(@volume,15))
+2025-04-18 18:55:54,525 - INFO - Reason: 偏度-跨天失衡因子：30分钟收益率偏度 × 5日高低价失衡均值 × 15分钟成交量集中度
+2025-04-18 18:55:54,525 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:55:54,525 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:56:07,725 - ERROR - Error in calculating metrics: stoi
+2025-04-18 18:56:07,731 - INFO - Testing performance of expression: divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(#1.618,ts_std(@close,34))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))
+2025-04-18 18:56:07,731 - INFO - Reason: 斐波那契突破系统：34周期通道突破 × 21周期量失衡排名ReLU过滤
+2025-04-18 18:56:07,731 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:56:07,731 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:56:08,598 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:10,695 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:12,753 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:14,824 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:16,841 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:18,861 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:20,870 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:22,908 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:24,944 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:26,978 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:29,024 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:31,043 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:35,501 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:37,596 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.013991996683103337, IR=0.7782671590788867, Sharpe=0.5148204819816721
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.013966361140444139, IR=-1.5831396707051406, Sharpe=-1.5635023777235353
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.014354956192401057, IR=-0.813569577926182, Sharpe=-0.7592625144584508
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.009262970771218064, IR=-0.3988846405914081, Sharpe=-0.522969538454934
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.008462983556618668, IR=-0.46277343836413737, Sharpe=-0.43110470054234024
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.00045537520664120653, IR=0.053071635305657824, Sharpe=0.06045330999495446
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.002799568497833837, IR=-0.2572985940223692, Sharpe=-0.33628810169283646
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.004616809677415005, IR=0.3174078994806245, Sharpe=0.29360331241364546
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.006370358978531576, IR=-0.587652260493196, Sharpe=-0.6013106226954475
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.004992181671990718, IR=0.37739265063787747, Sharpe=0.4585760349440653
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.02553639473546905, IR=1.9343828802958103, Sharpe=1.6037389883143445
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.009521454057802756, IR=0.34496703854207467, Sharpe=0.3569621252406681
+2025-04-18 18:56:37,601 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.005494483388763992, IR=0.43556573973831425, Sharpe=0.487835374927337
+2025-04-18 18:56:37,603 - WARNING - parsing expression divide(subtract(ts_max(@high,34),add(ts_ema(@close,34),multiply(1.618000,ts_std(@close,34)))),relu(ts_rank(imbalance(@volume,ts_delay(@volume,1)),21))) do not match origin expression.
+2025-04-18 18:56:38,707 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.00026342071293621744, IR=0.029061190706528274, Sharpe=0.16696975995790458
+2025-04-18 18:56:38,707 - INFO - Combined IC: 0.0007, IR: 0.0642, Sharpe: -0.0194
+2025-04-18 18:56:38,710 - INFO - Testing performance of expression: ts_wmean(ts_zscore(ad_mean(@close,5),power2(ts_concent(ts_diff(@close,1),10)),ts_less(ts_std(@close,21),multiply(#0.5,ts_std(@close,55)))
+2025-04-18 18:56:38,710 - INFO - Reason: 聚合Z值加权：5日聚合价格Z值 × 10分钟价格变化集中度 × 波动率压缩条件
+2025-04-18 18:56:38,710 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:56:38,710 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:56:49,733 - ERROR - Error in calculating metrics: stoi
+2025-04-18 18:57:33,272 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:57:33,273 - INFO - Testing performance of expression: multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),#0.001),55),ts_concent(imbalance(@high,@low),34))
+2025-04-18 18:57:33,273 - INFO - Reason: 非对称波动因子：55周期收益率偏度 × 34周期高低价失衡集中度，捕捉非正态分布中的主力行为
+2025-04-18 18:57:33,274 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:57:33,274 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:57:34,143 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:36,488 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:38,767 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:41,236 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:45,874 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:48,201 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:50,473 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:52,748 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:54,979 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:57,129 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:57:59,250 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:58:01,412 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:58:03,679 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:58:05,906 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.0057043959768484625, IR=0.31768372184487226, Sharpe=0.299543908550259
+2025-04-18 18:58:05,908 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.022828293252282188, IR=-1.154563405820638, Sharpe=-1.0924040856621255
+2025-04-18 18:58:05,908 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.011092968079386787, IR=0.5440956966434993, Sharpe=0.4299011180513023
+2025-04-18 18:58:05,908 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.004055751472653498, IR=0.24087605277812923, Sharpe=0.252021594611385
+2025-04-18 18:58:05,908 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.011590777194127804, IR=-0.5519018404407215, Sharpe=-0.6725118277289682
+2025-04-18 18:58:05,908 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.007440781874708352, IR=-0.4741761232610306, Sharpe=-0.4733322174901548
+2025-04-18 18:58:05,909 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.019965776704467617, IR=-1.1169813439292706, Sharpe=-1.0816370798578203
+2025-04-18 18:58:05,909 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.000944910684061807, IR=-0.06912027867111574, Sharpe=-0.09034611381413767
+2025-04-18 18:58:05,909 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.0031880629159556054, IR=0.052152854633580166, Sharpe=-0.13170515071627684
+2025-04-18 18:58:05,909 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.01411028626263812, IR=0.4400699707327178, Sharpe=0.3713602003111222
+2025-04-18 18:58:05,909 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.012216792396619143, IR=0.7152068509799155, Sharpe=0.7336024179015499
+2025-04-18 18:58:05,909 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0006295660345577635, IR=-0.03244747792218947, Sharpe=-0.15584383629108278
+2025-04-18 18:58:05,909 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.014430814056564703, IR=0.5975432002709465, Sharpe=0.45721125229321247
+2025-04-18 18:58:05,910 - WARNING - parsing expression multiply(ts_skew(divide(subtract(@close,ts_delay(@close,1)),add(ts_delay(@close,1),0.001000)),55),ts_concent(imbalance(@high,@low),34)) do not match origin expression.
+2025-04-18 18:58:07,398 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.0023825673617109363, IR=0.15354056993376627, Sharpe=0.15257196829467148
+2025-04-18 18:58:07,399 - INFO - Combined IC: 0.0003, IR: 0.0235, Sharpe: -0.0715
+2025-04-18 18:58:07,402 - INFO - Testing performance of expression: divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),#0.001),multiply(ts_rank(imbalance(@open,ts_delay(@close,1)),21),relu(ts_skew(@close,13)))
+2025-04-18 18:58:07,402 - INFO - Reason: 黄金成交量突破：(89/55周期量极差)/(144周期波动率) × 21周期开盘价失衡排名 × 13周期价格偏度过滤
+2025-04-18 18:58:07,402 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:58:07,402 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:58:08,269 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:10,329 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:12,368 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:14,414 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:16,427 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:20,795 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:22,778 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:24,952 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:27,059 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:29,096 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:31,035 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:32,956 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:34,810 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:36,741 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.0006815672049099109, IR=0.016792888217716802, Sharpe=0.26934784348093066
+2025-04-18 18:58:36,745 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.00241689265023311, IR=-0.0711352561521099, Sharpe=-0.07112717580780832
+2025-04-18 18:58:36,745 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.008840982764073661, IR=-0.19396656594963838, Sharpe=-0.2212819360678057
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.00265215318390917, IR=0.09430416910297001, Sharpe=0.19092678700057644
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.019179605408412192, IR=-0.7347017974237645, Sharpe=-0.793665726788881
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.027345898014975948, IR=-1.1413266406630704, Sharpe=-1.1113933270786034
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.017602035961474527, IR=-0.604503151570151, Sharpe=-0.6967428393221997
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.0030823599816129344, IR=-0.09286713010086219, Sharpe=-0.0498154685652023
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.006933271913646486, IR=-0.2622426832892716, Sharpe=-0.2812974835713855
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.006633427098263617, IR=0.2687271250170122, Sharpe=0.2894307782334652
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.02649383505564952, IR=-0.857909787390566, Sharpe=-0.838070240398842
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.007988445176005159, IR=-0.18155945265372067, Sharpe=-0.14818569036531848
+2025-04-18 18:58:36,746 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.010140884232037182, IR=-0.3806701145641514, Sharpe=-0.22362606523421588
+2025-04-18 18:58:36,747 - WARNING - parsing expression divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),0.001000)) do not match origin expression.
+2025-04-18 18:58:37,807 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.038061170381898636, IR=-1.027278411620281, Sharpe=-0.9377375355126816
+2025-04-18 18:58:37,807 - INFO - Combined IC: -0.0113, IR: -0.9114, Sharpe: -0.3302
+2025-04-18 18:58:37,807 - INFO - Dumping factors: ['divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),#0.001),multiply(ts_rank(imbalance(@open,ts_delay(@close,1)),21),relu(ts_skew(@close,13)))']
+2025-04-18 18:58:37,807 - INFO - Start date: 20250101, end date: 20250201, frequency: 1m
+2025-04-18 18:58:38,853 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250111/1m/factor_167.parquet
+2025-04-18 18:58:38,874 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250102/1m/factor_167.parquet
+2025-04-18 18:58:38,875 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250103/1m/factor_167.parquet
+2025-04-18 18:58:38,882 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250112/1m/factor_167.parquet
+2025-04-18 18:58:38,884 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250104/1m/factor_167.parquet
+2025-04-18 18:58:38,886 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250105/1m/factor_167.parquet
+2025-04-18 18:58:38,886 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250110/1m/factor_167.parquet
+2025-04-18 18:58:38,886 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250101/1m/factor_167.parquet
+2025-04-18 18:58:38,886 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250108/1m/factor_167.parquet
+2025-04-18 18:58:38,902 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250106/1m/factor_167.parquet
+2025-04-18 18:58:38,902 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250109/1m/factor_167.parquet
+2025-04-18 18:58:38,917 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250107/1m/factor_167.parquet
+2025-04-18 18:58:39,758 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250115/1m/factor_167.parquet
+2025-04-18 18:58:39,795 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250122/1m/factor_167.parquet
+2025-04-18 18:58:39,796 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250117/1m/factor_167.parquet
+2025-04-18 18:58:39,849 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250116/1m/factor_167.parquet
+2025-04-18 18:58:39,849 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250113/1m/factor_167.parquet
+2025-04-18 18:58:39,967 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250120/1m/factor_167.parquet
+2025-04-18 18:58:39,968 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250118/1m/factor_167.parquet
+2025-04-18 18:58:40,030 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250114/1m/factor_167.parquet
+2025-04-18 18:58:40,060 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250123/1m/factor_167.parquet
+2025-04-18 18:58:40,076 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250119/1m/factor_167.parquet
+2025-04-18 18:58:40,094 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250121/1m/factor_167.parquet
+2025-04-18 18:58:40,095 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250124/1m/factor_167.parquet
+2025-04-18 18:58:40,842 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250127/1m/factor_167.parquet
+2025-04-18 18:58:40,853 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250131/1m/factor_167.parquet
+2025-04-18 18:58:40,855 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250126/1m/factor_167.parquet
+2025-04-18 18:58:40,862 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250128/1m/factor_167.parquet
+2025-04-18 18:58:40,863 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250130/1m/factor_167.parquet
+2025-04-18 18:58:40,863 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250201/1m/factor_167.parquet
+2025-04-18 18:58:40,865 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250125/1m/factor_167.parquet
+2025-04-18 18:58:40,866 - INFO - Factor 167 saved to: /root/code/data/future/kline/20250129/1m/factor_167.parquet
+2025-04-18 18:58:40,869 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-18 18:58:40,871 - INFO - Calculating correlation for new expression: divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),#0.001),multiply(ts_rank(imbalance(@open,ts_delay(@close,1)),21),relu(ts_skew(@close,13)))
+2025-04-18 18:58:40,871 - INFO - Start date: 20250101, End date: 20250201, Frequency: 1m
+2025-04-18 18:58:54,412 - INFO - 新因子 divide(subtract(ts_max(@volume,89),ts_min(@volume,55)),add(ts_std(@volume,144),#0.001),multiply(ts_rank(imbalance(@open,ts_delay(@close,1)),21),relu(ts_skew(@close,13))) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-18 18:58:54,417 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-18 18:58:54,420 - INFO - Testing performance of expression: ts_wmean(ts_zscore(ad_mean(imbalance(@volume,ts_delay(@volume,1)),5),30),power2(ts_concent(ts_diff(@close,1),21)),ts_less(ts_std(@close,34),multiply(#0.618,ts_std(@close,55))))
+2025-04-18 18:58:54,420 - INFO - Reason: 聚合量失衡动量：5日量失衡聚合Z值 × 21周期价格变化集中度平方 × 34/55周期波动率黄金比例压缩
+2025-04-18 18:58:54,420 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:58:54,420 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:59:05,800 - ERROR - Error in calculating metrics: stoi
+2025-04-18 18:59:05,805 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 18:59:05,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 18:59:56,662 - INFO - Processing request of type CallToolRequest
+2025-04-18 18:59:56,663 - INFO - Testing performance of expression: divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),#0.001))
+2025-04-18 18:59:56,663 - INFO - Reason: 微观结构因子：34周期高低价失衡偏度 × 55周期量变集中度 / 89周期波动率，捕捉主力异常波动
+2025-04-18 18:59:56,663 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 18:59:56,663 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 18:59:57,602 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:00,316 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:05,377 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:08,159 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:10,929 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:13,544 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:16,201 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:18,756 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:21,296 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:23,935 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:26,580 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:29,270 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:31,968 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:34,603 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.03984187468166868, IR=-0.3473050587029048, Sharpe=-0.36133166698361074
+2025-04-18 19:00:34,606 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.02093845887689598, IR=-0.09810685912733783, Sharpe=0.16872467589302667
+2025-04-18 19:00:34,606 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.0071131999817431145, IR=-0.2283289406689891, Sharpe=-0.26843222002820605
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.012542576200417014, IR=0.19418475082862902, Sharpe=0.28884359692929323
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.054239383588227746, IR=0.28628766684866536, Sharpe=0.12195039962876142
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.05429630808813837, IR=-0.7140432142420025, Sharpe=-0.7484998012058596
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.003206163091384729, IR=-0.08312253886876585, Sharpe=-0.05274103856005562
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.010964318029597504, IR=0.13503203644398745, Sharpe=0.06258158831705832
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.027831556187272385, IR=-0.7825076751349587, Sharpe=-0.8315124587234256
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.016045129486442475, IR=-0.20462207799895613, Sharpe=-1.097844706104947
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.007170835287920623, IR=-0.23122416913293178, Sharpe=-0.2346928907358153
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.03927792483855656, IR=-0.4449180030171195, Sharpe=-0.5330054336512439
+2025-04-18 19:00:34,607 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.02524894769382968, IR=0.35647272584313094, Sharpe=0.33543484497636217
+2025-04-18 19:00:34,609 - WARNING - parsing expression divide(multiply(ts_skew(imbalance(@high,@low),34),ts_concent(ts_ret(@volume,1),55)),add(ts_std(@close,89),0.001000)) do not match origin expression.
+2025-04-18 19:00:39,141 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.000641659079700975, IR=0.0074284117993299575, Sharpe=0.22263778905115217
+2025-04-18 19:00:39,142 - INFO - Combined IC: -0.0080, IR: -0.2907, Sharpe: -0.2091
+2025-04-18 19:00:39,146 - INFO - Testing performance of expression: ts_wmean(ts_zscore(ad_mean(imbalance(@open,ts_delay(@close,1)),5),21),relu(ts_skew(ts_ret(@close,1),13)),power2(ts_concent(@volume,34)))
+2025-04-18 19:00:39,147 - INFO - Reason: 跨天动量因子：5日开盘失衡聚合Z值 × 13周期收益率偏度ReLU × 34周期成交量集中度平方
+2025-04-18 19:00:39,147 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:00:39,147 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:00:50,299 - ERROR - Error in calculating metrics: stoi
+2025-04-18 19:00:50,304 - INFO - Testing performance of expression: subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.2),ts_botk_mean(@close,ts_ret(@volume,3),55,0.2))
+2025-04-18 19:00:50,304 - INFO - Reason: 龙头效应因子：55周期量价联动头部均值 - 尾部均值，捕捉资金聚焦效应
+2025-04-18 19:00:50,304 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:00:50,304 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:00:51,157 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:00:53,795 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:00:56,351 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:00:59,119 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:01,764 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:04,495 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:07,313 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:10,074 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:15,264 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:17,973 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:20,740 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:23,310 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:26,015 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:28,640 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.009084845517658443, IR=0.35788027183244836, Sharpe=0.46733673291592237
+2025-04-18 19:01:28,642 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.029279309772214133, IR=-1.1496095808793294, Sharpe=-0.9081779885497363
+2025-04-18 19:01:28,642 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.006389958224289495, IR=0.1792734465288401, Sharpe=0.24331238953568204
+2025-04-18 19:01:28,642 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.015620389741643533, IR=-0.6313725795283313, Sharpe=-0.5134399565809032
+2025-04-18 19:01:28,642 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0266388503268188, IR=-0.4215452409049596, Sharpe=-0.25808464687363913
+2025-04-18 19:01:28,642 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.0004458952701146032, IR=-0.017921260596574066, Sharpe=-0.011464944278012108
+2025-04-18 19:01:28,642 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.0027903382982783376, IR=0.12650982366515784, Sharpe=0.09058161870369308
+2025-04-18 19:01:28,642 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.008828466045295528, IR=-0.339549078273651, Sharpe=-0.30699095806908855
+2025-04-18 19:01:28,643 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.006719461859639305, IR=0.273722216605325, Sharpe=0.3514770706470468
+2025-04-18 19:01:28,643 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.011799097312701394, IR=0.30377215170542843, Sharpe=0.2651691480410092
+2025-04-18 19:01:28,643 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.0045100309976563915, IR=-0.1843320522903413, Sharpe=-0.08169736393578735
+2025-04-18 19:01:28,643 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.014253322045749731, IR=-0.27396918494979594, Sharpe=-0.23349872692983797
+2025-04-18 19:01:28,643 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.008578772055171853, IR=0.19199244194868176, Sharpe=0.07632153179322174
+2025-04-18 19:01:28,644 - WARNING - parsing expression subtract(ts_topk_mean(@close,ts_ret(@volume,3),55,0.200000),ts_botk_mean(@close,ts_ret(@volume,3),55,0.200000)) do not match origin expression.
+2025-04-18 19:01:30,407 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.009814393899314636, IR=-0.28569032991868154, Sharpe=-0.2918181345110737
+2025-04-18 19:01:30,408 - INFO - Combined IC: -0.0046, IR: -0.3564, Sharpe: -0.0794
+2025-04-18 19:02:14,190 - INFO - Processing request of type CallToolRequest
+2025-04-18 19:02:14,191 - INFO - Testing performance of expression: divide(multiply(ts_skew(imbalance(@high,@low),ts_concent(ad_mean(@volume,5)),add(ts_std(@close,55),#0.001)
+2025-04-18 19:02:14,191 - INFO - Reason: 跨天量价因子：高低失衡偏度 × 5日成交量聚合集中度 / 55周期波动率
+2025-04-18 19:02:14,191 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:02:14,191 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:02:27,143 - ERROR - Error in calculating metrics: stoi
+2025-04-18 19:02:27,150 - INFO - Testing performance of expression: ts_wmean(ts_zscore(ts_topk_mean(@close,ts_ret(@volume,3),34),relu(ts_skew(ts_diff(@close,1),13),power2(ts_concent(@volume,21))
+2025-04-18 19:02:27,150 - INFO - Reason: 龙头动量因子：34周期量价头部Z值 × 13周期价格变化偏度 × 21周期成交量集中度
+2025-04-18 19:02:27,150 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:02:27,150 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:02:37,909 - ERROR - Error in calculating metrics: stod
+2025-04-18 19:02:37,915 - INFO - Testing performance of expression: subtract(ad_mean(ts_rank(imbalance(@open,ts_delay(@close,1),5),ts_botk_mean(@close,ts_std(@volume,8),55,0.2))
+2025-04-18 19:02:37,916 - INFO - Reason: 开盘失衡动能：5日开盘失衡排名均值 - 55周期量波动尾部价格均值
+2025-04-18 19:02:37,916 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:02:37,916 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:02:48,774 - ERROR - Error in calculating metrics: stoi
+2025-04-18 19:10:14,159 - INFO - Processing request of type ListToolsRequest
+2025-04-18 19:10:14,162 - INFO - Processing request of type ListResourcesRequest
+2025-04-18 19:10:14,163 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-18 19:15:21,510 - INFO - Processing request of type CallToolRequest
+2025-04-18 19:15:21,511 - INFO - Testing performance of expression: ts_conv(ts_diff(@close,1),ts_std(@volume,30),30
+2025-04-18 19:15:21,512 - INFO - Reason: 量价协同：价格变动与成交量波动的30分钟卷积
+2025-04-18 19:15:21,512 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:15:21,512 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:15:22,504 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:24,711 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:26,730 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:28,710 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:32,472 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:34,518 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:36,531 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:38,682 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:40,696 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:42,685 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:44,677 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:46,769 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:48,866 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:50,926 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.015326931337785541, IR=-0.5020686103205279, Sharpe=-0.4990466636458245
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.016018996125922867, IR=0.5414249035599833, Sharpe=0.16462424929432737
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.00591888266560154, IR=-0.19143651100229336, Sharpe=-0.24591375028915896
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.03201185010852245, IR=-0.5419984628479251, Sharpe=-0.5155532246135827
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.037904920510000495, IR=-1.2001957003274835, Sharpe=-1.3083338139850058
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0033460316350716708, IR=-0.08835082157281221, Sharpe=-0.23637703103306432
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.01999642390898737, IR=-0.8408343182969986, Sharpe=-0.6766652676691878
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.010757105943301775, IR=0.1549203671098858, Sharpe=0.2791440117341562
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.05322741923517659, IR=1.955852287157403, Sharpe=1.7750040024144398
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.07871079555944455, IR=-1.5138772605702064, Sharpe=-1.434336196939589
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.02791860936943498, IR=-0.8759152338344902, Sharpe=-0.7425045066587824
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.02094483655442585, IR=-0.5247717838501113, Sharpe=-0.5680459743627964
+2025-04-18 19:15:50,929 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.054230192574207525, IR=-1.0601027941257268, Sharpe=-0.785692708838508
+2025-04-18 19:15:50,931 - WARNING - parsing expression ts_conv(ts_diff(@close,1),ts_std(@volume,30),30) do not match origin expression.
+2025-04-18 19:15:52,162 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.028070841203448185, IR=0.8697133866135375, Sharpe=0.8345380665909075
+2025-04-18 19:15:52,162 - INFO - Combined IC: -0.0134, IR: -0.4113, Sharpe: -0.2828
+2025-04-18 19:15:52,163 - INFO - Dumping factors: ['ts_conv(ts_diff(@close,1),ts_std(@volume,30),30']
+2025-04-18 19:15:52,163 - INFO - Start date: 20250101, end date: 20250201, frequency: 1m
+2025-04-18 19:15:53,145 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250102/1m/factor_168.parquet
+2025-04-18 19:15:53,158 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250108/1m/factor_168.parquet
+2025-04-18 19:15:53,160 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250112/1m/factor_168.parquet
+2025-04-18 19:15:53,163 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250109/1m/factor_168.parquet
+2025-04-18 19:15:53,177 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250104/1m/factor_168.parquet
+2025-04-18 19:15:53,236 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250107/1m/factor_168.parquet
+2025-04-18 19:15:53,237 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250111/1m/factor_168.parquet
+2025-04-18 19:15:53,266 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250105/1m/factor_168.parquet
+2025-04-18 19:15:53,270 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250103/1m/factor_168.parquet
+2025-04-18 19:15:53,274 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250101/1m/factor_168.parquet
+2025-04-18 19:15:53,297 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250110/1m/factor_168.parquet
+2025-04-18 19:15:53,305 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250106/1m/factor_168.parquet
+2025-04-18 19:15:54,044 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250116/1m/factor_168.parquet
+2025-04-18 19:15:54,134 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250114/1m/factor_168.parquet
+2025-04-18 19:15:54,173 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250113/1m/factor_168.parquet
+2025-04-18 19:15:54,249 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250115/1m/factor_168.parquet
+2025-04-18 19:15:54,271 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250117/1m/factor_168.parquet
+2025-04-18 19:15:54,308 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250119/1m/factor_168.parquet
+2025-04-18 19:15:54,394 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250118/1m/factor_168.parquet
+2025-04-18 19:15:54,417 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250120/1m/factor_168.parquet
+2025-04-18 19:15:54,434 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250121/1m/factor_168.parquet
+2025-04-18 19:15:54,436 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250124/1m/factor_168.parquet
+2025-04-18 19:15:54,442 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250123/1m/factor_168.parquet
+2025-04-18 19:15:54,454 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250122/1m/factor_168.parquet
+2025-04-18 19:15:55,068 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250125/1m/factor_168.parquet
+2025-04-18 19:15:55,156 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250128/1m/factor_168.parquet
+2025-04-18 19:15:55,156 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250127/1m/factor_168.parquet
+2025-04-18 19:15:55,167 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250126/1m/factor_168.parquet
+2025-04-18 19:15:55,167 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250129/1m/factor_168.parquet
+2025-04-18 19:15:55,167 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250130/1m/factor_168.parquet
+2025-04-18 19:15:55,171 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250201/1m/factor_168.parquet
+2025-04-18 19:15:55,172 - INFO - Factor 168 saved to: /root/code/data/future/kline/20250131/1m/factor_168.parquet
+2025-04-18 19:15:55,173 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-18 19:15:55,176 - INFO - Calculating correlation for new expression: ts_conv(ts_diff(@close,1),ts_std(@volume,30),30
+2025-04-18 19:15:55,176 - INFO - Start date: 20250101, End date: 20250201, Frequency: 1m
+2025-04-18 19:16:08,594 - INFO - 新因子 ts_conv(ts_diff(@close,1),ts_std(@volume,30),30 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-18 19:16:08,599 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-18 19:16:08,602 - INFO - Testing performance of expression: ts_downvarpct(@close,60)*ts_ret(@close,5)
+2025-04-18 19:16:08,603 - INFO - Reason: 下行波动率保护下的短期反转策略
+2025-04-18 19:16:08,603 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:16:08,603 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:16:09,515 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:11,719 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:13,720 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:15,784 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:17,937 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:19,982 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:22,191 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:24,263 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:26,418 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:28,422 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:30,528 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:32,693 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:34,852 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:36,935 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,938 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:36,941 - WARNING - parsing expression ts_downvarpct(@close, 60) do not match origin expression.
+2025-04-18 19:16:38,173 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-18 19:16:38,174 - INFO - Combined IC: nan, IR: 0.0000, Sharpe: 0.0000
+2025-04-18 19:16:38,178 - INFO - Testing performance of expression: imbalance(ts_wmean(@high,@volume,20),ts_wmean(@low,@volume,20))
+2025-04-18 19:16:38,178 - INFO - Reason: 基于订单簿不平衡的买卖压力监测
+2025-04-18 19:16:38,178 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:16:38,178 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:17:05,656 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.02471464757002017, IR=0.8470626431345543, Sharpe=0.7423063313836781
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.0427057366583676, IR=1.011223411778638, Sharpe=1.0700577496181032
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.08453027880036867, IR=4.244366956233885, Sharpe=3.724975261027356
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.02254832104589638, IR=1.0993184260310616, Sharpe=1.0458948691783718
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.06644508672689321, IR=0.9903180523402156, Sharpe=0.588574012936224
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.003089197057378484, IR=-0.0789077424060185, Sharpe=-0.19775221078110383
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.04929916547027327, IR=1.0460405665613304, Sharpe=0.676525532051572
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.020337575412909405, IR=0.5929500485906375, Sharpe=0.5098851061475735
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.004410662938505043, IR=0.16953159567187429, Sharpe=0.2036923919580063
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.04864890275734801, IR=1.25538900455295, Sharpe=0.9973608555452851
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.00632536329474518, IR=-0.19204678831025962, Sharpe=-0.0738667347890393
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.05467209775884773, IR=1.5554559078924364, Sharpe=1.407940728196306
+2025-04-18 19:17:05,660 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.036711738821255044, IR=1.1009477221080488, Sharpe=1.1293811536093634
+2025-04-18 19:17:06,765 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.012554615345519956, IR=0.3806606871519157, Sharpe=0.32383258257037717
+2025-04-18 19:17:06,766 - INFO - Combined IC: 0.0327, IR: 1.2709, Sharpe: 0.8678
+2025-04-18 19:17:06,767 - INFO - Dumping factors: ['imbalance(ts_wmean(@high,@volume,20),ts_wmean(@low,@volume,20))']
+2025-04-18 19:17:06,767 - INFO - Start date: 20250101, end date: 20250201, frequency: 1m
+2025-04-18 19:17:07,879 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250103/1m/factor_169.parquet
+2025-04-18 19:17:07,936 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250108/1m/factor_169.parquet
+2025-04-18 19:17:07,943 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250101/1m/factor_169.parquet
+2025-04-18 19:17:07,949 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250107/1m/factor_169.parquet
+2025-04-18 19:17:07,955 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250110/1m/factor_169.parquet
+2025-04-18 19:17:08,022 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250111/1m/factor_169.parquet
+2025-04-18 19:17:08,031 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250105/1m/factor_169.parquet
+2025-04-18 19:17:08,038 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250104/1m/factor_169.parquet
+2025-04-18 19:17:08,041 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250106/1m/factor_169.parquet
+2025-04-18 19:17:08,053 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250112/1m/factor_169.parquet
+2025-04-18 19:17:08,069 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250102/1m/factor_169.parquet
+2025-04-18 19:17:08,070 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250109/1m/factor_169.parquet
+2025-04-18 19:17:09,074 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250118/1m/factor_169.parquet
+2025-04-18 19:17:09,120 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250117/1m/factor_169.parquet
+2025-04-18 19:17:09,121 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250122/1m/factor_169.parquet
+2025-04-18 19:17:09,133 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250114/1m/factor_169.parquet
+2025-04-18 19:17:09,189 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250119/1m/factor_169.parquet
+2025-04-18 19:17:09,254 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250116/1m/factor_169.parquet
+2025-04-18 19:17:09,260 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250113/1m/factor_169.parquet
+2025-04-18 19:17:09,263 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250115/1m/factor_169.parquet
+2025-04-18 19:17:09,269 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250121/1m/factor_169.parquet
+2025-04-18 19:17:09,286 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250124/1m/factor_169.parquet
+2025-04-18 19:17:09,286 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250120/1m/factor_169.parquet
+2025-04-18 19:17:09,289 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250123/1m/factor_169.parquet
+2025-04-18 19:17:09,997 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250128/1m/factor_169.parquet
+2025-04-18 19:17:10,058 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250127/1m/factor_169.parquet
+2025-04-18 19:17:10,066 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250125/1m/factor_169.parquet
+2025-04-18 19:17:10,068 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250126/1m/factor_169.parquet
+2025-04-18 19:17:10,069 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250130/1m/factor_169.parquet
+2025-04-18 19:17:10,072 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250131/1m/factor_169.parquet
+2025-04-18 19:17:10,073 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250201/1m/factor_169.parquet
+2025-04-18 19:17:10,074 - INFO - Factor 169 saved to: /root/code/data/future/kline/20250129/1m/factor_169.parquet
+2025-04-18 19:17:10,076 - INFO - Expression mapping updated and saved to: /root/code/data/future/kline/expression_mapping.json
+2025-04-18 19:17:10,078 - INFO - Calculating correlation for new expression: imbalance(ts_wmean(@high,@volume,20),ts_wmean(@low,@volume,20))
+2025-04-18 19:17:10,079 - INFO - Start date: 20250101, End date: 20250201, Frequency: 1m
+2025-04-18 19:17:23,614 - INFO - 新因子 imbalance(ts_wmean(@high,@volume,20),ts_wmean(@low,@volume,20)) 与因子 ts_mean(ts_max(subtract(@high,@low),14),14) 的相关性为 0.8939691227590207，高于阈值 0.8。
+2025-04-18 19:17:23,619 - INFO - 新因子已添加到 CSV 文件: /root/code/factor_tree_server/features/filtered_features.csv
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,621 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,622 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,623 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,624 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,625 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:23,626 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-18 19:17:45,760 - INFO - Processing request of type ListToolsRequest
+2025-04-18 19:17:46,106 - INFO - Processing request of type ListResourcesRequest
+2025-04-18 19:17:46,126 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-18 19:21:03,893 - INFO - Processing request of type ListToolsRequest
+2025-04-18 19:21:03,897 - INFO - Processing request of type ListResourcesRequest
+2025-04-18 19:21:03,898 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-18 19:21:59,854 - INFO - Processing request of type CallToolRequest
+2025-04-18 19:21:59,855 - INFO - Testing performance of expression: ts_rank(ts_conv(ts_ret(@close,5),ts_std(@volume,60),60)
+2025-04-18 19:21:59,855 - INFO - Reason: 量价协同优化：5分钟收益率与60分钟成交量波动的协同排序，延长观察窗口
+2025-04-18 19:21:59,855 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:21:59,855 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:22:09,848 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
+2025-04-18 19:22:09,853 - INFO - Testing performance of expression: multiply(ts_downvarpct(@close,90),subtract(#1,ts_rank(@close,60)))
+2025-04-18 19:22:09,853 - INFO - Reason: 长周期下行保护：90分钟下行波动率结合60分钟价格排名反转策略
+2025-04-18 19:22:09,853 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:22:09,853 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:22:10,653 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:12,797 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:15,003 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:17,217 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:19,306 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:23,898 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:26,113 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:28,272 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:30,523 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:32,541 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:34,522 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:36,534 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:38,514 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:40,472 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.008903882213638477, IR=0.28136756390303697, Sharpe=0.1578805042788135
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.0005291718243193534, IR=-0.02151530519198024, Sharpe=0.021117966038607522
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.02036144943603239, IR=0.7002756859400221, Sharpe=0.7416532505844423
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.0214667536564753, IR=-0.6331235589896896, Sharpe=-0.6886902366811051
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.01694062723595735, IR=0.6676606842860765, Sharpe=0.648233119158646
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.00531960282279601, IR=-0.27485682261102506, Sharpe=-0.27190124766399676
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.017426215264343122, IR=0.5399923271314402, Sharpe=0.6819928815259796
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.05786395201323545, IR=1.6866880690337718, Sharpe=1.921578169152963
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0030796861555187527, IR=-0.12204757762484081, Sharpe=-0.21873630022934581
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.020937043990884106, IR=-0.8565433394250623, Sharpe=-0.8096497692306234
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.008284506785714, IR=0.3058857320900001, Sharpe=0.2947664509990189
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0336220048032443, IR=-1.2430088249256523, Sharpe=-1.071080827772421
+2025-04-18 19:22:40,474 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.017052520515619493, IR=1.0645119588859728, Sharpe=1.194678207647008
+2025-04-18 19:22:40,476 - WARNING - parsing expression multiply(ts_downvarpct(@close, 90),subtract(1.000000,ts_rank(@close,60))) do not match origin expression.
+2025-04-18 19:22:41,594 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.015633505588482262, IR=0.46330289034906974, Sharpe=0.6072119809007659
+2025-04-18 19:22:41,595 - INFO - Combined IC: 0.0055, IR: 0.2536, Sharpe: 0.2292
+2025-04-18 19:22:41,597 - INFO - Testing performance of expression: imbalance(ts_wmax(@high,30),ts_wmin(@low,30))
+2025-04-18 19:22:41,597 - INFO - Reason: 极值压力监测：30分钟高价区最大成交量与低价区最小成交量失衡
+2025-04-18 19:22:41,597 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-18 19:22:41,597 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-18 19:22:52,278 - ERROR - Error in calculating metrics: Unknown operator name: ts_wmax
