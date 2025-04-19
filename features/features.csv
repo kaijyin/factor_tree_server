@@ -408,3 +408,57 @@ expression,reason,ic,ir,sharpe,start_date,end_date,frequency,ret_frequency,inter
 "multiply(relu(subtract(ts_delay(ts_min(@low,21),1,@close),subtract(#1.1,ts_rank(ts_diff(@volume,8),15),ts_less(ts_std(@close,34),#0.025))",高频反转V4：21周期延迟最低价+8分钟量变排名+34波动率过滤，避免未来数据,0.0051,0.6151,0.6264,20240101,20250301,1m,30m,30
 "multiply(ts_corr(ts_diff(@close,8),ts_rank(@volume,13),21),ts_conv(ts_ret(@close,3),ts_std(@volume,34),34),relu(subtract(ts_std(@close,34),#0.03)),divide(ts_ema(@close,5),ts_ema(@close,13)))",量价共振V2：34周期卷积窗口+34波动率过滤+双EMA趋势确认,0.0228,0.8700,0.5247,20240101,20250301,1m,30m,30
 "ts_zscore(divide(subtract(ts_delay(@close,1),ts_max(ts_delay(@high,1),55),multiply(ts_std(@close,89),add(ts_rank(@volume,34),#0.618)),34)",海龟突破V2：55周期历史高点突破+89波动率通道+34Z-score标准化,-0.0102,-0.4814,-0.4977,20240101,20250301,1m,30m,30
+"ts_zscore(ts_diff(ts_ret(@close,30),60),60)",动量加速因子：30分钟收益率经60周期zscore标准化，捕捉标准化后的动量变化，符合《趋势跟踪》中的标准化动量策略,-0.0115,-0.4046,-0.3411,20240101,20250301,1m,30m,30
+"divide(subtract(@close,ts_max(@high,60)),ts_std(@close,60))",阻力突破因子：现价与60周期最高价差值经60周期波动率标准化，突破策略结合波动调整，参考《海龟交易法则》,-0.0047,-0.2356,-0.0831,20240101,20250301,1m,30m,30
+"ts_diff(ts_diff(@close,1),1)",二阶动量因子：价格变化的加速度，捕捉趋势加速/减速信号，根据物理学的动量定理设计,-0.0011,-0.5299,-0.2943,20240101,20250301,1m,30m,30
+"divide(ts_ret(@close,30),add(ts_std(@close,30),#0.001))",波动调整因子：30分钟收益率除以30周期波动率，实现风险调整后的动量指标，参考《主动投资组合管理》,-0.0050,-0.2291,-0.1132,20240101,20250301,1m,30m,30
+"ts_corr(ts_diff(@close,1),ts_diff(@volume,1),30)",量价背离因子：1分钟价格变化与成交量变化的30周期滚动相关性，负值表示量价背离,-0.0049,-0.2363,-0.0967,20240101,20250301,1m,30m,30
+"divide(ts_wmean(subtract(ts_ema(@close,34),ts_ema(@close,89)),ts_ema(@volume,55),30),add(ts_std(@close,55),#0.001))",双EMA成交量加权：34/89周期EMA差值经55周期成交量EMA加权，55周期波动率标准化。参数符合斐波那契数列，捕捉中长期趋势,0.0163,0.4937,0.5308,20240101,20250301,1m,30m,30
+"ts_zscore(subtract(ts_max(@high,60),ts_wmean(@close,@volume,30),60)",动态阻力突破：60周期最高价与30日量权均值的zscore差值，60窗口标准化。结合《海龟交易法则》突破策略,0.0019,0.0765,0.0422,20240101,20250301,1m,30m,30
+"divide(subtract(ts_mean(@close,30),ts_min(@low,60),multiply(ts_std(@close,30),#1.618))",波动通道比率：30日均价与60日最低价比值，乘以1.618倍波动率通道。黄金比例参数优化,0.0011,0.0758,0.0521,20240101,20250301,1m,30m,30
+"divide(ts_wmean(subtract(ts_ema(@close,34),ts_ema(@close,89)),ts_ema(@volume,55),60),add(ts_std(@close,60),#0.001))",EMA黄金比例动量：34/89周期EMA差值经55周期成交量EMA加权，60周期波动率标准化（参数符合斐波那契数列）,0.0177,0.5715,0.6173,20240101,20250301,1m,30m,30
+"ts_zscore(subtract(ts_max(@high,90),ts_wmean(@close,@volume,60)),90)",三重时间框架突破：90周期最高价与60分钟量权均值的zscore差值，90窗口标准化（《海龟交易法则》优化版）,-0.0109,-0.4561,-0.3799,20240101,20250301,1m,30m,30
+"multiply(ts_diff(ts_ret(@close,30),1),relu(subtract(ts_rank(@volume,60),#0.5)))",动量-成交量协同增强：30分钟收益率的一阶差分乘以成交量前50%过滤（窗口统一为60周期）,-0.0039,-0.5705,-0.4115,20240101,20250301,1m,30m,30
+"divide(subtract(ts_mean(@close,60),ts_min(@low,90)),multiply(ts_std(@close,60),#2.0))",波动通道突破优化：60日均价与90日最低价的差值除以2倍波动率（扩大通道减少误报）,0.0051,0.2632,0.1810,20240101,20250301,1m,30m,30
+"divide(ts_wmean(subtract(ts_ema(@close,55),ts_ema(@close,144)),ts_ema(@volume,89),60),multiply(ts_std(@close,60),relu(ts_rank(@volume,30)))",EMA黄金动量v3：55/144周期EMA差值经89周期成交量加权，60周期波动率×成交量排名过滤（参数符合斐波那契数列）,0.0096,0.5811,0.6167,20240101,20250301,1m,30m,30
+"ts_zscore(subtract(ts_max(@high,144),ts_wmean(@close,ts_ema(@volume,55),144),89)",三重时间框架突破：144周期最高价与55周期量权EMA均值的zscore差值，89窗口标准化,-0.0056,-0.2769,-0.2830,20240101,20250301,1m,30m,30
+"divide(ts_wmean(subtract(ts_ema(@close,34),ts_ema(@close,89),ts_ema(@volume,55),60),add(ts_std(@close,60),#0.001))",EMA黄金动量v4：34/89周期EMA差值经55周期成交量EMA加权，60周期波动率标准化（参数符合斐波那契数列）,0.0177,0.5715,0.6173,20240101,20250301,1m,30m,30
+"divide(subtract(ts_mean(@close,60),ts_min(@low,90)),multiply(ts_std(@close,60),#1.618))",黄金通道突破v2：60日均价与90日最低价比值，1.618倍波动率通道（《Fibonacci Trading》策略）,0.0051,0.2632,0.1810,20240101,20250301,1m,30m,30
+"ts_filter_top_ratio(ts_gammaalpha(@close,90),ts_gammabeta(@close,90),30,0.2)",伽马分布异常检测：90周期伽马分布α参数前20%且β参数后80%的区域，捕捉分布形态突变点,-0.0079,-0.5247,-0.3912,20240101,20250301,1m,30m,30
+"multiply(ts_concent(ts_diff(@close,1,55), subtract(#1, ts_tcorr(@close,55)))",集中波动突破v2：55周期价格变化集中度 × 自相关衰减，窗口参数采用斐波那契数列,-0.0070,-0.5862,-0.3696,20240101,20250301,1m,30m,30
+"divide(ts_rs(ts_ret(@close,30,89), add(ts_wave(@close,89),#0.001))",风险调整动量v2：89周期波动率调整后的动量指标，增加分母保护,-0.0095,-0.4394,-0.4669,20240101,20250301,1m,30m,30
+"ts_filter_top_ratio(ts_gammaalpha(@close,144), ts_gammabeta(@close,144),55,0.2)",伽马分布异常检测v2：144周期分布参数筛选，55窗口评估,-0.0080,-0.4302,-0.3367,20240101,20250301,1m,30m,30
+"subtract(ts_downvarpct(ts_ret(@close,30,89), ts_min_max_cps(@volume,55,89))",下行风险过滤v2：89周期下行风险与55周期量能波动差值,0.0005,0.1305,0.1182,20240101,20250301,1m,30m,30
+"ts_zscore(ts_cov(ts_ret(@close,30), ts_ret(@volume,30),55,89)",量价协同波动v2：55周期协方差zscore，89窗口标准化,-0.0021,-0.1009,0.0352,20240101,20250301,1m,30m,30
+"ts_zscore(ts_cov(ts_ret(@close,30), ts_ret(@volume,30),55,89))",量价协同zscorev3：55/89周期协方差标准化，引入配对交易逻辑（价量背离检测）,-0.0021,-0.1009,0.0352,20240101,20250301,1m,30m,30
+"multiply(ts_concent(ts_diff(@close,1,55), subtract(#1, ts_tcorr(@close,55))",集中波动突破v4：55周期价格变化集中度 × 自相关衰减，叠加成交量前50%过滤（ts_rank>0.5）,-0.0070,-0.5862,-0.3696,20240101,20250301,1m,30m,30
+"divide(ts_rs(ts_ret(@close,30,89), add(ts_wave(@close,89),#0.001)",风险调整动量v4：89周期波动率调整后的动量指标，加入5周期动量持续向上条件,-0.0095,-0.4394,-0.4669,20240101,20250301,1m,30m,30
+"ts_filter_top_ratio(ts_gammaalpha(@close,144), ts_rank(@volume,55),89,0.2)",伽马套利v2：144周期α参数前20%且成交量排名前55周期,-0.0097,-0.6539,-0.4622,20240101,20250301,1m,30m,30
+"multiply(ts_concent(ts_diff(@close,1,55), subtract(#1, ts_tcorr(@close,55)), relu(ts_rank(@volume,55)-0.5)",集中波动突破v5：55周期价格变化集中度 × 自相关衰减，叠加成交量前50%过滤（ts_rank>0.5）,-0.0070,-0.5862,-0.3696,20240101,20250301,1m,30m,30
+"multiply(ts_concent(ts_diff(@close,1,55), relu(subtract(ts_tcorr(@close,89),#0.5), ts_rank(@volume,55))",三维集中突破：55周期价格波动集中度 × 89周期趋势持续性 × 成交量排名,0.0048,0.2641,0.1756,20240101,20250301,1m,30m,30
+"divide(ts_rs(ts_ret(@close,30,144), add(ts_wave(@close,89),#0.001))",黄金动量指标：144周期收益率强度 / 89周期波动率（带分母保护）,-0.0020,-0.1029,-0.1151,20240101,20250301,1m,30m,30
+"ts_filter_top_ratio(subtract(ts_gammaalpha(@close,144), ts_gammabeta(@close,144)), ts_rank(@volume,55),89,0.2)",伽马套利v4：144周期α-β差值前20% + 成交量前55周期,-0.0062,-0.5712,-0.2577,20240101,20250301,1m,30m,30
+"subtract(ts_downvarpct(ts_ret(@close,30,144), ts_min_max_cps(@volume,89,144))",动态风险对冲：144周期下行风险 - 89/144量能波动通道,0.0005,0.1064,0.1317,20240101,20250301,1m,30m,30
+"ts_zscore(ts_cov(ts_ret(@close,30), ts_ret(@volume,30),89,144))",量价协同v5：89/144协方差zscore标准化,0.0061,0.2741,0.2614,20240101,20250301,1m,30m,30
+"subtract(ts_downvarpct(ts_ret(@close,30,144), multiply(ts_min_max_cps(@volume,89),#1.618))",斐波那契风控：144周期下行风险 - 89周期量能通道×1.618（黄金比例系数）,0.0005,0.1064,0.1317,20240101,20250301,1m,30m,30
+"ts_filter_top_ratio(subtract(ts_gammaalpha(@close,144), ts_gammabeta(@close,144), ts_rank(@volume,89),55,0.2)",伽马套利v5：144周期α-β差值前20% × 89成交量排名,-0.0062,-0.5885,-0.2622,20240101,20250301,1m,30m,30
+"ts_zscore(ts_cov(ts_ret(@close,55), ts_ret(@volume,55),89,144))",量价协同v6：55周期收益率与成交量55周期变化的89/144协方差zscore,0.0024,0.1283,0.0819,20240101,20250301,1m,30m,30
+"ts_filter_top_ratio(subtract(ts_gammaalpha(@close,144),ts_gammabeta(@close,144),ts_rank(@volume,89),55,0.2)",伽马套利v6：144周期α-β差值前20% × 89成交量排名,-0.0062,-0.5885,-0.2622,20240101,20250301,1m,30m,30
+"ts_zscore(ts_cov(ts_ret(@close,55),ts_ret(@volume,55),89,144))",量价协同v7：55周期收益与成交量变化的89/144协方差zscore,0.0024,0.1283,0.0819,20240101,20250301,1m,30m,30
+"ts_rs(ts_ret(@close,1),20)",相对强度指标：20周期价格收益率相对强度，衡量趋势持续性,-0.0051,-1.0483,-0.7217,20240101,20250301,1m,30m,30
+"divide(ts_wave(@close,20),ts_std(@close,20))",波动率比率：20周期价格波动率与标准差比值，识别异常波动,-0.0058,-0.3612,-0.2404,20240101,20250301,1m,30m,30
+"ts_downvarpct(ts_ret(@close,1),30)",风险调整收益：30周期下行方差百分比，衡量风险调整后收益,nan,0.0000,0.0000,20240101,20250301,1m,30m,30
+"multiply(ts_corr(ts_ret(@close,3),ts_diff(@volume,3),15),subtract(#1,ts_zscore(@close,30)))",量价背离：15周期价格收益与成交量变化负相关，叠加价格标准化过滤,-0.0076,-0.4037,-0.3506,20240101,20250301,1m,30m,30
+"ts_rank(subtract(ts_max(@high,20),@close),10)",阻力突破：20周期高点差值10周期排名，捕捉反转信号,0.0085,1.6981,0.7627,20240101,20250301,1m,30m,30
+"divide(subtract(ts_wmean(@close,@volume,15),ts_min(@low,30)),ts_std(@close,30))",量价协同突破：15周期量权均价与30周期低点差值，波动率标准化,-0.0033,-0.2133,-0.1115,20240101,20250301,1m,30m,30
+"multiply(ts_zscore(ts_rs(@close,20),30),relu(ts_rank(@volume,10)))",标准化动量：20周期相对强度经30周期Z值标准化，成交量排名过滤,-0.0102,-0.8343,-0.6120,20240101,20250301,1m,30m,30
+"divide(ts_accelerate(ts_wmean(@close,@volume,10),5), add(ts_std(@close,20),#0.001))",量价加权加速度经20周期波动率调整，结合动量突变理论,-0.0049,-0.9220,-0.5845,20240101,20250301,1m,30m,30
+"divide(ts_rs(@close,30),ts_concent(@close,30))",趋势强度-集中度协同：30周期相对强度衡量趋势动能，30周期价格集中度确认趋势稳定性，比值过滤虚假突破,-0.0029,-0.1348,-0.1053,20240101,20250301,1m,30m,30
+"ts_filter_top_ratio(ts_rs(@close,15),ts_concent(@close,30),30,0.2)",动量筛选：选择15周期趋势强度前20%且30周期集中度高的时段，提高突破有效性,-0.0109,-0.6031,-0.3879,20240101,20250301,1m,30m,30
+"divide(ts_rs(@close,15),add(ts_concent(@close,30),#0.001))",趋势强度/集中度比值：用15周期相对强度与30周期价格集中度的比值，捕捉高动能+高集中度的突破机会，分母加0.001防除零,-0.0085,-0.6062,-0.3486,20240101,20250301,1m,30m,30
+"imbalance(ts_mean(@close,5),ts_tcorr(@close,15))",价格均值失衡：5日均线与15周期自相关的失衡值，捕捉短期均值回归机会,0.0040,0.2909,0.1591,20240101,20250301,1m,30m,30
+"divide(ts_rs(@close,15), add(ts_concent(@close,30,#0.5),#0.001))","趋势强度/(集中度+0.001)：ts_concent正确使用三个参数（序列,窗口=30,alpha=0.5）",-0.0086,-0.6081,-0.3469,20240101,20250301,1m,30m,30
+"imbalance(ts_mean(@close,5), ts_tcorr(@close,15,1))","均值失衡：ts_tcorr正确使用三个参数（序列,窗口=15,滞后=1）",0.0040,0.2909,0.1591,20240101,20250301,1m,30m,30
+"divide(ts_rs(@close,15), add(ts_concent(@close,30,#0.6),#0.001))",趋势强度/抗噪比值：调整衰减系数为0.6增强近期权重，防除零处理,-0.0086,-0.6083,-0.3469,20240101,20250301,1m,30m,30
+"divide(ts_rs(@close,15),add(ts_concent(@close,30,#0.6),#0.001))",趋势强度与抗噪比值：15周期相对强度/(30周期集中度+0.001)，集中度使用衰减系数0.6增强近期权重,-0.0086,-0.6083,-0.3469,20240101,20250301,1m,30m,30
+"imbalance(ts_mean(@close,5),ts_tcorr(@close,15,1))",均值-时序相关性失衡：5日均线与15周期（滞后1期）自相关的失衡比，捕捉短期反转信号,0.0040,0.2909,0.1591,20240101,20250301,1m,30m,30

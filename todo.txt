@@ -3,7 +3,12 @@
 2025-04-11 19:16:41,388 - INFO - Reason: 均线斜率动量：34周期EMA的5周期斜率经波动率标准化，捕捉趋势加速度
 2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
 
-编写ts_atr算子
+编写ts_atr(window)算子，k线内部自带
+计算真实波幅（True Range, TR）： TR 是当前周期内以下三个值的最大值：
+公式表示为： TR = max[(High - Low), abs(High - Prev Close), abs(Low - Prev Close)]
+计算平均真实波幅（ATR）： ATR 是一定时间周期内（如20个时间单位）的 TR 的平均值。 ATR = (TR₁ + TR₂ + ... + TRₙ) / n
+其中，n 通常为14或20，具体取值可根据策略需求调整
+
 2025-04-18 00:54:50,978 - INFO - Testing performance of expression: ts_mean(divide(subtract(@close,@open),multiply(@volume,add(ts_atr(20),#0.001)),20)
 2025-04-18 00:54:50,978 - INFO - Reason: 阳线攻击性v5-ATR标准化+成交量加权
 2025-04-18 00:54:50,978 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
@@ -14,6 +19,11 @@
 2025-04-18 00:55:07,765 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
 2025-04-18 00:55:07,765 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
 2025-04-18 00:55:24,441 - ERROR - Error in calculating metrics: Unknown operator name: ts_atr
+
+因子表达式与解析不匹配的问题
+1.如果告诉模型，如果存储，可能：再加一列
+
+
 
 factor_tree没有namespace,如果作为第三方库使用就很不合理,比如行情系统
 为factor_tree添加namespace
