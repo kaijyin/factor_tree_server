@@ -65191,84 +65191,84 @@ multiply(ts_wmean(ts_ret(@close,30), ts_ema(@vo...                              
 2025-04-19 20:09:00,127 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
 2025-04-19 20:09:00,127 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
 2025-04-19 20:09:00,208 - INFO -                          open      high       low     close    volume    symbol  next_return
-timestamp                                                                                   
+timestamp
 2024-01-01 08:00:00  42492.46  42494.99  42489.99  42494.98   5.44480  BTC/USDT     0.000144
 2024-01-01 08:01:00  42494.98  42525.00  42494.98  42524.99  17.56484  BTC/USDT    -0.000797
 2024-01-01 08:02:00  42524.99  42529.91  42466.00  42466.50  29.56796  BTC/USDT     0.000383
 2024-01-01 08:03:00  42466.50  42466.54  42452.58  42453.19  11.05415  BTC/USDT     0.000696
 2024-01-01 08:04:00  42453.19  42460.00  42453.19  42460.00   3.26266  BTC/USDT     0.000026
 2025-04-19 20:09:00,291 - INFO -                         open     high      low    close    volume    symbol  next_return
-timestamp                                                                               
+timestamp
 2024-01-01 08:00:00  2284.68  2285.22  2284.51  2285.21   69.0423  ETH/USDT    -0.000656
 2024-01-01 08:01:00  2285.21  2287.38  2285.21  2287.38  162.3417  ETH/USDT    -0.002160
 2024-01-01 08:02:00  2287.38  2287.38  2285.09  2285.20  238.8067  ETH/USDT    -0.001820
 2024-01-01 08:03:00  2285.20  2285.21  2284.73  2284.75   23.6003  ETH/USDT    -0.001689
 2024-01-01 08:04:00  2284.74  2284.75  2284.44  2284.44   91.9279  ETH/USDT    -0.001812
 2025-04-19 20:09:00,366 - INFO -                       open   high    low  close    volume    symbol  next_return
-timestamp                                                                       
+timestamp
 2024-01-01 08:00:00  310.6  311.0  310.5  311.0   522.177  BNB/USDT    -0.001608
 2024-01-01 08:01:00  311.0  311.5  310.9  311.4  1526.291  BNB/USDT    -0.004175
 2024-01-01 08:02:00  311.3  311.4  311.0  311.1   345.528  BNB/USDT    -0.003214
 2024-01-01 08:03:00  311.0  311.1  311.0  311.1    84.918  BNB/USDT    -0.002893
 2024-01-01 08:04:00  311.0  311.3  310.4  310.6  4574.646  BNB/USDT     0.000000
 2025-04-19 20:09:00,443 - INFO -                        open    high     low   close    volume    symbol  next_return
-timestamp                                                                           
+timestamp
 2024-01-01 08:00:00  0.6150  0.6153  0.6150  0.6153  111613.0  XRP/USDT    -0.000650
 2024-01-01 08:01:00  0.6153  0.6156  0.6153  0.6156   83840.0  XRP/USDT    -0.001787
 2024-01-01 08:02:00  0.6155  0.6158  0.6154  0.6154  333872.0  XRP/USDT    -0.001462
 2024-01-01 08:03:00  0.6154  0.6155  0.6154  0.6154   55555.0  XRP/USDT    -0.001462
 2024-01-01 08:04:00  0.6154  0.6154  0.6150  0.6150  104105.0  XRP/USDT    -0.000976
 2025-04-19 20:09:00,514 - INFO -                        open    high     low   close   volume    symbol  next_return
-timestamp                                                                          
+timestamp
 2024-01-01 08:00:00  0.5990  0.5994  0.5987  0.5994  55727.6  ADA/USDT    -0.001001
 2024-01-01 08:01:00  0.5995  0.6000  0.5995  0.5998  45546.6  ADA/USDT    -0.003501
 2024-01-01 08:02:00  0.5997  0.5999  0.5993  0.5993  59028.2  ADA/USDT    -0.002336
 2024-01-01 08:03:00  0.5993  0.5993  0.5986  0.5987  37575.4  ADA/USDT    -0.001169
 2024-01-01 08:04:00  0.5988  0.5990  0.5984  0.5984  41104.0  ADA/USDT    -0.001003
 2025-04-19 20:09:00,585 - INFO -                         open     high      low    close    volume     symbol  next_return
-timestamp                                                                                
+timestamp
 2024-01-01 08:00:00  0.08964  0.08964  0.08960  0.08961  232998.0  DOGE/USDT     0.000112
 2024-01-01 08:01:00  0.08961  0.08971  0.08961  0.08971  188776.0  DOGE/USDT    -0.002118
 2024-01-01 08:02:00  0.08970  0.08970  0.08965  0.08966  557412.0  DOGE/USDT    -0.002008
 2024-01-01 08:03:00  0.08965  0.08965  0.08963  0.08965   51383.0  DOGE/USDT    -0.002454
 2024-01-01 08:04:00  0.08965  0.08965  0.08962  0.08963   56102.0  DOGE/USDT    -0.001897
 2025-04-19 20:09:00,659 - INFO -                        open    high     low   close   volume    symbol  next_return
-timestamp                                                                          
+timestamp
 2024-01-01 08:00:00  102.49  102.61  102.37  102.59  1383.14  SOL/USDT     0.001170
 2024-01-01 08:01:00  102.60  102.74  102.60  102.74   717.17  SOL/USDT    -0.002531
 2024-01-01 08:02:00  102.75  102.90  102.72  102.76  4860.04  SOL/USDT    -0.003503
 2024-01-01 08:03:00  102.75  102.75  102.56  102.60  1152.41  SOL/USDT    -0.002827
 2024-01-01 08:04:00  102.60  102.64  102.55  102.61  1363.73  SOL/USDT    -0.003508
 2025-04-19 20:09:00,732 - INFO -                         open     high      low    close    volume    symbol  next_return
-timestamp                                                                               
+timestamp
 2024-01-01 08:00:00  0.10699  0.10701  0.10698  0.10699   95544.4  TRX/USDT     0.000748
 2024-01-01 08:01:00  0.10699  0.10705  0.10699  0.10704  240798.3  TRX/USDT     0.000467
 2024-01-01 08:02:00  0.10705  0.10705  0.10702  0.10702  147331.8  TRX/USDT     0.000561
 2024-01-01 08:03:00  0.10703  0.10703  0.10700  0.10700   51990.3  TRX/USDT     0.000561
 2024-01-01 08:04:00  0.10701  0.10702  0.10700  0.10701   46659.6  TRX/USDT     0.000093
 2025-04-19 20:09:00,807 - INFO -                       open   high    low  close   volume    symbol  next_return
-timestamp                                                                      
+timestamp
 2024-01-01 08:00:00  8.169  8.170  8.165  8.170  2048.08  DOT/USDT    -0.001591
 2024-01-01 08:01:00  8.170  8.175  8.168  8.174  1506.63  DOT/USDT    -0.003425
 2024-01-01 08:02:00  8.172  8.176  8.165  8.165  3551.59  DOT/USDT    -0.002449
 2024-01-01 08:03:00  8.164  8.164  8.155  8.157   942.90  DOT/USDT    -0.001349
 2024-01-01 08:04:00  8.156  8.156  8.154  8.155   770.91  DOT/USDT    -0.001226
 2025-04-19 20:09:00,881 - INFO -                       open   high    low  close   volume    symbol  next_return
-timestamp                                                                      
+timestamp
 2024-01-01 08:00:00  73.19  73.20  73.18  73.19   74.224  LTC/USDT    -0.001366
 2024-01-01 08:01:00  73.20  73.26  73.20  73.25   73.281  LTC/USDT    -0.002867
 2024-01-01 08:02:00  73.25  73.25  73.16  73.19  193.842  LTC/USDT    -0.001913
 2024-01-01 08:03:00  73.18  73.19  73.17  73.17  228.044  LTC/USDT    -0.001640
 2024-01-01 08:04:00  73.16  73.17  73.15  73.16  110.329  LTC/USDT    -0.001640
 2025-04-19 20:09:00,951 - INFO -                         open     high      low    close        volume     symbol  next_return
-timestamp                                                                                    
+timestamp
 2024-01-01 08:00:00  0.00001  0.00001  0.00001  0.00001  9.810545e+07  SHIB/USDT     0.000000
 2024-01-01 08:01:00  0.00001  0.00001  0.00001  0.00001  8.949892e+08  SHIB/USDT    -0.001929
 2024-01-01 08:02:00  0.00001  0.00001  0.00001  0.00001  2.632063e+09  SHIB/USDT    -0.001929
 2024-01-01 08:03:00  0.00001  0.00001  0.00001  0.00001  3.518282e+08  SHIB/USDT    -0.001931
 2024-01-01 08:04:00  0.00001  0.00001  0.00001  0.00001  4.244917e+08  SHIB/USDT    -0.002893
 2025-04-19 20:09:01,026 - INFO -                       open   high    low  close   volume     symbol  next_return
-timestamp                                                                       
+timestamp
 2024-01-01 08:00:00  38.54  38.57  38.50  38.55  1624.95  AVAX/USDT     0.000778
 2024-01-01 08:01:00  38.54  38.58  38.54  38.57   409.97  AVAX/USDT    -0.000778
 2024-01-01 08:02:00  38.58  38.61  38.54  38.54  2028.35  AVAX/USDT     0.000259
@@ -65279,119 +65279,119 @@ timestamp
 2025-04-19 20:10:02,502 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
 2025-04-19 20:10:02,502 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
 2025-04-19 20:10:02,585 - INFO -                          open      high       low     close    volume    symbol  next_return
-timestamp                                                                                   
+timestamp
 2024-01-01 08:00:00  42492.46  42494.99  42489.99  42494.98   5.44480  BTC/USDT     0.000144
 2024-01-01 08:01:00  42494.98  42525.00  42494.98  42524.99  17.56484  BTC/USDT    -0.000797
 2024-01-01 08:02:00  42524.99  42529.91  42466.00  42466.50  29.56796  BTC/USDT     0.000383
 2024-01-01 08:03:00  42466.50  42466.54  42452.58  42453.19  11.05415  BTC/USDT     0.000696
 2024-01-01 08:04:00  42453.19  42460.00  42453.19  42460.00   3.26266  BTC/USDT     0.000026
 2025-04-19 20:10:02,685 - INFO -                         open     high      low    close    volume    symbol  next_return
-timestamp                                                                               
+timestamp
 2024-01-01 08:00:00  2284.68  2285.22  2284.51  2285.21   69.0423  ETH/USDT    -0.000656
 2024-01-01 08:01:00  2285.21  2287.38  2285.21  2287.38  162.3417  ETH/USDT    -0.002160
 2024-01-01 08:02:00  2287.38  2287.38  2285.09  2285.20  238.8067  ETH/USDT    -0.001820
 2024-01-01 08:03:00  2285.20  2285.21  2284.73  2284.75   23.6003  ETH/USDT    -0.001689
 2024-01-01 08:04:00  2284.74  2284.75  2284.44  2284.44   91.9279  ETH/USDT    -0.001812
 2025-04-19 20:10:02,758 - INFO -                       open   high    low  close    volume    symbol  next_return
-timestamp                                                                       
+timestamp
 2024-01-01 08:00:00  310.6  311.0  310.5  311.0   522.177  BNB/USDT    -0.001608
 2024-01-01 08:01:00  311.0  311.5  310.9  311.4  1526.291  BNB/USDT    -0.004175
 2024-01-01 08:02:00  311.3  311.4  311.0  311.1   345.528  BNB/USDT    -0.003214
 2024-01-01 08:03:00  311.0  311.1  311.0  311.1    84.918  BNB/USDT    -0.002893
 2024-01-01 08:04:00  311.0  311.3  310.4  310.6  4574.646  BNB/USDT     0.000000
 2025-04-19 20:10:02,833 - INFO -                        open    high     low   close    volume    symbol  next_return
-timestamp                                                                           
+timestamp
 2024-01-01 08:00:00  0.6150  0.6153  0.6150  0.6153  111613.0  XRP/USDT    -0.000650
 2024-01-01 08:01:00  0.6153  0.6156  0.6153  0.6156   83840.0  XRP/USDT    -0.001787
 2024-01-01 08:02:00  0.6155  0.6158  0.6154  0.6154  333872.0  XRP/USDT    -0.001462
 2024-01-01 08:03:00  0.6154  0.6155  0.6154  0.6154   55555.0  XRP/USDT    -0.001462
 2024-01-01 08:04:00  0.6154  0.6154  0.6150  0.6150  104105.0  XRP/USDT    -0.000976
 2025-04-19 20:10:02,910 - INFO -                        open    high     low   close   volume    symbol  next_return
-timestamp                                                                          
+timestamp
 2024-01-01 08:00:00  0.5990  0.5994  0.5987  0.5994  55727.6  ADA/USDT    -0.001001
 2024-01-01 08:01:00  0.5995  0.6000  0.5995  0.5998  45546.6  ADA/USDT    -0.003501
 2024-01-01 08:02:00  0.5997  0.5999  0.5993  0.5993  59028.2  ADA/USDT    -0.002336
 2024-01-01 08:03:00  0.5993  0.5993  0.5986  0.5987  37575.4  ADA/USDT    -0.001169
 2024-01-01 08:04:00  0.5988  0.5990  0.5984  0.5984  41104.0  ADA/USDT    -0.001003
 2025-04-19 20:10:02,981 - INFO -                         open     high      low    close    volume     symbol  next_return
-timestamp                                                                                
+timestamp
 2024-01-01 08:00:00  0.08964  0.08964  0.08960  0.08961  232998.0  DOGE/USDT     0.000112
 2024-01-01 08:01:00  0.08961  0.08971  0.08961  0.08971  188776.0  DOGE/USDT    -0.002118
 2024-01-01 08:02:00  0.08970  0.08970  0.08965  0.08966  557412.0  DOGE/USDT    -0.002008
 2024-01-01 08:03:00  0.08965  0.08965  0.08963  0.08965   51383.0  DOGE/USDT    -0.002454
 2024-01-01 08:04:00  0.08965  0.08965  0.08962  0.08963   56102.0  DOGE/USDT    -0.001897
 2025-04-19 20:10:03,059 - INFO -                        open    high     low   close   volume    symbol  next_return
-timestamp                                                                          
+timestamp
 2024-01-01 08:00:00  102.49  102.61  102.37  102.59  1383.14  SOL/USDT     0.001170
 2024-01-01 08:01:00  102.60  102.74  102.60  102.74   717.17  SOL/USDT    -0.002531
 2024-01-01 08:02:00  102.75  102.90  102.72  102.76  4860.04  SOL/USDT    -0.003503
 2024-01-01 08:03:00  102.75  102.75  102.56  102.60  1152.41  SOL/USDT    -0.002827
 2024-01-01 08:04:00  102.60  102.64  102.55  102.61  1363.73  SOL/USDT    -0.003508
 2025-04-19 20:10:03,137 - INFO -                         open     high      low    close    volume    symbol  next_return
-timestamp                                                                               
+timestamp
 2024-01-01 08:00:00  0.10699  0.10701  0.10698  0.10699   95544.4  TRX/USDT     0.000748
 2024-01-01 08:01:00  0.10699  0.10705  0.10699  0.10704  240798.3  TRX/USDT     0.000467
 2024-01-01 08:02:00  0.10705  0.10705  0.10702  0.10702  147331.8  TRX/USDT     0.000561
 2024-01-01 08:03:00  0.10703  0.10703  0.10700  0.10700   51990.3  TRX/USDT     0.000561
 2024-01-01 08:04:00  0.10701  0.10702  0.10700  0.10701   46659.6  TRX/USDT     0.000093
 2025-04-19 20:10:03,214 - INFO -                       open   high    low  close   volume    symbol  next_return
-timestamp                                                                      
+timestamp
 2024-01-01 08:00:00  8.169  8.170  8.165  8.170  2048.08  DOT/USDT    -0.001591
 2024-01-01 08:01:00  8.170  8.175  8.168  8.174  1506.63  DOT/USDT    -0.003425
 2024-01-01 08:02:00  8.172  8.176  8.165  8.165  3551.59  DOT/USDT    -0.002449
 2024-01-01 08:03:00  8.164  8.164  8.155  8.157   942.90  DOT/USDT    -0.001349
 2024-01-01 08:04:00  8.156  8.156  8.154  8.155   770.91  DOT/USDT    -0.001226
 2025-04-19 20:10:03,288 - INFO -                       open   high    low  close   volume    symbol  next_return
-timestamp                                                                      
+timestamp
 2024-01-01 08:00:00  73.19  73.20  73.18  73.19   74.224  LTC/USDT    -0.001366
 2024-01-01 08:01:00  73.20  73.26  73.20  73.25   73.281  LTC/USDT    -0.002867
 2024-01-01 08:02:00  73.25  73.25  73.16  73.19  193.842  LTC/USDT    -0.001913
 2024-01-01 08:03:00  73.18  73.19  73.17  73.17  228.044  LTC/USDT    -0.001640
 2024-01-01 08:04:00  73.16  73.17  73.15  73.16  110.329  LTC/USDT    -0.001640
 2025-04-19 20:10:03,360 - INFO -                         open     high      low    close        volume     symbol  next_return
-timestamp                                                                                    
+timestamp
 2024-01-01 08:00:00  0.00001  0.00001  0.00001  0.00001  9.810545e+07  SHIB/USDT     0.000000
 2024-01-01 08:01:00  0.00001  0.00001  0.00001  0.00001  8.949892e+08  SHIB/USDT    -0.001929
 2024-01-01 08:02:00  0.00001  0.00001  0.00001  0.00001  2.632063e+09  SHIB/USDT    -0.001929
 2024-01-01 08:03:00  0.00001  0.00001  0.00001  0.00001  3.518282e+08  SHIB/USDT    -0.001931
 2024-01-01 08:04:00  0.00001  0.00001  0.00001  0.00001  4.244917e+08  SHIB/USDT    -0.002893
 2025-04-19 20:10:03,434 - INFO -                       open   high    low  close   volume     symbol  next_return
-timestamp                                                                       
+timestamp
 2024-01-01 08:00:00  38.54  38.57  38.50  38.55  1624.95  AVAX/USDT     0.000778
 2024-01-01 08:01:00  38.54  38.58  38.54  38.57   409.97  AVAX/USDT    -0.000778
 2024-01-01 08:02:00  38.58  38.61  38.54  38.54  2028.35  AVAX/USDT     0.000259
 2024-01-01 08:03:00  38.53  38.54  38.48  38.48  1525.97  AVAX/USDT     0.001819
 2024-01-01 08:04:00  38.48  38.49  38.46  38.49   531.07  AVAX/USDT     0.001299
 2025-04-19 20:10:03,507 - INFO -                       open   high    low  close   volume    symbol  next_return
-timestamp                                                                      
+timestamp
 2024-01-01 08:00:00  7.301  7.301  7.294  7.294   211.48  UNI/USDT    -0.004250
 2024-01-01 08:01:00  7.296  7.316  7.296  7.313  1613.94  UNI/USDT    -0.007794
 2024-01-01 08:02:00  7.314  7.314  7.305  7.310  3096.01  UNI/USDT    -0.006840
 2024-01-01 08:03:00  7.306  7.310  7.300  7.309   377.94  UNI/USDT    -0.007251
 2024-01-01 08:04:00  7.307  7.309  7.304  7.304   197.83  UNI/USDT    -0.006572
 2025-04-19 20:10:03,582 - INFO -                        open    high     low   close    volume     symbol  next_return
-timestamp                                                                            
+timestamp
 2024-01-01 08:00:00  15.219  15.232  15.215  15.221   4178.22  LINK/USDT    -0.004468
 2024-01-01 08:01:00  15.221  15.243  15.221  15.242   7481.43  LINK/USDT    -0.007151
 2024-01-01 08:02:00  15.242  15.261  15.217  15.237  12012.41  LINK/USDT    -0.007088
 2024-01-01 08:03:00  15.237  15.239  15.224  15.235   3414.88  LINK/USDT    -0.006826
 2024-01-01 08:04:00  15.235  15.235  15.208  15.208   5045.64  LINK/USDT    -0.005063
 2025-04-19 20:10:03,651 - INFO -                        open    high     low   close   volume     symbol  next_return
-timestamp                                                                           
+timestamp
 2024-01-01 08:00:00  10.697  10.699  10.695  10.699   608.86  ATOM/USDT     0.000467
 2024-01-01 08:01:00  10.699  10.707  10.699  10.706  2865.33  ATOM/USDT    -0.001494
 2024-01-01 08:02:00  10.704  10.707  10.699  10.701  1217.97  ATOM/USDT    -0.001121
 2024-01-01 08:03:00  10.700  10.702  10.697  10.700  1384.03  ATOM/USDT    -0.001121
 2024-01-01 08:04:00  10.700  10.700  10.697  10.697   124.09  ATOM/USDT    -0.000748
 2025-04-19 20:10:03,726 - INFO -                       open   high    low  close  volume    symbol  next_return
-timestamp                                                                     
+timestamp
 2024-01-01 08:00:00  21.96  21.96  21.93  21.94  643.68  ETC/USDT    -0.000912
 2024-01-01 08:01:00  21.95  21.98  21.95  21.98  349.92  ETC/USDT    -0.003185
 2024-01-01 08:02:00  21.97  21.97  21.95  21.95  266.48  ETC/USDT    -0.002733
 2024-01-01 08:03:00  21.95  21.95  21.94  21.95   16.93  ETC/USDT    -0.002278
 2024-01-01 08:04:00  21.95  21.95  21.94  21.94   21.16  ETC/USDT    -0.001823
 2025-04-19 20:10:03,804 - INFO -                       open   high    low  close    volume    symbol  next_return
-timestamp                                                                       
+timestamp
 2024-01-01 08:00:00  6.982  7.009  6.975  6.998  29611.53  FIL/USDT     0.015862
 2024-01-01 08:01:00  6.998  7.016  6.996  7.007  35882.75  FIL/USDT     0.007849
 2024-01-01 08:02:00  7.006  7.016  6.979  6.979  18300.11  FIL/USDT     0.010030
@@ -76740,7 +76740,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998045
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994647
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.649006
@@ -76770,7 +76770,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.997532
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.993397
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.655256
@@ -76800,7 +76800,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998045
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994615
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.659712
@@ -76830,7 +76830,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.997981
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.993942
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.655673
@@ -76860,7 +76860,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998077
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994583
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.650224
@@ -76890,7 +76890,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998077
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.995000
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.656282
@@ -76920,7 +76920,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998077
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994840
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.652468
@@ -76950,7 +76950,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998045
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994359
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.652340
@@ -76980,7 +76980,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998045
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994167
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.654904
@@ -77010,7 +77010,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998077
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994840
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.647853
@@ -77040,7 +77040,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998077
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.995192
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.653622
@@ -77070,7 +77070,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998013
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994423
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.658397
@@ -77100,7 +77100,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998045
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.995032
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.650897
@@ -77130,7 +77130,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.997853
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.993974
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.653910
@@ -77160,7 +77160,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998077
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.995064
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.660897
@@ -77190,7 +77190,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.997500
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.993590
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.650801
@@ -77220,7 +77220,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998077
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994872
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.655513
@@ -77250,7 +77250,7 @@ ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5)                             
 subtract(ts_mean(@close,20),multiply(#2,ts_std(@close,20)))                           0.998077
 subtract(ts_min(subtract(ts_ema(@close,12),ts_ema(@close,26)),60),ts_min(@low,60))    1.000000
 ts_ema(@close,12)                                                                     1.000000
-                                                                                        ...   
+                                                                                        ...
 multiply(ts_zscore(ts_rs(@close, 20),30),relu(ts_rank(@volume,10)))                   0.994712
 divide(ts_accelerate(ts_wmean(@close,@volume,10),5),add(ts_std(@close,20),#0.001))    0.980769
 ts_filter_top_ratio(ts_rs(@close, 15),ts_concent(@close,30),30,0.2)                   0.652244
@@ -77348,3 +77348,1042 @@ ts_ema(@close,10)                                                               
 2025-04-19 20:29:39,230 - INFO - divide(ts_rs(@close, 15),add(ts_concent(@close,30),#0.001))
 2025-04-19 20:29:39,230 - INFO - add(ts_ema(@close,20),multiply(#2,ts_std(@close,20)))
 2025-04-19 20:29:39,232 - INFO - 原 CSV 文件已更新，增加 'delete' 列：/home/yin/code/agent/factor_tree_server/features/filtered_features.csv
+2025-04-19 22:43:21,886 - INFO - Processing request of type ListToolsRequest
+2025-04-19 22:43:21,896 - INFO - Processing request of type ListResourcesRequest
+2025-04-19 22:43:21,900 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-19 22:43:36,773 - INFO - Processing request of type ListToolsRequest
+2025-04-19 22:43:36,775 - INFO - Processing request of type ListResourcesRequest
+2025-04-19 22:43:36,777 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-19 23:00:04,204 - INFO - Processing request of type CallToolRequest
+2025-04-19 23:00:04,206 - INFO - Testing performance of expression: ts_accelerate(ts_wmean(@close,@volume,30),60)
+2025-04-19 23:00:04,206 - INFO - Reason: 量价加速度因子：30周期量价加权值的60周期加速度，捕捉量价协同加速效应。根据牛顿力学原理，价格加速度反映趋势强度变化
+2025-04-19 23:00:04,206 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:00:04,206 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:00:43,403 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.015902366157113074, IR=-0.46804131106121377, Sharpe=-0.22476834162879095
+2025-04-19 23:00:43,413 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.0036449331110872583, IR=-0.1392906071163107, Sharpe=-0.05625708661746121
+2025-04-19 23:00:43,413 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.031037874723790562, IR=-1.0887736014744234, Sharpe=-1.148363776292557
+2025-04-19 23:00:43,413 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.002649149200361808, IR=-0.09659403178405199, Sharpe=-0.03739051945543332
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.06261171768480114, IR=-1.9273258651886707, Sharpe=-1.5773313732280647
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.0077734073677061775, IR=-0.24652598063252254, Sharpe=-0.3587121967374205
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.026891616866930656, IR=1.0700531714208426, Sharpe=0.9425441436304
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.017136763618058173, IR=0.40992443611642554, Sharpe=0.5150577562653091
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.02253393929287388, IR=0.8492786672584848, Sharpe=0.7612376339185322
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.007579483025286334, IR=-0.4717380251915137, Sharpe=-0.5752196954271669
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.03668241528577342, IR=1.4878048067498888, Sharpe=1.1654274661625001
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.06294470862259109, IR=-1.884226035140015, Sharpe=-1.919583783904857
+2025-04-19 23:00:43,414 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.019085361102436554, IR=-0.7053876071480586, Sharpe=-0.6496314881295138
+2025-04-19 23:00:45,177 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.0036708055631083213, IR=0.23946263832451722, Sharpe=0.33235699569839205
+2025-04-19 23:00:45,178 - INFO - Combined IC: -0.0076, IR: -0.2629, Sharpe: -0.2022
+2025-04-19 23:00:45,187 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:00:45,190 - INFO - Testing performance of expression: divide(ts_conv(ts_diff(@close,1),ts_std(@volume,30),30),ts_std(@close,30))
+2025-04-19 23:00:45,191 - INFO - Reason: 量价协同波动：价格变化与成交量波动的30周期卷积，标准化后衡量量价共振强度。卷积运算可捕捉非线性关系
+2025-04-19 23:00:45,191 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:00:45,191 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:01:24,552 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.004784839120757539, IR=0.10377302555973282, Sharpe=0.0655115057702764
+2025-04-19 23:01:24,563 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.0296578550505122, IR=-0.9248537074292663, Sharpe=-0.6032812703854991
+2025-04-19 23:01:24,563 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.024870708166585494, IR=-0.8831326007017057, Sharpe=-0.9178324156277433
+2025-04-19 23:01:24,563 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.026879405513534353, IR=0.9769475408492715, Sharpe=0.78993166711168
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.037382756517826236, IR=-1.1768436303582326, Sharpe=-1.036952817161519
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.001839092953996148, IR=-0.06400164905213625, Sharpe=-0.15124110193159246
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.01623367902303365, IR=0.543373361877704, Sharpe=0.4919367367665438
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.030170619204262356, IR=-1.0944286456662122, Sharpe=-0.9255025671070826
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.005960110518186798, IR=0.20802636693922721, Sharpe=0.2061579656199114
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0014708977553986357, IR=-0.06257853997549172, Sharpe=-0.096901285094346
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.024092659847854664, IR=-1.026955479272642, Sharpe=-1.1285833035438109
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.0036907458285361763, IR=0.06591429460209514, Sharpe=0.22365899025385194
+2025-04-19 23:01:24,564 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.006131355871748936, IR=-0.20807864539944418, Sharpe=-0.3001259854884083
+2025-04-19 23:01:26,348 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.0004257342940231179, IR=-0.010809762619322719, Sharpe=-0.03252205756591084
+2025-04-19 23:01:26,348 - INFO - Combined IC: -0.0070, IR: -0.3802, Sharpe: -0.2440
+2025-04-19 23:01:26,356 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:01:26,356 - INFO - Dumping factors: ['divide(ts_conv(ts_diff(@close,1),ts_std(@volume,30),30),ts_std(@close,30))']
+2025-04-19 23:01:26,356 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-19 23:01:26,740 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_240.parquet
+2025-04-19 23:01:27,213 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_240.parquet
+2025-04-19 23:01:27,217 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_240.parquet
+2025-04-19 23:01:27,221 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_240.parquet
+2025-04-19 23:01:27,227 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_240.parquet
+2025-04-19 23:01:27,228 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_240.parquet
+2025-04-19 23:01:27,511 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_240.parquet
+2025-04-19 23:01:27,811 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_240.parquet
+2025-04-19 23:01:27,827 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_240.parquet
+2025-04-19 23:01:27,881 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_240.parquet
+2025-04-19 23:01:27,884 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_240.parquet
+2025-04-19 23:01:27,888 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_240.parquet
+2025-04-19 23:01:28,196 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_240.parquet
+2025-04-19 23:01:28,491 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_240.parquet
+2025-04-19 23:01:28,500 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_240.parquet
+2025-04-19 23:01:28,508 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_240.parquet
+2025-04-19 23:01:28,513 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_240.parquet
+2025-04-19 23:01:28,515 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_240.parquet
+2025-04-19 23:01:28,857 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_240.parquet
+2025-04-19 23:01:28,908 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_240.parquet
+2025-04-19 23:01:29,003 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_240.parquet
+2025-04-19 23:01:29,019 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_240.parquet
+2025-04-19 23:01:29,161 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_240.parquet
+2025-04-19 23:01:29,167 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_240.parquet
+2025-04-19 23:01:29,593 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_240.parquet
+2025-04-19 23:01:29,612 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_240.parquet
+2025-04-19 23:01:29,785 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_240.parquet
+2025-04-19 23:01:29,806 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_240.parquet
+2025-04-19 23:01:29,810 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_240.parquet
+2025-04-19 23:01:29,904 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_240.parquet
+2025-04-19 23:01:30,289 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_240.parquet
+2025-04-19 23:01:30,333 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_240.parquet
+2025-04-19 23:01:30,346 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_240.parquet
+2025-04-19 23:01:30,441 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_240.parquet
+2025-04-19 23:01:30,456 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_240.parquet
+2025-04-19 23:01:30,564 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_240.parquet
+2025-04-19 23:01:30,906 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_240.parquet
+2025-04-19 23:01:31,068 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_240.parquet
+2025-04-19 23:01:31,076 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_240.parquet
+2025-04-19 23:01:31,338 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_240.parquet
+2025-04-19 23:01:31,356 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_240.parquet
+2025-04-19 23:01:31,357 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_240.parquet
+2025-04-19 23:01:31,680 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_240.parquet
+2025-04-19 23:01:31,817 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_240.parquet
+2025-04-19 23:01:31,918 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_240.parquet
+2025-04-19 23:01:31,979 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_240.parquet
+2025-04-19 23:01:31,982 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_240.parquet
+2025-04-19 23:01:32,094 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_240.parquet
+2025-04-19 23:01:32,368 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_240.parquet
+2025-04-19 23:01:32,537 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_240.parquet
+2025-04-19 23:01:32,636 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_240.parquet
+2025-04-19 23:01:32,638 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_240.parquet
+2025-04-19 23:01:32,663 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_240.parquet
+2025-04-19 23:01:32,798 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_240.parquet
+2025-04-19 23:01:33,045 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_240.parquet
+2025-04-19 23:01:33,069 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_240.parquet
+2025-04-19 23:01:33,245 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_240.parquet
+2025-04-19 23:01:33,247 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_240.parquet
+2025-04-19 23:01:33,305 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_240.parquet
+2025-04-19 23:01:33,387 - INFO - Factor 240 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_240.parquet
+2025-04-19 23:01:33,394 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-19 23:01:33,397 - INFO - Calculating correlation for new expression: divide(ts_conv(ts_diff(@close,1),ts_std(@volume,30),30),ts_std(@close,30))
+2025-04-19 23:01:33,397 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-19 23:02:11,539 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,540 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,540 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,540 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,541 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,541 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,541 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,542 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,542 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,542 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,543 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,543 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,543 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:11,678 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:12,426 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:12,508 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:12,525 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:12,542 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:02:12,706 - INFO - 新因子 divide(ts_conv(ts_diff(@close,1),ts_std(@volume,30),30),ts_std(@close,30)) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-19 23:02:12,713 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv
+2025-04-19 23:02:12,715 - WARNING - warning: parsing expression with: ts_downvarpct(ts_ret(@close,30), 60)
+ do not match origin expression.
+2025-04-19 23:02:12,716 - INFO - Testing performance of expression: ts_downvarpct(ts_ret(@close,30), 60)
+2025-04-19 23:02:12,717 - INFO - Reason: 下行风险溢价：60周期下行方差占比，衡量市场避险情绪。行为金融学中的损失厌恶理论表明下行风险对收益率有显著影响
+2025-04-19 23:02:12,717 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:02:12,717 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:02:52,949 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:52,954 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:54,752 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=nan, IR=0, Sharpe=0
+2025-04-19 23:02:54,752 - INFO - Combined IC: nan, IR: 0.0000, Sharpe: 0.0000
+2025-04-19 23:02:54,759 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:02:54,762 - WARNING - warning: parsing expression with: ts_rawskew(ts_diff(@close,3), 30)
+ do not match origin expression.
+2025-04-19 23:02:54,763 - INFO - Testing performance of expression: ts_rawskew(ts_diff(@close,3), 30)
+2025-04-19 23:02:54,763 - INFO - Reason: 价格偏度动量：30周期价格变化的原始偏度，捕捉分布形态变化。市场微观结构理论认为偏度变化预示趋势反转
+2025-04-19 23:02:54,763 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:02:54,763 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:03:35,142 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.005018710349176076, IR=-0.18860260368101825, Sharpe=-0.19233551614063743
+2025-04-19 23:03:35,147 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.02327052998468128, IR=-0.7873725317792432, Sharpe=-0.766600984389051
+2025-04-19 23:03:35,147 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.017534845259859533, IR=0.742023225197073, Sharpe=0.6487820301369426
+2025-04-19 23:03:35,147 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04621395826774845, IR=-0.7387383890299554, Sharpe=-0.5397041745210571
+2025-04-19 23:03:35,147 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.002812433507553334, IR=-0.027971784825690967, Sharpe=0.13148987795108916
+2025-04-19 23:03:35,147 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.05356768591665481, IR=-0.5415330874786318, Sharpe=-0.8610670498867757
+2025-04-19 23:03:35,147 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.03160281407240428, IR=0.6400480749927124, Sharpe=0.6999412720408383
+2025-04-19 23:03:35,148 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.012190790034139544, IR=-0.16848634633323029, Sharpe=0.004935906466593807
+2025-04-19 23:03:35,148 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.019367339074794463, IR=-0.4834895138705638, Sharpe=-0.5785883701117489
+2025-04-19 23:03:35,148 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.016472044284139117, IR=-0.34602951610036475, Sharpe=-0.5847681457448203
+2025-04-19 23:03:35,148 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.04886868435736147, IR=-0.26204736374374327, Sharpe=-0.04937302364884177
+2025-04-19 23:03:35,148 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.02053138447720962, IR=-0.6869929779341815, Sharpe=-0.5528739356489627
+2025-04-19 23:03:35,148 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.04052052098450322, IR=0.34391887404051935, Sharpe=0.5250043178556102
+2025-04-19 23:03:36,953 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.011709305613908061, IR=0.30431345654132086, Sharpe=0.3239428378247694
+2025-04-19 23:03:36,953 - INFO - Combined IC: -0.0105, IR: -0.3792, Sharpe: -0.1279
+2025-04-19 23:03:36,961 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:03:36,964 - INFO - Testing performance of expression: ts_tcorr(@close,60)
+2025-04-19 23:03:36,964 - INFO - Reason: 价格自相关强度：60周期自相关系数，衡量趋势持续性。有效市场假说中，自相关显著存在表明市场非有效性
+2025-04-19 23:03:36,964 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:03:36,964 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:04:19,279 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.015577243905742694, IR=0.6157717428463342, Sharpe=0.4163333325116386
+2025-04-19 23:04:19,288 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.025195877367870156, IR=0.9684415392723122, Sharpe=1.0030712331079807
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.010606797974516259, IR=-0.3892057924963692, Sharpe=-0.37245824521431414
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.05754860033775923, IR=-1.2639873609506762, Sharpe=-1.0654961091569934
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.05192175949904751, IR=1.9951812324526566, Sharpe=1.8001007087295673
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.00792680973606576, IR=-0.238362207172727, Sharpe=-0.22537167977545464
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.017553988448743285, IR=-0.505072810771451, Sharpe=-0.40896687727775566
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.009086000522455428, IR=0.3236416252980431, Sharpe=0.31398345916809905
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.030719108456022375, IR=-1.4563791149020295, Sharpe=-1.4509339147176576
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.005704165905289427, IR=-0.21424263259796703, Sharpe=-0.3015707731410876
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.041468042890792436, IR=1.5414623282966942, Sharpe=1.20256892179637
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.01294318177837733, IR=0.43977045531699377, Sharpe=0.41811389580065533
+2025-04-19 23:04:19,289 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.023129178106636752, IR=1.0439010693423947, Sharpe=1.0396832867111043
+2025-04-19 23:04:21,261 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.008670550678795111, IR=-0.2999201495107996, Sharpe=-0.3295327574992599
+2025-04-19 23:04:21,262 - INFO - Combined IC: 0.0029, IR: 0.1044, Sharpe: 0.1457
+2025-04-19 23:04:21,270 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:04:21,273 - INFO - Testing performance of expression: subtract(ts_max(ts_zscore(@close,30),60),ts_min(ts_zscore(@close,30),60))
+2025-04-19 23:04:21,274 - INFO - Reason: 价格波动通道：30周期Z-score的60周期极差，结合布林带通道突破理论，识别波动率扩张阶段
+2025-04-19 23:04:21,274 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:04:21,274 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:05:01,568 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.03306506930444272, IR=-1.6750510500077913, Sharpe=-1.2914378768710237
+2025-04-19 23:05:01,578 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.02196512755163444, IR=-0.8082649379095038, Sharpe=-0.8579460823515015
+2025-04-19 23:05:01,578 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.0068815162849890695, IR=0.28019617665175367, Sharpe=0.21747891368597666
+2025-04-19 23:05:01,578 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.018668760694127148, IR=-0.7288636597492392, Sharpe=-0.7721357178021305
+2025-04-19 23:05:01,578 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.015282151263281514, IR=0.5547071407353522, Sharpe=0.49880605839668646
+2025-04-19 23:05:01,578 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.03208450930888799, IR=-1.0877334785648491, Sharpe=-0.8671490504733195
+2025-04-19 23:05:01,579 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.017763396683298155, IR=0.9247473671210421, Sharpe=1.0076140768949504
+2025-04-19 23:05:01,579 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.003238406632161031, IR=-0.11907846362808432, Sharpe=-0.1045773129740948
+2025-04-19 23:05:01,579 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.029109088377871677, IR=-1.014687748401494, Sharpe=-0.854780276726026
+2025-04-19 23:05:01,579 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.015109064407449952, IR=-0.6200430174029676, Sharpe=-0.530028439850455
+2025-04-19 23:05:01,579 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.010575147351243132, IR=0.3866952408020698, Sharpe=0.29864287842266385
+2025-04-19 23:05:01,579 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.011900453973961929, IR=-0.3779197607263517, Sharpe=-0.6108879893043859
+2025-04-19 23:05:01,579 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.029172179320344098, IR=1.0652487770645533, Sharpe=1.07698996025611
+2025-04-19 23:05:03,425 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.03208101045744669, IR=1.272260695790218, Sharpe=1.233234777946661
+2025-04-19 23:05:03,425 - INFO - Combined IC: -0.0038, IR: -0.1761, Sharpe: -0.1112
+2025-04-19 23:05:03,433 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:05:03,436 - INFO - Testing performance of expression: divide(ts_sum(multiply(ts_accelerate(@close,5),relu(ts_ret(@volume,5))),30),ts_sum(relu(ts_ret(@volume,5)),30))
+2025-04-19 23:05:03,436 - INFO - Reason: 量能加速因子：5周期价格加速度与成交量正收益的30周期加权平均，反映资金流入加速效应
+2025-04-19 23:05:03,436 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:05:03,436 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:05:44,869 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.018791569845225613, IR=-0.4118759373493805, Sharpe=-0.12005730853791513
+2025-04-19 23:05:44,880 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.02507009591616617, IR=0.7089940323411951, Sharpe=0.6763503896908183
+2025-04-19 23:05:44,880 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.018683127105732188, IR=0.5052326358967152, Sharpe=0.5117828078798142
+2025-04-19 23:05:44,880 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.013281683757086417, IR=0.41812448335686353, Sharpe=0.46095516194247144
+2025-04-19 23:05:44,880 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.043706017110013554, IR=-1.447712483523413, Sharpe=-1.0040559896762473
+2025-04-19 23:05:44,880 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.003043319700820247, IR=0.09097323798970966, Sharpe=-0.02692353504663538
+2025-04-19 23:05:44,881 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.009626927622701167, IR=-0.33470681493348114, Sharpe=-0.3973560767776358
+2025-04-19 23:05:44,881 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.0033410299129316336, IR=0.11188285505518464, Sharpe=0.12348762765273452
+2025-04-19 23:05:44,881 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.015135811609632507, IR=-0.48181809309944706, Sharpe=-0.4559010084646499
+2025-04-19 23:05:44,881 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.050608033321448476, IR=2.553864540924249, Sharpe=2.0169398179199103
+2025-04-19 23:05:44,881 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04443508307022184, IR=-1.1304043614222, Sharpe=-1.164439623131012
+2025-04-19 23:05:44,881 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.01341243454367982, IR=-0.3052785698626948, Sharpe=-0.11133946579685743
+2025-04-19 23:05:44,881 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.0011345150786863508, IR=-0.02701008228515787, Sharpe=-0.14965765946845713
+2025-04-19 23:05:46,790 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.01802506487190843, IR=0.7433359160378108, Sharpe=0.9023124626574001
+2025-04-19 23:05:46,790 - INFO - Combined IC: -0.0010, IR: -0.0405, Sharpe: 0.0901
+2025-04-19 23:05:46,798 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,802 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,803 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,804 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,805 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Degrees of freedom <= 0 for slice.
+2025-04-19 23:05:46,806 - INFO - Warning: RuntimeWarning: Mean of empty slice
+2025-04-19 23:15:50,429 - INFO - Processing request of type ListToolsRequest
+2025-04-19 23:15:50,432 - INFO - Processing request of type ListResourcesRequest
+2025-04-19 23:15:50,434 - INFO - Processing request of type ListResourceTemplatesRequest
+2025-04-19 23:18:48,772 - INFO - Processing request of type CallToolRequest
+2025-04-19 23:18:48,773 - INFO - Testing performance of expression: divide(ts_accelerate(@close,15),ts_std(@close,30))
+2025-04-19 23:18:48,773 - INFO - Reason: Price acceleration factor: Captures second-order momentum of price changes with 15-period window aligning with 30-minute prediction. Based on trend-following theory that acceleration changes lead price breakthroughs.
+2025-04-19 23:18:48,773 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:18:48,773 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:19:27,744 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.014513168291140688, IR=-1.0447675253366986, Sharpe=-0.8237794492396475
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.005766302867354421, IR=0.3727341010754357, Sharpe=0.3194740921238775
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.017539466896573423, IR=-1.6072590428588722, Sharpe=-1.511056715333266
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.01713996284071547, IR=-1.2275967368182534, Sharpe=-1.2175546976934337
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.0019070717470185382, IR=0.14070448425618942, Sharpe=0.3121923316460401
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.016256655192877098, IR=-1.490492012725018, Sharpe=-1.6743495762215501
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.008569887458624165, IR=-0.6257490152096437, Sharpe=-0.6509623079419435
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.001180894204312846, IR=-0.08555431233441024, Sharpe=-0.05144794397950826
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.01571615432561778, IR=-1.397047997635683, Sharpe=-1.3484505019693371
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.018421886026297116, IR=-1.2806658541945775, Sharpe=-1.0698264562723026
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.010507910993450517, IR=0.9129931125431442, Sharpe=0.817041251541702
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.011219119737228871, IR=-0.9243687337898755, Sharpe=-0.9028944768728724
+2025-04-19 23:19:27,754 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.01583831202179775, IR=-1.4722785284114273, Sharpe=-1.5330419775446826
+2025-04-19 23:19:29,467 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.008495862950550817, IR=-0.7564179323408022, Sharpe=-0.8340404819168922
+2025-04-19 23:19:29,467 - INFO - Combined IC: -0.0091, IR: -0.9830, Sharpe: -0.7263
+2025-04-19 23:19:29,475 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:19:29,475 - INFO - Dumping factors: ['divide(ts_accelerate(@close,15),ts_std(@close,30))']
+2025-04-19 23:19:29,475 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-19 23:19:29,792 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_241.parquet
+2025-04-19 23:19:30,344 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_241.parquet
+2025-04-19 23:19:30,520 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_241.parquet
+2025-04-19 23:19:30,526 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_241.parquet
+2025-04-19 23:19:30,542 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_241.parquet
+2025-04-19 23:19:30,546 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_241.parquet
+2025-04-19 23:19:30,905 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_241.parquet
+2025-04-19 23:19:31,246 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_241.parquet
+2025-04-19 23:19:31,362 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_241.parquet
+2025-04-19 23:19:31,445 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_241.parquet
+2025-04-19 23:19:31,566 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_241.parquet
+2025-04-19 23:19:31,567 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_241.parquet
+2025-04-19 23:19:31,945 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_241.parquet
+2025-04-19 23:19:32,234 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_241.parquet
+2025-04-19 23:19:32,459 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_241.parquet
+2025-04-19 23:19:32,465 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_241.parquet
+2025-04-19 23:19:32,466 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_241.parquet
+2025-04-19 23:19:32,477 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_241.parquet
+2025-04-19 23:19:33,165 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_241.parquet
+2025-04-19 23:19:33,348 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_241.parquet
+2025-04-19 23:19:33,456 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_241.parquet
+2025-04-19 23:19:33,471 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_241.parquet
+2025-04-19 23:19:33,484 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_241.parquet
+2025-04-19 23:19:33,495 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_241.parquet
+2025-04-19 23:19:33,814 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_241.parquet
+2025-04-19 23:19:34,120 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_241.parquet
+2025-04-19 23:19:34,145 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_241.parquet
+2025-04-19 23:19:34,327 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_241.parquet
+2025-04-19 23:19:34,377 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_241.parquet
+2025-04-19 23:19:34,385 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_241.parquet
+2025-04-19 23:19:34,704 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_241.parquet
+2025-04-19 23:19:35,029 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_241.parquet
+2025-04-19 23:19:35,118 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_241.parquet
+2025-04-19 23:19:35,287 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_241.parquet
+2025-04-19 23:19:35,300 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_241.parquet
+2025-04-19 23:19:35,321 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_241.parquet
+2025-04-19 23:19:35,693 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_241.parquet
+2025-04-19 23:19:35,702 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_241.parquet
+2025-04-19 23:19:35,835 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_241.parquet
+2025-04-19 23:19:35,934 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_241.parquet
+2025-04-19 23:19:36,044 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_241.parquet
+2025-04-19 23:19:36,097 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_241.parquet
+2025-04-19 23:19:36,408 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_241.parquet
+2025-04-19 23:19:36,647 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_241.parquet
+2025-04-19 23:19:36,739 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_241.parquet
+2025-04-19 23:19:36,767 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_241.parquet
+2025-04-19 23:19:36,929 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_241.parquet
+2025-04-19 23:19:36,936 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_241.parquet
+2025-04-19 23:19:37,378 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_241.parquet
+2025-04-19 23:19:37,472 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_241.parquet
+2025-04-19 23:19:37,487 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_241.parquet
+2025-04-19 23:19:37,741 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_241.parquet
+2025-04-19 23:19:37,845 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_241.parquet
+2025-04-19 23:19:37,854 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_241.parquet
+2025-04-19 23:19:38,119 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_241.parquet
+2025-04-19 23:19:38,230 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_241.parquet
+2025-04-19 23:19:38,347 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_241.parquet
+2025-04-19 23:19:38,633 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_241.parquet
+2025-04-19 23:19:38,650 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_241.parquet
+2025-04-19 23:19:38,651 - INFO - Factor 241 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_241.parquet
+2025-04-19 23:19:38,653 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-19 23:19:38,657 - INFO - Calculating correlation for new expression: divide(ts_accelerate(@close,15),ts_std(@close,30))
+2025-04-19 23:19:38,657 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-19 23:20:16,034 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,036 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,036 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,036 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,036 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,037 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,037 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,037 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,037 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,155 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,798 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,874 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,888 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:16,902 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:20:17,037 - INFO - 新因子 divide(ts_accelerate(@close,15),ts_std(@close,30)) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-19 23:20:17,042 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv
+2025-04-19 23:20:17,045 - INFO - Testing performance of expression: multiply(ts_concent(ts_ret(@close,1),20),ts_rs(@close,20))
+2025-04-19 23:20:17,045 - INFO - Reason: Concentration breakout factor: 20-period return concentration measures market focus, combined with relative strength confirms trend continuity. Aligns with energy aggregation theory in market microstructure.
+2025-04-19 23:20:17,045 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:20:17,045 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:20:59,440 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.005363117293545433, IR=-0.24187726540491475, Sharpe=-0.3612066733041472
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0039866147018035, IR=-0.24796121498505685, Sharpe=-0.18773014174370403
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.0007467032919203535, IR=-0.051641792758512564, Sharpe=-0.06306139799812169
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.0054080982321124986, IR=-0.464256767125741, Sharpe=-0.5372218368459009
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.009272622353103884, IR=-0.5214698520627402, Sharpe=-0.4658743434965279
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.010640819387619859, IR=-0.5999088199066388, Sharpe=-0.5678826560094443
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.0011207261576134568, IR=-0.06431562153282429, Sharpe=-0.10594029295507806
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.01040520907874062, IR=0.6636790892156242, Sharpe=0.5484806969514041
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.013676644726919266, IR=-0.6348660568545047, Sharpe=-0.6379950065624392
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.010177978226215106, IR=-0.5590654661094648, Sharpe=-0.6221595351106352
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.018566736966539137, IR=-1.1052874342924328, Sharpe=-0.9049276000388061
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.01068380658291539, IR=0.6221913500042129, Sharpe=0.5779833606873629
+2025-04-19 23:20:59,450 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.005334043100299023, IR=-0.43444661360469805, Sharpe=-0.4317907667978123
+2025-04-19 23:21:01,474 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.0005647074520140756, IR=-0.04383715870938569, Sharpe=-0.08813883687305313
+2025-04-19 23:21:01,475 - INFO - Combined IC: -0.0046, IR: -0.5775, Sharpe: -0.2748
+2025-04-19 23:21:01,483 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:21:01,487 - INFO - Testing performance of expression: subtract(ts_autocorr(@close,30),ts_mean(@close,15))
+2025-04-19 23:21:01,487 - INFO - Reason: Cycle reversal factor: 30-period autocorrelation detects periodicity decay, difference with 15-period MA captures reversal timing. Applies mean-reversion strategy from statistical arbitrage.
+2025-04-19 23:21:01,487 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:21:01,487 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:21:42,775 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.05790202497481139, IR=1.527185294516696, Sharpe=1.2744637743175367
+2025-04-19 23:21:42,780 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.03850416123784958, IR=1.4148915458896687, Sharpe=1.1248452615098385
+2025-04-19 23:21:42,780 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.06792204671785787, IR=1.4751896099722308, Sharpe=1.3697471990673964
+2025-04-19 23:21:42,780 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.055095959702742774, IR=1.198458831960959, Sharpe=1.1075687506274465
+2025-04-19 23:21:42,780 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.053535550764271383, IR=1.4669050090374052, Sharpe=1.315456769748519
+2025-04-19 23:21:42,781 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.06890351462938699, IR=1.6852493541739273, Sharpe=1.551445329936315
+2025-04-19 23:21:42,781 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.0619198569045278, IR=1.8993142425538794, Sharpe=1.9403630608081208
+2025-04-19 23:21:42,781 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.012776125113309722, IR=0.5022045319837708, Sharpe=0.34142229298416343
+2025-04-19 23:21:42,781 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.020637411492412844, IR=0.5906733900371881, Sharpe=0.7097967714837129
+2025-04-19 23:21:42,781 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.0539423532299909, IR=1.2879739729571258, Sharpe=1.449629984618019
+2025-04-19 23:21:42,781 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.07108603550911638, IR=2.5783795242876746, Sharpe=2.724886759127171
+2025-04-19 23:21:42,781 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.052193304743625185, IR=1.5921547033907026, Sharpe=1.8713673517020386
+2025-04-19 23:21:42,781 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.03082938307379143, IR=1.266070943534296, Sharpe=1.3303898451063576
+2025-04-19 23:21:44,841 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.06315943934844442, IR=1.954253694601186, Sharpe=1.8207330418057368
+2025-04-19 23:21:44,842 - INFO - Combined IC: 0.0506, IR: 2.8866, Sharpe: 1.4237
+2025-04-19 23:21:44,851 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:21:44,851 - INFO - Dumping factors: ['subtract(ts_autocorr(@close,30),ts_mean(@close,15))']
+2025-04-19 23:21:44,851 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-19 23:21:45,287 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_242.parquet
+2025-04-19 23:21:45,603 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_242.parquet
+2025-04-19 23:21:45,643 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_242.parquet
+2025-04-19 23:21:45,647 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_242.parquet
+2025-04-19 23:21:45,655 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_242.parquet
+2025-04-19 23:21:45,665 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_242.parquet
+2025-04-19 23:21:46,200 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_242.parquet
+2025-04-19 23:21:46,235 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_242.parquet
+2025-04-19 23:21:46,291 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_242.parquet
+2025-04-19 23:21:46,376 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_242.parquet
+2025-04-19 23:21:46,451 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_242.parquet
+2025-04-19 23:21:46,456 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_242.parquet
+2025-04-19 23:21:46,867 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_242.parquet
+2025-04-19 23:21:46,907 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_242.parquet
+2025-04-19 23:21:46,943 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_242.parquet
+2025-04-19 23:21:47,171 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_242.parquet
+2025-04-19 23:21:47,179 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_242.parquet
+2025-04-19 23:21:47,187 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_242.parquet
+2025-04-19 23:21:47,557 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_242.parquet
+2025-04-19 23:21:47,588 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_242.parquet
+2025-04-19 23:21:47,738 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_242.parquet
+2025-04-19 23:21:47,885 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_242.parquet
+2025-04-19 23:21:47,896 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_242.parquet
+2025-04-19 23:21:47,995 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_242.parquet
+2025-04-19 23:21:48,289 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_242.parquet
+2025-04-19 23:21:48,375 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_242.parquet
+2025-04-19 23:21:48,549 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_242.parquet
+2025-04-19 23:21:48,555 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_242.parquet
+2025-04-19 23:21:48,724 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_242.parquet
+2025-04-19 23:21:48,737 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_242.parquet
+2025-04-19 23:21:49,028 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_242.parquet
+2025-04-19 23:21:49,137 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_242.parquet
+2025-04-19 23:21:49,307 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_242.parquet
+2025-04-19 23:21:49,308 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_242.parquet
+2025-04-19 23:21:49,487 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_242.parquet
+2025-04-19 23:21:49,494 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_242.parquet
+2025-04-19 23:21:49,866 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_242.parquet
+2025-04-19 23:21:49,866 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_242.parquet
+2025-04-19 23:21:50,109 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_242.parquet
+2025-04-19 23:21:50,123 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_242.parquet
+2025-04-19 23:21:50,125 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_242.parquet
+2025-04-19 23:21:50,224 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_242.parquet
+2025-04-19 23:21:50,603 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_242.parquet
+2025-04-19 23:21:50,608 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_242.parquet
+2025-04-19 23:21:50,871 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_242.parquet
+2025-04-19 23:21:50,949 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_242.parquet
+2025-04-19 23:21:50,957 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_242.parquet
+2025-04-19 23:21:50,959 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_242.parquet
+2025-04-19 23:21:51,309 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_242.parquet
+2025-04-19 23:21:51,329 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_242.parquet
+2025-04-19 23:21:51,661 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_242.parquet
+2025-04-19 23:21:51,665 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_242.parquet
+2025-04-19 23:21:51,675 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_242.parquet
+2025-04-19 23:21:51,680 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_242.parquet
+2025-04-19 23:21:51,953 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_242.parquet
+2025-04-19 23:21:52,039 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_242.parquet
+2025-04-19 23:21:52,209 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_242.parquet
+2025-04-19 23:21:52,222 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_242.parquet
+2025-04-19 23:21:52,345 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_242.parquet
+2025-04-19 23:21:52,347 - INFO - Factor 242 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_242.parquet
+2025-04-19 23:21:52,349 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-19 23:21:52,353 - INFO - Calculating correlation for new expression: subtract(ts_autocorr(@close,30),ts_mean(@close,15))
+2025-04-19 23:21:52,353 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-19 23:22:31,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,036 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,036 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,037 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,037 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,038 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,038 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,038 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,038 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,039 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,039 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,173 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,914 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:31,998 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:32,019 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:32,038 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:22:32,206 - INFO - 新因子 subtract(ts_autocorr(@close,30),ts_mean(@close,15)) 与因子 ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5) 的相关性为 -0.8439501017044654，高于阈值 0.8。
+2025-04-19 23:22:32,213 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv
+2025-04-19 23:22:32,219 - INFO - Testing performance of expression: ts_zscore(ts_rs(@close,20),45)
+2025-04-19 23:22:32,219 - INFO - Reason: Standardized momentum: 20-period relative strength eliminates market noise, 45-period zscore identifies extremes. References standardization methods from Turtle Trading rules.
+2025-04-19 23:22:32,219 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:22:32,219 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:23:14,541 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.010321054679512229, IR=0.5131632042185975, Sharpe=0.4728836856233057
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.020613678099661324, IR=-1.0733037055496908, Sharpe=-1.1538911145570057
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.012819711744110462, IR=0.8929478023402337, Sharpe=0.8157694842722806
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.011910493584444204, IR=-0.5912259910062626, Sharpe=-0.5268869126084166
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.05250957726580114, IR=-1.765197157299937, Sharpe=-1.8171775375064532
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.023335998842469226, IR=-1.1601510008002915, Sharpe=-1.2418816512978537
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.009689525836632774, IR=0.4810305832342136, Sharpe=0.46078648745707085
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.03367575298580771, IR=-1.818787451582716, Sharpe=-1.4863844443673337
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.02063240357557813, IR=-1.3163585365679453, Sharpe=-1.249055417182768
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.031613158386269685, IR=-2.4316594976603327, Sharpe=-1.7799812648048223
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.007548774422421538, IR=-0.3242259025151318, Sharpe=-0.36851492970638194
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.013218370614333392, IR=0.5781685320607847, Sharpe=0.957906087967992
+2025-04-19 23:23:14,551 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.0027824291993138045, IR=-0.19667336092741242, Sharpe=-0.17814061197557898
+2025-04-19 23:23:16,443 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.006684127404254347, IR=-0.34683204812665197, Sharpe=-0.5284320229759942
+2025-04-19 23:23:16,443 - INFO - Combined IC: -0.0118, IR: -0.6169, Sharpe: -0.5445
+2025-04-19 23:23:16,451 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:23:16,451 - INFO - Dumping factors: ['ts_zscore(ts_rs(@close,20),45)']
+2025-04-19 23:23:16,451 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-19 23:23:16,949 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_243.parquet
+2025-04-19 23:23:16,961 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_243.parquet
+2025-04-19 23:23:17,121 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_243.parquet
+2025-04-19 23:23:17,291 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_243.parquet
+2025-04-19 23:23:17,292 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_243.parquet
+2025-04-19 23:23:17,333 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_243.parquet
+2025-04-19 23:23:17,835 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_243.parquet
+2025-04-19 23:23:17,897 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_243.parquet
+2025-04-19 23:23:17,993 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_243.parquet
+2025-04-19 23:23:18,101 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_243.parquet
+2025-04-19 23:23:18,122 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_243.parquet
+2025-04-19 23:23:18,129 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_243.parquet
+2025-04-19 23:23:18,472 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_243.parquet
+2025-04-19 23:23:18,577 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_243.parquet
+2025-04-19 23:23:18,777 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_243.parquet
+2025-04-19 23:23:18,835 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_243.parquet
+2025-04-19 23:23:18,938 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_243.parquet
+2025-04-19 23:23:18,951 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_243.parquet
+2025-04-19 23:23:19,234 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_243.parquet
+2025-04-19 23:23:19,494 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_243.parquet
+2025-04-19 23:23:19,507 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_243.parquet
+2025-04-19 23:23:19,514 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_243.parquet
+2025-04-19 23:23:19,665 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_243.parquet
+2025-04-19 23:23:19,696 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_243.parquet
+2025-04-19 23:23:20,047 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_243.parquet
+2025-04-19 23:23:20,153 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_243.parquet
+2025-04-19 23:23:20,468 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_243.parquet
+2025-04-19 23:23:20,472 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_243.parquet
+2025-04-19 23:23:20,477 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_243.parquet
+2025-04-19 23:23:20,482 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_243.parquet
+2025-04-19 23:23:20,830 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_243.parquet
+2025-04-19 23:23:20,921 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_243.parquet
+2025-04-19 23:23:21,060 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_243.parquet
+2025-04-19 23:23:21,251 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_243.parquet
+2025-04-19 23:23:21,265 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_243.parquet
+2025-04-19 23:23:21,274 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_243.parquet
+2025-04-19 23:23:21,693 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_243.parquet
+2025-04-19 23:23:21,769 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_243.parquet
+2025-04-19 23:23:22,030 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_243.parquet
+2025-04-19 23:23:22,110 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_243.parquet
+2025-04-19 23:23:22,126 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_243.parquet
+2025-04-19 23:23:22,127 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_243.parquet
+2025-04-19 23:23:22,474 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_243.parquet
+2025-04-19 23:23:22,661 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_243.parquet
+2025-04-19 23:23:22,873 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_243.parquet
+2025-04-19 23:23:22,951 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_243.parquet
+2025-04-19 23:23:22,993 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_243.parquet
+2025-04-19 23:23:22,995 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_243.parquet
+2025-04-19 23:23:23,264 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_243.parquet
+2025-04-19 23:23:23,508 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_243.parquet
+2025-04-19 23:23:23,749 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_243.parquet
+2025-04-19 23:23:23,751 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_243.parquet
+2025-04-19 23:23:23,762 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_243.parquet
+2025-04-19 23:23:23,777 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_243.parquet
+2025-04-19 23:23:24,074 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_243.parquet
+2025-04-19 23:23:24,191 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_243.parquet
+2025-04-19 23:23:24,395 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_243.parquet
+2025-04-19 23:23:24,405 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_243.parquet
+2025-04-19 23:23:24,405 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_243.parquet
+2025-04-19 23:23:24,458 - INFO - Factor 243 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_243.parquet
+2025-04-19 23:23:24,459 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-19 23:23:24,461 - INFO - Calculating correlation for new expression: ts_zscore(ts_rs(@close,20),45)
+2025-04-19 23:23:24,461 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-19 23:24:04,195 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,195 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,195 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,195 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,196 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,196 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,197 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,197 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,197 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,198 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,198 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,198 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,198 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:04,344 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:05,233 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:05,329 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:05,351 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:05,368 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:24:05,596 - INFO - 新因子 ts_zscore(ts_rs(@close,20),45) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-19 23:24:05,605 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv
+2025-04-19 23:27:07,234 - INFO - Processing request of type CallToolRequest
+2025-04-19 23:27:07,235 - ERROR - Error in parsing expression: something wrong while parsing expression:multiply(ts_zscore(ts_accelerate(@close,10),ts_rs(@volume,15)) please check the operator document.
+err msg:stoi
+
+2025-04-19 23:27:07,237 - ERROR - Error in parsing expression: something wrong while parsing expression:divide(ts_concent(ts_diff(@close,1),ts_wave(@close,20)) please check the operator document.
+err msg:stoi
+
+2025-04-19 23:27:07,238 - INFO - Testing performance of expression: subtract(ts_autocorr(@volume,25),ts_mean(@volume,10))
+2025-04-19 23:27:07,238 - INFO - Reason: 周期量能衰减：25周期成交量自相关检测周期性，与10日均量差值捕捉流动性突变
+2025-04-19 23:27:07,238 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:27:07,238 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.046650130333749186, IR=-1.0564579870445496, Sharpe=-0.6990183898681602
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.08052810897498704, IR=-0.9409967617261793, Sharpe=-0.546390316258614
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.04419807120423812, IR=-0.9689221124539265, Sharpe=-0.701808360415697
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.08367433999761993, IR=-2.587611537530887, Sharpe=-2.2677247541751626
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.022446691746437524, IR=-0.6354363363356853, Sharpe=-0.5594503340974376
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.0030724102803530726, IR=-0.0938627824375653, Sharpe=0.0032695907835755687
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.0057342055685378245, IR=0.13814519657876298, Sharpe=0.13370396450581706
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.03303445751092098, IR=-0.6300746372206429, Sharpe=-0.7990848904716076
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.04669773964152646, IR=-2.382795244012483, Sharpe=-2.2653798998850503
+2025-04-19 23:27:47,254 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.06081746713524765, IR=-1.7142241144387687, Sharpe=-1.4527090082014678
+2025-04-19 23:27:47,255 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.03226152424412345, IR=-0.7061756651218148, Sharpe=-0.5762766600186879
+2025-04-19 23:27:47,255 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.0020683665740398264, IR=0.07437890935757256, Sharpe=0.05405521789564663
+2025-04-19 23:27:47,255 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.010283318884968855, IR=-0.25512746860319363, Sharpe=-0.30698751171375405
+2025-04-19 23:27:49,066 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.01579213750333616, IR=-0.30006119397740966, Sharpe=-0.31411716920626637
+2025-04-19 23:27:49,067 - INFO - Combined IC: -0.0337, IR: -1.2219, Sharpe: -0.7356
+2025-04-19 23:27:49,075 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:27:49,075 - INFO - Dumping factors: ['subtract(ts_autocorr(@volume,25),ts_mean(@volume,10))']
+2025-04-19 23:27:49,075 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-19 23:27:49,471 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_244.parquet
+2025-04-19 23:27:49,675 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_244.parquet
+2025-04-19 23:27:49,818 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_244.parquet
+2025-04-19 23:27:49,820 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_244.parquet
+2025-04-19 23:27:49,903 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_244.parquet
+2025-04-19 23:27:49,913 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_244.parquet
+2025-04-19 23:27:50,383 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_244.parquet
+2025-04-19 23:27:50,450 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_244.parquet
+2025-04-19 23:27:50,456 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_244.parquet
+2025-04-19 23:27:50,555 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_244.parquet
+2025-04-19 23:27:50,637 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_244.parquet
+2025-04-19 23:27:50,721 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_244.parquet
+2025-04-19 23:27:50,981 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_244.parquet
+2025-04-19 23:27:51,101 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_244.parquet
+2025-04-19 23:27:51,112 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_244.parquet
+2025-04-19 23:27:51,331 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_244.parquet
+2025-04-19 23:27:51,365 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_244.parquet
+2025-04-19 23:27:51,385 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_244.parquet
+2025-04-19 23:27:51,590 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_244.parquet
+2025-04-19 23:27:51,731 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_244.parquet
+2025-04-19 23:27:51,759 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_244.parquet
+2025-04-19 23:27:51,926 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_244.parquet
+2025-04-19 23:27:51,968 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_244.parquet
+2025-04-19 23:27:52,049 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_244.parquet
+2025-04-19 23:27:52,267 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_244.parquet
+2025-04-19 23:27:52,398 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_244.parquet
+2025-04-19 23:27:52,524 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_244.parquet
+2025-04-19 23:27:52,653 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_244.parquet
+2025-04-19 23:27:52,653 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_244.parquet
+2025-04-19 23:27:52,772 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_244.parquet
+2025-04-19 23:27:53,149 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_244.parquet
+2025-04-19 23:27:53,203 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_244.parquet
+2025-04-19 23:27:53,293 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_244.parquet
+2025-04-19 23:27:53,473 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_244.parquet
+2025-04-19 23:27:53,475 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_244.parquet
+2025-04-19 23:27:53,608 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_244.parquet
+2025-04-19 23:27:53,896 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_244.parquet
+2025-04-19 23:27:53,961 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_244.parquet
+2025-04-19 23:27:53,981 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_244.parquet
+2025-04-19 23:27:54,142 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_244.parquet
+2025-04-19 23:27:54,149 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_244.parquet
+2025-04-19 23:27:54,291 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_244.parquet
+2025-04-19 23:27:54,643 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_244.parquet
+2025-04-19 23:27:54,690 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_244.parquet
+2025-04-19 23:27:54,702 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_244.parquet
+2025-04-19 23:27:54,870 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_244.parquet
+2025-04-19 23:27:54,873 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_244.parquet
+2025-04-19 23:27:55,000 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_244.parquet
+2025-04-19 23:27:55,424 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_244.parquet
+2025-04-19 23:27:55,432 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_244.parquet
+2025-04-19 23:27:55,446 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_244.parquet
+2025-04-19 23:27:55,533 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_244.parquet
+2025-04-19 23:27:55,535 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_244.parquet
+2025-04-19 23:27:55,642 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_244.parquet
+2025-04-19 23:27:56,311 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_244.parquet
+2025-04-19 23:27:56,313 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_244.parquet
+2025-04-19 23:27:56,318 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_244.parquet
+2025-04-19 23:27:56,320 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_244.parquet
+2025-04-19 23:27:56,321 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_244.parquet
+2025-04-19 23:27:56,380 - INFO - Factor 244 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_244.parquet
+2025-04-19 23:27:56,382 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-19 23:27:56,384 - INFO - Calculating correlation for new expression: subtract(ts_autocorr(@volume,25),ts_mean(@volume,10))
+2025-04-19 23:27:56,384 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-19 23:28:35,580 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,581 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,581 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,581 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,582 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,582 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,582 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,582 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,583 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,583 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,583 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,583 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,583 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:35,721 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:36,552 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:36,641 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:36,659 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:36,675 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:28:36,875 - INFO - 新因子 subtract(ts_autocorr(@volume,25),ts_mean(@volume,10)) 与因子 subtract(ts_wmean(@high,ts_rank(@volume,5),8),ts_wmean(@low,ts_rank(@volume,5),8)) 的相关性为 -0.8046434646326875，高于阈值 0.8。
+2025-04-19 23:28:36,881 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv
+2025-04-19 23:28:36,883 - ERROR - Error in parsing expression: something wrong while parsing expression:ts_zscore(ts_imb(ts_ret(@close,5),30) please check the operator document.
+err msg:Unknown operator name: ts_imb
+
+2025-04-19 23:31:22,081 - INFO - Processing request of type CallToolRequest
+2025-04-19 23:31:22,082 - INFO - Testing performance of expression: multiply(ts_zscore(ts_accelerate(@close,10),15),ts_rs(@volume,15))
+2025-04-19 23:31:22,083 - INFO - Reason: 高频量价共振：10周期价格加速度经15周期标准化 × 成交量15周期相对强度，窗口参数适配1分钟数据
+2025-04-19 23:31:22,083 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:31:22,083 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:32:02,502 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.00660180246998966, IR=-0.9335886528308004, Sharpe=-0.7197935193768643
+2025-04-19 23:32:02,511 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0042311925286304865, IR=-0.4574714759951569, Sharpe=-0.5061047226258831
+2025-04-19 23:32:02,511 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.0026501253642062066, IR=0.41216359160424726, Sharpe=0.5240743047498677
+2025-04-19 23:32:02,511 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.004648501849340817, IR=-0.5176824029922433, Sharpe=-0.492656291612515
+2025-04-19 23:32:02,511 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.009854587556138435, IR=-1.3017716450559969, Sharpe=-1.013636569043376
+2025-04-19 23:32:02,511 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.010052651200402803, IR=-2.07278752419342, Sharpe=-1.6718866542433557
+2025-04-19 23:32:02,511 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.0015855074497672815, IR=0.13499234043349317, Sharpe=0.09404797412494173
+2025-04-19 23:32:02,512 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.01491026650424477, IR=-2.1650322789684084, Sharpe=-1.951238298949017
+2025-04-19 23:32:02,512 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.002354028472742018, IR=-0.4328462363021365, Sharpe=-0.44241272587257724
+2025-04-19 23:32:02,512 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.0018268393292057423, IR=0.18292374168446815, Sharpe=0.23225360948409376
+2025-04-19 23:32:02,512 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.0001189799956437097, IR=0.010845671942707531, Sharpe=0.13199489358381333
+2025-04-19 23:32:02,512 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.0023263303636501314, IR=0.3311127424516586, Sharpe=0.404735557344209
+2025-04-19 23:32:02,512 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.00387250389267281, IR=0.3909464044101321, Sharpe=0.39049843854036775
+2025-04-19 23:32:04,309 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.0036641873314243764, IR=-0.7745676757798169, Sharpe=-0.7747468256477016
+2025-04-19 23:32:04,310 - INFO - Combined IC: -0.0031, IR: -0.5744, Sharpe: -0.4139
+2025-04-19 23:32:04,317 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:32:04,322 - INFO - Testing performance of expression: divide(ts_concent(ts_diff(@close,1),20),ts_wave(@close,20))
+2025-04-19 23:32:04,322 - INFO - Reason: 静默突破检测：20周期价格变化集中度与波动幅度比值，符合《量价分析》中的假突破过滤理论
+2025-04-19 23:32:04,322 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:32:04,322 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:32:47,867 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.03287452391526156, IR=-2.382636612325796, Sharpe=-1.9098728352926844
+2025-04-19 23:32:47,868 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.007542405298529793, IR=-0.7224179715621153, Sharpe=-0.7493030061519992
+2025-04-19 23:32:47,868 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.0033557340613464787, IR=-0.1459334899802784, Sharpe=-0.41313722186496604
+2025-04-19 23:32:47,868 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.0023365536913946537, IR=-0.17000103378830325, Sharpe=-0.25459405413415187
+2025-04-19 23:32:47,872 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.010046727388050824, IR=-0.6674422589298868, Sharpe=-0.7290506578316963
+2025-04-19 23:32:47,872 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.00010985395004026198, IR=-0.00805093579416615, Sharpe=-0.006544341256603337
+2025-04-19 23:32:47,872 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.0064197525499847825, IR=0.6465364913380802, Sharpe=0.5851445994119008
+2025-04-19 23:32:47,872 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.00035205254302024536, IR=0.019091282418792457, Sharpe=-0.026873304608917434
+2025-04-19 23:32:47,873 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.004140493352475585, IR=-0.25326372994243657, Sharpe=-0.29239363453949335
+2025-04-19 23:32:47,873 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.010607360326579955, IR=0.5690512509123833, Sharpe=0.6246992891597493
+2025-04-19 23:32:47,873 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.010791875616721094, IR=0.7793899372782653, Sharpe=0.739601229076061
+2025-04-19 23:32:47,873 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.006755560740145506, IR=-0.7671525827217128, Sharpe=-0.6330661062478868
+2025-04-19 23:32:47,873 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.006123657528303842, IR=-0.4710031265212239, Sharpe=-0.3565181578165652
+2025-04-19 23:32:49,967 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.01048517093132574, IR=-1.1538118824660857, Sharpe=-1.1687525150205802
+2025-04-19 23:32:49,968 - INFO - Combined IC: -0.0040, IR: -0.3818, Sharpe: -0.3279
+2025-04-19 23:32:49,975 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:32:49,979 - INFO - Testing performance of expression: ts_zscore(ts_skew(ts_ret(@close,5),30),30)
+2025-04-19 23:32:49,979 - INFO - Reason: 多空情绪因子：30周期收益率偏度标准化，捕捉市场情绪极端值，窗口参数匹配30分钟预测
+2025-04-19 23:32:49,979 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:32:49,979 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:33:30,994 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.009601150880281926, IR=-0.44954721095781863, Sharpe=-0.4582247794201364
+2025-04-19 23:33:30,999 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.014199317283077955, IR=1.3316891794074397, Sharpe=1.4422262797462875
+2025-04-19 23:33:30,999 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.012234703687843223, IR=-0.7564922528985143, Sharpe=-0.9537430949275078
+2025-04-19 23:33:30,999 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.012618172348410672, IR=-0.7759652649168052, Sharpe=-0.7710125331331162
+2025-04-19 23:33:30,999 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.000402067488775738, IR=-0.029168397062866787, Sharpe=0.06619885289414135
+2025-04-19 23:33:31,000 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.017789963675418782, IR=-0.7531478369276224, Sharpe=-0.8366055322268541
+2025-04-19 23:33:31,000 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.012923567582069053, IR=-0.7864258027257965, Sharpe=-0.6953341659558083
+2025-04-19 23:33:31,000 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.0028640055985160815, IR=0.1498860944862256, Sharpe=0.15063202844678797
+2025-04-19 23:33:31,000 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.025771803463294427, IR=-1.6390924162916145, Sharpe=-1.7141395342126642
+2025-04-19 23:33:31,000 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.0007744316368119403, IR=0.03674419601540786, Sharpe=0.07034584295680495
+2025-04-19 23:33:31,000 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.01785884625477348, IR=-0.6969556017387343, Sharpe=-0.6390416487421955
+2025-04-19 23:33:31,000 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.009185549899654618, IR=-0.5373533210030262, Sharpe=-0.5661001609867243
+2025-04-19 23:33:31,000 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.03317963825258645, IR=-2.4040214061990257, Sharpe=-1.812640103754354
+2025-04-19 23:33:32,839 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.0027765921255545234, IR=0.18776176276875342, Sharpe=0.18048194954666197
+2025-04-19 23:33:32,840 - INFO - Combined IC: -0.0094, IR: -0.7737, Sharpe: -0.4669
+2025-04-19 23:33:32,848 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv
+2025-04-19 23:33:32,848 - INFO - Dumping factors: ['ts_zscore(ts_skew(ts_ret(@close,5),30),30)']
+2025-04-19 23:33:32,848 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-19 23:33:33,311 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_245.parquet
+2025-04-19 23:33:33,610 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_245.parquet
+2025-04-19 23:33:33,662 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_245.parquet
+2025-04-19 23:33:33,666 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_245.parquet
+2025-04-19 23:33:33,669 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_245.parquet
+2025-04-19 23:33:33,681 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_245.parquet
+2025-04-19 23:33:34,082 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_245.parquet
+2025-04-19 23:33:34,088 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_245.parquet
+2025-04-19 23:33:34,219 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_245.parquet
+2025-04-19 23:33:34,392 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_245.parquet
+2025-04-19 23:33:34,395 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_245.parquet
+2025-04-19 23:33:34,396 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_245.parquet
+2025-04-19 23:33:34,836 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_245.parquet
+2025-04-19 23:33:34,843 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_245.parquet
+2025-04-19 23:33:34,927 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_245.parquet
+2025-04-19 23:33:35,068 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_245.parquet
+2025-04-19 23:33:35,085 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_245.parquet
+2025-04-19 23:33:35,098 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_245.parquet
+2025-04-19 23:33:35,664 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_245.parquet
+2025-04-19 23:33:35,675 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_245.parquet
+2025-04-19 23:33:35,710 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_245.parquet
+2025-04-19 23:33:35,875 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_245.parquet
+2025-04-19 23:33:35,907 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_245.parquet
+2025-04-19 23:33:35,907 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_245.parquet
+2025-04-19 23:33:36,291 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_245.parquet
+2025-04-19 23:33:36,395 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_245.parquet
+2025-04-19 23:33:36,424 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_245.parquet
+2025-04-19 23:33:36,536 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_245.parquet
+2025-04-19 23:33:36,551 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_245.parquet
+2025-04-19 23:33:36,642 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_245.parquet
+2025-04-19 23:33:36,938 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_245.parquet
+2025-04-19 23:33:37,101 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_245.parquet
+2025-04-19 23:33:37,121 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_245.parquet
+2025-04-19 23:33:37,292 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_245.parquet
+2025-04-19 23:33:37,312 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_245.parquet
+2025-04-19 23:33:37,390 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_245.parquet
+2025-04-19 23:33:37,707 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_245.parquet
+2025-04-19 23:33:37,710 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_245.parquet
+2025-04-19 23:33:37,881 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_245.parquet
+2025-04-19 23:33:37,974 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_245.parquet
+2025-04-19 23:33:38,057 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_245.parquet
+2025-04-19 23:33:38,081 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_245.parquet
+2025-04-19 23:33:38,345 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_245.parquet
+2025-04-19 23:33:38,529 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_245.parquet
+2025-04-19 23:33:38,615 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_245.parquet
+2025-04-19 23:33:38,647 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_245.parquet
+2025-04-19 23:33:38,828 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_245.parquet
+2025-04-19 23:33:38,855 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_245.parquet
+2025-04-19 23:33:39,123 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_245.parquet
+2025-04-19 23:33:39,132 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_245.parquet
+2025-04-19 23:33:39,236 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_245.parquet
+2025-04-19 23:33:39,423 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_245.parquet
+2025-04-19 23:33:39,502 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_245.parquet
+2025-04-19 23:33:39,511 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_245.parquet
+2025-04-19 23:33:39,829 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_245.parquet
+2025-04-19 23:33:39,832 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_245.parquet
+2025-04-19 23:33:39,908 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_245.parquet
+2025-04-19 23:33:40,045 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_245.parquet
+2025-04-19 23:33:40,069 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_245.parquet
+2025-04-19 23:33:40,105 - INFO - Factor 245 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_245.parquet
+2025-04-19 23:33:40,106 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-19 23:33:40,109 - INFO - Calculating correlation for new expression: ts_zscore(ts_skew(ts_ret(@close,5),30),30)
+2025-04-19 23:33:40,109 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-19 23:34:20,911 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,911 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,911 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,911 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,912 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,912 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,912 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,913 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,913 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,914 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,914 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,914 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:20,914 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:21,066 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:21,928 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:22,015 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:22,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:22,052 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-19 23:34:22,285 - INFO - 新因子 ts_zscore(ts_skew(ts_ret(@close,5),30),30) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-19 23:34:22,292 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv
+2025-04-19 23:34:22,296 - INFO - Testing performance of expression: subtract(ts_autocorr(ts_ret(@volume,1),25),ts_mean(ts_ret(@volume,1),10))
+2025-04-19 23:34:22,296 - INFO - Reason: 量能周期衰减：25周期成交量收益率自相关与10日均值差值，检测流动性突变时机
+2025-04-19 23:34:22,296 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-19 23:34:22,296 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-19 23:35:05,830 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.009781970515990888, IR=0.7142750605237678, Sharpe=0.6802080437672886
+2025-04-19 23:35:05,836 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.004499796519441892, IR=0.3898132894681198, Sharpe=0.3487273545461539
+2025-04-19 23:35:05,836 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.025449009650723265, IR=1.5726792937840923, Sharpe=1.6593287766725968
+2025-04-19 23:35:05,836 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.015261286620287763, IR=1.1765982401927164, Sharpe=1.2900074743372547
+2025-04-19 23:35:05,836 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.0020624687894976487, IR=-0.2681348134746443, Sharpe=-0.2813759007888262
+2025-04-19 23:35:05,836 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.0018424851820420642, IR=-0.11074190527489278, Sharpe=-0.20919583259287552
+2025-04-19 23:35:05,836 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.0031413109699379204, IR=-0.13091810628042608, Sharpe=0.035344072039583896
+2025-04-19 23:35:05,836 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.005144100713579633, IR=-0.4339413615274061, Sharpe=-0.4285359506850917
+2025-04-19 23:35:05,837 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.0006252810333027258, IR=-0.03722641529148831, Sharpe=0.1401040850746001
+2025-04-19 23:35:05,837 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.008316183948781967, IR=-0.5636608654809108, Sharpe=-0.3505513225548924
+2025-04-19 23:35:05,837 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.00042043706535871113, IR=0.028069938840136453, Sharpe=0.24055938225632656
+2025-04-19 23:35:05,837 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.0038323474107814595, IR=0.2842113746105644, Sharpe=0.3067257112053343
+2025-04-19 23:35:05,837 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.0032186675473559567, IR=-0.20446784399553067, Sharpe=-0.271728659882462
+2025-04-19 23:35:07,961 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.0020863491597889073, IR=0.1482097640356695, Sharpe=-0.0022089674184240194
+2025-04-19 23:35:07,962 - INFO - Combined IC: 0.0026, IR: 0.3062, Sharpe: 0.2255
+2025-04-19 23:35:07,975 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv

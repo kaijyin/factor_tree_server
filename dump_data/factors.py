@@ -32,6 +32,7 @@ def process_factor_for_day(
     frequency: str,
     factor_idx: int,
     data_format: str = "parquet",
+    force_download: bool = False,
 ):
     """
     计算某一天的单个因子的值，并保存为指定格式的文件（csv 或 parquet）。
@@ -51,7 +52,7 @@ def process_factor_for_day(
     factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
 
     # 检查文件是否已存在
-    if os.path.exists(factor_file):
+    if (not force_download) and os.path.exists(factor_file):
         logger.info(f"Factor file already exists: {factor_file}, skipping computation.")
         return
 
@@ -135,6 +136,7 @@ def dump_factors(
     end_date: str,
     frequency: str,
     data_format: str = "parquet",
+    force_download: bool = False,
 ):
     """
     并行计算一批因子的结果，并按天保存到 parquet 文件，同时更新表达式映射文件。
@@ -298,6 +300,7 @@ def sync_factors(
     frequency: str,
     data_format: str = "parquet",
     filter_deleted: bool = True,
+    force_download: bool = False,
 ):
     """
     从CSV文件同步因子数据，生成CSV中的因子数据，并删除不在CSV中的因子数据
@@ -348,6 +351,7 @@ def sync_factors(
             end_date=end_date,
             frequency=frequency,
             data_format=data_format,
+            force_download=force_download,
         )
 
         # 2. 删除不在CSV中的因子数据
@@ -369,17 +373,7 @@ def sync_factors(
 
 if __name__ == "__main__":
 
-    # filtered_features_path = f"{config.repositorydir}/features/filtered_features.csv"
-    # df = pd.read_csv(filtered_features_path)
-    # remove_factors(
-    #     expressions=df["expression"].dropna().unique().tolist(),
-    #     start_date=config.factor_end_date,
-    #     end_date=config.factor_end_date,
-    #     frequency=config.frequency,
-    # )
-
-    # 读取 filtered_features.csv 文件
-    filtered_features_path = f"{config.repositorydir}/features/filtered_features.csv"
+    filtered_features_path = config.filtered_features_file_path
     # 调用 dump_factors 函数
     sync_factors(
         csv_file=filtered_features_path,
@@ -389,4 +383,5 @@ if __name__ == "__main__":
         frequency=config.frequency,
         data_format=config.data_format,
         filter_deleted=False,
+        force_download=False,  # 强制下载最新数据
     )

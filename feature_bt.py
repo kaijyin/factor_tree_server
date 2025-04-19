@@ -102,21 +102,29 @@ def caculate_ic_ir_sharpe(
         (IC 平均值, IR, Sharpe 平均值): 所有区间的 IC 平均值、IR 和 Sharpe 平均值
     """
 
+    logger.info(f"Testing performance of expression: {expression}")
+    logger.info(f"Reason: {reason}")
+    logger.info(
+        f"Start date: {start_date}, End date: {end_date}, frequency: {frequency}, ret_frequency: {ret_frequency}, interval_days: {interval_days}"
+    )
+    logger.info(f"Backtesting symbols: {symbols}")
+
     ret_msg = ""
     # 大模型生成的因子有很多都不完整但能够解析计算，先将因子表达式统一成完整的表达式
     # 方便后续去重、存储
     try:
-
+        expression = expression.replace(" ", "")  # 去除所有空格
         parse_expression = ft.FactorTree.parse_expression(expression)
         if parse_expression != expression:
-            msg = f"warning: parsing expression with: {parse_expression}\n do not match origin expression."
+            msg = f"warning: parsing expression with: {parse_expression} do not match origin expression."
             logger.warning(msg)
-            ret_msg += msg + "\n"
+            ret_msg += msg + "."
+        expression = parse_expression
 
     except Exception as e:
         msg = f"Error in parsing expression: {e}"
         logger.error(msg)
-        ret_msg += msg + "\n"
+        ret_msg += msg
         return 0.0, 0.0, 0.0, ret_msg
 
     # 检查是否已经回测过
@@ -137,13 +145,6 @@ def caculate_ic_ir_sharpe(
                         row[4],
                         "Already backtested",
                     )
-
-    logger.info(f"Testing performance of expression: {expression}")
-    logger.info(f"Reason: {reason}")
-    logger.info(
-        f"Start date: {start_date}, End date: {end_date}, frequency: {frequency}, ret_frequency: {ret_frequency}, interval_days: {interval_days}"
-    )
-    logger.info(f"Backtesting symbols: {symbols}")
 
     all_ic_values = []
     all_sharpe_values = []
@@ -174,7 +175,7 @@ def caculate_ic_ir_sharpe(
                 if df.empty:
                     err = f"No data available for {symbol} in interval {interval_start} to {interval_end}."
                     logger.error(err)
-                    ret_msg += err + "\n"
+                    ret_msg += err + "."
                     # continue
                     return (0, 0, 0, ret_msg)
                 df["symbol"] = symbol  # 添加品种标识
@@ -215,7 +216,7 @@ def caculate_ic_ir_sharpe(
             except Exception as e:
                 msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"
                 logger.error(f"{msg}")
-                ret_msg += f"{msg}\n"
+                ret_msg += f"{msg}."
                 return 0.0, 0.0, 0.0, ret_msg
     # 计算 IC 平均值、IR 和 Sharpe 平均值
     if all_ic_values and all_sharpe_values:
@@ -278,7 +279,7 @@ def caculate_ic_ir_sharpe(
                 timestamp=current_timestamp,
             )
 
-        return ic_mean, ir, sharpe_mean, ret_msg + "success"
+        return ic_mean, ir, sharpe_mean, ret_msg + "result:success"
     else:
         logger.warning("No valid metrics calculated.")
         return 0.0, 0.0, 0.0, "No valid metrics calculated."

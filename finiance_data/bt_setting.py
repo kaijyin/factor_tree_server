@@ -35,11 +35,8 @@ frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
 ret_frequency = "30m"  # Return frequency
 
-# backtest
+# 单轮回测天数
 bt_interval_days = 30  # compute ic for each interval
-
-# downloading and reading data
-data_format = "parquet"  # Data format for saving, parquet or csv
 
 symbols = [
     "BTC/USDT",
