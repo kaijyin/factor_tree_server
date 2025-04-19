@@ -57,7 +57,7 @@ symbols = [
 # Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
 
 
-expression = "multiply(relu(subtract(ts_min(@low,20),@close),subtract(#1,ts_rank(ts_diff(@volume,5),10))"
+expression = "ts_ema(@close,10)"
 reason = "弹性突破增强版：30分钟区间位置乘15分钟均量"
 
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性

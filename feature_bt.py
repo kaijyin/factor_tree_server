@@ -1,4 +1,5 @@
 from load_data.kline_loader import get_kline
+from datetime import datetime
 import csv
 from math_helper import calculate_ic, calculate_ir, calculate_sharpe
 from typing import Tuple, List
@@ -44,11 +45,6 @@ def calculate_metrics_for_interval(
     init_args = ft.InitArgs(stock_count)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
-
-    if factor_tree.to_string() != expression:
-        logger.warning(
-            f"parsing expression {factor_tree.to_string()} do not match origin expression."
-        )
 
     factors = []
     returns = []
@@ -106,6 +102,23 @@ def caculate_ic_ir_sharpe(
         (IC 平均值, IR, Sharpe 平均值): 所有区间的 IC 平均值、IR 和 Sharpe 平均值
     """
 
+    ret_msg = ""
+    # 大模型生成的因子有很多都不完整但能够解析计算，先将因子表达式统一成完整的表达式
+    # 方便后续去重、存储
+    try:
+
+        parse_expression = ft.FactorTree.parse_expression(expression)
+        if parse_expression != expression:
+            msg = f"warning: parsing expression with: {parse_expression}\n do not match origin expression."
+            logger.warning(msg)
+            ret_msg += msg + "\n"
+
+    except Exception as e:
+        msg = f"Error in parsing expression: {e}"
+        logger.error(msg)
+        ret_msg += msg + "\n"
+        return 0.0, 0.0, 0.0, ret_msg
+
     # 检查是否已经回测过
     if not force_bt:
         with open(f"{config.feature_file_path}", "r", encoding="utf-8") as csv_file:
@@ -161,8 +174,9 @@ def caculate_ic_ir_sharpe(
                 if df.empty:
                     err = f"No data available for {symbol} in interval {interval_start} to {interval_end}."
                     logger.error(err)
+                    ret_msg += err + "\n"
                     # continue
-                    return (0, 0, 0, err)
+                    return (0, 0, 0, ret_msg)
                 df["symbol"] = symbol  # 添加品种标识
                 df["next_return"] = (
                     df["close"].pct_change(ret_step).shift(-ret_step)
@@ -199,8 +213,10 @@ def caculate_ic_ir_sharpe(
                 all_ic_values.append(ic_value)
                 all_sharpe_values.append(sharpe_value)
             except Exception as e:
-                logger.error(f"Error in calculating metrics: {e}")
-                return 0.0, 0.0, 0.0, str(e)
+                msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"
+                logger.error(f"{msg}")
+                ret_msg += f"{msg}\n"
+                return 0.0, 0.0, 0.0, ret_msg
     # 计算 IC 平均值、IR 和 Sharpe 平均值
     if all_ic_values and all_sharpe_values:
         ic_mean = np.nanmean(all_ic_values)
@@ -209,26 +225,23 @@ def caculate_ic_ir_sharpe(
         logger.info(
             f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}"
         )
+        current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-        with open(
-            f"{config.feature_file_path}", "a", encoding="utf-8", newline=""
-        ) as csv_file:
-            writer = csv.writer(csv_file)
-            # 写入一行数据到 CSV 文件
-            writer.writerow(
-                [
-                    expression,  # 表达式
-                    reason,  # 原因
-                    f"{ic_mean:.4f}",  # IC 平均值
-                    f"{ir:.4f}",  # IR
-                    f"{sharpe_mean:.4f}",  # Sharpe 平均值
-                    start_date,  # 起始日期
-                    end_date,  # 截止日期
-                    frequency,  # 时间频率
-                    ret_frequency,  # 收益率计算的周期
-                    interval_days,  # 时间间隔天数
-                ]
-            )
+        add_new_feature(
+            new_expression=expression,
+            input_csv_path=config.feature_file_path,
+            reason=reason,
+            ic=ic_mean,
+            ir=ir,
+            sharpe=sharpe_mean,
+            start_date=start_date,
+            end_date=end_date,
+            frequency=frequency,
+            ret_frequency=ret_frequency,
+            interval_days=interval_days,
+            delete="",
+            timestamp=current_timestamp,
+        )
 
         if (
             config.dump_factor_within_bt
@@ -262,9 +275,10 @@ def caculate_ic_ir_sharpe(
                 ret_frequency=ret_frequency,
                 interval_days=interval_days,
                 delete=not valid,
+                timestamp=current_timestamp,
             )
 
-        return ic_mean, ir, sharpe_mean, "success"
+        return ic_mean, ir, sharpe_mean, ret_msg + "success"
     else:
         logger.warning("No valid metrics calculated.")
         return 0.0, 0.0, 0.0, "No valid metrics calculated."

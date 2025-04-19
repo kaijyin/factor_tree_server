@@ -84,7 +84,8 @@ def add_new_feature(
     frequency: str,
     ret_frequency: str,
     interval_days: int,
-    delete: bool = False,
+    delete: bool,
+    timestamp: str,
 ):
     """
     将新因子表达式添加到 CSV 文件中。
@@ -102,6 +103,7 @@ def add_new_feature(
         ret_frequency: 收益频率，例如 "30m"。
         interval_days: 因子间隔天数。
         delete: 是否标记为删除，默认为 False。
+        timestamp: 添加因子的时间戳。
     """
     # 检查 CSV 文件是否存在
     if not os.path.exists(input_csv_path):
@@ -112,7 +114,9 @@ def add_new_feature(
 
     # 检查新表达式是否已存在
     if new_expression in df["expression"].values:
-        logger.warning(f"新因子表达式已存在于 CSV 文件中: {new_expression}")
+        logger.warning(
+            f"新因子表达式已存在于 {input_csv_path} 文件中: {new_expression}"
+        )
         return
 
     # 创建新因子记录
@@ -128,6 +132,7 @@ def add_new_feature(
         "ret_frequency": ret_frequency,
         "interval_days": interval_days,
         "delete": delete,
+        "timestamp": timestamp,
     }
 
     # 将新因子记录转换为 DataFrame
