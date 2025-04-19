@@ -279,7 +279,7 @@ def caculate_ic_ir_sharpe(
                 timestamp=current_timestamp,
             )
 
-        return ic_mean, ir, sharpe_mean, ret_msg + "result:success"
+        return (ic_mean, ir, sharpe_mean, ret_msg + "result:success")
     else:
         logger.warning("No valid metrics calculated.")
         return 0.0, 0.0, 0.0, "No valid metrics calculated."

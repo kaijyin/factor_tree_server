@@ -383,5 +383,5 @@ if __name__ == "__main__":
         frequency=config.frequency,
         data_format=config.data_format,
         filter_deleted=False,
-        force_download=False,  # 强制下载最新数据
+        force_download=True,  # 强制下载最新数据
     )
