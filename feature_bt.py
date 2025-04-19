@@ -90,6 +90,7 @@ def caculate_ic_ir_sharpe(
     frequency: str,
     ret_frequency: str,
     interval_days: int,
+    force_bt: bool = False,
 ) -> Tuple[float, float, float, str]:
     """
     按照 interval_days 分段回测，计算 IC、IR 和 Sharpe 比率。
@@ -106,7 +107,7 @@ def caculate_ic_ir_sharpe(
     """
 
     # 检查是否已经回测过
-    if not config.force_bt:
+    if not force_bt:
         with open(f"{config.feature_file_path}", "r", encoding="utf-8") as csv_file:
             reader = csv.reader(csv_file)
             # 跳过表头
@@ -280,4 +281,5 @@ if __name__ == "__main__":
         frequency=config.frequency,
         ret_frequency=config.ret_frequency,
         interval_days=config.bt_interval_days,
+        force_bt=True,
     )
