@@ -296,7 +296,6 @@ def calculate_new_factor_corr(
                     f"No data available for expression: {expression} and symbol: {symbol}"
                 )
 
-
     # 计算相关性
     correlation_results = {}
     for expression in expressions:
@@ -324,7 +323,7 @@ def calculate_new_factor_corr(
                         logger.warning(
                             f"有效数据点不足，无法计算相关系数 ({np.sum(mask)} 个有效点)"
                         )
-        if correlations:
+        if len(correlations) > 0 and np.sum(np.isnan(correlations)) < len(correlations):
             correlation_results[expression] = np.nanmean(correlations)
 
     return correlation_results

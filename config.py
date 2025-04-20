@@ -51,14 +51,14 @@ symbols = [
     "APT/USDT",
 ]
 # has problems
-# symbols = ["XMR/USDT","MATIC/USDT"]
-expression = "negative(ts_ret(ts_ema(@close,10),20))"
-reason = "均线"
-# TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
+expression = "negative(divide(subtract(@close,@open),add(multiply(@volume,positive(subtract(@close,ts_mean(@close,20)))),#0.001)))"
+reason = "阳线攻击性v3-标准化趋势跟随型攻击强度"
+# -0.02626963515042,-1.618606212876565,
 
-# abs(ts_ret(ts_ema(@close,10),15)) ic: 0.014643300745232448
-# ir: 0.6964856676943817 sharpe: 0.0,
-# bot_sharpe: -0.03383762959773995, top_sharpe: 0.5313373793062763
+
+# divide(ts_wmean(relu(subtract(ts_ema(@close,15),ts_ema(@close,30))),ts_ema(@volume,15),50),add(ts_std(@close,50),#0.05))
+# ic: 0.012057608280976306 ir: 0.4460857575700476 sharpe: 0.0, bot_sharpe: -0.11366688282864579, top_sharpe: 0.2799397374011964
+# TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
 
 # 回测是左闭右开区间
 # 原始k线数据和因子回测起止时间

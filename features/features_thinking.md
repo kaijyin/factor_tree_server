@@ -36,7 +36,8 @@
 
 类型二：消除量纲,divide(alpha,@close)
 
-3.relu有害，条件类因子应该都用positive,同理，不要用现有的greater和less
+3.relu有害，条件类因子应该都用positive,
+但现有的greater和less却没有测出表现很好，奇怪
 TODO: 改进greater和less，返回1或者NAN
 
 不该用relu来做条件筛选，因为无效的因子值为0，计算sharpe收益率时没有排除该因子的效果，
@@ -45,6 +46,8 @@ TODO: 改进greater和less，返回1或者NAN
 可能还会实际影响模型的预测。
 ​所以对于想要做筛选的因子，最好是能算出nan就是nan，最后再把无效因子值做替换，会省去很多麻烦。
 比如计算ic，因子sharpe和模型预测。
+
+除非relu外面包了个ts_sum或者ts_mean，就可能有反效果
 
 案例
 expression = "multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))"
@@ -78,8 +81,10 @@ reason = "量价背离理论（Granville）+ 波动率压缩（Bollinger）：�
  1-因子设计时，本身就应该是偏离0越多，信号越强，越靠近0，则信号越弱
 
  2-正向为做多，负向为做空,不应该是两个方向的极值都对价格是同向
- 有问题：比如aggresive，就是绝对值越大，价格下跌信号越强
+
+ 有问题：比如aggresive，就是绝对值越大，价格下跌信号越强,
  即正反都是同一个方向,哪就只能分别计算因子大于0时的收益率和小于0时的收益率
+ 解决：所以这种就应该再套一个abs去计算,这样就能提高因子空头的稳定性和ic
 
  3-一：对于只有单向预测能力的因子，可以通过positive筛选，只计算得到一个方向的值
    二：对于正负都是同样的预期预测，我们可以统一对因子加上abs(alpha)，这样就都是一个方向了.
@@ -130,6 +135,20 @@ ic: 0.014643300745232448,ir: 0.6964856676943817,bot_sharpe: -0.03383762959773995
 -1.zscore:适用于转化为0的对称区间，多空因子
 -2.rank:适用于排名筛选，比如positive(subtract(rank(filed),0.8)),选择filed为前20%时信号生效
 -3.max_min归一化：适用于单向因子，因子只在右侧有效
+
+
+9.通过positive和negative来主动筛选单向更有效的因子
+比如正向突破和空头突破
+  可以有效提升因子ic
+案例:
+ts_ret(ts_ema(@close,10),15)
+ic: -0.0075266890812942565,ir: -0.3300766120035812,
+bot_sharpe: -0.7349574507541291, top_sharpe: 0.20846156725183768
+ 发现空头收益率比多头强很多，干脆只要空头，果然ic提高很多
+
+negative(ts_ret(ts_ema(@close,10),20))
+ic: -0.023250391826125327 ir: -0.6805922870578915 sharpe: 0.0,
+bot_sharpe: -0.6440815869618942, top_sharpe: 0.052223881168953316
 
 TODO:
  目前的sharpe计算有很多问题：
