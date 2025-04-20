@@ -52,14 +52,10 @@ symbols = [
 ]
 # has problems
 # symbols = ["XMR/USDT","MATIC/USDT"]
-
-# Expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
-# Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
-
-
-expression = "ts_ema(@close,10)"
-reason = "弹性突破增强版：30分钟区间位置乘15分钟均量"
-
+expression = "multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))"
+reason = "量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍，根据《市场微观结构》理论，更严格的波动过滤可减少假突破,"
+#  ic: 0.04847887531514959, ir: 1.095219805817371, sharpe: 0.0
+#  Combined IC: 0.0510, IR: 0.7303, Sharpe: 0.0000
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
 
 # 回测是左闭右开区间
@@ -85,6 +81,9 @@ max_drawdown = 0.15
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
 ret_frequency = "30m"  # Return frequency
+
+# 因子收益率分层层数,例如segregate_num=5时，因子值前20%和后20%的收益率会被计算出来
+segregate_num = 5
 
 # backtest
 # 每次计算因子IC的时间间隔

@@ -1,7 +1,11 @@
 from load_data.kline_loader import get_kline
 from datetime import datetime
-import csv
-from math_helper import calculate_ic, calculate_ir, calculate_sharpe
+from math_helper import (
+    calculate_ic,
+    calculate_ir,
+    calculate_sharpe,
+    calculate_seg_sharpe,
+)
 from typing import Tuple, List
 from dump_data.factors import dump_factors, remove_factors
 from filter_corr_features import filter_new_feature, add_new_feature
@@ -28,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 def calculate_metrics_for_interval(
     df: pd.DataFrame, expression: str
-) -> Tuple[float, float, float]:
+) -> Tuple[float, float, float, float, float]:
     """
     计算单个时间区间的 IC 值、IR 和 Sharpe 比率。
 
@@ -72,9 +76,18 @@ def calculate_metrics_for_interval(
     # 计算 IC 和 Sharpe
     ic_mean, ic_std = calculate_ic(factors, returns)
     ir = calculate_ir(ic_mean, ic_std)
-    sharpe = calculate_sharpe(factors, returns)
+    # sharpe = calculate_sharpe(factors, returns)
+    sharpe = 0
+    seg_sharpe = calculate_seg_sharpe(
+        factors,
+        returns,
+        config.segregate_num,
+    )
 
-    return ic_mean, ir, sharpe
+    top_sharpe = seg_sharpe[-1]
+    bot_sharpe = seg_sharpe[0]
+
+    return ic_mean, ir, sharpe, bot_sharpe, top_sharpe
 
 
 def caculate_ic_ir_sharpe(
@@ -129,25 +142,34 @@ def caculate_ic_ir_sharpe(
 
     # 检查是否已经回测过
     if not force_bt:
-        with open(f"{config.feature_file_path}", "r", encoding="utf-8") as csv_file:
-            reader = csv.reader(csv_file)
-            # 跳过表头
-            next(reader, None)
-            for row in reader:
-                if row[0] == expression:  # 检查表达式是否已存在
-                    logger.info(
-                        f"Expression {expression} already backtested. Skipping."
-                    )
-                    logger.info(f"IC: {row[2]}, IR: {row[3]}, Sharpe: {row[4]}")
-                    return (
-                        row[2],
-                        row[3],
-                        row[4],
-                        "Already backtested",
-                    )
+        try:
+            # 使用pandas读取CSV文件
+            df = pd.read_csv(config.feature_file_path)
+            # 检查表达式是否已存在
+            existing_row = df[df["expression"] == expression]
+            if not existing_row.empty:
+                # 如果表达式存在，获取第一个匹配行
+                row = existing_row.iloc[0]
+                logger.info(f"Expression {expression} already backtested. Skipping.")
+                logger.info(
+                    f"IC: {row['ic']}, IR: {row['ir']}, Sharpe: {row['sharpe']} "
+                    f"Bot_sharpe: {row['bot_sharpe']} Top_sharpe: {row['top_sharpe']}"
+                )
+                # 返回已有的回测结果
+                return (
+                    row["ic"],
+                    row["ir"],
+                    row["sharpe"],
+                    "Already backtested",
+                )
+        except Exception as e:
+            logger.warning(f"Error checking existing backtest: {e}")
+            return (0.0, 0.0, 0.0, "Error checking existing backtest")
 
     all_ic_values = []
     all_sharpe_values = []
+    all_bot_sharpe_values = []
+    all_top_sharpe_values = []
 
     # 按 interval_days 分段
     start_time = pd.to_datetime(start_date, format="%Y%m%d")
@@ -205,13 +227,18 @@ def caculate_ic_ir_sharpe(
         # 收集结果
         for future in as_completed(futures):
             try:
-                ic_value, ir_value, sharpe_value = future.result()
+                ic_value, ir_value, sharpe_value, bot_sharpe, top_sharpe = (
+                    future.result()
+                )
                 interval_start = future.interval_start
                 interval_end = future.interval_end
                 logger.info(
-                    f"Metrics for interval {interval_start} to {interval_end}: IC={ic_value}, IR={ir_value}, Sharpe={sharpe_value}"
+                    f"Metrics for interval {interval_start} to {interval_end}: IC={ic_value}, IR={ir_value}, Sharpe={sharpe_value}, Bot_sharpe={bot_sharpe}, Top_sharpe={top_sharpe}"
                 )
                 all_ic_values.append(ic_value)
+
+                all_bot_sharpe_values.append(bot_sharpe)  # 添加这行
+                all_top_sharpe_values.append(top_sharpe)  # 添加这行
                 all_sharpe_values.append(sharpe_value)
             except Exception as e:
                 msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"
@@ -223,10 +250,13 @@ def caculate_ic_ir_sharpe(
         ic_mean = np.nanmean(all_ic_values)
         ir = calculate_ir(ic_mean, np.nanstd(all_ic_values))
         sharpe_mean = np.nanmean(all_sharpe_values)
+        top_sharpe_mean = np.nanmean(all_top_sharpe_values)
+        bot_sharpe_mean = np.nanmean(all_bot_sharpe_values)
         logger.info(
-            f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}"
+            f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}, "
+            f"Bot_sharpe: {bot_sharpe_mean:.4f}, Top_sharpe: {top_sharpe_mean:.4f}"
         )
-        current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+        current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         add_new_feature(
             new_expression=expression,
@@ -235,6 +265,8 @@ def caculate_ic_ir_sharpe(
             ic=ic_mean,
             ir=ir,
             sharpe=sharpe_mean,
+            bot_sharpe=bot_sharpe_mean,
+            top_sharpe=top_sharpe_mean,
             start_date=start_date,
             end_date=end_date,
             frequency=frequency,
@@ -246,10 +278,9 @@ def caculate_ic_ir_sharpe(
 
         if (
             config.dump_factor_within_bt
-            and abs(ic_mean) > (0.003)
+            and abs(ic_mean) > (0.004)
             and abs(ir) > 0.3
-            and abs(sharpe_mean) > 0.2
-            and (abs(ic_mean) > 0.006 or abs(ir) > 0.6 or abs(sharpe_mean) > 0.5)
+            and (abs(ic_mean) > 0.006 or abs(ir) > 0.6)
         ):
             dump_factors(
                 symbols=symbols,
@@ -270,6 +301,8 @@ def caculate_ic_ir_sharpe(
                 ic=ic_mean,
                 ir=ir,
                 sharpe=sharpe_mean,
+                bot_sharpe=bot_sharpe_mean,
+                top_sharpe=top_sharpe_mean,
                 start_date=start_date,
                 end_date=end_date,
                 frequency=frequency,
@@ -286,6 +319,21 @@ def caculate_ic_ir_sharpe(
 
 
 if __name__ == "__main__":
+
+    df = pd.read_csv(f"{config.filtered_features_file_path}")
+
+    # for [expresion, reason] in zip(df["expression"].tolist(), df["reason"].tolist()):
+    #     _, _, _, _ = caculate_ic_ir_sharpe(
+    #         symbols=config.symbols,
+    #         expression=expresion,
+    #         reason=reason,
+    #         start_date=config.start_date,
+    #         end_date=config.end_date,
+    #         frequency=config.frequency,
+    #         ret_frequency=config.ret_frequency,
+    #         interval_days=config.bt_interval_days,
+    #         force_bt=True,
+    #     )
 
     _, _, _, _ = caculate_ic_ir_sharpe(
         symbols=config.symbols,

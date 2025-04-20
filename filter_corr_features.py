@@ -60,7 +60,8 @@ def filter_new_feature(
 
     # 检查相关性是否低于阈值
     for expression, corr in correlation_results.items():
-        if abs(corr) >= correlation_threshold:
+        # 排除本身的相关性,只计算和其他因子的相关性
+        if expression != new_expression and abs(corr) >= correlation_threshold:
             logger.info(
                 f"新因子 {new_expression} 与因子 {expression} 的相关性为 {corr}，高于阈值 {correlation_threshold}。"
             )
@@ -79,6 +80,8 @@ def add_new_feature(
     ic: float,
     ir: float,
     sharpe: float,
+    bot_sharpe: float,
+    top_sharpe: float,
     start_date: str,
     end_date: str,
     frequency: str,
@@ -112,13 +115,6 @@ def add_new_feature(
     # 读取现有 CSV 文件
     df = pd.read_csv(input_csv_path)
 
-    # 检查新表达式是否已存在
-    if new_expression in df["expression"].values:
-        logger.warning(
-            f"新因子表达式已存在于 {input_csv_path} 文件中: {new_expression}"
-        )
-        return
-
     # 创建新因子记录
     new_feature = {
         "expression": new_expression,
@@ -126,6 +122,8 @@ def add_new_feature(
         "ic": ic,
         "ir": ir,
         "sharpe": sharpe,
+        "bot_sharpe": bot_sharpe,
+        "top_sharpe": top_sharpe,
         "start_date": start_date,
         "end_date": end_date,
         "frequency": frequency,
@@ -134,16 +132,53 @@ def add_new_feature(
         "delete": delete,
         "timestamp": timestamp,
     }
+    # 检查新表达式是否已存在
+    if new_expression in df["expression"].values:
+        logger.warning(
+            f"新因子表达式已存在于 {input_csv_path} 文件中: {new_expression}"
+        )
+        row_idx = df[df["expression"] == new_expression].index[0]
 
-    # 将新因子记录转换为 DataFrame
+        # 注意:还是使用最初的原因
+        new_feature["reason"] = df.at[row_idx, "reason"]
+        # 更新除expression和reason之外的所有列
+        for col, value in new_feature.items():
+            # 根据列的数据类型进行转换
+            column_dtype = df[col].dtype
+            if column_dtype == "int64":
+                # 确保整数类型列接收整数值
+                try:
+                    df.at[row_idx, col] = int(value)
+                except ValueError:
+                    logger.warning(
+                        f"无法将值 '{value}' 转换为列 '{col}' 所需的整数类型，跳过更新该列"
+                    )
+            elif column_dtype == "float64":
+                # 确保浮点类型列接收浮点值
+                try:
+                    df.at[row_idx, col] = float(value)
+                except ValueError:
+                    logger.warning(
+                        f"无法将值 '{value}' 转换为列 '{col}' 所需的浮点类型，跳过更新该列"
+                    )
+            else:
+                # 其他类型不做特殊处理
+                df.at[row_idx, col] = value
+
+        df.to_csv(input_csv_path, index=False)
+        logger.info(
+            f"已更新因子 {new_expression} 的性能指标数据 ic: {ic}, ir: {ir}, sharpe: {sharpe}"
+        )
+        return
+
     new_feature_df = pd.DataFrame([new_feature])
-
     # 使用 pd.concat 添加新因子
     df = pd.concat([df, new_feature_df], ignore_index=True)
 
     # 保存更新后的 CSV 文件
     df.to_csv(input_csv_path, index=False, encoding="utf-8")
-    logger.info(f"新因子已添加到 CSV 文件: {input_csv_path}")
+    logger.info(f"新因子已添加到 CSV 文件: {input_csv_path} ")
+    logger.info(f"新因子表达式: {new_expression} ic: {ic} ir: {ir} sharpe: {sharpe}")
 
 
 def filter_corr_features(input_csv_path: str, correlation_threshold: float, force=True):

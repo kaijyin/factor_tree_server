@@ -20,9 +20,12 @@
 2025-04-18 00:55:07,765 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
 2025-04-18 00:55:24,441 - ERROR - Error in calculating metrics: Unknown operator name: ts_atr
 
-因子表达式与解析不匹配的问题
-1.如果告诉模型，如果存储，可能：再加一列
+sharpe计算不正确，应该分组计算收益率
 
+就算不是标准的sharpe计算方式，但也要能够筛选出能够比较，结果是正确的
+高sharpe的因子换另一个sharpe的计算方式，也应该是高sharpe的
+
+然后对前20%的多头计算收益率,
 
 
 factor_tree没有namespace,如果作为第三方库使用就很不合理,比如行情系统

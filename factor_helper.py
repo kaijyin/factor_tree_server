@@ -314,6 +314,8 @@ def calculate_new_factor_corr(
                 if len(new_values) > 0 and len(other_values) > 0:
                     # 过滤掉两个数组中对应位置都有NaN的情况
                     mask = ~(np.isnan(new_values) | np.isnan(other_values))
+                    # TODO： 如果是relu转positive，二者相关性仍然为1
+                    # 不过后面也可以通过ic等信息来比较，筛选更垃圾的
                     if np.sum(mask) > 1:  # 至少需要两个有效点才能计算相关系数
                         correlation = np.corrcoef(
                             np.array(new_values)[mask], np.array(other_values)[mask]
