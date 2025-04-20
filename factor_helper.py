@@ -296,7 +296,6 @@ def calculate_new_factor_corr(
                     f"No data available for expression: {expression} and symbol: {symbol}"
                 )
 
-    # 计算相关性
 
     # 计算相关性
     correlation_results = {}

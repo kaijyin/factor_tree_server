@@ -52,11 +52,13 @@ symbols = [
 ]
 # has problems
 # symbols = ["XMR/USDT","MATIC/USDT"]
-expression = "multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))"
-reason = "量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍，根据《市场微观结构》理论，更严格的波动过滤可减少假突破,"
-#  ic: 0.04847887531514959, ir: 1.095219805817371, sharpe: 0.0
-#  Combined IC: 0.0510, IR: 0.7303, Sharpe: 0.0000
+expression = "negative(ts_ret(ts_ema(@close,10),20))"
+reason = "均线"
 # TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
+
+# abs(ts_ret(ts_ema(@close,10),15)) ic: 0.014643300745232448
+# ir: 0.6964856676943817 sharpe: 0.0,
+# bot_sharpe: -0.03383762959773995, top_sharpe: 0.5313373793062763
 
 # 回测是左闭右开区间
 # 原始k线数据和因子回测起止时间

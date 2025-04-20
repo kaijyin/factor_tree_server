@@ -72283,3 +72283,768 @@ Trying to import the above resulted in these errors:
 2025-04-20 18:26:31,347 - INFO - 开始删除不在表达式列表中的因子文件...
 2025-04-20 18:26:31,347 - INFO - 没有需要删除的因子文件
 2025-04-20 18:26:31,348 - INFO - 因子数据同步完成，共处理201个因子
+2025-04-20 18:27:53,682 - INFO - Testing performance of expression: multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))
+2025-04-20 18:27:53,682 - INFO - Reason: 量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍，根据《市场微观结构》理论，更严格的波动过滤可减少假突破,
+2025-04-20 18:27:53,682 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-20 18:27:53,682 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-20 18:28:31,914 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.03060291078377816, IR=0.6831353014196493, Sharpe=0, Bot_sharpe=0.5261565146193108, Top_sharpe=0.8845678465191047
+2025-04-20 18:28:31,923 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.07157519000940554, IR=1.025074781455097, Sharpe=0, Bot_sharpe=1.4496865783883943, Top_sharpe=1.084914825103064
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.015602260488873424, IR=0.5207635681544642, Sharpe=0, Bot_sharpe=0.4254008035308246, Top_sharpe=0.4862250816460783
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.04730399412312072, IR=0.6444615220016072, Sharpe=0, Bot_sharpe=-0.05428384827974928, Top_sharpe=0.9587435395168827
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.006884290757132181, IR=0.17096134454450773, Sharpe=0, Bot_sharpe=-0.8051911869183292, Top_sharpe=-0.20190062455866806
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.009173820704276227, IR=-0.187858488136205, Sharpe=0, Bot_sharpe=-0.16880883926091528, Top_sharpe=-0.3148804827464298
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.04559035682528237, IR=1.2286658345430308, Sharpe=0, Bot_sharpe=-0.315723974176846, Top_sharpe=1.0969354137776677
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.09953586913779552, IR=1.4824019145422624, Sharpe=0, Bot_sharpe=1.2490358198053988, Top_sharpe=1.316690140059904
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.062335766785073986, IR=1.1108057113671896, Sharpe=0, Bot_sharpe=0.04517940350736208, Top_sharpe=1.1242779015204654
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.15520900226150314, IR=2.703517188437551, Sharpe=0, Bot_sharpe=0.6828475087832477, Top_sharpe=3.351257269043357
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.07811060256682087, IR=1.7469324904491024, Sharpe=0, Bot_sharpe=-1.2893067676835026, Top_sharpe=1.6861949134457621
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.012773982633766485, IR=-0.30671802868661596, Sharpe=0, Bot_sharpe=0.6726094329628153, Top_sharpe=0.023145814168876903
+2025-04-20 18:28:31,924 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.07198359285144224, IR=2.1391716866139903, Sharpe=0, Bot_sharpe=0.5430394084250515, Top_sharpe=2.2184817699414587
+2025-04-20 18:28:33,719 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.015918221159908662, IR=0.34050151643865395, Sharpe=0, Bot_sharpe=-0.6201877570639169, Top_sharpe=0.1767643886520537
+2025-04-20 18:28:33,720 - INFO - Combined IC: 0.0485, IR: 1.0952, Sharpe: 0.0000, Bot_sharpe: 0.1672, Top_sharpe: 0.9922
+2025-04-20 18:28:33,722 - WARNING - 新因子表达式已存在于 /home/yin/code/agent/factor_tree_server/features/features.csv 文件中: multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))
+2025-04-20 18:28:33,723 - WARNING - 无法将值 '' 转换为列 'delete' 所需的浮点类型，跳过更新该列
+2025-04-20 18:28:33,728 - INFO - 已更新因子 multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))) 的性能指标数据 ic: 0.04847887531514957, ir: 1.0952198058173708, sharpe: 0.0
+2025-04-20 18:28:33,728 - INFO - Dumping factors: ['multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))']
+2025-04-20 18:28:33,728 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-20 18:28:33,729 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,730 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,730 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,730 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,730 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,730 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,731 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,731 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,731 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,731 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,731 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,731 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,732 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,733 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,734 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,735 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,736 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,736 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,736 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,736 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,736 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,737 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,737 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,737 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:28:33,738 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-20 18:28:33,740 - INFO - Calculating correlation for new expression: multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))
+2025-04-20 18:28:33,740 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-20 18:29:08,891 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,891 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,891 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,891 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,892 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,892 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,892 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,892 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,892 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,893 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,893 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,893 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,893 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:08,978 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:09,508 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:09,569 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:09,580 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:09,589 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:09,648 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:29:09,801 - INFO - 新因子 multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))) 与因子 multiply(relu(subtract(#0.15,ts_rank(@close,45))),relu(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))) 的相关性为 1.0，高于阈值 0.8。
+2025-04-20 18:29:09,803 - WARNING - 新因子表达式已存在于 /home/yin/code/agent/factor_tree_server/features/filtered_features.csv 文件中: multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))
+2025-04-20 18:29:09,806 - INFO - 已更新因子 multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))) 的性能指标数据 ic: 0.04847887531514957, ir: 1.0952198058173708, sharpe: 0.0
+2025-04-20 18:33:53,289 - INFO - Testing performance of expression: multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))
+2025-04-20 18:33:53,289 - INFO - Reason: 量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍，根据《市场微观结构》理论，更严格的波动过滤可减少假突破,
+2025-04-20 18:33:53,289 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-20 18:33:53,289 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-20 18:34:33,170 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.015602260488873424, IR=0.5207635681544642, Sharpe=0, Bot_sharpe=0.4254008035308246, Top_sharpe=0.4862250816460783
+2025-04-20 18:34:33,175 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.07198359285144224, IR=2.1391716866139903, Sharpe=0, Bot_sharpe=0.5430394084250515, Top_sharpe=2.2184817699414587
+2025-04-20 18:34:33,175 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.04730399412312072, IR=0.6444615220016072, Sharpe=0, Bot_sharpe=-0.05428384827974928, Top_sharpe=0.9587435395168827
+2025-04-20 18:34:33,175 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.04559035682528237, IR=1.2286658345430308, Sharpe=0, Bot_sharpe=-0.315723974176846, Top_sharpe=1.0969354137776677
+2025-04-20 18:34:33,175 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.012773982633766485, IR=-0.30671802868661596, Sharpe=0, Bot_sharpe=0.6726094329628153, Top_sharpe=0.023145814168876903
+2025-04-20 18:34:33,176 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.006884290757132181, IR=0.17096134454450773, Sharpe=0, Bot_sharpe=-0.8051911869183292, Top_sharpe=-0.20190062455866806
+2025-04-20 18:34:33,176 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.09953586913779552, IR=1.4824019145422624, Sharpe=0, Bot_sharpe=1.2490358198053988, Top_sharpe=1.316690140059904
+2025-04-20 18:34:33,176 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.03060291078377816, IR=0.6831353014196493, Sharpe=0, Bot_sharpe=0.5261565146193108, Top_sharpe=0.8845678465191047
+2025-04-20 18:34:33,176 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.07811060256682087, IR=1.7469324904491024, Sharpe=0, Bot_sharpe=-1.2893067676835026, Top_sharpe=1.6861949134457621
+2025-04-20 18:34:33,176 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.009173820704276227, IR=-0.187858488136205, Sharpe=0, Bot_sharpe=-0.16880883926091528, Top_sharpe=-0.3148804827464298
+2025-04-20 18:34:33,176 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.15520900226150314, IR=2.703517188437551, Sharpe=0, Bot_sharpe=0.6828475087832477, Top_sharpe=3.351257269043357
+2025-04-20 18:34:33,176 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.062335766785073986, IR=1.1108057113671896, Sharpe=0, Bot_sharpe=0.04517940350736208, Top_sharpe=1.1242779015204654
+2025-04-20 18:34:33,176 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.07157519000940554, IR=1.025074781455097, Sharpe=0, Bot_sharpe=1.4496865783883943, Top_sharpe=1.084914825103064
+2025-04-20 18:34:35,011 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.015918221159908662, IR=0.34050151643865395, Sharpe=0, Bot_sharpe=-0.6201877570639169, Top_sharpe=0.1767643886520537
+2025-04-20 18:34:35,011 - INFO - Combined IC: 0.0485, IR: 1.0952, Sharpe: 0.0000, Bot_sharpe: 0.1672, Top_sharpe: 0.9922
+2025-04-20 18:34:35,014 - WARNING - 新因子表达式已存在于 /home/yin/code/agent/factor_tree_server/features/features.csv 文件中
+2025-04-20 18:34:35,015 - WARNING - 无法将值 '' 转换为列 'delete' 所需的浮点类型，跳过更新该列
+2025-04-20 18:34:35,020 - INFO - 已更新因子 multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))) 的性能指标数据 ic: 0.04847887531514959, ir: 1.095219805817371, sharpe: 0.0,bot_sharpe: 0.16717522118851041, top_sharpe: 0.9922441282921125 
+2025-04-20 18:34:35,020 - INFO - Dumping factors: ['multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))']
+2025-04-20 18:34:35,020 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-20 18:34:35,021 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,021 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,022 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,022 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,022 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,022 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,023 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,023 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,023 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,023 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,023 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,023 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,023 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,024 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,025 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,025 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,025 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,025 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,025 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,025 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,025 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,026 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,026 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,026 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,026 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,026 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,026 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,026 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,026 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,027 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,028 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,028 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,028 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,028 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,028 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,028 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,028 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,028 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,029 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,029 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,029 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_251.parquet, skipping computation.
+2025-04-20 18:34:35,030 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-20 18:34:35,032 - INFO - Calculating correlation for new expression: multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2))))
+2025-04-20 18:34:35,032 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-20 18:35:11,795 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,795 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,795 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,796 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,796 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,796 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,797 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,797 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,797 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,797 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,798 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,798 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,798 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:11,897 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:12,451 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:12,515 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:12,527 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:12,535 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:12,594 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:35:12,758 - INFO - 新因子 multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))) 与因子 multiply(relu(subtract(#0.15,ts_rank(@close,45))),relu(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))) 的相关性为 1.0，高于阈值 0.8。
+2025-04-20 18:35:12,760 - WARNING - 新因子表达式已存在于 /home/yin/code/agent/factor_tree_server/features/filtered_features.csv 文件中
+2025-04-20 18:35:12,764 - INFO - 已更新因子 multiply(positive(subtract(#0.15,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))) 的性能指标数据 ic: 0.04847887531514959, ir: 1.095219805817371, sharpe: 0.0,bot_sharpe: 0.16717522118851041, top_sharpe: 0.9922441282921125 
+2025-04-20 18:36:44,731 - INFO - Testing performance of expression: ts_ema(@close,10)
+2025-04-20 18:36:44,731 - INFO - Reason: 均线
+2025-04-20 18:36:44,731 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-20 18:36:44,731 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-20 18:37:21,900 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.02829278328778779, IR=-0.7361844235619412, Sharpe=0, Bot_sharpe=2.4062219964290588, Top_sharpe=0.3165576040629336
+2025-04-20 18:37:21,910 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=-0.09560575748834524, IR=-3.1115154836135934, Sharpe=0, Bot_sharpe=2.1688000541961587, Top_sharpe=-2.364699315924015
+2025-04-20 18:37:21,910 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.04681159438820376, IR=-2.6337887498392996, Sharpe=0, Bot_sharpe=1.8297280417243427, Top_sharpe=-1.9259564281842614
+2025-04-20 18:37:21,910 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.07312994537668921, IR=-2.7814324829448616, Sharpe=0, Bot_sharpe=2.9106362535365076, Top_sharpe=-1.9388382267866968
+2025-04-20 18:37:21,910 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.07005468219990253, IR=-2.8802690442225147, Sharpe=0, Bot_sharpe=1.0311583707272551, Top_sharpe=-2.1057975719084183
+2025-04-20 18:37:21,910 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.07022658973730397, IR=-1.9075522877525437, Sharpe=0, Bot_sharpe=1.8904885207442013, Top_sharpe=-1.567018928197775
+2025-04-20 18:37:21,910 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.09011042404906698, IR=-4.987549974984436, Sharpe=0, Bot_sharpe=1.6455320591644467, Top_sharpe=-3.0019371224935014
+2025-04-20 18:37:21,911 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.08970669120629465, IR=-3.1631752293039357, Sharpe=0, Bot_sharpe=1.1434806647970432, Top_sharpe=-1.5600076104889395
+2025-04-20 18:37:21,911 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=-0.07508572695135103, IR=-2.781839140555901, Sharpe=0, Bot_sharpe=1.9401534855267912, Top_sharpe=-2.2109399136620853
+2025-04-20 18:37:21,911 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.003479142420006871, IR=-0.07245821284776624, Sharpe=0, Bot_sharpe=1.776439556059531, Top_sharpe=0.406753290864641
+2025-04-20 18:37:21,911 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.07063021875076805, IR=-5.489559256410897, Sharpe=0, Bot_sharpe=2.1822330457721986, Top_sharpe=-2.7129410796570883
+2025-04-20 18:37:21,911 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.018311105260741766, IR=-0.6583046488747102, Sharpe=0, Bot_sharpe=1.4957732809102011, Top_sharpe=-0.12221241359327506
+2025-04-20 18:37:21,911 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.0783068722564493, IR=-3.627860728603559, Sharpe=0, Bot_sharpe=2.4134031319659663, Top_sharpe=-1.6586427297877526
+2025-04-20 18:37:23,620 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.08441372537364317, IR=-6.579924203186699, Sharpe=0, Bot_sharpe=1.9190219987109252, Top_sharpe=-3.8329527934893983
+2025-04-20 18:37:23,620 - INFO - Combined IC: -0.0639, IR: -2.3202, Sharpe: 0.0000, Bot_sharpe: 1.9109, Top_sharpe: -1.7342
+2025-04-20 18:37:23,624 - WARNING - 新因子表达式已存在于 /home/yin/code/agent/factor_tree_server/features/features.csv 文件中
+2025-04-20 18:37:23,624 - WARNING - 无法将值 '' 转换为列 'delete' 所需的浮点类型，跳过更新该列
+2025-04-20 18:37:23,630 - INFO - 已更新因子 ts_ema(@close,10) 的性能指标数据 ic: -0.06386894705332531, ir: -2.3201511745727754, sharpe: 0.0,bot_sharpe: 1.9109336043046163, top_sharpe: -1.7341880885175451 
+2025-04-20 18:37:23,630 - INFO - Dumping factors: ['ts_ema(@close,10)']
+2025-04-20 18:37:23,630 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-20 18:37:23,631 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,631 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,631 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,631 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,631 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,632 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,632 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,632 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,632 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,633 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,634 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,634 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,634 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,634 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,634 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,634 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,634 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,634 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,635 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,635 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,635 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,636 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,636 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,636 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,636 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,636 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,636 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,637 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,637 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,637 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,637 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,637 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,638 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,638 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,638 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,638 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,638 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,639 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,639 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,639 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,640 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,640 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,640 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,640 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,640 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,640 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,641 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,641 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,641 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,641 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,641 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,641 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_239.parquet, skipping computation.
+2025-04-20 18:37:23,642 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-20 18:37:23,645 - INFO - Calculating correlation for new expression: ts_ema(@close,10)
+2025-04-20 18:37:23,645 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-20 18:37:58,645 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,645 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,645 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,646 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,646 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,646 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,647 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,647 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,647 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,648 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,648 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,648 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,648 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:58,777 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:59,545 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:59,629 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:59,645 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:59,660 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:59,741 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:37:59,917 - INFO - 新因子 ts_ema(@close,10) 与因子 ts_filter_up(ts_ema(@close,12),ts_ema(@close,26),5) 的相关性为 0.999998535101321，高于阈值 0.8。
+2025-04-20 18:37:59,920 - WARNING - 新因子表达式已存在于 /home/yin/code/agent/factor_tree_server/features/filtered_features.csv 文件中
+2025-04-20 18:37:59,923 - INFO - 已更新因子 ts_ema(@close,10) 的性能指标数据 ic: -0.06386894705332531, ir: -2.3201511745727754, sharpe: 0.0,bot_sharpe: 1.9109336043046163, top_sharpe: -1.7341880885175451 
+2025-04-20 18:39:02,423 - INFO - Testing performance of expression: ts_ret(ts_ema(@close,10),15)
+2025-04-20 18:39:02,423 - INFO - Reason: 均线
+2025-04-20 18:39:02,423 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-20 18:39:02,423 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-20 18:39:39,309 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.010117073279402911, IR=0.4295859052907381, Sharpe=0, Bot_sharpe=0.12248719737768213, Top_sharpe=1.6469106669913822
+2025-04-20 18:39:39,318 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.004468854624073468, IR=0.1711115315031225, Sharpe=0, Bot_sharpe=-0.6770400147869053, Top_sharpe=0.5478664631016797
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.023856780727528233, IR=-0.7571542295742976, Sharpe=0, Bot_sharpe=-1.1274219221666992, Top_sharpe=-0.2571047828790235
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.029767137207102817, IR=-0.9912087148614367, Sharpe=0, Bot_sharpe=-1.6621640970514027, Top_sharpe=-0.16823633247229755
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.015618049172524125, IR=0.6828064472940352, Sharpe=0, Bot_sharpe=0.7480950740233114, Top_sharpe=0.2919057486317035
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.03498800752126182, IR=-1.5454274863190816, Sharpe=0, Bot_sharpe=-0.8615371603776387, Top_sharpe=-0.788561210547609
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.0010631749371591097, IR=-0.03342399117647985, Sharpe=0, Bot_sharpe=0.47410865134117625, Top_sharpe=-0.19612003277837886
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.016312206036569018, IR=0.3196376431710993, Sharpe=0, Bot_sharpe=-2.0717326587978855, Top_sharpe=0.5454347004153469
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04663286500339123, IR=-1.5948928237504791, Sharpe=0, Bot_sharpe=-2.5273742882763144, Top_sharpe=0.10761640013469845
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0003863342327756203, IR=-0.013393192666559866, Sharpe=0, Bot_sharpe=-1.117002806069978, Top_sharpe=1.000526355286879
+2025-04-20 18:39:39,319 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.02011129938528659, IR=-0.6503940255563381, Sharpe=0, Bot_sharpe=-1.2372377844846933, Top_sharpe=0.35489198026065194
+2025-04-20 18:39:39,320 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.024361357710455122, IR=1.3691310585513337, Sharpe=0, Bot_sharpe=0.22571553129274746, Top_sharpe=1.4313470502059644
+2025-04-20 18:39:39,320 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.03616198509651816, IR=-1.7925175671962903, Sharpe=0, Bot_sharpe=-2.180672735884873, Top_sharpe=-1.2109261115186305
+2025-04-20 18:39:41,030 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.01671639614987937, IR=0.7315871722663291, Sharpe=0, Bot_sharpe=1.6023727033036645, Top_sharpe=-0.38708895330663906
+2025-04-20 18:39:41,031 - INFO - Combined IC: -0.0075, IR: -0.3301, Sharpe: 0.0000, Bot_sharpe: -0.7350, Top_sharpe: 0.2085
+2025-04-20 18:39:41,040 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv 
+2025-04-20 18:39:41,040 - INFO - 新因子表达式: ts_ret(ts_ema(@close,10),15) ic: -0.007526689081294255 ir: -0.3300766120035811 sharpe: 0.0, bot_sharpe: -0.734957450754129, top_sharpe: 0.20846156725183773
+2025-04-20 18:39:41,040 - INFO - Dumping factors: ['ts_ret(ts_ema(@close,10),15)']
+2025-04-20 18:39:41,040 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-20 18:39:41,535 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_257.parquet
+2025-04-20 18:39:41,697 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_257.parquet
+2025-04-20 18:39:41,847 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_257.parquet
+2025-04-20 18:39:41,847 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_257.parquet
+2025-04-20 18:39:41,865 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_257.parquet
+2025-04-20 18:39:41,868 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_257.parquet
+2025-04-20 18:39:42,215 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_257.parquet
+2025-04-20 18:39:42,378 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_257.parquet
+2025-04-20 18:39:42,378 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_257.parquet
+2025-04-20 18:39:42,396 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_257.parquet
+2025-04-20 18:39:42,577 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_257.parquet
+2025-04-20 18:39:42,579 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_257.parquet
+2025-04-20 18:39:42,808 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_257.parquet
+2025-04-20 18:39:43,056 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_257.parquet
+2025-04-20 18:39:43,062 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_257.parquet
+2025-04-20 18:39:43,062 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_257.parquet
+2025-04-20 18:39:43,226 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_257.parquet
+2025-04-20 18:39:43,232 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_257.parquet
+2025-04-20 18:39:43,465 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_257.parquet
+2025-04-20 18:39:43,711 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_257.parquet
+2025-04-20 18:39:43,712 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_257.parquet
+2025-04-20 18:39:43,714 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_257.parquet
+2025-04-20 18:39:43,889 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_257.parquet
+2025-04-20 18:39:43,907 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_257.parquet
+2025-04-20 18:39:44,136 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_257.parquet
+2025-04-20 18:39:44,368 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_257.parquet
+2025-04-20 18:39:44,401 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_257.parquet
+2025-04-20 18:39:44,443 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_257.parquet
+2025-04-20 18:39:44,450 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_257.parquet
+2025-04-20 18:39:44,539 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_257.parquet
+2025-04-20 18:39:44,778 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_257.parquet
+2025-04-20 18:39:44,951 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_257.parquet
+2025-04-20 18:39:45,140 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_257.parquet
+2025-04-20 18:39:45,141 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_257.parquet
+2025-04-20 18:39:45,143 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_257.parquet
+2025-04-20 18:39:45,231 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_257.parquet
+2025-04-20 18:39:45,444 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_257.parquet
+2025-04-20 18:39:45,746 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_257.parquet
+2025-04-20 18:39:45,748 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_257.parquet
+2025-04-20 18:39:45,754 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_257.parquet
+2025-04-20 18:39:45,761 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_257.parquet
+2025-04-20 18:39:45,870 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_257.parquet
+2025-04-20 18:39:46,079 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_257.parquet
+2025-04-20 18:39:46,442 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_257.parquet
+2025-04-20 18:39:46,443 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_257.parquet
+2025-04-20 18:39:46,450 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_257.parquet
+2025-04-20 18:39:46,457 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_257.parquet
+2025-04-20 18:39:46,540 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_257.parquet
+2025-04-20 18:39:46,755 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_257.parquet
+2025-04-20 18:39:46,985 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_257.parquet
+2025-04-20 18:39:47,131 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_257.parquet
+2025-04-20 18:39:47,133 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_257.parquet
+2025-04-20 18:39:47,152 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_257.parquet
+2025-04-20 18:39:47,244 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_257.parquet
+2025-04-20 18:39:47,422 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_257.parquet
+2025-04-20 18:39:47,722 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_257.parquet
+2025-04-20 18:39:47,785 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_257.parquet
+2025-04-20 18:39:47,851 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_257.parquet
+2025-04-20 18:39:47,855 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_257.parquet
+2025-04-20 18:39:47,855 - INFO - Factor 257 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_257.parquet
+2025-04-20 18:39:47,857 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-20 18:39:47,859 - INFO - Calculating correlation for new expression: ts_ret(ts_ema(@close,10),15)
+2025-04-20 18:39:47,859 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-20 18:40:23,388 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,389 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,389 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,389 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,390 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,390 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,390 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,390 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,391 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,391 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,391 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,391 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,392 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:23,509 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:24,252 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:24,340 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:24,358 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:24,375 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:24,466 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:40:24,645 - INFO - 新因子 ts_ret(ts_ema(@close,10),15) 与因子 ts_botk_mean(divide(@close,ts_ema(@close,20)),ts_ret(@close,10),10,0.3) 的相关性为 0.8969639131333409，高于阈值 0.8。
+2025-04-20 18:40:24,651 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv 
+2025-04-20 18:40:24,651 - INFO - 新因子表达式: ts_ret(ts_ema(@close,10),15) ic: -0.007526689081294255 ir: -0.3300766120035811 sharpe: 0.0, bot_sharpe: -0.734957450754129, top_sharpe: 0.20846156725183773
+2025-04-20 18:41:19,821 - INFO - Testing performance of expression: abs(ts_ret(ts_ema(@close,10),15))
+2025-04-20 18:41:19,821 - INFO - Reason: 均线
+2025-04-20 18:41:19,821 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-20 18:41:19,821 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-20 18:41:57,054 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=0.036027789506284005, IR=1.3199123784614215, Sharpe=0, Bot_sharpe=0.4032938801643397, Top_sharpe=1.4135068290178125
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.04613294226551464, IR=0.9532788576531152, Sharpe=0, Bot_sharpe=0.6134750597368026, Top_sharpe=0.6364293931224789
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=0.017293299545263183, IR=1.0358497284140051, Sharpe=0, Bot_sharpe=0.6187359867602006, Top_sharpe=0.7921754233981958
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=0.015506394955414868, IR=0.8361229502997319, Sharpe=0, Bot_sharpe=1.2882436505849104, Top_sharpe=1.254769582455568
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=0.004292709980529847, IR=0.1470709600132559, Sharpe=0, Bot_sharpe=-0.5588413690761653, Top_sharpe=-0.006685377369945575
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=0.021192726891342505, IR=1.6361623024049285, Sharpe=0, Bot_sharpe=-1.1498981673539597, Top_sharpe=0.7343814679367978
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.018438064690371972, IR=0.9996677545164698, Sharpe=0, Bot_sharpe=-1.3377150580422401, Top_sharpe=0.23246644344268563
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.009482541796714806, IR=0.24133583833088793, Sharpe=0, Bot_sharpe=0.38738110671625, Top_sharpe=0.5370659375598548
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.008540706268584447, IR=0.5260706860518187, Sharpe=0, Bot_sharpe=-0.35792012924138444, Top_sharpe=0.7537111963723679
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=0.0010827837449953045, IR=0.05183964745475537, Sharpe=0, Bot_sharpe=0.3934486554628777, Top_sharpe=0.33242200703125163
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.03192014238475215, IR=-1.147969516686614, Sharpe=0, Bot_sharpe=0.500530633914001, Top_sharpe=-0.48089525774292724
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=0.041157611249278754, IR=1.130500474105213, Sharpe=0, Bot_sharpe=0.016945355885328674, Top_sharpe=1.141177500853588
+2025-04-20 18:41:57,064 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.03517831024182575, IR=1.694679536851861, Sharpe=0, Bot_sharpe=-0.562937809834887, Top_sharpe=1.3499532999589985
+2025-04-20 18:41:58,834 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=-0.017399528318113602, IR=-0.8805546033872756, Sharpe=0, Bot_sharpe=-0.7284686100444336, Top_sharpe=-1.2517551357488592
+2025-04-20 18:41:58,835 - INFO - Combined IC: 0.0146, IR: 0.6965, Sharpe: 0.0000, Bot_sharpe: -0.0338, Top_sharpe: 0.5313
+2025-04-20 18:41:58,856 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv 
+2025-04-20 18:41:58,856 - INFO - 新因子表达式: abs(ts_ret(ts_ema(@close,10),15)) ic: 0.014643300745232448 ir: 0.6964856676943817 sharpe: 0.0, bot_sharpe: -0.03383762959773995, top_sharpe: 0.5313373793062763
+2025-04-20 18:41:58,856 - INFO - Dumping factors: ['abs(ts_ret(ts_ema(@close,10),15))']
+2025-04-20 18:41:58,856 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-20 18:41:59,182 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_258.parquet
+2025-04-20 18:41:59,464 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_258.parquet
+2025-04-20 18:41:59,469 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_258.parquet
+2025-04-20 18:41:59,479 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_258.parquet
+2025-04-20 18:41:59,498 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_258.parquet
+2025-04-20 18:41:59,579 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_258.parquet
+2025-04-20 18:41:59,832 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_258.parquet
+2025-04-20 18:41:59,998 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_258.parquet
+2025-04-20 18:42:00,145 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_258.parquet
+2025-04-20 18:42:00,202 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_258.parquet
+2025-04-20 18:42:00,224 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_258.parquet
+2025-04-20 18:42:00,258 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_258.parquet
+2025-04-20 18:42:00,539 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_258.parquet
+2025-04-20 18:42:00,796 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_258.parquet
+2025-04-20 18:42:00,797 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_258.parquet
+2025-04-20 18:42:00,833 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_258.parquet
+2025-04-20 18:42:00,860 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_258.parquet
+2025-04-20 18:42:00,966 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_258.parquet
+2025-04-20 18:42:01,247 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_258.parquet
+2025-04-20 18:42:01,310 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_258.parquet
+2025-04-20 18:42:01,497 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_258.parquet
+2025-04-20 18:42:01,553 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_258.parquet
+2025-04-20 18:42:01,649 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_258.parquet
+2025-04-20 18:42:01,670 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_258.parquet
+2025-04-20 18:42:01,907 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_258.parquet
+2025-04-20 18:42:02,090 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_258.parquet
+2025-04-20 18:42:02,097 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_258.parquet
+2025-04-20 18:42:02,300 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_258.parquet
+2025-04-20 18:42:02,306 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_258.parquet
+2025-04-20 18:42:02,383 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_258.parquet
+2025-04-20 18:42:02,935 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_258.parquet
+2025-04-20 18:42:03,008 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_258.parquet
+2025-04-20 18:42:03,057 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_258.parquet
+2025-04-20 18:42:03,087 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_258.parquet
+2025-04-20 18:42:03,130 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_258.parquet
+2025-04-20 18:42:03,147 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_258.parquet
+2025-04-20 18:42:03,674 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_258.parquet
+2025-04-20 18:42:03,812 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_258.parquet
+2025-04-20 18:42:03,816 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_258.parquet
+2025-04-20 18:42:03,817 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_258.parquet
+2025-04-20 18:42:03,821 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_258.parquet
+2025-04-20 18:42:03,827 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_258.parquet
+2025-04-20 18:42:04,292 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_258.parquet
+2025-04-20 18:42:04,463 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_258.parquet
+2025-04-20 18:42:04,554 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_258.parquet
+2025-04-20 18:42:04,560 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_258.parquet
+2025-04-20 18:42:04,561 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_258.parquet
+2025-04-20 18:42:04,563 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_258.parquet
+2025-04-20 18:42:04,944 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_258.parquet
+2025-04-20 18:42:05,052 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_258.parquet
+2025-04-20 18:42:05,129 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_258.parquet
+2025-04-20 18:42:05,201 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_258.parquet
+2025-04-20 18:42:05,222 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_258.parquet
+2025-04-20 18:42:05,225 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_258.parquet
+2025-04-20 18:42:05,578 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_258.parquet
+2025-04-20 18:42:05,661 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_258.parquet
+2025-04-20 18:42:05,844 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_258.parquet
+2025-04-20 18:42:05,876 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_258.parquet
+2025-04-20 18:42:05,877 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_258.parquet
+2025-04-20 18:42:05,878 - INFO - Factor 258 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_258.parquet
+2025-04-20 18:42:05,879 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-20 18:42:05,884 - INFO - Calculating correlation for new expression: abs(ts_ret(ts_ema(@close,10),15))
+2025-04-20 18:42:05,884 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-20 18:42:41,226 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,227 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,227 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,227 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,227 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,228 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,228 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,228 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,228 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,229 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,229 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,229 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,229 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:41,342 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:42,035 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:42,114 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:42,129 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:42,143 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:42,224 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:42:42,399 - INFO - 新因子 abs(ts_ret(ts_ema(@close,10),15)) 与所有现有因子的相关性均低于阈值 0.8。
+2025-04-20 18:42:42,405 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv 
+2025-04-20 18:42:42,405 - INFO - 新因子表达式: abs(ts_ret(ts_ema(@close,10),15)) ic: 0.014643300745232448 ir: 0.6964856676943817 sharpe: 0.0, bot_sharpe: -0.03383762959773995, top_sharpe: 0.5313373793062763
+2025-04-20 18:44:22,823 - INFO - Testing performance of expression: ts_ret(ts_ema(@close,10),15)
+2025-04-20 18:44:22,823 - INFO - Reason: 均线
+2025-04-20 18:44:22,823 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-20 18:44:22,823 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-20 18:45:00,125 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.029767137207102817, IR=-0.9912087148614367, Sharpe=0, Bot_sharpe=-1.6621640970514027, Top_sharpe=-0.16823633247229755
+2025-04-20 18:45:00,130 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.03616198509651816, IR=-1.7925175671962903, Sharpe=0, Bot_sharpe=-2.180672735884873, Top_sharpe=-1.2109261115186305
+2025-04-20 18:45:00,130 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.010117073279402911, IR=0.4295859052907381, Sharpe=0, Bot_sharpe=0.12248719737768213, Top_sharpe=1.6469106669913822
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.03498800752126182, IR=-1.5454274863190816, Sharpe=0, Bot_sharpe=-0.8615371603776387, Top_sharpe=-0.788561210547609
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=-0.0010631749371591097, IR=-0.03342399117647985, Sharpe=0, Bot_sharpe=0.47410865134117625, Top_sharpe=-0.19612003277837886
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.02011129938528659, IR=-0.6503940255563381, Sharpe=0, Bot_sharpe=-1.2372377844846933, Top_sharpe=0.35489198026065194
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=0.015618049172524125, IR=0.6828064472940352, Sharpe=0, Bot_sharpe=0.7480950740233114, Top_sharpe=0.2919057486317035
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=0.016312206036569018, IR=0.3196376431710993, Sharpe=0, Bot_sharpe=-2.0717326587978855, Top_sharpe=0.5454347004153469
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.023856780727528233, IR=-0.7571542295742976, Sharpe=0, Bot_sharpe=-1.1274219221666992, Top_sharpe=-0.2571047828790235
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.04663286500339123, IR=-1.5948928237504791, Sharpe=0, Bot_sharpe=-2.5273742882763144, Top_sharpe=0.10761640013469845
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.0003863342327756203, IR=-0.013393192666559866, Sharpe=0, Bot_sharpe=-1.117002806069978, Top_sharpe=1.000526355286879
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.024361357710455122, IR=1.3691310585513337, Sharpe=0, Bot_sharpe=0.22571553129274746, Top_sharpe=1.4313470502059644
+2025-04-20 18:45:00,131 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=0.004468854624073468, IR=0.1711115315031225, Sharpe=0, Bot_sharpe=-0.6770400147869053, Top_sharpe=0.5478664631016797
+2025-04-20 18:45:01,857 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.01671639614987937, IR=0.7315871722663291, Sharpe=0, Bot_sharpe=1.6023727033036645, Top_sharpe=-0.38708895330663906
+2025-04-20 18:45:01,857 - INFO - Combined IC: -0.0075, IR: -0.3301, Sharpe: 0.0000, Bot_sharpe: -0.7350, Top_sharpe: 0.2085
+2025-04-20 18:45:01,860 - WARNING - 新因子表达式已存在于 /home/yin/code/agent/factor_tree_server/features/features.csv 文件中
+2025-04-20 18:45:01,861 - WARNING - 无法将值 '' 转换为列 'delete' 所需的浮点类型，跳过更新该列
+2025-04-20 18:45:01,866 - INFO - 已更新因子 ts_ret(ts_ema(@close,10),15) 的性能指标数据 ic: -0.0075266890812942565, ir: -0.3300766120035812, sharpe: 0.0,bot_sharpe: -0.7349574507541291, top_sharpe: 0.20846156725183768 
+2025-04-20 18:45:01,866 - INFO - Dumping factors: ['ts_ret(ts_ema(@close,10),15)']
+2025-04-20 18:45:01,866 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-20 18:45:01,867 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,868 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,868 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,869 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,869 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,869 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,870 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,871 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,871 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,871 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,871 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,871 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,872 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,872 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,872 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,872 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,873 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,873 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,873 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,873 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,873 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,873 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,873 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,873 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,874 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,874 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,874 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,874 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,874 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,874 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,874 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,874 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,875 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,876 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,877 - INFO - Factor file already exists: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_257.parquet, skipping computation.
+2025-04-20 18:45:01,878 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-20 18:45:01,881 - INFO - Calculating correlation for new expression: ts_ret(ts_ema(@close,10),15)
+2025-04-20 18:45:01,881 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-20 18:45:36,995 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,995 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,995 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,996 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,996 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,997 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,997 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,997 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,998 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,998 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,998 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,999 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:36,999 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:37,114 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:37,905 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:37,992 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:38,010 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:38,026 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:38,109 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:45:38,292 - INFO - 新因子 ts_ret(ts_ema(@close,10),15) 与因子 ts_botk_mean(divide(@close,ts_ema(@close,20)),ts_ret(@close,10),10,0.3) 的相关性为 0.8969639131333409，高于阈值 0.8。
+2025-04-20 18:45:38,294 - WARNING - 新因子表达式已存在于 /home/yin/code/agent/factor_tree_server/features/filtered_features.csv 文件中
+2025-04-20 18:45:38,297 - INFO - 已更新因子 ts_ret(ts_ema(@close,10),15) 的性能指标数据 ic: -0.0075266890812942565, ir: -0.3300766120035812, sharpe: 0.0,bot_sharpe: -0.7349574507541291, top_sharpe: 0.20846156725183768 
+2025-04-20 18:52:12,075 - INFO - Testing performance of expression: negative(ts_ema(@close,10),20)
+2025-04-20 18:52:12,075 - INFO - Reason: 均线
+2025-04-20 18:52:12,075 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-20 18:52:12,075 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-20 18:52:12,075 - WARNING - warning: parsing expression with: negative(ts_ema(@close,10)) do not match origin expression.
+2025-04-20 18:52:32,267 - INFO - Testing performance of expression: negative(ts_ret(ts_ema(@close,10),20))
+2025-04-20 18:52:32,267 - INFO - Reason: 均线
+2025-04-20 18:52:32,267 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
+2025-04-20 18:52:32,267 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
+2025-04-20 18:53:09,257 - INFO - Metrics for interval 2024-11-26 00:00:00 to 2024-12-26 00:00:00: IC=0.04186959650447672, IR=1.0499614553249503, Sharpe=0, Bot_sharpe=0.5357719183992935, Top_sharpe=-0.42254430099581086
+2025-04-20 18:53:09,261 - INFO - Metrics for interval 2024-04-30 00:00:00 to 2024-05-30 00:00:00: IC=-0.0339094215849456, IR=-0.9276662095838724, Sharpe=0, Bot_sharpe=-1.0358908542917886, Top_sharpe=-0.22696515346177193
+2025-04-20 18:53:09,262 - INFO - Metrics for interval 2024-01-01 00:00:00 to 2024-01-31 00:00:00: IC=-0.06293905103882264, IR=-1.1778067768179123, Sharpe=0, Bot_sharpe=-1.271441956430803, Top_sharpe=-0.20590150042014474
+2025-04-20 18:53:09,262 - INFO - Metrics for interval 2024-05-30 00:00:00 to 2024-06-29 00:00:00: IC=-0.06281891112210064, IR=-2.5500923626011285, Sharpe=0, Bot_sharpe=-2.6017274139667617, Top_sharpe=1.330477285844847
+2025-04-20 18:53:09,262 - INFO - Metrics for interval 2024-03-31 00:00:00 to 2024-04-30 00:00:00: IC=-0.0032941683831841594, IR=-0.1445983032718711, Sharpe=0, Bot_sharpe=0.742764751439132, Top_sharpe=1.5348496597271646
+2025-04-20 18:53:09,262 - INFO - Metrics for interval 2024-08-28 00:00:00 to 2024-09-27 00:00:00: IC=-0.015555129716217912, IR=-0.28851115247113596, Sharpe=0, Bot_sharpe=-0.35400266928292073, Top_sharpe=-0.04886301846673744
+2025-04-20 18:53:09,262 - INFO - Metrics for interval 2024-10-27 00:00:00 to 2024-11-26 00:00:00: IC=-0.03926185651019951, IR=-0.9366768537898603, Sharpe=0, Bot_sharpe=-1.1393038448571269, Top_sharpe=-1.623785466597979
+2025-04-20 18:53:09,262 - INFO - Metrics for interval 2024-06-29 00:00:00 to 2024-07-29 00:00:00: IC=0.012083524501324864, IR=0.39884098721655026, Sharpe=0, Bot_sharpe=0.2410423501571078, Top_sharpe=0.2467325482275022
+2025-04-20 18:53:09,262 - INFO - Metrics for interval 2024-09-27 00:00:00 to 2024-10-27 00:00:00: IC=-0.02107969786226451, IR=-0.7416305799386498, Sharpe=0, Bot_sharpe=-0.6569207030323152, Top_sharpe=0.20552321079900357
+2025-04-20 18:53:09,262 - INFO - Metrics for interval 2024-12-26 00:00:00 to 2025-01-25 00:00:00: IC=-0.04548009974139113, IR=-2.2924673255370993, Sharpe=0, Bot_sharpe=-1.776708824285047, Top_sharpe=0.22906909208724682
+2025-04-20 18:53:09,263 - INFO - Metrics for interval 2024-01-31 00:00:00 to 2024-03-01 00:00:00: IC=-0.046893959487286835, IR=-0.9805991644064704, Sharpe=0, Bot_sharpe=-1.3503342384627384, Top_sharpe=-0.7686305506956341
+2025-04-20 18:53:09,263 - INFO - Metrics for interval 2024-07-29 00:00:00 to 2024-08-28 00:00:00: IC=0.002344748766867265, IR=0.10686521894346046, Sharpe=0, Bot_sharpe=0.39153945874853036, Top_sharpe=0.5280825104386778
+2025-04-20 18:53:09,263 - INFO - Metrics for interval 2024-03-01 00:00:00 to 2024-03-31 00:00:00: IC=-0.0760787288556446, IR=-2.4905654851254373, Sharpe=0, Bot_sharpe=-2.277840126132334, Top_sharpe=-0.47736667801008653
+2025-04-20 18:53:10,935 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=0.025507668963634114, IR=1.3302555694885663, Sharpe=0, Bot_sharpe=1.5359099345312524, Top_sharpe=0.4304566978890688
+2025-04-20 18:53:10,936 - INFO - Combined IC: -0.0233, IR: -0.6806, Sharpe: 0.0000, Bot_sharpe: -0.6441, Top_sharpe: 0.0522
+2025-04-20 18:53:10,945 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/features.csv 
+2025-04-20 18:53:10,945 - INFO - 新因子表达式: negative(ts_ret(ts_ema(@close,10),20)) ic: -0.023250391826125327 ir: -0.6805922870578915 sharpe: 0.0, bot_sharpe: -0.6440815869618942, top_sharpe: 0.052223881168953316
+2025-04-20 18:53:10,945 - INFO - Dumping factors: ['negative(ts_ret(ts_ema(@close,10),20))']
+2025-04-20 18:53:10,945 - INFO - Start date: 20250101, end date: 20250301, frequency: 1m
+2025-04-20 18:53:11,322 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250101/1m/factor_259.parquet
+2025-04-20 18:53:11,329 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250102/1m/factor_259.parquet
+2025-04-20 18:53:11,550 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250105/1m/factor_259.parquet
+2025-04-20 18:53:11,684 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250103/1m/factor_259.parquet
+2025-04-20 18:53:11,696 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250106/1m/factor_259.parquet
+2025-04-20 18:53:11,733 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250104/1m/factor_259.parquet
+2025-04-20 18:53:12,319 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250108/1m/factor_259.parquet
+2025-04-20 18:53:12,320 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250110/1m/factor_259.parquet
+2025-04-20 18:53:12,324 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250107/1m/factor_259.parquet
+2025-04-20 18:53:12,327 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250109/1m/factor_259.parquet
+2025-04-20 18:53:12,365 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250111/1m/factor_259.parquet
+2025-04-20 18:53:12,428 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250112/1m/factor_259.parquet
+2025-04-20 18:53:12,971 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250113/1m/factor_259.parquet
+2025-04-20 18:53:12,992 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250114/1m/factor_259.parquet
+2025-04-20 18:53:13,057 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250115/1m/factor_259.parquet
+2025-04-20 18:53:13,064 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250116/1m/factor_259.parquet
+2025-04-20 18:53:13,091 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250117/1m/factor_259.parquet
+2025-04-20 18:53:13,144 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250118/1m/factor_259.parquet
+2025-04-20 18:53:13,511 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250120/1m/factor_259.parquet
+2025-04-20 18:53:13,775 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250122/1m/factor_259.parquet
+2025-04-20 18:53:13,786 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250119/1m/factor_259.parquet
+2025-04-20 18:53:13,788 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250121/1m/factor_259.parquet
+2025-04-20 18:53:13,798 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250123/1m/factor_259.parquet
+2025-04-20 18:53:13,801 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250124/1m/factor_259.parquet
+2025-04-20 18:53:14,343 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250125/1m/factor_259.parquet
+2025-04-20 18:53:14,418 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250127/1m/factor_259.parquet
+2025-04-20 18:53:14,423 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250130/1m/factor_259.parquet
+2025-04-20 18:53:14,447 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250126/1m/factor_259.parquet
+2025-04-20 18:53:14,523 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250128/1m/factor_259.parquet
+2025-04-20 18:53:14,531 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250129/1m/factor_259.parquet
+2025-04-20 18:53:14,872 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250203/1m/factor_259.parquet
+2025-04-20 18:53:15,282 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250202/1m/factor_259.parquet
+2025-04-20 18:53:15,305 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250131/1m/factor_259.parquet
+2025-04-20 18:53:15,314 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250201/1m/factor_259.parquet
+2025-04-20 18:53:15,315 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250205/1m/factor_259.parquet
+2025-04-20 18:53:15,316 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250204/1m/factor_259.parquet
+2025-04-20 18:53:15,938 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250208/1m/factor_259.parquet
+2025-04-20 18:53:15,944 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250206/1m/factor_259.parquet
+2025-04-20 18:53:16,094 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250207/1m/factor_259.parquet
+2025-04-20 18:53:16,095 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250211/1m/factor_259.parquet
+2025-04-20 18:53:16,103 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250209/1m/factor_259.parquet
+2025-04-20 18:53:16,116 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250210/1m/factor_259.parquet
+2025-04-20 18:53:16,724 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250213/1m/factor_259.parquet
+2025-04-20 18:53:16,835 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250215/1m/factor_259.parquet
+2025-04-20 18:53:16,840 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250214/1m/factor_259.parquet
+2025-04-20 18:53:16,846 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250212/1m/factor_259.parquet
+2025-04-20 18:53:16,892 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250216/1m/factor_259.parquet
+2025-04-20 18:53:16,938 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250217/1m/factor_259.parquet
+2025-04-20 18:53:17,341 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250221/1m/factor_259.parquet
+2025-04-20 18:53:17,343 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250218/1m/factor_259.parquet
+2025-04-20 18:53:17,493 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250220/1m/factor_259.parquet
+2025-04-20 18:53:17,537 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250219/1m/factor_259.parquet
+2025-04-20 18:53:17,638 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250222/1m/factor_259.parquet
+2025-04-20 18:53:17,652 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250223/1m/factor_259.parquet
+2025-04-20 18:53:17,955 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250225/1m/factor_259.parquet
+2025-04-20 18:53:18,118 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250226/1m/factor_259.parquet
+2025-04-20 18:53:18,122 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250224/1m/factor_259.parquet
+2025-04-20 18:53:18,340 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250228/1m/factor_259.parquet
+2025-04-20 18:53:18,340 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250301/1m/factor_259.parquet
+2025-04-20 18:53:18,341 - INFO - Factor 259 saved to: /home/yin/code/crypto_data/future/kline/20250227/1m/factor_259.parquet
+2025-04-20 18:53:18,342 - INFO - Expression mapping updated and saved to: /home/yin/code/crypto_data/future/kline/expression_mapping.json
+2025-04-20 18:53:18,344 - INFO - Calculating correlation for new expression: negative(ts_ret(ts_ema(@close,10),20))
+2025-04-20 18:53:18,345 - INFO - Start date: 20250101, End date: 20250301, Frequency: 1m
+2025-04-20 18:53:53,806 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,806 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,806 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,806 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,807 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,807 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,807 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,808 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,808 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,808 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,808 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,809 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,809 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:53,895 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:54,418 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:54,478 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:54,490 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:54,500 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:54,558 - WARNING - 有效数据点不足，无法计算相关系数 (0 个有效点)
+2025-04-20 18:53:54,730 - INFO - 新因子 negative(ts_ret(ts_ema(@close,10),20)) 与因子 ts_botk_mean(divide(@close,ts_ema(@close,20)),ts_ret(@close,10),10,0.3) 的相关性为 0.8331448683388833，高于阈值 0.8。
+2025-04-20 18:53:54,737 - INFO - 新因子已添加到 CSV 文件: /home/yin/code/agent/factor_tree_server/features/filtered_features.csv 
+2025-04-20 18:53:54,737 - INFO - 新因子表达式: negative(ts_ret(ts_ema(@close,10),20)) ic: -0.023250391826125327 ir: -0.6805922870578915 sharpe: 0.0, bot_sharpe: -0.6440815869618942, top_sharpe: 0.052223881168953316

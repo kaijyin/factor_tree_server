@@ -134,9 +134,7 @@ def add_new_feature(
     }
     # 检查新表达式是否已存在
     if new_expression in df["expression"].values:
-        logger.warning(
-            f"新因子表达式已存在于 {input_csv_path} 文件中: {new_expression}"
-        )
+        logger.warning(f"新因子表达式已存在于 {input_csv_path} 文件中")
         row_idx = df[df["expression"] == new_expression].index[0]
 
         # 注意:还是使用最初的原因
@@ -167,7 +165,7 @@ def add_new_feature(
 
         df.to_csv(input_csv_path, index=False)
         logger.info(
-            f"已更新因子 {new_expression} 的性能指标数据 ic: {ic}, ir: {ir}, sharpe: {sharpe}"
+            f"已更新因子 {new_expression} 的性能指标数据 ic: {ic}, ir: {ir}, sharpe: {sharpe},bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe} "
         )
         return
 
@@ -178,7 +176,9 @@ def add_new_feature(
     # 保存更新后的 CSV 文件
     df.to_csv(input_csv_path, index=False, encoding="utf-8")
     logger.info(f"新因子已添加到 CSV 文件: {input_csv_path} ")
-    logger.info(f"新因子表达式: {new_expression} ic: {ic} ir: {ir} sharpe: {sharpe}")
+    logger.info(
+        f"新因子表达式: {new_expression} ic: {ic} ir: {ir} sharpe: {sharpe}, bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe}"
+    )
 
 
 def filter_corr_features(input_csv_path: str, correlation_threshold: float, force=True):
