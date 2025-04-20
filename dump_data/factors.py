@@ -192,6 +192,7 @@ def dump_factors(
                         frequency,
                         idx,
                         data_format,
+                        force_download,
                     )
                 )
 
@@ -299,7 +300,7 @@ def sync_factors(
     end_date: str,
     frequency: str,
     data_format: str = "parquet",
-    filter_deleted: bool = True,
+    filter_deleted: bool = False,
     force_download: bool = False,
 ):
     """
@@ -312,7 +313,8 @@ def sync_factors(
         end_date: 结束日期
         frequency: 数据频率
         data_format: 数据格式，默认为parquet
-        filter_deleted: 是否过滤掉标记为删除的因子，默认为True
+        filter_deleted: 是否过滤掉标记为删除的因子
+        force_download: 是否强制重新计算因子数据
     """
     logger.info(f"开始从CSV文件同步因子数据: {csv_file}")
 
@@ -383,5 +385,5 @@ if __name__ == "__main__":
         frequency=config.frequency,
         data_format=config.data_format,
         filter_deleted=False,
-        force_download=True,  # 强制下载最新数据
+        force_download=False,  # 强制下载最新数据
     )
