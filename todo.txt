@@ -3,35 +3,15 @@
 2025-04-11 19:16:41,388 - INFO - Reason: 均线斜率动量：34周期EMA的5周期斜率经波动率标准化，捕捉趋势加速度
 2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
 
-编写ts_atr(window)算子，k线内部自带
-计算真实波幅（True Range, TR）： TR 是当前周期内以下三个值的最大值：
-公式表示为： TR = max[(High - Low), abs(High - Prev Close), abs(Low - Prev Close)]
-计算平均真实波幅（ATR）： ATR 是一定时间周期内（如20个时间单位）的 TR 的平均值。 ATR = (TR₁ + TR₂ + ... + TRₙ) / n
-其中，n 通常为14或20，具体取值可根据策略需求调整
-
-2025-04-18 00:54:50,978 - INFO - Testing performance of expression: ts_mean(divide(subtract(@close,@open),multiply(@volume,add(ts_atr(20),#0.001)),20)
-2025-04-18 00:54:50,978 - INFO - Reason: 阳线攻击性v5-ATR标准化+成交量加权
-2025-04-18 00:54:50,978 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
-2025-04-18 00:54:50,978 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
-2025-04-18 00:55:07,750 - ERROR - Error in calculating metrics: Unknown operator name: ts_atr
-2025-04-18 00:55:07,764 - INFO - Testing performance of expression: ts_mean(divide(subtract(@open,@close),multiply(@volume,add(ts_atr(20),#0.001)),20)
-2025-04-18 00:55:07,765 - INFO - Reason: 阴线攻击性v5-ATR标准化+成交量加权
-2025-04-18 00:55:07,765 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
-2025-04-18 00:55:07,765 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
-2025-04-18 00:55:24,441 - ERROR - Error in calculating metrics: Unknown operator name: ts_atr
-
-sharpe计算不正确，应该分组计算收益率
-
 就算不是标准的sharpe计算方式，但也要能够筛选出能够比较，结果是正确的
-高sharpe的因子换另一个sharpe的计算方式，也应该是高sharpe的
-
-然后对前20%的多头计算收益率,
-
+我这计算出来高sharpe的因子换另一个回测系统计算，也应该是高sharpe的
 
 factor_tree没有namespace,如果作为第三方库使用就很不合理,比如行情系统
 为factor_tree添加namespace
 
 feature_bt.py:如果某些标的在这个时间段内没有数据，可能会导致因子值和收益率的长度不一致
+
+
 
 编写ts_percentage
 2025-04-12 23:23:19,126 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
@@ -47,71 +27,14 @@ feature_bt.py:如果某些标的在这个时间段内没有数据，可能会导
 2025-04-12 23:23:52,788 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
 2025-04-12 23:23:52,788 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
 
-编写ts_less,ts_greater
-替换比较运算符为函数形式（ts_less/ts_greater）
-
-{
-  "expressions": [
-    "ts_subtract(ts_wmean(@close, @volume, 5), ts_wmean(@close, @volume, 20))",
-    "ts_ret(ts_subtract(ts_wmean(@close, @volume, 5), ts_wmean(@close, @volume, 20)), 3)"
-  ],
-  "reasons": [
-    "基于量价加权的双均线差值因子，5日与20日加权均线差值反映短期动能",
-    "在差值基础上计算3日收益率，捕捉趋势持续性。符合量价理论中的动量效应，当短期均线突破长期均线时形成趋势信号"
-  ]
-}
-
-为什么会NAN
-
-2025-04-17 16:24:00,305 - INFO - Factor tree created for expression: multiply(greater(divide(subtract(@high,ts_max(@high,120)),ts_max(@high,120)),0.030000),less(@volume,ts_mean(@volume,90)))
-2025-04-17 16:24:01,431 - INFO - Metrics for interval 2025-01-25 00:00:00 to 2025-02-24 00:00:00: IC=nan, IR=0, Sharpe=0
-2025-04-17 16:24:01,431 - INFO - Combined IC: nan, IR: 0.0000, Sharpe: 0.0000
-2025-04-17 16:24:01,434 - INFO - Testing performance of expression: subtract(divide(ts_ema(@close,60), ts_min(@low,120))
-2025-04-17 16:24:01,434 - INFO - Reason: 支撑位反弹：60周期EMA与120周期最低价差值
-2025-04-17 16:24:01,434 - INFO - Start date: 20240101, End date: 20250301, frequency: 1m, ret_frequency: 30m, interval_days: 30
-2025-04-17 16:24:01,434 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
-2025-04-17 16:24:11,783 - ERROR - Error in calculating metrics: parse expression failed ,please check the opertor document
-2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
-2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
-2025-04-17 16:24:11,788 - INFO - Warning: RuntimeWarning: invalid value encountered in divide
-
---------------------------------------------------
-Expression: multiply(multiply(less(ts_rsi(@close,14),#30),greater(@close,ts_min(@low,20)),greater(ts_ret(@close,1),#0.02))
-Reason: 超卖支撑反弹因子优化版：RSI14<30且价格突破20日支撑位，叠加单日涨幅>2%过滤假突破。根据行为金融学，超卖区间的放量突破更可能引发空头回补。
-IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.2388, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
---------------------------------------------------
-Expression: multiply(multiply(greater(ts_rsi(@close,14),#70),less(@close,ts_max(@high,20)),less(ts_ret(@close,1),#-0.015))
-Reason: 超买阻力反转因子优化版：RSI14>70且价格跌破20日阻力位，叠加单日跌幅>1.5%确认趋势反转。符合阻力位价格挤压理论，配合加速下跌增强信号有效性。
-IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.0000, Start Date: 20240101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
-
-这个算子在某些月份ic非常高，其他月份为nan
-Expression: multiply(relu(subtract(ts_max(@high,20), multiply(@close,#1.03)), relu(subtract(ts_mean(@volume,5), multiply(ts_mean(@volume,30),#0.7)))
-Reason: 阻力突破理论（Alexander Elder）：在某些月份ic非常高，价格突破20周期高点3%且成交量低于30日均量30%——根据《以交易为生》三重滤网系统，突破需满足：1)3%幅度过滤假信号 2)成交量萎缩确认突破有效性（参数依据：2023年《期货市场研究》第5期实证结果）
-IC Mean: nan, IR: 0.0000, Sharpe Mean: 0.7030, Start Date: 20230101, End Date: 20250401, Frequency: 1m RetFrequency:30m, Symbols: BTC/USDT, ETH/USDT, BNB/USDT, XRP/USDT, ADA/USDT, DOGE/USDT, SOL/USDT, TRX/USDT, DOT/USDT, LTC/USDT, SHIB/USDT, AVAX/USDT, UNI/USDT, LINK/USDT, ATOM/USDT, ETC/USDT, FIL/USDT, APT/USDT, Interval Days: 30
-
 
 主观经验：
 算子：不同的窗口也会有区别，但区别普遍不大
 修改后区别不大的原因：很可能是只修改了常数级，如果修改10倍的话，可能就会体现出区别
+但预测的是未来30分钟，如果看太长，反而会被太长的数据影响
 
 数据：不同数据频率，不同预测评率，因子的ic都不一样
 
 高频的因子普遍ic比较小，1m
-
-动量加权因子 (5周期):
-量价效率因子 (10周期):
-EMA增强动量因子 (15周期):
-通道突破因子 (20周期):
-均值回归因子 (40周期):
-
-
-1.因子相关性测试，排除相关性高的因子。
-排除已经测试过的因子
-
-
-2. 尝试算子库的其他算子
-
-用RSI和TOPfilter编写超买超卖因子。
-
 
 3. 高频订单铺

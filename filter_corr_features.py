@@ -171,11 +171,11 @@ def add_new_feature(
     new_feature = {
         "expression": new_expression,
         "reason": reason,
-        "ic": ic,
-        "ir": ir,
+        "ic": round(float(ic), 4),
+        "ir": round(float(ir), 4),
         # "sharpe": sharpe,
-        "bot_sharpe": bot_sharpe,
-        "top_sharpe": top_sharpe,
+        "bot_sharpe": round(float(bot_sharpe), 4),
+        "top_sharpe": round(float(top_sharpe), 4),
         "start_date": start_date,
         "end_date": end_date,
         "frequency": frequency,
@@ -197,20 +197,10 @@ def add_new_feature(
             column_dtype = df[col].dtype
             if column_dtype == "int64":
                 # 确保整数类型列接收整数值
-                try:
-                    df.at[row_idx, col] = int(value)
-                except ValueError:
-                    logger.warning(
-                        f"无法将值 '{value}' 转换为列 '{col}' 所需的整数类型，跳过更新该列"
-                    )
+                df.at[row_idx, col] = int(value)
             elif column_dtype == "float64":
                 # 确保浮点类型列接收浮点值并保留4位小数
-                try:
-                    df.at[row_idx, col] = round(float(value), 4)
-                except ValueError:
-                    logger.warning(
-                        f"无法将值 '{value}' 转换为列 '{col}' 所需的浮点类型，跳过更新该列"
-                    )
+                df.at[row_idx, col] = round(float(value), 4)
             else:
                 # 其他类型不做特殊处理
                 df.at[row_idx, col] = value

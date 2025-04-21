@@ -231,9 +231,9 @@ def calculate_time_series_seg_sharpe(
     group_sharpes = []
 
     for g, returns_list in enumerate(group_returns):
-        if len(returns_list) > 1:
-            mean_return = np.mean(returns_list)
-            std_return = np.std(returns_list)
+        if len(returns_list) > 1 and np.nansum(np.abs(returns_list)) > 0:
+            mean_return = np.nanmean(returns_list)
+            std_return = np.nanstd(returns_list)
 
             if std_return > 0:
                 sharpe = mean_return / std_return

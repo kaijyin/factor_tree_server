@@ -98,7 +98,8 @@ class FactorDataLoader:
         self, factors_to_use: Optional[List[str]] = None
     ) -> Tuple[pd.DataFrame, List[str]]:
         """
-        加载指定因子的所有数据
+        加载指定因子的所有数据,把因子数据按照timestamp为索引合并成一个数据框,
+        [timestamp,factor1_symbol1,factor1_symbol2,factor2_symbol1,...]
 
         Args:
             factors_to_use: 要加载的因子列表，如果为None则加载所有因子
@@ -141,6 +142,7 @@ class FactorDataLoader:
 
                 # 读取因子数据
                 try:
+                    # TODO:一次训练需要加载所有symbol的因子数据吗?是否可以只取部分symbol数据来训练
                     if self.data_format == "parquet":
                         df = pd.read_parquet(factor_path)
                     else:
@@ -180,7 +182,7 @@ class FactorDataLoader:
             raise ValueError("没有加载到任何因子数据")
 
         combined_df = pd.concat(all_factor_dfs, ignore_index=True)
-        combined_df = combined_df.sort_values(by=["timestamp"]).reset_index(drop=True)
+        combined_df = combined_df.sort_values(by=["timestamp"]).reset_index()
 
         # 获取成功加载的因子列表
         loaded_factors = []
@@ -900,28 +902,28 @@ def main():
 
     # 准备模型数据
     data, used_factors = data_loader.prepare_model_data(
-        factors_to_use=factors_to_use, generate_features=True  # 生成衍生特征
+        factors_to_use=factors_to_use, generate_features=False  # 生成衍生特征
     )
 
-    # 优化超参数（可选）
-    best_params = optimize_lgbm_hyperparams(data, n_trials=20)
+    # TODO:优化超参数（可选）
+    # best_params = optimize_lgbm_hyperparams(data, n_trials=20)
 
     # 使用预设参数训练模型
-    # best_params = {
-    #     "objective": "regression",
-    #     "metric": "rmse",
-    #     "boosting_type": "gbdt",
-    #     "n_estimators": 500,
-    #     "learning_rate": 0.05,
-    #     "num_leaves": 50,
-    #     "max_depth": 8,
-    #     "min_child_samples": 30,
-    #     "subsample": 0.8,
-    #     "colsample_bytree": 0.8,
-    #     "reg_alpha": 0.1,
-    #     "reg_lambda": 1.0,
-    #     "random_state": 42,
-    # }
+    best_params = {
+        "objective": "regression",
+        "metric": "rmse",
+        "boosting_type": "gbdt",
+        "n_estimators": 500,
+        "learning_rate": 0.05,
+        "num_leaves": 50,
+        "max_depth": 8,
+        "min_child_samples": 30,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "reg_alpha": 0.1,
+        "reg_lambda": 1.0,
+        "random_state": 42,
+    }
 
     # 训练模型
     model, results = train_lgbm_model(data, params=best_params)

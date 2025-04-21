@@ -280,7 +280,7 @@ def caculate_ic_ir_sharpe(
         if config.dump_factor_within_bt and (
             (
                 abs(ic_mean)
-                > (0.005)
+                > (0.003)
                 # and abs(ir) > 0.3
                 # and (abs(top_sharpe_mean) > 0.3 or abs(bot_sharpe_mean) > 0.3)
                 # and (
@@ -351,7 +351,7 @@ if __name__ == "__main__":
         should_retest = False
 
         # 检查sharpe值接近0的情况
-        if abs(bot_sharpe) < 0.00001 or abs(top_sharpe) < 0.00001:
+        if abs(bot_sharpe) < 0.00001 and abs(top_sharpe) < 0.00001:
             should_retest = True
 
         if should_retest:
