@@ -37,7 +37,9 @@ def calculate_time_series_ic(
             time_series_ic.append(ic)
 
     # 计算时序 IC 的均值和标准差
-    if len(time_series_ic) > 0:  # 使用len而不是count
+    if (
+        len(time_series_ic) > 0 and np.nansum(np.abs(time_series_ic)) > 0
+    ):  # 使用len而不是count
         ic_mean = np.nanmean(time_series_ic)
         ic_std = np.nanstd(time_series_ic)
     else:

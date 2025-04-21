@@ -16,3 +16,66 @@
 可以多用positive和negative算子做条件筛选，多重指标共振
 也可以尝试从短期和长期来分别生成因子，可以从多空两个方向来分别生成因子。
 不停测试新的想法，每轮回测最多优化已有的两个因子，最少提出两个全新的思路的因子。
+
+特殊算子：
+- **ts_rank(x, window=1)**：计算当前 `x` 在滑动窗口中的排名，范围为 `[0, 1]`，`min_count=1`。
+ts_rank只为正,如果要后21%，应该用positive(subtract(#0.21,ts_rank(alpha,21)))筛选
+
+查看算子文档、回测框架配置和已经回测过的因子，不要编写和已经回测过的因子类似的因子。查看通过在因子内部设置筛选条件加权，编写不同市场环境下的因子
+
+- **ts_autocorr(x, window=1)**：计算时间序列的自相关：`ts_corr(x, ts_delay(x, 1), window)`。
+  - **先验知识**：自相关用于分析时间序列的周期性。
+
+- **ts_rs(x, window=1)**：计算相对强度：`ts_mean(relu(ts_diff(x, 1)), window) / ts_mean(abs(ts_diff(x, 1)), window)`。
+  - **先验知识**：相对强度用于衡量趋势的强度。
+
+- **ts_rsi(x, window=1)**：计算相对强弱指标：`ts_mean(relu(ts_ret(x, 1)), window) / ts_mean(abs(ts_ret(x, 1)), window)`。
+  - **先验知识**：RSI 是技术分析中常用的指标，用于衡量价格变化的速度和变化。
+
+- **ts_wave(x, window=1)**：计算波动率：`ts_squaremean(ts_diff(x, 1), window) / ts_squaremean(x, window)`。
+  - **先验知识**：波动率用于衡量数据的变化幅度。
+
+- **ts_gammaalpha(x, window=1)**：计算伽马分布的 alpha 参数：`power2(ts_mean(x, window) / ts_std(x, window))`。
+  - **先验知识**：伽马分布参数用于描述数据的分布特性。
+
+- **ts_gammabeta(x, window=1)**：计算伽马分布的 beta 参数：`ts_mean(x, window) / power2(ts_std(x, window))`。
+  - **先验知识**：伽马分布参数用于描述数据的分布特性。
+
+- **ts_downvarpct(x, window=1)**：计算下行方差百分比：`ts_squaremean(relu(x), window) / ts_squaremean(x, window)`。
+  - **先验知识**：下行方差用于衡量负面波动的风险。- **ts_skew(x, window=1)**：计算滑动窗口的偏度，`min_count=window`。
+  - **先验知识**：偏度衡量分布的对称性。
+
+- **ts_kurt(x, window=1)**：计算滑动窗口的峰度，`min_count=window`。
+  - **先验知识**：峰度衡量分布的尖峰程度。- **imbalance(x, y)**：计算 `(x - y) / (abs(x) + abs(y))`。
+  - **先验知识**：不平衡指标用于衡量两个值之间的相对差异。- **ts_wstd(x, y, window=1)**：计算 `y` 加权的 `x` 标准差，`min_count=window`。
+  - **先验知识**：加权标准差用于衡量加权数据的波动性。
+
+- **ts_wskew(x, y, window=1)**：计算 `y` 加权的 `x` 偏度，`min_count=window`。
+
+- **ts_topk_mean(X, Y, window=10, ratio=0.5)**：对于每只股票，找到 `Y` 在窗口中排名前 `k=int(ratio * window)` 的索引，计算这些索引对应的 `X` 的均值。如果窗口中观测数不足，返回 `NaN`。
+  - **先验知识**：此操作用于识别表现最好的数据点（如收益率最高的股票），并计算其均值，常用于选股策略。
+
+- **ts_botk_mean(X, Y, window=10, ratio=0.5)**：对于每只股票，找到 `Y` 在窗口中排名后 `k=int(ratio * window)` 的索引，计算这些索引对应的 `X` 的均值。如果窗口中观测数不足，返回 `NaN`。
+  - **先验知识**：此操作用于识别表现最差的数据点（如收益率最低的股票），并计算其均值，常用于风险评估。
+
+- **ts_topk_std(X, Y, window=10, ratio=0.5)**：对于每只股票，找到 `Y` 在窗口中排名前 `k=int(ratio * window)` 的索引，计算这些索引对应的 `X` 的标准差。如果窗口中观测数不足，返回 `NaN`。
+  - **先验知识**：此操作用于衡量表现最好的数据点的波动性。
+
+- **ts_botk_std(X, Y, window=10, ratio=0.5)**：对于每只股票，找到 `Y` 在窗口中排名后 `k=int(ratio * window)` 的索引，计算这些索引对应的 `X` 的标准差。如果窗口中观测数不足，返回 `NaN`。
+  - **先验知识**：此操作用于衡量表现最差的数据点的波动性。
+
+- **ts_filter_top_ratio(X, Y, window=10, ratio=0.2)**：对于每只股票，保留 `Y` 在窗口中排名前 `20%` 的数据点对应的 `X` 值，其余返回 `NaN`。
+  - **先验知识**：此操作用于筛选表现最好的数据点，常用于构建多因子模型中的选股因子。
+
+- **ts_filter_bot_ratio(X, Y, window=10, ratio=0.2)**：对于每只股票，保留 `Y` 在窗口中排名后 `20%` 的数据点对应的 `X` 值，其余返回 `NaN`。
+  - **先验知识**：此操作用于筛选表现最差的数据点，常用于风险管理。
+
+- **ts_filter_up(X, Y, window=1)**：如果 `Y` 相较于前一个窗口的值增加，则保留 `X`，否则返回 `NaN`。
+  - **先验知识**：此操作用于捕捉上升趋势。
+
+- **ts_filter_down(X, Y, window=1)**：如果 `Y` 相较于前一个窗口的值减少，则保留 `X`，否则返回 `NaN`。
+  - **先验知识**：此操作用于捕捉下降趋势。
+
+
+  - **先验知识**：偏度用于衡量数据分布的对称性，加权偏度考虑了权重的影响。
+  这些算子使用比较少，可以都试试

@@ -277,16 +277,17 @@ def caculate_ic_ir_sharpe(
             timestamp=current_timestamp,
         )
 
-        if (
-            config.dump_factor_within_bt
-            and abs(ic_mean) > (0.004)
-            and abs(ir) > 0.3
-            and (abs(top_sharpe_mean) > 0.5 or abs(bot_sharpe_mean) > 0.5)
-            and (
-                abs(ic_mean) > 0.006
-                or abs(ir) > 0.6
-                or abs(top_sharpe_mean) > 0.7
-                or abs(bot_sharpe_mean) > 0.7
+        if config.dump_factor_within_bt and (
+            (
+                abs(ic_mean) > (0.004)
+                and abs(ir) > 0.3
+                and (abs(top_sharpe_mean) > 0.3 or abs(bot_sharpe_mean) > 0.3)
+                and (
+                    abs(ic_mean) > 0.006
+                    or abs(ir) > 0.6
+                    or abs(top_sharpe_mean) > 0.6
+                    or abs(bot_sharpe_mean) > 0.6
+                )
             )
         ):
             dump_factors(

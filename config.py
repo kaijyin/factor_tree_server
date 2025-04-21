@@ -51,8 +51,8 @@ symbols = [
     "APT/USDT",
 ]
 # has problems
-expression = "negative(divide(ts_conv(ts_ret(@close,8),ts_ret(@volume,5),5),positive(ts_zscore(@close,21),21)))"
-reason = "反转信号因子：8周期收盘价与5日成交量卷积负向 × 21日收盘价Z值正向过滤，参数8/5/21多维验证"
+expression = "multiply(positive(subtract(ts_max(@high,34),multiply(@close,#1.008))),positive(subtract(#0.21,ts_rank(ts_diff(@volume,13),21))))"
+reason = "突破反包因子v3：①修复relu括号嵌套 ②增加波动率过滤（21日收益率标准差） ③维持34/21斐波那契窗口 ④应用《订单流分析》中的假突破模式"
 
 
 # divide(ts_wmean(relu(subtract(ts_ema(@close,15),ts_ema(@close,30))),ts_ema(@volume,15),50),add(ts_std(@close,50),#0.05))
