@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 def filter_new_feature(
     new_expression: str, input_csv_path: str, correlation_threshold: float = 0.8
-) -> bool:
+) -> str:
     """
     检查新因子与现有因子的相关性是否低于阈值。
 
@@ -30,7 +30,7 @@ def filter_new_feature(
         correlation_threshold: 相关性阈值，低于该值则认为相关性较低。
 
     返回:
-        bool: 如果新因子与所有现有因子的相关性均低于阈值，返回 True；否则返回 False。
+      str:success 表示通过,否则返回和那个表达式的相关性
     """
     # 读取现有因子表达式
     df = pd.read_csv(input_csv_path)
@@ -43,6 +43,7 @@ def filter_new_feature(
     frequency = config.frequency
     base_path = os.path.join(config.datadir, "future/kline")  # 因子文件路径
 
+    msg = "success"
     # 调用 calculate_new_factor_corr 计算新因子与现有因子的相关性
     correlation_results = calculate_new_factor_corr(
         new_expression,
@@ -55,22 +56,22 @@ def filter_new_feature(
     )
 
     if not correlation_results:
-        logger.warning(f"无法计算新因子 {new_expression} 的相关性，可能是数据不足。")
-        return False
+        msg = f"无法计算新因子 {new_expression} 的相关性，可能是数据不足。"
+        logger.warning(msg)
+        return msg
 
     # 检查相关性是否低于阈值
     for expression, corr in correlation_results.items():
         # 排除本身的相关性,只计算和其他因子的相关性
         if expression != new_expression and abs(corr) >= correlation_threshold:
-            logger.info(
-                f"新因子 {new_expression} 与因子 {expression} 的相关性为 {corr}，高于阈值 {correlation_threshold}。"
-            )
-            return False
+            msg = f"新因子 {new_expression} 与因子 {expression} 的相关性为 {corr}，高于阈值 {correlation_threshold}。"
+            logger.info(msg)
+            return msg
 
     logger.info(
         f"新因子 {new_expression} 与所有现有因子的相关性均低于阈值 {correlation_threshold}。"
     )
-    return True
+    return msg
 
 
 def add_new_feature(
@@ -121,7 +122,7 @@ def add_new_feature(
         "reason": reason,
         "ic": ic,
         "ir": ir,
-        "sharpe": sharpe,
+        # "sharpe": sharpe,
         "bot_sharpe": bot_sharpe,
         "top_sharpe": top_sharpe,
         "start_date": start_date,
@@ -152,9 +153,9 @@ def add_new_feature(
                         f"无法将值 '{value}' 转换为列 '{col}' 所需的整数类型，跳过更新该列"
                     )
             elif column_dtype == "float64":
-                # 确保浮点类型列接收浮点值
+                # 确保浮点类型列接收浮点值并保留4位小数
                 try:
-                    df.at[row_idx, col] = float(value)
+                    df.at[row_idx, col] = round(float(value), 4)
                 except ValueError:
                     logger.warning(
                         f"无法将值 '{value}' 转换为列 '{col}' 所需的浮点类型，跳过更新该列"

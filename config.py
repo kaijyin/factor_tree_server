@@ -51,8 +51,8 @@ symbols = [
     "APT/USDT",
 ]
 # has problems
-expression = "multiply(positive(subtract(ts_max(@high,34),multiply(@close,#1.008))),positive(subtract(#0.21,ts_rank(ts_diff(@volume,13),21))))"
-reason = "突破反包因子v3：①修复relu括号嵌套 ②增加波动率过滤（21日收益率标准差） ③维持34/21斐波那契窗口 ④应用《订单流分析》中的假突破模式"
+expression = "ts_wmean(@volume,@close,30)"
+reason = "PWAV"
 
 
 # divide(ts_wmean(relu(subtract(ts_ema(@close,15),ts_ema(@close,30))),ts_ema(@volume,15),50),add(ts_std(@close,50),#0.05))

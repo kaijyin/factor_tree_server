@@ -297,11 +297,14 @@ def caculate_ic_ir_sharpe(
                 end_date=config.factor_end_date,
                 frequency=frequency,
             )
-            # valid = filter_new_feature(
-            #     new_expression=expression,
-            #     input_csv_path=config.filtered_features_file_path,
-            #     correlation_threshold=config.correlation_threshold,
-            # )
+            msg = filter_new_feature(
+                new_expression=expression,
+                input_csv_path=config.filtered_features_file_path,
+                correlation_threshold=config.correlation_threshold,
+            )
+            valid = msg == "success"
+            if not valid:
+                ret_msg += f"因子相关性测试: {msg}."
             add_new_feature(
                 new_expression=expression,
                 input_csv_path=config.filtered_features_file_path,
@@ -316,7 +319,7 @@ def caculate_ic_ir_sharpe(
                 frequency=frequency,
                 ret_frequency=ret_frequency,
                 interval_days=interval_days,
-                delete=False,
+                delete=not valid,
                 timestamp=current_timestamp,
             )
 
