@@ -65,7 +65,7 @@ end_date = "20250301"  # End date
 check_corr_within_bt = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.6
+correlation_threshold = 0.65
 
 # 因子值和相互相关性计算,是左闭右闭区间
 # 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性

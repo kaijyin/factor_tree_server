@@ -41,11 +41,6 @@ def calculate_factors_corr(
     返回:
         每个 symbol 的因子相关性矩阵的字典，键为 symbol，值为 Pandas DataFrame。
     """
-    # logger.info(f"Calculating factor correlations for symbols: {symbols}")
-    # logger.info(f"Expressions: {expressions}")
-    # logger.info(
-    #     f"Start date: {start_date}, end date: {end_date}, frequency: {frequency}"
-    # )
 
     # 加载映射文件
     mapping_file = os.path.join(base_path, "expression_mapping.json")

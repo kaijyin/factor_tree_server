@@ -2,6 +2,7 @@ import os
 import config
 import pandas as pd
 from factor_helper import calculate_new_factor_corr, calculate_factors_corr
+from dump_data.factors import sync_factors
 import logging
 
 # 配置日志
@@ -235,6 +236,7 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
     返回:
         to_remove: 需要剔除的因子列表。
     """
+
     # 读取输入文件
     df = pd.read_csv(input_csv_path)
     logger.info(f"从 {input_csv_path} 读取了 {len(df)} 行数据")
@@ -353,6 +355,15 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
 
 # 示例调用
 if __name__ == "__main__":
+    # 先同步因子数据
+    sync_factors(
+        config.symbols,
+        config.factor_start_date,
+        config.factor_end_date,
+        config.frequency,
+        config.datadir,
+    )
+
     input_csv_path = config.filtered_features_file_path
     correlation_threshold = config.correlation_threshold  # 相关性阈值
 
@@ -368,6 +379,14 @@ if __name__ == "__main__":
         logger.info(factor)
     # 增加 delete 列：标记需要剔除的因子为 True，其它为 False
     df["delete"] = df["expression"].apply(lambda x: x in to_remove)
+
+    df.sort_values(
+        by=["delete", "ic", "ir"],
+        ascending=[True, False, False],
+        inplace=True,
+        key=lambda x: abs(x),
+    )  # 按照 delete 列、ic 列和 ir 列排序
+
     # 保存更新后的 CSV 文件
     df.to_csv(input_csv_path, index=False, encoding="utf-8")
-    logger.info(f"原 CSV 文件已更新，增加 'delete' 列：{input_csv_path}")
+    logger.info(f"原 CSV 文件已更新，修改 'delete' 列：{input_csv_path}")

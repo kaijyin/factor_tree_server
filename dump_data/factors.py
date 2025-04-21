@@ -348,7 +348,7 @@ def sync_factors(
     data_format: str = "parquet",
     filter_deleted: bool = False,
     force_download: bool = False,
-    remain_others: bool = False,
+    remove_others: bool = True,
 ):
     """
     从CSV文件同步因子数据，生成CSV中的因子数据，并删除不在CSV中的因子数据
@@ -405,11 +405,7 @@ def sync_factors(
 
         # 2. 删除不在CSV中的因子数据
         logger.info("开始清理不需要的因子数据...")
-        if not remain_others:
-            # TODO: 增加的时候可以后面再增加,这样可能导致mapping里有的因子在有的日期有，有的日期没有
-            # 但不影响，只要删除的时候是大日期范围的删除，这样就不会有残留的数据没删除，就不会有一致性问题
-            # 删除的时候一定要保证大范围删除，不能只删一部分
-            # 不过也可以通过强制下载参数来覆盖
+        if remove_others:
             remove_factors(
                 expressions=expressions,
                 start_date=start_date,
@@ -438,5 +434,5 @@ if __name__ == "__main__":
         data_format=config.data_format,
         filter_deleted=False,
         force_download=False,  # 强制下载最新数据
-        remain_others=False,
+        remove_others=True,
     )
