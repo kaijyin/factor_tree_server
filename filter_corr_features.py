@@ -319,13 +319,31 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
         for j, expr_j in enumerate(expressions):
             if i >= j:
                 continue  # 只检查上三角矩阵
-            if abs(final_corr_matrix.loc[expr_i, expr_j]) > correlation_threshold:
+            if abs(final_corr_matrix.loc[expr_i, expr_j]) > correlation_threshold and (
+                (not to_remove.__contains__(expr_i))
+                and (not to_remove.__contains__(expr_j))
+            ):
                 # 如果两个因子相关性强，剔除 IC 值较低的因子
                 ic_i = df.loc[df["expression"] == expr_i, "ic"].values[0]
                 ic_j = df.loc[df["expression"] == expr_j, "ic"].values[0]
+                bot_sharpe_j = df.loc[df["expression"] == expr_j, "bot_sharpe"].values[
+                    0
+                ]
+                top_sharpe_j = df.loc[df["expression"] == expr_j, "top_sharpe"].values[
+                    0
+                ]
+                sharpe_j = max(abs(bot_sharpe_j), abs(top_sharpe_j))
                 ir_i = df.loc[df["expression"] == expr_i, "ir"].values[0]
                 ir_j = df.loc[df["expression"] == expr_j, "ir"].values[0]
+                bot_sharpe_i = df.loc[df["expression"] == expr_i, "bot_sharpe"].values[
+                    0
+                ]
+                top_sharpe_i = df.loc[df["expression"] == expr_i, "top_sharpe"].values[
+                    0
+                ]
+                # sharpe_i = max(abs(bot_sharpe_i), abs(top_sharpe_i))
                 if abs(ic_i * ir_i) < abs(ic_j * ir_j):
+                    # if sharpe_i < sharpe_j:
                     to_remove.add(expr_i)
                 else:
                     to_remove.add(expr_j)

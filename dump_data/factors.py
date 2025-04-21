@@ -170,12 +170,27 @@ def dump_factors(
     else:
         expression_mapping = {}
 
+    # 从index.txt读取最大索引值，而不是从expression_mapping计算
+    index_file = os.path.join(config.datadir, "future/kline", "index.txt")
+    try:
+        with open(index_file, "r") as f:
+            max_idx = int(f.read().strip())
+            print(max_idx)
+    except (FileNotFoundError, ValueError):
+        logger.warning(
+            f"Index file not found or invalid, using max index in prev expression."
+        )
+        max_idx = max(expression_mapping.values(), default=0)
+
     # 为新表达式分配 idx
-    max_idx = max(expression_mapping.values(), default=0)
     for expression in expressions:
         if expression not in expression_mapping:
             max_idx += 1
             expression_mapping[expression] = max_idx
+
+    # 保存更新后的索引到文件
+    with open(index_file, "w") as f:
+        f.write(str(max_idx))
 
     # 使用线程池并行处理
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as executor:
@@ -250,10 +265,10 @@ def remove_factors(
     ]
 
     if not factors_to_remove:
-        logger.info("没有需要删除的因子文件")
-        return
+        logger.info("没有需要删除的有效因子文件")
 
-    logger.info(f"将删除 {len(factors_to_remove)} 个因子的数据")
+    else:
+        logger.info(f"将删除 {len(factors_to_remove)} 个有效因子的数据")
 
     # 生成日期范围
     date_range = (
@@ -283,6 +298,37 @@ def remove_factors(
         # 从映射中删除该表达式
         expression_mapping.pop(factor)
 
+    # 防止因子文件在某个日期内被删除后，在其他日期内仍然存在
+    logger.info("开始删除残留的因子文件...")
+    # 获取保留表达式对应的索引集合
+    indices_to_keep = set(expression_mapping.values())
+    # 找出文件中可能存在的最大索引值
+    try:
+        index_file = os.path.join(config.datadir, "future/kline", "index.txt")
+        with open(index_file, "r") as f:
+            max_possible_idx = int(f.read().strip())
+    except (FileNotFoundError, ValueError):
+        # 如果索引文件不存在，使用映射中的最大索引
+        max_possible_idx = max(indices_to_keep, default=0)
+
+    # 遍历所有可能的索引
+    unknown_removed_count = 0
+    for idx in range(1, max_possible_idx + 1):
+        if idx not in indices_to_keep:
+            for day in date_range:
+                output_dir = os.path.join(
+                    config.datadir, "future/kline", day, frequency
+                )
+                factor_file = os.path.join(output_dir, f"factor_{idx}.{data_format}")
+                if os.path.exists(factor_file):
+                    try:
+                        os.remove(factor_file)
+                        unknown_removed_count += 1
+                    except Exception as e:
+                        logger.error(f"删除未知因子文件失败: {factor_file}, 错误: {e}")
+
+    logger.info(f"已删除 {unknown_removed_count} 个未知表达式的残留因子文件")
+
     # 保存更新后的映射文件
     with open(mapping_file, "w", encoding="utf-8") as f:
         json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
@@ -302,6 +348,7 @@ def sync_factors(
     data_format: str = "parquet",
     filter_deleted: bool = False,
     force_download: bool = False,
+    remain_others: bool = False,
 ):
     """
     从CSV文件同步因子数据，生成CSV中的因子数据，并删除不在CSV中的因子数据
@@ -358,13 +405,18 @@ def sync_factors(
 
         # 2. 删除不在CSV中的因子数据
         logger.info("开始清理不需要的因子数据...")
-        remove_factors(
-            expressions=expressions,
-            start_date=start_date,
-            end_date=end_date,
-            frequency=frequency,
-            data_format=data_format,
-        )
+        if not remain_others:
+            # TODO: 增加的时候可以后面再增加,这样可能导致mapping里有的因子在有的日期有，有的日期没有
+            # 但不影响，只要删除的时候是大日期范围的删除，这样就不会有残留的数据没删除，就不会有一致性问题
+            # 删除的时候一定要保证大范围删除，不能只删一部分
+            # 不过也可以通过强制下载参数来覆盖
+            remove_factors(
+                expressions=expressions,
+                start_date=start_date,
+                end_date=end_date,
+                frequency=frequency,
+                data_format=data_format,
+            )
 
         logger.info(f"因子数据同步完成，共处理{len(expressions)}个因子")
 
@@ -386,4 +438,5 @@ if __name__ == "__main__":
         data_format=config.data_format,
         filter_deleted=False,
         force_download=False,  # 强制下载最新数据
+        remain_others=False,
     )

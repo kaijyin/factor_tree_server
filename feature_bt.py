@@ -277,36 +277,39 @@ def caculate_ic_ir_sharpe(
             timestamp=current_timestamp,
         )
 
-        if config.dump_factor_within_bt and (
-            (
-                abs(ic_mean)
-                > (0.003)
-                # and abs(ir) > 0.3
-                # and (abs(top_sharpe_mean) > 0.3 or abs(bot_sharpe_mean) > 0.3)
-                # and (
-                #     abs(ic_mean) > 0.006
-                #     or abs(ir) > 0.6
-                #     or abs(top_sharpe_mean) > 0.6
-                #     or abs(bot_sharpe_mean) > 0.6
-                # )
+        if (
+            # ic要过线
+            # 收益率可以低一些，但ir不能低
+            # 牺牲收益率来换取因子稳定性
+            abs(ic_mean) > (0.005)
+            and abs(ir) > 0.6
+            and (abs(top_sharpe_mean) > 0.3 or abs(bot_sharpe_mean) > 0.3)
+            and (
+                abs(ic_mean) > 0.008
+                or abs(ir) > 0.8
+                or abs(top_sharpe_mean) > 0.8
+                or abs(bot_sharpe_mean) > 0.8
             )
         ):
-            dump_factors(
-                symbols=symbols,
-                expressions=[expression],
-                start_date=config.factor_start_date,
-                end_date=config.factor_end_date,
-                frequency=frequency,
-            )
-            # msg = filter_new_feature(
-            #     new_expression=expression,
-            #     input_csv_path=config.filtered_features_file_path,
-            #     correlation_threshold=config.correlation_threshold,
-            # )
-            msg = "success"
-            valid = msg == "success"
-            if not valid:
-                ret_msg += f"因子相关性测试: {msg}."
+            msg = ""
+            valid = False
+            if config.check_corr_within_bt:
+                dump_factors(
+                    symbols=symbols,
+                    expressions=[expression],
+                    start_date=config.factor_start_date,
+                    end_date=config.factor_end_date,
+                    frequency=frequency,
+                )
+                msg = filter_new_feature(
+                    new_expression=expression,
+                    input_csv_path=config.filtered_features_file_path,
+                    correlation_threshold=config.correlation_threshold,
+                )
+                valid = msg == "success"
+                if not valid:
+                    ret_msg += f"因子相关性测试失败: {msg}."
+
             add_new_feature(
                 new_expression=expression,
                 input_csv_path=config.filtered_features_file_path,

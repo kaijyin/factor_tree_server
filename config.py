@@ -50,18 +50,11 @@ symbols = [
     "FIL/USDT",
     "APT/USDT",
 ]
-# has problems
-# 0.0175,0.4868,0.0,0.0,False,
-# -0.006,-0.2337,0.0,0.0,False,
+
 expression = (
     "divide(ts_sum(multiply(ts_ret(@close,5),ts_ema(@volume,30)),30),ts_std(@close,30))"
 )
 reason = "量价动量优化：30日EMA成交量加权的5日收益累计，波动率调整。加入成交量平滑处理"
-
-
-# divide(ts_wmean(relu(subtract(ts_ema(@close,15),ts_ema(@close,30))),ts_ema(@volume,15),50),add(ts_std(@close,50),#0.05))
-# ic: 0.012057608280976306 ir: 0.4460857575700476 sharpe: 0.0, bot_sharpe: -0.11366688282864579, top_sharpe: 0.2799397374011964
-# TODO: 引入行业中性约束：在config中增加行业分类数据,比如小市值，低流动性
 
 # 回测是左闭右开区间
 # 原始k线数据和因子回测起止时间
@@ -69,15 +62,16 @@ start_date = "20240101"  # Start date
 end_date = "20250301"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
-dump_factor_within_bt = True
+check_corr_within_bt = False
+
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.8  # Correlation threshold for filtering new features
+correlation_threshold = 0.6
 
 # 因子值和相互相关性计算,是左闭右闭区间
 # 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性
-factor_start_date = "20250101"  # Start date
+factor_start_date = "20241001"  # Start date
 # 有效因子存储结束时间
-factor_end_date = "20250301"  # End date
+factor_end_date = "20241231"  # End date
 
 
 # 最大回撤限制
