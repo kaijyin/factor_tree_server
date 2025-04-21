@@ -37,8 +37,9 @@
 类型二：消除量纲,divide(alpha,@close)
 
 3.relu有害，条件类因子应该都用positive,
+
+TODO:
 但现有的greater和less却没有测出表现很好，奇怪
-TODO: 改进greater和less，返回1或者NAN
 
 不该用relu来做条件筛选，因为无效的因子值为0，计算sharpe收益率时没有排除该因子的效果，
 反而无效的因子可能反而会被当做超高信号的空头去计算因子收益率，使得因子测出的sharpe不准。

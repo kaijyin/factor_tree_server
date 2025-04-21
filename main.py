@@ -32,12 +32,13 @@ def read_operators_doc(filepath: str) -> str:
 # todo 1.只读表达式需要的字段 2. ft解析表达式直接崩溃，应该throw异常才对
 @mcp.tool(
     name="factor_performance",
-    description="计算因子性能，输入因子表达式和选择这个表达式的原因，返回因子的[ic,ir,sharpe,err]\n"
+    description="计算因子性能，输入因子表达式和选择这个表达式的原因，返回因子的[ic,ir,bot_sharpe,top_sharpe,err]\n"
+    "因子的sharpe是分组测试的，BotSharpe是取因子值的后20%(即尾部)求sharpe的结果,TopSharpe是取因子值前20%(即头部)求sharpe的结果\n"
     "要求表达式需要满足算子文档要求，而且对表达式的描述要详细，\n"
     "有金融理论，量价理论，金融行为学理论，或统计理论组成等其他可以有效描述这个因子的先验信息,要求表达式的每一个算子都需要说明。",
 )
-def factor_performance(expression: str, reason: str) -> Tuple[float, float, float, str]:
-    return caculate_ic_ir_sharpe(
+def factor_performance(expression: str, reason: str):
+    ic, ir, bot_sharpe, top_sharpe, msg = caculate_ic_ir_sharpe(
         symbols=config.symbols,
         expression=expression,
         reason=reason,
@@ -47,17 +48,25 @@ def factor_performance(expression: str, reason: str) -> Tuple[float, float, floa
         ret_frequency=config.ret_frequency,
         interval_days=config.bt_interval_days,
     )
+    return {
+        "ic": ic,
+        "ir": ir,
+        "bot_sharpe": bot_sharpe,
+        "top_sharpe": top_sharpe,
+        "message": msg,
+    }
 
 
 @mcp.tool(
     name="factors_performance",
-    description="批量计算因子性能，同时输入多个因子表达式和选择这个表达式的原因，返回每个因子的 [IC, IR, Sharpe]\n"
+    description="批量计算因子性能，同时输入多个因子表达式和选择这个表达式的原因，返回每个因子的 [IC, IR, BotSharpe,TopSharpe]\n"
+    "因子的sharpe是分组测试的，BotSharpe是取因子值的后20%(即尾部)求sharpe的结果,TopSharpe是取因子值前20%(即头部)求sharpe的结果\n"
     "要求表达式需要满足算子文档要求，而且对表达式的描述要详细，\n"
     "有金融理论，量价理论，金融行为学理论，或统计理论组成等其他可以有效描述这个因子的先验信息,要求表达式的每一个算子都需要说明。",
 )
 def factors_performance(
     expressions: List[str], reasons: List[str]
-) -> List[Tuple[float, float, float, str]]:
+) -> List[Tuple[float, float, float, float, str]]:
     """
     批量计算因子性能。
 
@@ -75,7 +84,7 @@ def factors_performance(
 
     for expression, reason in zip(expressions, reasons):
         try:
-            ic, ir, sharpe, err = caculate_ic_ir_sharpe(
+            ic, ir, bot_sharpe, top_sharpe, msg = caculate_ic_ir_sharpe(
                 symbols=config.symbols,
                 expression=expression,
                 reason=reason,
@@ -85,24 +94,41 @@ def factors_performance(
                 ret_frequency=config.ret_frequency,
                 interval_days=config.bt_interval_days,
             )
-            results.append((ic, ir, sharpe, err))
+
+            results.append(
+                {
+                    "ic": ic,
+                    "ir": ir,
+                    "bot_sharpe": bot_sharpe,
+                    "top_sharpe": top_sharpe,
+                    "message": msg,
+                }
+            )
         except Exception as e:
-            results.append((ic, ir, sharpe, str(e)))
+            results.append(
+                {
+                    "ic": 0,
+                    "ir": 0,
+                    "bot_sharpe": 0,
+                    "top_sharpe": 0,
+                    "message": str(e),
+                }
+            )
 
     return results
 
 
-@mcp.tool(
-    name="read_operators",
-    description=(
-        "读取回测系统支持的算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
-    ),
-)
-def read_operators() -> str:
-    """
-    读取 operators.md 文件内容。
-    """
-    return read_operators_doc("finiance_data/operators_cn.md")
+# @mcp.tool(
+#     name="read_operators",
+#     description=(
+#         "读取回测系统支持的算子文档，根据算子文档，查看算子的使用方法，用文档支持的算子编写因子表达式。\n"
+#     ),
+# )
+# def read_operators() -> str:
+#     """
+#     读取 operators.md 文件内容。
+#     """
+#     return read_operators_doc("finiance_data/operators_cn.md")
 
 
 if __name__ == "__main__":

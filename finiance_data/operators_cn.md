@@ -95,8 +95,11 @@
 - **ts_zscore(x, window=1)**：计算 `(x - ts_mean(x, window)) / ts_std(x, window)`。
   - **先验知识**：Z-score 用于标准化数据，衡量数据偏离均值的程度。
 
-- **ts_mom(x, window=1)**：计算 `x / ts_mean(x, window)`。
-  - **先验知识**：动量指标用于衡量趋势强度。
+- **ts_mom(x, window=1)**：计算momentum动量,`x / ts_mean(x, window)`。
+  - **先验知识**：动量用于衡量当前值相对于其历史均值的相对强度，可用于识别价格趋势。
+
+- **ts_accelerate(x, window=1)**：计算时间序列的二阶差分（加速度），公式为`x_t - 2*x_{t-window} + x_{t-2*window}`。
+  - **先验知识**：加速度用于衡量变化率的变化，例如价格变化的加速或减速，有助于识别趋势动量的增强或减弱。
 
 - **ts_skew(x, window=1)**：计算滑动窗口的偏度，`min_count=window`。
   - **先验知识**：偏度衡量分布的对称性。
@@ -115,9 +118,6 @@
 
 - **ts_entropy(x, window=1)**：（未实现）计算滑动窗口的熵值。
   - **先验知识**：熵值用于衡量数据的不确定性或信息量。
-
-- **ts_accelerate(x, window=1)**：(未实现)计算加速度。
-  - **先验知识**：加速度用于衡量变化率的变化，例如价格变化的加速或减速。
 
 - **ts_rawskew(x, window=1)**：计算滑动窗口的原始偏度：`ts_mean(x**3, window) / ts_std(x, window)**3`，`min_count=window`。
   - **先验知识**：原始偏度用于衡量分布的对称性。

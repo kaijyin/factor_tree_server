@@ -100,7 +100,7 @@ def caculate_ic_ir_sharpe(
     ret_frequency: str,
     interval_days: int,
     force_bt: bool = False,
-) -> Tuple[float, float, float, str]:
+) -> Tuple[float, float, float, float, str]:
     """
     按照 interval_days 分段回测，计算 IC、IR 和 Sharpe 比率。
 
@@ -138,7 +138,7 @@ def caculate_ic_ir_sharpe(
         msg = f"Error in parsing expression: {e}"
         logger.error(msg)
         ret_msg += msg
-        return 0.0, 0.0, 0.0, ret_msg
+        return 0, 0, 0, 0, ret_msg
 
     # 检查是否已经回测过
     if not force_bt:
@@ -159,12 +159,13 @@ def caculate_ic_ir_sharpe(
                 return (
                     row["ic"],
                     row["ir"],
-                    row["sharpe"],
+                    row["bot_sharpe"],
+                    row["top_sharpe"],
                     "Already backtested",
                 )
         except Exception as e:
             logger.warning(f"Error checking existing backtest: {e}")
-            return (0.0, 0.0, 0.0, "Error checking existing backtest")
+            return (0, 0, 0, 0, "Error checking existing backtest")
 
     all_ic_values = []
     all_sharpe_values = []
@@ -199,7 +200,7 @@ def caculate_ic_ir_sharpe(
                     logger.error(err)
                     ret_msg += err + "."
                     # continue
-                    return (0, 0, 0, ret_msg)
+                    return (0, 0, 0, 0, ret_msg)
                 df["symbol"] = symbol  # 添加品种标识
                 df["next_return"] = (
                     df["close"].pct_change(ret_step).shift(-ret_step)
@@ -244,7 +245,7 @@ def caculate_ic_ir_sharpe(
                 msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"
                 logger.error(f"{msg}")
                 ret_msg += f"{msg}."
-                return 0.0, 0.0, 0.0, ret_msg
+                return 0, 0, 0, 0, ret_msg
     # 计算 IC 平均值、IR 和 Sharpe 平均值
     if all_ic_values and all_sharpe_values:
         ic_mean = np.nanmean(all_ic_values)
@@ -272,7 +273,7 @@ def caculate_ic_ir_sharpe(
             frequency=frequency,
             ret_frequency=ret_frequency,
             interval_days=interval_days,
-            delete="",
+            delete=False,
             timestamp=current_timestamp,
         )
 
@@ -280,7 +281,13 @@ def caculate_ic_ir_sharpe(
             config.dump_factor_within_bt
             and abs(ic_mean) > (0.004)
             and abs(ir) > 0.3
-            and (abs(ic_mean) > 0.006 or abs(ir) > 0.6)
+            and (abs(top_sharpe_mean) > 0.5 or abs(bot_sharpe_mean) > 0.5)
+            and (
+                abs(ic_mean) > 0.006
+                or abs(ir) > 0.6
+                or abs(top_sharpe_mean) > 0.7
+                or abs(bot_sharpe_mean) > 0.7
+            )
         ):
             dump_factors(
                 symbols=symbols,
@@ -289,11 +296,11 @@ def caculate_ic_ir_sharpe(
                 end_date=config.factor_end_date,
                 frequency=frequency,
             )
-            valid = filter_new_feature(
-                new_expression=expression,
-                input_csv_path=config.filtered_features_file_path,
-                correlation_threshold=config.correlation_threshold,
-            )
+            # valid = filter_new_feature(
+            #     new_expression=expression,
+            #     input_csv_path=config.filtered_features_file_path,
+            #     correlation_threshold=config.correlation_threshold,
+            # )
             add_new_feature(
                 new_expression=expression,
                 input_csv_path=config.filtered_features_file_path,
@@ -308,24 +315,30 @@ def caculate_ic_ir_sharpe(
                 frequency=frequency,
                 ret_frequency=ret_frequency,
                 interval_days=interval_days,
-                delete=not valid,
+                delete=False,
                 timestamp=current_timestamp,
             )
 
-        return (ic_mean, ir, sharpe_mean, ret_msg + "result:success")
+        return (
+            ic_mean,
+            ir,
+            bot_sharpe_mean,
+            top_sharpe_mean,
+            ret_msg + " result:success",
+        )
     else:
         logger.warning("No valid metrics calculated.")
-        return 0.0, 0.0, 0.0, "No valid metrics calculated."
+        return 0, 0, 0, 0, "No valid metrics calculated."
 
 
 if __name__ == "__main__":
 
     df = pd.read_csv(f"{config.filtered_features_file_path}")
 
-    # for [expresion, reason] in zip(df["expression"].tolist(), df["reason"].tolist()):
-    #     _, _, _, _ = caculate_ic_ir_sharpe(
+    # for expression, reason in zip(df["expression"].to_list(), df["reason"].to_list()):
+    #     result = caculate_ic_ir_sharpe(
     #         symbols=config.symbols,
-    #         expression=expresion,
+    #         expression=expression,
     #         reason=reason,
     #         start_date=config.start_date,
     #         end_date=config.end_date,
@@ -334,8 +347,7 @@ if __name__ == "__main__":
     #         interval_days=config.bt_interval_days,
     #         force_bt=True,
     #     )
-
-    _, _, _, _ = caculate_ic_ir_sharpe(
+    result = caculate_ic_ir_sharpe(
         symbols=config.symbols,
         expression=config.expression,
         reason=config.reason,

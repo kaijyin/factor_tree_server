@@ -51,9 +51,8 @@ symbols = [
     "APT/USDT",
 ]
 # has problems
-expression = "negative(divide(subtract(@close,@open),add(multiply(@volume,positive(subtract(@close,ts_mean(@close,20)))),#0.001)))"
-reason = "阳线攻击性v3-标准化趋势跟随型攻击强度"
-# -0.02626963515042,-1.618606212876565,
+expression = "negative(divide(ts_conv(ts_ret(@close,8),ts_ret(@volume,5),5),positive(ts_zscore(@close,21),21)))"
+reason = "反转信号因子：8周期收盘价与5日成交量卷积负向 × 21日收盘价Z值正向过滤，参数8/5/21多维验证"
 
 
 # divide(ts_wmean(relu(subtract(ts_ema(@close,15),ts_ema(@close,30))),ts_ema(@volume,15),50),add(ts_std(@close,50),#0.05))
