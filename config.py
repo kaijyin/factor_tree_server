@@ -51,8 +51,12 @@ symbols = [
     "APT/USDT",
 ]
 # has problems
-expression = "ts_wmean(@volume,@close,30)"
-reason = "PWAV"
+# 0.0175,0.4868,0.0,0.0,False,
+expression = (
+    "ts_sum(multiply(relu(subtract(ts_delay(ts_min(@low,40),1),@close)),@volume),40)"
+)
+
+reason = "支撑突破替代方案：成交量加权 ,ts_sum累加"
 
 
 # divide(ts_wmean(relu(subtract(ts_ema(@close,15),ts_ema(@close,30))),ts_ema(@volume,15),50),add(ts_std(@close,50),#0.05))

@@ -74,6 +74,57 @@ def filter_new_feature(
     return msg
 
 
+def remove_feature(
+    expression: str,
+    input_csv_path: str,
+) -> bool:
+    """
+    从CSV文件中删除指定表达式的特征
+
+    Args:
+        expression: 要删除的因子表达式
+        input_csv_path: CSV文件路径
+
+    Returns:
+        bool: 是否成功删除
+    """
+    # 检查CSV文件是否存在
+    if not os.path.exists(input_csv_path):
+        logger.error(f"CSV文件未找到: {input_csv_path}")
+        return False
+
+    try:
+        # 读取现有CSV文件
+        df = pd.read_csv(input_csv_path)
+
+        # 检查表达式是否存在
+        if expression not in df["expression"].values:
+            logger.warning(f"指定的表达式不存在于CSV文件中: {expression}")
+            return False
+
+        # 记录删除前的行数
+        rows_before = len(df)
+
+        # 删除匹配的行
+        df = df[df["expression"] != expression]
+
+        # 记录删除后的行数
+        rows_after = len(df)
+        rows_removed = rows_before - rows_after
+
+        # 保存更新后的DataFrame
+        df.to_csv(input_csv_path, index=False)
+
+        logger.info(f"已从文件 {input_csv_path} 中删除表达式 '{expression}'")
+        logger.info(f"删除了 {rows_removed} 行数据")
+
+        return True
+
+    except Exception as e:
+        logger.error(f"删除特征时发生错误: {e}")
+        return False
+
+
 def add_new_feature(
     new_expression: str,
     input_csv_path: str,
