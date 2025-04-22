@@ -355,14 +355,6 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
 
 # 示例调用
 if __name__ == "__main__":
-    # 先同步因子数据
-    sync_factors(
-        config.symbols,
-        config.factor_start_date,
-        config.factor_end_date,
-        config.frequency,
-        config.datadir,
-    )
 
     input_csv_path = config.filtered_features_file_path
     correlation_threshold = config.correlation_threshold  # 相关性阈值
@@ -389,4 +381,7 @@ if __name__ == "__main__":
 
     # 保存更新后的 CSV 文件
     df.to_csv(input_csv_path, index=False, encoding="utf-8")
+    logger.info(
+        f"需要剔除因子个数:{len(to_remove)} 剩余因子个数:{len(df) - len(to_remove)}"
+    )
     logger.info(f"原 CSV 文件已更新，修改 'delete' 列：{input_csv_path}")

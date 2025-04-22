@@ -5,6 +5,10 @@ repositorydir = "/home/yin/code/agent/factor_tree_server"
 # repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
+cachedir = f"{repositorydir}/cache"
+
+# ----------------------------------------------------------------------
+# for backtest
 
 # 因子值表达式路径
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
@@ -65,13 +69,13 @@ end_date = "20250301"  # End date
 check_corr_within_bt = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.65
+correlation_threshold = 0.7
 
 # 因子值和相互相关性计算,是左闭右闭区间
 # 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性
-factor_start_date = "20241001"  # Start date
+factor_start_date = "20241101"  # Start date
 # 有效因子存储结束时间
-factor_end_date = "20241231"  # End date
+factor_end_date = "20250301"  # End date
 
 
 # 最大回撤限制
@@ -90,3 +94,19 @@ bt_interval_days = 30  # compute ic for each interval
 
 # downloading and reading data
 data_format = "parquet"  # Data format for saving, parquet or csv
+
+# ----------------------------------------------------------------------
+# for training
+# 训练数据的起始时间
+
+
+train_symbols = [
+    "BTC/USDT",
+    "DOGE/USDT",
+]
+
+train_start_date = "20241101"  # Start date
+# 训练数据的结束时间
+train_end_date = "20250101"  # End date
+
+target_symbol = "DOGE/USDT"  # Target symbol for training
