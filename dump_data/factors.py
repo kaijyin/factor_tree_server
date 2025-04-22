@@ -432,7 +432,7 @@ if __name__ == "__main__":
         end_date=config.factor_end_date,
         frequency=config.frequency,
         data_format=config.data_format,
-        filter_deleted=False,
-        force_download=False,  # 强制下载最新数据
+        filter_deleted=True,
+        force_download=True,  # 强制下载最新数据
         remove_others=True,
     )

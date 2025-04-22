@@ -122,16 +122,27 @@ def evaluate_trading_strategy(
     """
     df = prediction_df.copy()
 
+    # 确保保留时间戳列（如果存在）
+    has_timestamp = "timestamp" in df.columns
+
+    # 如果原始数据中没有时间戳但索引是时间戳，则转换为列
+    if not has_timestamp and isinstance(df.index, pd.DatetimeIndex):
+        df["timestamp"] = df.index
+        has_timestamp = True
+
+    # # 如果仍然没有时间戳，创建一个简单的序号作为替代
+    # if not has_timestamp:
+    #     raise ValueError("DataFrame必须包含'timestamp'列或索引为时间戳")
+
     # 检测预测类型
     is_classification = prediction_type == "classification"
 
     # 生成交易信号
     if is_classification:
-        # 分类任务：直接使用预测结果作为信号
-        logger.info("使用分类模型预测结果作为交易信号")
-        df["signal"] = df["predicted"]
-
-        # 如果有概率列，计算预测的置信度
+        # 分类任务：直接使用预测结果作为原始信号
+        logger.info("使用分类模型预测结果作为原始信号")
+        df["raw_signal"] = df["predicted"]
+        #     # 如果有概率列，计算预测的置信度
         if "prob_class_0" in df.columns and "prob_class_2" in df.columns:
             # 计算最可能类别的概率
             df["confidence"] = df.apply(
@@ -142,56 +153,89 @@ def evaluate_trading_strategy(
             )
             logger.info(f"平均置信度: {df['confidence'].mean():.4f}")
     else:
-        # 回归任务：根据预测收益率和阈值生成信号
-        logger.info("使用回归模型预测结果生成交易信号 (阈值: {threshold})")
-        df["signal"] = 0
-        df.loc[df["predicted"] > threshold, "signal"] = 1  # 多头信号
-        df.loc[df["predicted"] < -threshold, "signal"] = -1  # 空头信号
+        # 回归任务：根据预测收益率和阈值生成原始信号
+        logger.info(f"使用回归模型预测结果生成原始信号 (阈值: {threshold})")
+        df["raw_signal"] = 0
+        df.loc[df["predicted"] > threshold, "raw_signal"] = 1
+        df.loc[df["predicted"] < -threshold, "raw_signal"] = -1
 
-    target_col = "actual_return" if "actual_return" in df.columns else "autual"
-    # 计算策略收益率
-    df["strategy_return"] = df["signal"] * df["actual_return"]
+    # 计算连续相同信号
+    df["signal_same"] = (df["raw_signal"] == df["raw_signal"].shift(1)).astype(int)
+    df["signal_group"] = (~df["signal_same"]).cumsum()
+    df["signal_streak"] = df.groupby("signal_group")["signal_same"].cumsum() + 1
+
+    # 初始化实际交易信号
+    df["signal"] = 0
+
+    # 应用交易规则 - 连续5个相同信号才下单
+    df.loc[df["signal_streak"] >= 2, "qualified_signal"] = df["raw_signal"]
+    df["qualified_signal"] = df["qualified_signal"].fillna(0)
+
+    # 添加交易间隔规则 - 每5分钟只能交易一次
+    last_trade_idx = -1  # 初始设为负值确保第一个有效信号可以交易
+    for i in range(len(df)):
+        if df.iloc[i]["qualified_signal"] != 0:  # 有合格信号
+            if i - last_trade_idx >= 1:  # 满足时间间隔
+                df.iloc[i, df.columns.get_loc("signal")] = df.iloc[i][
+                    "qualified_signal"
+                ]
+                last_trade_idx = i  # 更新最后交易时间
 
     # 计算交易次数和交易成本
     df["signal_diff"] = df["signal"].diff().fillna(0)
     df["trade"] = (df["signal_diff"] != 0).astype(int)
     df["cost"] = df["trade"] * transaction_cost
 
-    # 考虑交易成本后的策略收益
+    # 计算策略收益率
+    target_col = "actual_return" if "actual_return" in df.columns else "actual"
+    df["strategy_return"] = df["signal"] * df[target_col]
     df["strategy_return_net"] = df["strategy_return"] - df["cost"]
 
     # 计算累积收益
     df["cum_actual"] = (1 + df[target_col]).cumprod() - 1
     df["cum_strategy"] = (1 + df["strategy_return"]).cumprod() - 1
     df["cum_strategy_net"] = (1 + df["strategy_return_net"]).cumprod() - 1
+    # 更精确的胜率计算
+    trade_entries = df[df["trade"] == 1].copy()  # 只考虑交易发生的行
 
-    # 计算绩效指标
-    total_trades = df["trade"].sum()
-    win_ratio = (
-        df.loc[df["strategy_return"] > 0, "strategy_return"].count()
-        / total_trades
-        * 100
-        if total_trades > 0
-        else 0
-    )
+    # 添加这一行，计算总交易次数
+    total_trades = len(trade_entries)  # 或使用 df["trade"].sum()
 
-    # 计算年化收益率，假设一年有252个交易日
-    trading_days_per_year = 252
-    strategy_return = df["strategy_return"].mean() * trading_days_per_year
-    strategy_return_net = df["strategy_return_net"].mean() * trading_days_per_year
+    # 计算胜率
+    df["trade_profit"] = (df["trade"] > 0) & (df["strategy_return"] > 0)
+    win_count = df["trade_profit"].sum()
+    win_ratio = (win_count / total_trades * 100) if total_trades > 0 else 0
 
-    # 计算Sharpe比率
+    # 高频交易参数设置
+    trading_minutes_per_day = 1440  # 24小时交易
+    trading_days_per_year = 365  # 全年交易天数
+
+    # trading_minutes_per_day = 480  # 8小时交易
+    # trading_days_per_year = 252  # 全年交易天数
+    prediction_horizon = 30  # 预测周期(分钟)
+
+    # 计算高频交易年化因子(线性时间比例)
+    annual_factor_return = (
+        trading_minutes_per_day * trading_days_per_year
+    ) / prediction_horizon
+
+    # 计算年化收益率
+    strategy_return = df["strategy_return"].mean() * annual_factor_return
+    strategy_return_net = df["strategy_return_net"].mean() * annual_factor_return
+
+    # Sharpe比率计算 - 重要：不需要额外的标准差调整
     strategy_sharpe = (
         df["strategy_return"].mean()
-        / df["strategy_return"].std()
-        * np.sqrt(trading_days_per_year)
+        / df["strategy_return"].std()  # 不需要乘以sqrt(prediction_horizon)
+        * np.sqrt(annual_factor_return)
         if df["strategy_return"].std() > 0
         else 0
     )
+    # Sharpe比率计算 - 重要：不需要额外的标准差调整
     strategy_sharpe_net = (
         df["strategy_return_net"].mean()
-        / df["strategy_return_net"].std()
-        * np.sqrt(trading_days_per_year)
+        / df["strategy_return_net"].std()  # 不需要乘以sqrt(prediction_horizon)
+        * np.sqrt(annual_factor_return)
         if df["strategy_return_net"].std() > 0
         else 0
     )

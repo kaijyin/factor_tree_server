@@ -5,7 +5,7 @@ repositorydir = "/home/yin/code/agent/factor_tree_server"
 # repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-cachedir = f"{repositorydir}/cache"
+cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
 # for backtest
@@ -73,9 +73,9 @@ correlation_threshold = 0.7
 
 # 因子值和相互相关性计算,是左闭右闭区间
 # 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性
-factor_start_date = "20241101"  # Start date
+factor_start_date = "20241001"  # Start date
 # 有效因子存储结束时间
-factor_end_date = "20250301"  # End date
+factor_end_date = "20241031"  # End date
 
 
 # 最大回撤限制
@@ -103,6 +103,7 @@ data_format = "parquet"  # Data format for saving, parquet or csv
 train_symbols = [
     "BTC/USDT",
     "DOGE/USDT",
+    "ETH/USDT",
 ]
 
 train_start_date = "20241101"  # Start date
@@ -110,3 +111,7 @@ train_start_date = "20241101"  # Start date
 train_end_date = "20250101"  # End date
 
 target_symbol = "DOGE/USDT"  # Target symbol for training
+
+
+# 开仓的最低收益率
+min_return = 0.01

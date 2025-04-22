@@ -370,7 +370,7 @@ class FactorDataLoader:
         factors_to_use: List[str],
         target_symbol: str,
         generate_features: bool = False,
-        use_cache=True,
+        force_recache=False,
         prediction_type="regression",
         classification_threshold=0.001,
     ) -> Tuple[dict, List[str]]:
@@ -394,18 +394,21 @@ class FactorDataLoader:
         cache_params = {
             "target": target_symbol,
             "gen_features": generate_features,
-            "train_symbols": self.train_symbols,
             "start": config.train_start_date,
             "end": config.train_end_date,
-            "freq": self.frequency,
             "ret_freq": config.ret_frequency,
+            "prediction_type": prediction_type,
+            "threshold": classification_threshold,
+            "train_symbols": self.train_symbols,
+            "freq": self.frequency,
+            "factors": "_".join(factors_to_use),
         }
         param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
         cache_key = hashlib.md5(param_str.encode()).hexdigest()
         cache_file = os.path.join(cache_dir, f"training_data_{cache_key}.pkl")
 
         # 检查缓存是否存在
-        if use_cache and os.path.exists(cache_file):
+        if (not force_recache) and os.path.exists(cache_file):
             logger.info(f"从缓存加载训练数据: {cache_file}")
             try:
                 with open(cache_file, "rb") as f:
@@ -479,7 +482,15 @@ class FactorDataLoader:
             col
             for col in merged_df.columns
             if col
-            not in ["timestamp", "date", "target", "actual_retuern"] + return_columns
+            not in [
+                "timestamp",
+                "date",
+                "target",
+                "actual_return",
+                "target_regression",
+                "target_classification",
+            ]
+            + return_columns
         ]
 
         # 为LightGBM模型添加时间特征
@@ -570,16 +581,15 @@ class FactorDataLoader:
         data["prediction_type"] = prediction_type
 
         # 在数据处理完成后，保存缓存
-        if use_cache:
-            with open(cache_file, "wb") as f:
-                pickle.dump(
-                    {
-                        "data": data,
-                        "used_factors": loaded_factors,
-                        "created_at": datetime.now().isoformat(),
-                    },
-                    f,
-                )
-            logger.info(f"训练数据已缓存: {cache_file}")
+        with open(cache_file, "wb") as f:
+            pickle.dump(
+                {
+                    "data": data,
+                    "used_factors": loaded_factors,
+                    "created_at": datetime.now().isoformat(),
+                },
+                f,
+            )
+        logger.info(f"训练数据已缓存: {cache_file}")
 
         return data, loaded_factors

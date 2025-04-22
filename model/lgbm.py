@@ -87,6 +87,9 @@ def optimize_lgbm_hyperparams(data: dict, random_state: int = 42, n_trials: int 
                     "objective": "multiclass",
                     "num_class": 3,  # -1, 0, 1 三个类别
                     "metric": "multi_logloss",
+                    "class_weight": "balanced",  # 更关注交易信号的准确性
+                    # 或者手动指定更精细的权重
+                    # "class_weight": {0: 0.35, 1: 18.7, 2: 12.7},
                 }
             )
         else:
@@ -178,13 +181,13 @@ def optimize_lgbm_hyperparams(data: dict, random_state: int = 42, n_trials: int 
     return best_params
 
 
-def train_lgbm_model(data: dict, params: dict = None, save_model: bool = True):
+def train_lgbm_model(data: dict, params: dict, save_model: bool = True):
     """
     训练LightGBM模型，支持回归和分类任务
 
     Args:
         data: 准备好的数据字典
-        params: LightGBM参数字典，如果为None则使用默认参数
+        params: LightGBM参数字典
         save_model: 是否保存模型
 
     Returns:
@@ -192,42 +195,6 @@ def train_lgbm_model(data: dict, params: dict = None, save_model: bool = True):
     """
     # 确定是回归还是分类任务
     is_classification = data["prediction_type"] == "classification"
-
-    # 如果没有提供参数，使用默认参数
-    if params is None:
-        if is_classification:
-            params = {
-                "objective": "multiclass",
-                "num_class": 3,  # -1, 0, 1 三个类别
-                "metric": "multi_logloss",
-                "boosting_type": "gbdt",
-                "n_estimators": 500,
-                "learning_rate": 0.05,
-                "num_leaves": 50,
-                "max_depth": 8,
-                "min_child_samples": 30,
-                "subsample": 0.8,
-                "colsample_bytree": 0.8,
-                "reg_alpha": 0.1,
-                "reg_lambda": 1.0,
-                "random_state": 42,
-            }
-        else:
-            params = {
-                "objective": "regression",
-                "metric": "rmse",
-                "boosting_type": "gbdt",
-                "n_estimators": 500,
-                "learning_rate": 0.05,
-                "num_leaves": 50,
-                "max_depth": 8,
-                "min_child_samples": 30,
-                "subsample": 0.8,
-                "colsample_bytree": 0.8,
-                "reg_alpha": 0.1,
-                "reg_lambda": 1.0,
-                "random_state": 42,
-            }
 
     logger.info(f"开始训练LightGBM模型... (类型: {data['prediction_type']})")
     logger.info(f"模型参数: {params}")
@@ -388,33 +355,35 @@ def main():
 
     # 添加命令行参数或配置项用于选择模型类型
     prediction_type = "classification"  # 或 "regression"
-    classification_threshold = 0.005  # 分类阈值
+    classification_threshold = config.min_return  # 分类阈值
 
     # 准备模型数据
     data, used_factors = data_loader.prepare_model_data(
         factors_to_use=factors_to_use,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,  # 传递预测类型
+        # force_recache=True,
         classification_threshold=classification_threshold,  # 传递阈值
     )
 
     # best_params = optimize_lgbm_hyperparams(data, n_trials=15)
-
     best_params = {
-        "n_estimators": 861,
-        "learning_rate": 0.2968416024387808,
-        "num_leaves": 20,
-        "max_depth": 7,
-        "min_child_samples": 10,
-        "subsample": 0.6586384270204502,
-        "colsample_bytree": 0.5781030666140657,
-        "reg_alpha": 0.050795541967692286,
-        "reg_lambda": 1.4654079902028414,
+        "n_estimators": 754,
+        "learning_rate": 0.12584918539567855,
+        "num_leaves": 111,
+        "max_depth": 11,
+        "min_child_samples": 35,
+        "subsample": 0.6494929215916875,
+        "colsample_bytree": 0.5239240870123502,
+        "reg_alpha": 7.690965618821283,
+        "reg_lambda": 0.020693986013997478,
         "objective": "multiclass",
         "num_class": 3,
         "metric": "multi_logloss",
         "boosting_type": "gbdt",
         "random_state": 42,
+        "class_weight": "balanced",
+        # "class_weight": {0: 1.0, 1: 15.0, 2: 30.0},  # 0,1,2对应-1,0,1标签
     }
 
     # 训练模型

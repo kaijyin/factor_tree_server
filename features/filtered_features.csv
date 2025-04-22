@@ -57,7 +57,6 @@ ic,ir,bot_sharpe,top_sharpe,delete,expression,reason,start_date,end_date,frequen
 -0.0102,-0.8343,-0.778,-0.12,False,"multiply(ts_zscore(ts_rs(@close,20),30),ts_rank(@volume,10))",标准化动量：20周期相对强度经30周期Z值标准化，成交量排名过滤,20240101,20250301,1m,30m,30,2025-04-21 03:40:22
 -0.0102,-0.4814,-0.6311,-0.2547,False,"ts_zscore(divide(subtract(ts_delay(@close,1),ts_max(ts_delay(@high,1),55)),multiply(ts_std(@close,89),add(ts_rank(@volume,34),#0.618))),34)",海龟突破终极版：55周期历史高点突破+89波动率通道+34Z-score窗口，严格遵循《海龟交易法则》参数设置,20240101,20250301,1m,30m,30,2025-04-21 03:19:43
 -0.0101,-0.5584,0.2384,-0.0599,False,"ts_mean(divide(abs(subtract(@high,@low)),add(@volume,#0.001)),20)",阴线攻击性-标准化阴线期间单位成交量推动力,20240101,20250301,1m,30m,30,2025-04-21 17:14:55
--0.0099,-0.8078,-0.6507,-0.1159,False,"subtract(ts_wmean(@close,ts_rank(@volume,8),5),ts_wmean(@close,ts_rank(@volume,8),10))",动态量权均线系统：纯量权短期/中期均线差值,20240101,20250301,1m,30m,30,2025-04-21 01:57:13
 -0.0097,-0.6539,0.4181,-0.1961,False,"ts_filter_top_ratio(ts_gammaalpha(@close,144),ts_rank(@volume,55),89,0.2)",伽马套利v2：144周期α参数前20%且成交量排名前55周期,20240101,20250301,1m,30m,30,2025-04-21 18:46:59
 0.0096,0.5811,0.4135,0.5222,False,"divide(ts_wmean(subtract(ts_ema(@close,55),ts_ema(@close,144)),ts_ema(@volume,89),60),multiply(ts_std(@close,60),relu(ts_rank(@volume,30))))",EMA黄金动量v3：55/144周期EMA差值经89周期成交量加权，60周期波动率×成交量排名过滤（参数符合斐波那契数列）,20240101,20250301,1m,30m,30,2025-04-21 03:24:41
 -0.0095,-0.4394,0.5749,-0.1693,False,"divide(ts_rs(ts_ret(@close,30),89),add(ts_wave(@close,89),#0.001))",风险调整动量v2：89周期波动率调整后的动量指标，增加分母保护,20240101,20250301,1m,30m,30,2025-04-21 17:27:36
@@ -173,6 +172,7 @@ ic,ir,bot_sharpe,top_sharpe,delete,expression,reason,start_date,end_date,frequen
 0.0102,0.5899,-0.0378,0.4944,True,"ts_zscore(subtract(ts_ema(divide(@volume,ts_mean(@volume,30)),60),ts_ema(divide(@volume,ts_mean(@volume,30)),120)),55)",量能加速度：成交量相对强度的60/120日EMA差值经55日标准化。捕捉《金融行为学》中的机构建仓节奏变化,20240101,20250301,1m,30m,30,2025-04-21 11:43:54
 -0.01,-0.7668,-0.83,0.1104,True,"ts_wmean(ts_ret(@close,3),ts_rank(@volume,5),5)",3分钟成交量加权反转：价格反转信号用5周期成交量排名加权，增强有效性,20240101,20250301,1m,30m,30,2025-04-21 03:09:44
 -0.01,-0.7467,-0.5025,-0.1965,True,"ts_diff(ts_zscore(subtract(ts_ema(@close,21),ts_ema(@close,55)),89),3)",MACD动量加速V2：21/55周期MACD的89周期标准化值3阶差分,20240101,20250301,1m,30m,30,2025-04-21 02:07:05
+-0.0099,-0.8078,-0.6507,-0.1159,True,"subtract(ts_wmean(@close,ts_rank(@volume,8),5),ts_wmean(@close,ts_rank(@volume,8),10))",动态量权均线系统：纯量权短期/中期均线差值,20240101,20250301,1m,30m,30,2025-04-21 01:57:13
 -0.0098,-0.9799,-0.6913,-0.1983,True,"add(ts_conv(ts_ret(@close,8),ts_ret(@volume,5),5),negative(ts_zscore(@close,21)))",量价协同因子：5周期收盘价与成交量收益率卷积 + 21日收盘价Z值负向过滤，参数5/21多维度验证,20240101,20250301,1m,30m,30,2025-04-21 04:01:08
 -0.0098,-0.6514,-0.3291,-0.0479,True,"negative(ts_conv(ts_ret(@close,8),ts_ret(@volume,5),5))",反转信号因子：8周期收盘价与5日成交量卷积负向 × 21日收盘价Z值正向过滤，参数8/5/21多维验证,20240101,20250301,1m,30m,30,2025-04-21 00:17:32
 -0.0096,-0.5816,-0.8488,0.1226,True,"multiply(ts_ret(@close,5),ts_rank(ts_ema(@volume,10),10))",量价协同动量：5分钟收益率与10周期成交量排名相乘，捕捉量价共振信号,20240101,20250301,1m,30m,30,2025-04-21 03:06:54
