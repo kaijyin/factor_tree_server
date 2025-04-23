@@ -125,3 +125,6 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 
 # 开仓的最低收益率
 min_return = 0.01
+
+eval_start_date = "20240101"  # Start date
+eval_end_date = "20241101"  # End date
