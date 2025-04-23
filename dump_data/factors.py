@@ -56,11 +56,10 @@ def process_factor_for_day(
         logger.info(f"Factor file already exists: {factor_file}, skipping computation.")
         return
 
-    # 获取当天的所有 symbols 的数据
+    # 获取当天的所有 symbols 的数据,左闭右闭区间
     start_date = day
-    end_date = (pd.to_datetime(day) + pd.Timedelta(days=1)).strftime(
-        "%Y%m%d"
-    )  # 左闭右开区间
+    end_date = day
+
     data_frames = []
     for symbol in symbols:
         df = get_kline(symbol, start_date, end_date, frequency)
@@ -161,6 +160,8 @@ def dump_factors(
     )
 
     # 加载或初始化表达式映射
+
+    # NOTE: 注意,mapping_file和index都只增加，不删除,防止反复删除下载导致的索引不一致
     mapping_file = os.path.join(
         config.datadir, "future/kline", "expression_mapping.json"
     )
@@ -192,6 +193,11 @@ def dump_factors(
     with open(index_file, "w") as f:
         f.write(str(max_idx))
 
+    # 保存更新后的表达式映射文件
+    with open(mapping_file, "w", encoding="utf-8") as f:
+        json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
+    logger.info(f"Expression mapping updated and saved to: {mapping_file}")
+
     # 使用线程池并行处理
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as executor:
         futures = []
@@ -217,11 +223,7 @@ def dump_factors(
                 future.result()
             except Exception as e:
                 logger.error(f"Error in processing: {e}")
-
-    # 保存更新后的表达式映射文件
-    with open(mapping_file, "w", encoding="utf-8") as f:
-        json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
-    logger.info(f"Expression mapping updated and saved to: {mapping_file}")
+    logger.info(f"All factors dumped successfully.")
 
 
 def remove_factors(
@@ -295,44 +297,6 @@ def remove_factors(
                 except Exception as e:
                     logger.error(f"删除因子文件失败: {factor_file}, 错误: {e}")
 
-        # 从映射中删除该表达式
-        expression_mapping.pop(factor)
-
-    # 防止因子文件在某个日期内被删除后，在其他日期内仍然存在
-    logger.info("开始删除残留的因子文件...")
-    # 获取保留表达式对应的索引集合
-    indices_to_keep = set(expression_mapping.values())
-    # 找出文件中可能存在的最大索引值
-    try:
-        index_file = os.path.join(config.datadir, "future/kline", "index.txt")
-        with open(index_file, "r") as f:
-            max_possible_idx = int(f.read().strip())
-    except (FileNotFoundError, ValueError):
-        # 如果索引文件不存在，使用映射中的最大索引
-        max_possible_idx = max(indices_to_keep, default=0)
-
-    # 遍历所有可能的索引
-    unknown_removed_count = 0
-    for idx in range(1, max_possible_idx + 1):
-        if idx not in indices_to_keep:
-            for day in date_range:
-                output_dir = os.path.join(
-                    config.datadir, "future/kline", day, frequency
-                )
-                factor_file = os.path.join(output_dir, f"factor_{idx}.{data_format}")
-                if os.path.exists(factor_file):
-                    try:
-                        os.remove(factor_file)
-                        unknown_removed_count += 1
-                    except Exception as e:
-                        logger.error(f"删除未知因子文件失败: {factor_file}, 错误: {e}")
-
-    logger.info(f"已删除 {unknown_removed_count} 个未知表达式的残留因子文件")
-
-    # 保存更新后的映射文件
-    with open(mapping_file, "w", encoding="utf-8") as f:
-        json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
-
     logger.info(
         f"因子清理完成，共删除了 {len(factors_to_remove)} 个因子的 {removed_count} 个文件"
     )
@@ -348,7 +312,7 @@ def sync_factors(
     data_format: str = "parquet",
     filter_deleted: bool = False,
     force_download: bool = False,
-    remove_others: bool = True,
+    remove_others: bool = False,
 ):
     """
     从CSV文件同步因子数据，生成CSV中的因子数据，并删除不在CSV中的因子数据
@@ -404,8 +368,8 @@ def sync_factors(
         )
 
         # 2. 删除不在CSV中的因子数据
-        logger.info("开始清理不需要的因子数据...")
         if remove_others:
+            logger.info("开始清理不需要的因子数据...")
             remove_factors(
                 expressions=expressions,
                 start_date=start_date,
@@ -432,7 +396,7 @@ if __name__ == "__main__":
         end_date=config.factor_end_date,
         frequency=config.frequency,
         data_format=config.data_format,
-        filter_deleted=True,
-        force_download=True,  # 强制下载最新数据
-        remove_others=True,
+        filter_deleted=config.filter_deleted,
+        force_download=config.force_download,
+        remove_others=False,  # 默认不删除不在CSV中的因子数据
     )

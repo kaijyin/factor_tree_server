@@ -1,5 +1,6 @@
 import os
 import pandas as pd
+import time
 import ccxt
 from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -30,77 +31,112 @@ def fetch_and_save_futures_data_for_day(
     timeframe: str,
     data_format: str,
     exchange,
+    force_download: bool = False,
 ):
-    """
-    获取某一天的期货历史 K 线数据并保存到文件。
-    """
+    """获取某一天的期货历史K线数据并保存到文件，确保数据完整"""
     try:
-        # 计算当天的时间范围（从早上 8 点到下一天早上 8 点）
-        start_time = date.replace(hour=8, minute=0, second=0, microsecond=0)
+        # 计算当天的时间范围（从00:00到23:59:59）
+        start_time = date.replace(hour=0, minute=0, second=0, microsecond=0)
         next_time = start_time + timedelta(days=1)
 
         date_str = start_time.strftime("%Y%m%d")
         daily_path = os.path.join(base_path, date_str, timeframe)
+        os.makedirs(daily_path, exist_ok=True)
 
         # 检查文件是否存在
-        if config.data_format == "parquet":
-            file_path = os.path.join(
-                daily_path, f"{symbol.replace('/', '_').lower()}.parquet"
-            )
-            if os.path.exists(file_path):
-                logger.info(f"文件已存在: {file_path}")
-                return
-        elif config.data_format == "csv":
-            file_path = os.path.join(
-                daily_path, f"{symbol.replace('/', '_').lower()}.csv"
-            )
-            if os.path.exists(file_path):
-                logger.info(f"文件已存在: {file_path}")
-                return
-        else:
-            raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
-
-        # 转换为毫秒时间戳
-        since = int(start_time.timestamp() * 1000)
-        # 获取数据
-        ohlcv = exchange.fetch_ohlcv(
-            symbol=symbol,
-            timeframe=timeframe,
-            since=since,
-            limit=1500,  # Binance 每次最多返回 1500 条数据
+        file_ext = "parquet" if data_format == "parquet" else "csv"
+        file_path = os.path.join(
+            daily_path, f"{symbol.replace('/', '_').lower()}.{file_ext}"
         )
+        if (not force_download) and os.path.exists(file_path):
+            logger.info(f"文件已存在: {file_path}")
+            return
 
-        # 转换为 DataFrame
+        # 准备接收数据的列表
+        all_data = []
+        current_since = int(start_time.timestamp() * 1000)
+        end_timestamp = int(next_time.timestamp() * 1000)
+
+        # 循环获取数据直到覆盖整天
+        while current_since < end_timestamp:
+            logger.info(
+                f"获取 {symbol} 从 {datetime.fromtimestamp(current_since/1000)} 开始的数据"
+            )
+
+            # 获取一批数据
+            ohlcv = exchange.fetch_ohlcv(
+                symbol=symbol,
+                timeframe=timeframe,
+                since=current_since,
+                limit=1000,  # 减小批量，避免超过限制
+            )
+
+            if not ohlcv:
+                logger.warning(
+                    f"No data returned for {symbol} at {datetime.fromtimestamp(current_since/1000)}"
+                )
+                break
+
+            all_data.extend(ohlcv)
+
+            # 更新下一次请求的起始时间 (最后一条记录的时间 + 一个时间单位)
+            last_timestamp = ohlcv[-1][0]
+
+            # 添加时间单位，确保不会重复获取同一条数据
+            if timeframe == "1m":
+                current_since = last_timestamp + 60000  # 增加1分钟
+            elif timeframe == "5m":
+                current_since = last_timestamp + 300000  # 增加5分钟
+            else:
+                # 默认增加该timeframe的毫秒数，避免重复
+                current_since = last_timestamp + 60000
+
+            # 防止无限循环
+            if (
+                current_since >= last_timestamp + 1000
+                and current_since <= last_timestamp + 2000
+            ):
+                logger.warning("时间戳几乎没有增长，可能陷入循环")
+                current_since = last_timestamp + 60000  # 强制前进1分钟
+
+            # 强制休息以避免API速率限制
+            time.sleep(1)
+
+        # 转换为DataFrame
         df = pd.DataFrame(
-            ohlcv, columns=["timestamp", "open", "high", "low", "close", "volume"]
+            all_data, columns=["timestamp", "open", "high", "low", "close", "volume"]
         )
 
-        # 将时间戳转换为日期时间格式
+        # 将时间戳转换为日期时间格式并过滤范围
         df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+        df = df[(df["timestamp"] >= start_time) & (df["timestamp"] < next_time)]
+
+        # 去重并按时间排序
+        df = df.drop_duplicates(subset=["timestamp"]).sort_values("timestamp")
         df.set_index("timestamp", inplace=True)
 
-        # 过滤数据，确保时间范围为 [start_time, next_time)
-        df = df[(df.index >= start_time) & (df.index < next_time)]
+        # 记录获取的数据量
+        data_count = len(df)
+        expected_count = (
+            1440 if timeframe == "1m" else 288 if timeframe == "5m" else None
+        )
+        logger.info(f"获取到 {symbol} 的 {data_count} 条数据，预期 {expected_count} 条")
 
         # 保存到文件
-        os.makedirs(daily_path, exist_ok=True)
         if data_format == "parquet":
-            file_path = os.path.join(
-                daily_path, f"{symbol.replace('/', '_').lower()}.parquet"
-            )
             df.to_parquet(file_path, compression="snappy", index=True)
-        elif data_format == "csv":
-            file_path = os.path.join(
-                daily_path, f"{symbol.replace('/', '_').lower()}.csv"
-            )
-            df.to_csv(file_path)
         else:
-            raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
+            df.to_csv(file_path)
+
+        logger.info(f"成功保存数据到 {file_path}")
 
     except Exception as e:
         logger.error(
             f"获取 {symbol} frequency:{timeframe} date:{date.strftime('%Y-%m-%d')} 数据失败: {e}"
         )
+        import traceback
+
+        logger.error(traceback.format_exc())
 
 
 def download_by_day(
@@ -110,17 +146,20 @@ def download_by_day(
     symbols: str,
     timeframe: str,
     data_format: str,
+    force_download: bool = False,
 ):
     """
     按天并行下载多个 symbols 的数据。
     """
     max_workers = multiprocessing.cpu_count()  # 获取 CPU 核心数
     start_time = datetime.strptime(start_date, "%Y%m%d").replace(
-        hour=8, minute=0, second=0, microsecond=0
+        hour=0, minute=0, second=0, microsecond=0
     )
+
+    #    处理结束日期，确保包含结束日期
     end_time = datetime.strptime(end_date, "%Y%m%d").replace(
-        hour=8, minute=0, second=0, microsecond=0
-    )
+        hour=0, minute=0, second=0, microsecond=0
+    ) + timedelta(days=1)
 
     # 使用 Binance Futures API
     proxy_url = config.proxy_url
@@ -150,6 +189,7 @@ def download_by_day(
                         timeframe,
                         data_format,
                         exchange,
+                        force_download,
                     )
                 )
             start_time += timedelta(days=1)
@@ -172,6 +212,7 @@ if __name__ == "__main__":
         config.symbols,
         config.frequency,
         config.data_format,
+        config.force_download,
     )
     # 下载完成后，输出本轮下载的所有参数信息
     logger.info(

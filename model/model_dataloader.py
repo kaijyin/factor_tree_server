@@ -82,9 +82,7 @@ class FactorDataLoader:
 
         logger.info(f"加载了 {len(self.expression_mapping)} 个因子表达式")
 
-    def load_factor_data(
-        self, factors_to_use: List[str]
-    ) -> Tuple[pd.DataFrame, List[str]]:
+    def load_factor_data(self, factors_to_use: List[str]) -> pd.DataFrame:
         """
         加载指定因子的所有数据,把因子数据按照timestamp为索引合并成一个数据框,
         [timestamp,factor1_symbol1,factor1_symbol2,factor2_symbol1,...]
@@ -93,7 +91,7 @@ class FactorDataLoader:
             factors_to_use: 要加载的因子列表
 
         Returns:
-            合并后的因子数据框和实际使用的因子列表
+            合并后的因子数据框
         """
 
         # 获取因子索引
@@ -124,7 +122,8 @@ class FactorDataLoader:
 
                 # 检查文件是否存在
                 if not os.path.exists(factor_path):
-                    continue
+                    logger.error(f"因子文件不存在: {factor_path}")
+                    raise FileNotFoundError(f"因子文件不存在: {factor_path}")
 
                 # 读取因子数据
                 try:
@@ -181,27 +180,17 @@ class FactorDataLoader:
         combined_df = combined_df.sort_values(by=["timestamp"]).reset_index()
 
         # 获取成功加载的因子列表
-        loaded_factors = []
-        symbol_columns = []
+        loaded_factors = set()
         for col in combined_df.columns:
-            if col != "timestamp" and col != "date":
-                col_parts = col.split("_")
-                if len(col_parts) > 1:
-                    col_idx = col_parts[0]
-                    # 检查是否是数字(因子ID)
-                    if col_idx.isdigit():
-                        # 如果有映射，找到对应的表达式
-                        expr = self.idx_to_expression.get(col_idx)
-                        if expr and expr in factors_to_use:
-                            if expr not in loaded_factors:
-                                loaded_factors.append(expr)
-                            symbol_columns.append(col)
+            if col != "timestamp" and col != "date" and col != "index":
+                col_idx = col.split("_")[0]
+                loaded_factors.add(col_idx)
 
         logger.info(
             f"成功加载 {len(loaded_factors)}/{len(factors_to_use)} 个因子, {len(combined_df)} 行数据"
         )
 
-        return combined_df, loaded_factors, symbol_columns
+        return combined_df
 
     def load_target_returns(self, ret_frequency: str) -> pd.DataFrame:
         """
@@ -373,7 +362,7 @@ class FactorDataLoader:
         force_recache=False,
         prediction_type="regression",
         classification_threshold=0.001,
-    ) -> Tuple[dict, List[str]]:
+    ) -> dict:
         """
         准备用于模型训练的数据
 
@@ -383,7 +372,7 @@ class FactorDataLoader:
             generate_features: 是否生成衍生特征
 
         Returns:
-            准备好的数据和实际使用的因子列表
+            准备好的数据
         """
 
         # 创建缓存目录
@@ -413,16 +402,14 @@ class FactorDataLoader:
             try:
                 with open(cache_file, "rb") as f:
                     cached_result = pickle.load(f)
-                    return cached_result["data"], cached_result["used_factors"]
+                    return cached_result["data"]
             except Exception as e:
                 logger.warning(f"加载缓存失败: {e}，将重新处理数据")
         # 如果没有缓存或缓存加载失败，执行原始数据处理流程
         logger.info("处理数据并创建新缓存...")
 
         # 获取因子数据
-        factor_df, loaded_factors, factor_columns = self.load_factor_data(
-            factors_to_use
-        )
+        factor_df = self.load_factor_data(factors_to_use)
 
         # 对因子异常值用0填充，表示因子无效,
         # 编写因子和回测的时候,都应该认为因子偏离0越远越有效,越靠近0效果越差
@@ -551,6 +538,7 @@ class FactorDataLoader:
         X_test = test_features
         y_test = test_df["target"].values
         actrual_return_test = test_df[acutual_return_colname].values
+        timestamp = test_df["timestamp"].values
 
         # 保存数据
         data = {
@@ -562,6 +550,7 @@ class FactorDataLoader:
             "y_test": y_test,
             # 注意这里只保存测试集的实际收益率
             "actual_return": actrual_return_test,
+            "timestamp": timestamp,
             "feature_names": feature_columns,
             "train_df": train_df,
             "val_df": val_df,
@@ -585,11 +574,10 @@ class FactorDataLoader:
             pickle.dump(
                 {
                     "data": data,
-                    "used_factors": loaded_factors,
                     "created_at": datetime.now().isoformat(),
                 },
                 f,
             )
         logger.info(f"训练数据已缓存: {cache_file}")
 
-        return data, loaded_factors
+        return data

@@ -19,10 +19,10 @@ featuresdir = f"{repositorydir}/features"
 
 # 代理地址，方便国内访问Binance接口
 # windows wsl
-proxy_url = "http://172.29.80.1:7890"
+# proxy_url = "http://172.29.80.1:7890"
 
 # ubuntu
-# proxy_url = "http://127.0.0.1:7890"
+proxy_url = "http://127.0.0.1:7890"
 
 prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
 "表达式中只能包含\n"
@@ -60,28 +60,36 @@ expression = (
 )
 reason = "量价动量优化：30日EMA成交量加权的5日收益累计，波动率调整。加入成交量平滑处理"
 
-# 回测是左闭右开区间
+# 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
-start_date = "20240101"  # Start date
-end_date = "20250301"  # End date
+start_date = "20230101"  # Start date
+end_date = "20250401"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
+
+# 是否在同步因子数据时过滤标记为删除的因子
+filter_deleted = False
+
+# 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
+# k线或者因子数据
+force_download = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
 correlation_threshold = 0.7
 
 # 因子值和相互相关性计算,是左闭右闭区间
 # 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性
-factor_start_date = "20241001"  # Start date
+factor_start_date = "20230101"  # Start date
 # 有效因子存储结束时间
-factor_end_date = "20241031"  # End date
-
+factor_end_date = "20250401"  # End date
 
 # 最大回撤限制
 max_drawdown = 0.15
+
 # 回测数据频率
 frequency = "1m"  # Time frequency
+
 # 回测预测收益率的频率
 ret_frequency = "30m"  # Return frequency
 
@@ -99,16 +107,18 @@ data_format = "parquet"  # Data format for saving, parquet or csv
 # for training
 # 训练数据的起始时间
 
-
 train_symbols = [
     "BTC/USDT",
     "DOGE/USDT",
     "ETH/USDT",
 ]
+# 最长
+# train_start_date = "20230101"  # Start date
+# train_end_date = "20230501"  # End date
 
-train_start_date = "20241101"  # Start date
+train_start_date = "20230101"  # Start date
 # 训练数据的结束时间
-train_end_date = "20250101"  # End date
+train_end_date = "20230901"  # End date
 
 target_symbol = "DOGE/USDT"  # Target symbol for training
 

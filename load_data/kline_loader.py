@@ -1,13 +1,15 @@
 import os
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import sys
 import pandas as pd
-from datetime import datetime
-import config
-from typing import List
+from datetime import datetime, timedelta
 import logging
 
 
 logger = logging.getLogger(__name__)
+
+# 将上层目录添加到模块搜索路径
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config
 
 
 def get_kline(
@@ -30,7 +32,8 @@ def get_kline(
 
     # 将日期字符串转换为 datetime 对象
     start_time = datetime.strptime(start_date, "%Y%m%d")
-    end_time = datetime.strptime(end_date, "%Y%m%d")
+    # 处理结束日期，确保包含结束日期
+    end_time = datetime.strptime(end_date, "%Y%m%d") + timedelta(days=1)
 
     # 初始化空的 DataFrame
     all_data = []
@@ -85,9 +88,9 @@ def get_kline(
 # 示例调用
 if __name__ == "__main__":
     symbol = "BTC/USDT"
-    start_date = "20230101"
-    end_date = "20230105"
-    frequency = "5m"
+    start_date = "20250403"
+    end_date = "20250403"
+    frequency = "1m"
 
     df = get_kline(symbol, start_date, end_date, frequency)
     print(df.head(), df.tail())

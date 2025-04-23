@@ -1,20 +1,11 @@
 import os
-import json
 import pandas as pd
-import pickle
 import numpy as np
-import lightgbm as lgb
-import hashlib
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import TimeSeriesSplit
-from sklearn.metrics import mean_squared_error, r2_score
 import logging
-from typing import List, Dict, Tuple, Optional
+from typing import List
 import sys
-from tqdm import tqdm
-import joblib
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -122,14 +113,6 @@ def evaluate_trading_strategy(
     """
     df = prediction_df.copy()
 
-    # 确保保留时间戳列（如果存在）
-    has_timestamp = "timestamp" in df.columns
-
-    # 如果原始数据中没有时间戳但索引是时间戳，则转换为列
-    if not has_timestamp and isinstance(df.index, pd.DatetimeIndex):
-        df["timestamp"] = df.index
-        has_timestamp = True
-
     # # 如果仍然没有时间戳，创建一个简单的序号作为替代
     # if not has_timestamp:
     #     raise ValueError("DataFrame必须包含'timestamp'列或索引为时间戳")
@@ -172,7 +155,7 @@ def evaluate_trading_strategy(
     df["qualified_signal"] = df["qualified_signal"].fillna(0)
 
     # 添加交易间隔规则 - 每5分钟只能交易一次
-    last_trade_idx = -1  # 初始设为负值确保第一个有效信号可以交易
+    last_trade_idx = -2  # 初始设为负值确保第一个有效信号可以交易
     for i in range(len(df)):
         if df.iloc[i]["qualified_signal"] != 0:  # 有合格信号
             if i - last_trade_idx >= 1:  # 满足时间间隔
