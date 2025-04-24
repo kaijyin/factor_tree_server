@@ -141,9 +141,9 @@ class FactorDataLoader:
             symbol_key = symbol.lower().replace("/", "_")
             price_col = price_df[f"{symbol_key}_close"]
 
-            returns_df[f"{symbol_key}_next_return"] = (
-                price_col.pct_change(ret_step).shift(-ret_step)
-            )
+            returns_df[f"{symbol_key}_next_return"] = price_col.pct_change(
+                ret_step
+            ).shift(-ret_step)
             returns_df[f"{symbol_key}_close"] = price_col
 
         logger.info(

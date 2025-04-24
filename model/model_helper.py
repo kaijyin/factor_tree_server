@@ -316,6 +316,14 @@ def plot_singnal(prediction_df: pd.DataFrame):
     from matplotlib.patches import Patch
 
     # 添加中文支持
+    # plt.rcParams["font.sans-serif"] = [
+    #     "SimHei",
+    #     "DejaVu Sans",
+    #     "Arial Unicode MS",
+    #     "sans-serif",
+    # ]  # 用来正常显示中文
+
+    # plt.rcParams["axes.unicode_minus"] = False  # 用来正常显示负号
     from matplotlib import rcParams
 
     rcParams["font.family"] = "sans-serif"
@@ -357,9 +365,13 @@ def plot_singnal(prediction_df: pd.DataFrame):
     signals_dir = os.path.join(config.logdir, "daily_signals")
     os.makedirs(signals_dir, exist_ok=True)
 
+    max_date = 10
     # 按照日期分组生成图表
     for date, date_df in df.groupby("date"):
         date_str = date.strftime("%Y%m%d")
+        max_date -= 1
+        if max_date < 0:
+            break
 
         # 创建图形
         fig, ax = plt.subplots(figsize=(14, 7))

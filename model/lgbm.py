@@ -452,9 +452,9 @@ class LGBMFinanceModel(BaseEstimator):
     def evaluate_trading(
         self,
         pred_df,
-        actual_returns=None,
+        actual_return=None,
         actual_close=None,
-        timestamps=None,
+        timestamp=None,
         threshold=0.0005,
         transaction_cost=0.0005,
     ):
@@ -474,9 +474,9 @@ class LGBMFinanceModel(BaseEstimator):
         if self.model is None:
             raise RuntimeError("模型尚未训练，请先调用fit()方法")
 
-        pred_df["actual_return"] = actual_returns
+        pred_df["actual_return"] = actual_return
         pred_df["actual_close"] = actual_close
-        pred_df["timestamp"] = timestamps
+        pred_df["timestamp"] = timestamp
 
         # 评估交易策略
         trading_results = evaluate_trading_strategy(
@@ -661,9 +661,9 @@ def main():
     # 评估交易策略
     trading_results = model.evaluate_trading(
         pred_df=evaluation_results["test_predictions"],
-        actual_returns=data["actual_return"],
+        actual_return=data["actual_return"],
         actual_close=data["actual_close"],
-        timestamps=data["timestamp"],
+        timestamp=data["timestamp"],
         threshold=0.0005,
         transaction_cost=0.0005,
     )

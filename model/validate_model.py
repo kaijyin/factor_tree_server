@@ -126,89 +126,22 @@ def evaluate_model_trading():
         prediction_type=prediction_type,
         scaler=scaler,
         classification_threshold=config.min_return,
-        force_recache=True,
+        # force_recache=True,
     )
 
     X_eval = eval_data["X_eval"]
-    y_true = eval_data[f"y_eval"]
+    y_eval = eval_data[f"y_eval"]
 
-    # 进行预测
-    if prediction_type == "classification":
-        # 分类模型预测
-        y_pred = model.predict(X_eval)
+    evaluation_results = model.evaluate(X_eval, y_eval)
 
-        # 创建预测结果DataFrame
-        predictions_df = pd.DataFrame(
-            {
-                "actual": y_true,
-                "predicted": y_pred,
-                "actual_return": eval_data["actual_return"],
-            }
-        )
-
-        # 计算分类指标
-        from sklearn.metrics import (
-            accuracy_score,
-            classification_report,
-            confusion_matrix,
-        )
-
-        accuracy = accuracy_score(y_true, y_pred)
-        report = classification_report(y_true, y_pred)
-        conf_matrix = confusion_matrix(y_true, y_pred)
-
-        logger.info(f"评估集准确率: {accuracy:.6f}")
-        logger.info(f"分类报告:\n{report}")
-        logger.info(f"混淆矩阵:\n{conf_matrix}")
-
-        performance_metrics = {
-            "accuracy": accuracy,
-            "classification_report": report,
-            "confusion_matrix": conf_matrix,
-        }
-
-    else:
-        # 回归模型预测
-        y_pred = model.predict(X_eval)
-
-        # 创建预测结果DataFrame
-        predictions_df = pd.DataFrame(
-            {
-                "actual": y_true,
-                "predicted": y_pred,
-                "actual_return": eval_data["actual_return"],
-            }
-        )
-
-        # 计算回归指标
-        from sklearn.metrics import mean_squared_error, r2_score
-
-        rmse = np.sqrt(mean_squared_error(y_true, y_pred))
-        r2 = r2_score(y_true, y_pred)
-        ic = np.corrcoef(y_pred, y_true)[0, 1] if len(y_true) > 1 else 0
-
-        logger.info(f"评估集RMSE: {rmse:.6f}")
-        logger.info(f"评估集R²: {r2:.6f}")
-        logger.info(f"评估集IC: {ic:.6f}")
-
-        performance_metrics = {
-            "rmse": rmse,
-            "r2": r2,
-            "ic": ic,
-        }
-    # 加上timestamp列，方便分析
-    predictions_df["timestamp"] = eval_data["timestamp"]
-
-    # 评估交易策略
-    trading_results = evaluate_trading_strategy(
-        prediction_df=predictions_df,
+    trading_results = model.evaluate_trading(
+        pred_df=evaluation_results["test_predictions"],
+        actual_return=eval_data["actual_return"],
+        actual_close=eval_data["actual_close"],
+        timestamp=eval_data["timestamp"],
         threshold=0.0005,  # 交易阈值
         transaction_cost=0.0005,  # 交易成本
-        prediction_type=prediction_type,
     )
-
-    # 可视化预测结果
-    plot_prediction_vs_actual(predictions_df)
 
     # 保存评估结果摘要
     evaluation_summary = {
@@ -230,15 +163,17 @@ def evaluate_model_trading():
     }
 
     # 添加特定于预测类型的性能指标
+    # 根据预测类型添加不同的性能指标
     if prediction_type == "classification":
         evaluation_summary["performance"] = {
-            "accuracy": float(accuracy),
+            "accuracy": float(evaluation_results["accuracy"]),
+            "confusion_matrix": str(evaluation_results["confusion_matrix"]),
         }
-    else:
+    else:  # regression
         evaluation_summary["performance"] = {
-            "rmse": float(rmse),
-            "r2": float(r2),
-            "ic": float(ic),
+            "rmse": float(evaluation_results["rmse"]),
+            "r2": float(evaluation_results["r2"]),
+            "ic": float(evaluation_results["ic"]),
         }
 
     with open(os.path.join(config.logdir, "lgbm_eval_summary.json"), "w") as f:
@@ -257,12 +192,14 @@ def evaluate_model_trading():
             ),
         )
 
-    return trading_results, predictions_df, performance_metrics
+    return trading_results, evaluation_results, evaluation_summary
 
 
 if __name__ == "__main__":
     try:
-        trading_results, predictions, metrics = evaluate_model_trading()
+        trading_results, evaluation_results, evaluation_summary = (
+            evaluate_model_trading()
+        )
 
     except Exception as e:
         logger.error(f"评估过程中出现错误: {e}")
