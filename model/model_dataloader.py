@@ -621,8 +621,6 @@ class FactorDataLoader:
         ]
 
         close_columns = [col for col in merged_df.columns if col.endswith("_close")]
-        max_columns = [col for col in merged_df.columns if col.endswith("_max_return")]
-        min_columns = [col for col in merged_df.columns if col.endswith("_min_return")]
 
         acutual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
 

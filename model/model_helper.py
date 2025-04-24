@@ -620,15 +620,16 @@ def evaluate_trading_strategy(
 
 def plot_singnal(prediction_df: pd.DataFrame):
     """
-    绘制时间序列价格和交易信号，每天一个单独的图表文件
+    绘制时间序列价格和交易信号，同时显示预测信号和实际信号
 
     Args:
-        prediction_df: 包含预测信号的DataFrame，需要包含timestamp, predicted, actual_close列
+        prediction_df: 包含预测信号的DataFrame，需要包含timestamp, predicted, actual, actual_close列
     """
     import matplotlib.pyplot as plt
     import matplotlib.dates as mdates
     from matplotlib.patches import Patch
 
+    # 添加字体设置
     from matplotlib import rcParams
 
     rcParams["font.family"] = "sans-serif"
@@ -641,9 +642,9 @@ def plot_singnal(prediction_df: pd.DataFrame):
         "SimHei",
         "Arial Unicode MS",
     ]
+
     # 检查必要的列是否存在
     required_cols = ["timestamp", "predicted", "actual", "actual_close"]
-
     if not all(col in prediction_df.columns for col in required_cols):
         logger.error(f"预测数据缺少必要的列: {required_cols}")
         return
@@ -659,8 +660,7 @@ def plot_singnal(prediction_df: pd.DataFrame):
     # 添加日期列，用于分组
     df["date"] = df["timestamp"].dt.date
 
-    # 直接使用实际价格
-    logger.info("使用实际价格(actual_close)绘制图表")
+    # 使用实际价格
     df["price_data"] = df["actual_close"]
 
     # 设置信号颜色映射
@@ -671,7 +671,7 @@ def plot_singnal(prediction_df: pd.DataFrame):
     signals_dir = os.path.join(config.logdir, "daily_signals")
     os.makedirs(signals_dir, exist_ok=True)
 
-    max_date = 10
+    max_date = 15
     # 按照日期分组生成图表
     for date, date_df in df.groupby("date"):
         date_str = date.strftime("%Y%m%d")
@@ -691,84 +691,86 @@ def plot_singnal(prediction_df: pd.DataFrame):
             linewidth=1,
         )
 
-        # 添加信号标记
+        # 添加预测信号标记
         for signal in [-1, 0, 1]:
+            if signal == 0:  # 跳过无信号
+                continue
+
             signal_points = date_df[date_df["predicted"] == signal]
-            if not signal_points.empty:
-                ax.scatter(
-                    signal_points["timestamp"],
-                    signal_points["price_data"],
-                    color=signal_colors[signal],
-                    s=50,
-                    marker="^" if signal == 1 else ("o" if signal == 0 else "v"),
-                    label=(signal_labels[signal] if signal != 0 else None),
-                    alpha=0.7 if signal != 0 else 0.3,
-                    edgecolors="black" if signal != 0 else None,
-                    linewidth=1,
-                )
+            ax.scatter(
+                signal_points["timestamp"],
+                signal_points["price_data"],
+                color=signal_colors[signal],
+                s=60,
+                marker="^" if signal == 1 else "v",  # 三角形标记预测信号
+                label=f"预测{signal_labels[signal]}",
+                alpha=0.7,
+                edgecolors="black",
+                linewidth=1,
+            )
 
-        # 添加高置信度信号标记（如果有概率列）
-        if all(col in date_df.columns for col in ["prob_class_0", "prob_class_2"]):
-            high_conf_short = date_df[(date_df["predicted"] == -1)]
-            if not high_conf_short.empty:
-                ax.scatter(
-                    high_conf_short["timestamp"],
-                    high_conf_short["price_data"],
-                    color=signal_colors[-1],
-                    s=100,
-                    marker="v",
-                    alpha=0.9,
-                    edgecolors="black",
-                    linewidth=1.5,
-                )
+        # 添加实际信号标记
+        for signal in [-1, 0, 1]:
+            if signal == 0:  # 跳过无信号
+                continue
 
-            high_conf_long = date_df[(date_df["predicted"] == 1)]
-            if not high_conf_long.empty:
-                ax.scatter(
-                    high_conf_long["timestamp"],
-                    high_conf_long["price_data"],
-                    color=signal_colors[1],
-                    s=100,
-                    marker="^",
-                    alpha=0.9,
-                    edgecolors="black",
-                    linewidth=1.5,
-                )
+            signal_points = date_df[date_df["actual"] == signal]
+            ax.scatter(
+                signal_points["timestamp"],
+                signal_points["price_data"],
+                color=signal_colors[signal],
+                s=40,
+                marker="o",  # 圆形标记实际信号
+                label=f"实际{signal_labels[signal]}",
+                alpha=0.4,
+                edgecolors="black",
+                linewidth=1,
+            )
 
-        # 格式化 x 轴时间，显示小时和分钟
+        # 格式化x轴时间
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
-        ax.xaxis.set_major_locator(mdates.HourLocator(interval=2))  # 每2小时一个刻度
+        ax.xaxis.set_major_locator(mdates.HourLocator(interval=2))
 
         # 添加网格线和标签
         ax.grid(True, linestyle="--", alpha=0.6)
-        ax.set_title(f"{date_str} 价格走势与交易信号", fontsize=15)
+        ax.set_title(f"{date_str} 价格走势与交易信号对比", fontsize=15)
         ax.set_xlabel("时间", fontsize=12)
-        ax.set_ylabel("价格指数", fontsize=12)
+        ax.set_ylabel("价格", fontsize=12)
+
+        # 去除重复的图例项
+        handles, labels = [], []
+        seen_labels = set()
+        for h, l in zip(*ax.get_legend_handles_labels()):
+            if l not in seen_labels:
+                handles.append(h)
+                labels.append(l)
+                seen_labels.add(l)
 
         # 添加图例
-        handles, labels = [], []
-        for signal in [-1, 1]:  # 只显示多空信号的图例
-            if signal in date_df["predicted"].values:
-                handles.append(
-                    plt.Line2D(
-                        [0],
-                        [0],
-                        marker="v" if signal == -1 else "^",
-                        color="w",
-                        markerfacecolor=signal_colors[signal],
-                        markersize=10,
-                    )
-                )
-                labels.append(signal_labels[signal])
         ax.legend(handles, labels, loc="best")
 
+        # 计算预测与实际信号的一致性
+        agreement = (date_df["predicted"] == date_df["actual"]).mean() * 100
+
         # 添加统计信息
-        signal_counts = date_df["predicted"].value_counts()
-        info_text = f"总样本: {len(date_df)}\n"
-        for signal, label in signal_labels.items():
-            count = signal_counts.get(signal, 0)
+        pred_counts = date_df["predicted"].value_counts()
+        actual_counts = date_df["actual"].value_counts()
+
+        info_text = f"总样本: {len(date_df)}\n\n预测信号:\n"
+        for signal in [-1, 0, 1]:
+            count = pred_counts.get(signal, 0)
             pct = count / len(date_df) * 100
-            info_text += f"{label}: {count} ({pct:.1f}%)\n"
+            if signal != 0:
+                info_text += f"{signal_labels[signal]}: {count} ({pct:.1f}%)\n"
+
+        info_text += f"\n实际信号:\n"
+        for signal in [-1, 0, 1]:
+            count = actual_counts.get(signal, 0)
+            pct = count / len(date_df) * 100
+            if signal != 0:
+                info_text += f"{signal_labels[signal]}: {count} ({pct:.1f}%)\n"
+
+        info_text += f"\n预测与实际信号一致性: {agreement:.1f}%"
 
         # 在图右上角添加统计信息文本框
         plt.figtext(
@@ -781,14 +783,13 @@ def plot_singnal(prediction_df: pd.DataFrame):
 
         # 保存图形
         plt.tight_layout()
-        filename = os.path.join(signals_dir, f"price_and_signals_{date_str}.png")
+        filename = os.path.join(signals_dir, f"signal_comparison_{date_str}.png")
         plt.savefig(filename, dpi=300)
         plt.close()
 
-    logger.info(f"每日价格与信号图已保存到 {signals_dir} 目录")
+    logger.info(f"预测与实际信号对比图已保存到 {signals_dir} 目录")
 
-    # 额外创建一个全局视图
-    # plot_overall_signals(df, config.logdir)
+    # 创建一个全局概览图
     _plot_overall_signal_comparison(df, config.logdir)
 
 

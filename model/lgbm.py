@@ -315,6 +315,7 @@ class LGBMFinanceModel(BaseEstimator):
         # 对分类标签进行处理 (-1,0,1) -> (0,1,2)
         y_mapped = y + 1 if is_classification else y
 
+        # TODO:使用f1_score作为评估指标
         # 如果没有提供权重，可以基于类别不平衡生成权重
         if sample_weight is None and is_classification:
             class_counts = np.bincount(y_mapped)
