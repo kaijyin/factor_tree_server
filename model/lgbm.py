@@ -30,7 +30,7 @@ import optuna
 
 from model_helper import (
     analyze_feature_importance,
-    plot_prediction_vs_actual,
+    plot_singnal,
     evaluate_trading_strategy,
 )
 from model_dataloader import FactorDataLoader
@@ -514,6 +514,8 @@ class LGBMFinanceModel(BaseEstimator):
             prediction_type=self.prediction_type,
         )
 
+        plot_singnal(prediction_df=pred_df)
+
         return trading_results
 
     def save(self, model_dir):
@@ -692,9 +694,6 @@ def main():
         threshold=0.0005,
         transaction_cost=0.0005,
     )
-
-    # 绘制预测vs实际对比图
-    # plot_prediction_vs_actual(evaluation_results["test_predictions"])
 
     # 保存模型和结果
     model.save(config.logdir)

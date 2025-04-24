@@ -84,8 +84,6 @@ factor_start_date = "20230101"  # Start date
 # 有效因子存储结束时间
 factor_end_date = "20250401"  # End date
 
-# 最大回撤限制
-max_drawdown = 0.15
 
 # 回测数据频率
 frequency = "1m"  # Time frequency
@@ -121,8 +119,34 @@ train_end_date = "20230301"  # End date
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
 
-# 开仓的最低收益率
+# 模型设计
+# Label特征选取
+# Label信号的最低收益率限制
 min_return = 0.01
+# Label信号发出到最大收益期间，允许的最大亏损限制
+max_loss = 0.002
+
+# 交易策略
+# 开仓
+# 最小置信度
+min_probability = 0.5
+# 最少连续信号出现的次数
+min_signal_count = 3
+
+# 最大持仓数量,同时持有的仓位数量
+max_position = 5
+
+# 平仓
+# 强制止损限制，开仓后损失超过该限制则平仓
+max_drawdown = 0.002
+# 止盈限制,
+# 到达止盈限制的一半后，如果信号还是同向，则加仓一倍。
+# 如果预期不会涨，就平一半
+# 到达止盈限制后，平仓
+take_profit = 0.01
+
+# 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
+max_hold_time = 30  # 30 minutes
 
 eval_start_date = "20240101"  # Start date
 eval_end_date = "20240301"  # End date

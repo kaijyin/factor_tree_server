@@ -304,78 +304,220 @@ def evaluate_trading_strategy(
     }
 
 
-def plot_prediction_vs_actual(prediction_df: pd.DataFrame):
+def plot_singnal(prediction_df: pd.DataFrame):
     """
-    绘制预测值与实际值的比较图，支持回归和分类任务
+    绘制时间序列价格和交易信号，每天一个单独的图表文件
 
     Args:
-        prediction_df: 包含预测结果的DataFrame，必须包含'actual'和'predicted'列
+        prediction_df: 包含预测信号的DataFrame，需要包含timestamp, predicted, actual_return列
     """
-    # 确保必要列存在
-    if "actual" not in prediction_df.columns:
-        if "target" in prediction_df.columns:
-            # 兼容性处理：重命名target为actual
-            prediction_df = prediction_df.rename(columns={"target": "actual"})
-        else:
-            raise ValueError("prediction_df必须包含'actual'或'target'列")
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+    from matplotlib.patches import Patch
 
-    # 保证有timestamp列(用于时间序列图)
-    if (
-        "timestamp" not in prediction_df.columns
-        and prediction_df.index.name == "timestamp"
-    ):
-        prediction_df = prediction_df.reset_index()
+    # 检查必要的列是否存在
+    required_cols = ["timestamp", "predicted"]
+    if not all(col in prediction_df.columns for col in required_cols):
+        logger.error(f"预测数据缺少必要的列: {required_cols}")
+        return
 
-    # 检查是否为分类任务
-    is_classification = (
-        prediction_df["actual"].dropna().astype(int) == prediction_df["actual"].dropna()
-    ).all()
+    # 确保时间戳是datetime类型
+    df = prediction_df.copy()
+    if not pd.api.types.is_datetime64_any_dtype(df["timestamp"]):
+        df["timestamp"] = pd.to_datetime(df["timestamp"])
 
-    # 计算预测值和实际值之间的相关性或准确度
-    if is_classification:
-        # 分类任务：计算准确度
-        accuracy = (prediction_df["predicted"] == prediction_df["actual"]).mean()
-        metric_name = "Accuracy"
-        metric_value = accuracy
+    # 按时间排序
+    df = df.sort_values("timestamp")
+
+    # 添加日期列，用于分组
+    df["date"] = df["timestamp"].dt.date
+
+    # 基于实际收益率计算累积价格指数
+    if "actual_return" in df.columns:
+        # 为每一天分别计算价格指数
+        df["price_index"] = df.groupby("date")["actual_return"].transform(
+            lambda x: (1 + x).cumprod()
+        )
     else:
-        # 回归任务：计算相关性
-        correlation = np.corrcoef(
-            prediction_df["predicted"].dropna(), prediction_df["actual"].dropna()
-        )[0, 1]
-        metric_name = "Correlation"
-        metric_value = correlation
+        # 如果没有实际收益率，创建一个虚拟的价格指数
+        df["price_index"] = df.groupby("date").cumcount() + 1
 
-    # 绘制散点图
-    plt.figure(figsize=(10, 6))
-    plt.scatter(prediction_df["actual"], prediction_df["predicted"], alpha=0.5)
-    plt.xlabel("Actual Values")
-    plt.ylabel("Predicted Values")
-    plt.title(f"Predicted vs Actual ({metric_name}: {metric_value:.4f})")
-    plt.grid(True)
-    plt.tight_layout()
-    plt.savefig(os.path.join(config.logdir, "lgbm_prediction_vs_actual.png"), dpi=300)
-    plt.close()
+    # 设置信号颜色映射
+    signal_colors = {-1: "red", 0: "gray", 1: "green"}  # 空头信号  # 无信号  # 多头信号
 
-    # 绘制时间序列图(如果有timestamp列)
-    if "timestamp" in prediction_df.columns:
-        plt.figure(figsize=(12, 6))
-        plt.plot(
-            prediction_df["timestamp"],
-            prediction_df["actual"],
-            label="Actual",
+    # 信号标签
+    signal_labels = {-1: "做空信号", 0: "无信号", 1: "做多信号"}
+
+    # 创建保存图表的目录
+    signals_dir = os.path.join(config.logdir, "daily_signals")
+    os.makedirs(signals_dir, exist_ok=True)
+
+    # 按照日期分组生成图表
+    for date, date_df in df.groupby("date"):
+        date_str = date.strftime("%Y%m%d")
+
+        # 创建图形
+        fig, ax = plt.subplots(figsize=(14, 7))
+
+        # 绘制价格曲线
+        ax.plot(
+            date_df["timestamp"],
+            date_df["price_index"],
+            color="gray",
             alpha=0.7,
+            linewidth=1,
         )
-        plt.plot(
-            prediction_df["timestamp"],
-            prediction_df["predicted"],
-            label="Predicted",
-            alpha=0.7,
+
+        # 添加信号标记
+        for signal in [-1, 0, 1]:
+            signal_points = date_df[date_df["predicted"] == signal]
+            if not signal_points.empty:
+                ax.scatter(
+                    signal_points["timestamp"],
+                    signal_points["price_index"],
+                    color=signal_colors[signal],
+                    s=50,
+                    marker="^" if signal == 1 else ("o" if signal == 0 else "v"),
+                    label=(
+                        signal_labels[signal] if signal != 0 else None
+                    ),  # 不显示无信号的图例
+                    alpha=0.7 if signal != 0 else 0.3,  # 降低无信号点的不透明度
+                    edgecolors="black" if signal != 0 else None,
+                    linewidth=1,
+                )
+
+        # 添加高置信度信号标记（如果有概率列）
+        if all(col in date_df.columns for col in ["prob_class_0", "prob_class_2"]):
+            # 高置信度做空信号 (prob_class_0 > 0.7)
+            high_conf_short = date_df[
+                # (date_df["predicted"] == -1) & (date_df["prob_class_0"] > 0.7)
+                (date_df["predicted"] == -1)
+            ]
+            if not high_conf_short.empty:
+                ax.scatter(
+                    high_conf_short["timestamp"],
+                    high_conf_short["price_index"],
+                    color=signal_colors[-1],
+                    s=100,
+                    marker="v",
+                    alpha=0.9,
+                    edgecolors="black",
+                    linewidth=1.5,
+                )
+
+            # 高置信度做多信号 (prob_class_2 > 0.7)
+            high_conf_long = date_df[
+                # (date_df["predicted"] == 1) & (date_df["prob_class_2"] > 0.7)
+                (date_df["predicted"] == 1)
+            ]
+            if not high_conf_long.empty:
+                ax.scatter(
+                    high_conf_long["timestamp"],
+                    high_conf_long["price_index"],
+                    color=signal_colors[1],
+                    s=100,
+                    marker="^",
+                    alpha=0.9,
+                    edgecolors="black",
+                    linewidth=1.5,
+                )
+
+        # 格式化 x 轴时间，显示小时和分钟
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+        ax.xaxis.set_major_locator(mdates.HourLocator(interval=2))  # 每2小时一个刻度
+
+        # 添加网格线和标签
+        ax.grid(True, linestyle="--", alpha=0.6)
+        ax.set_title(f"{date_str} 价格走势与交易信号", fontsize=15)
+        ax.set_xlabel("时间", fontsize=12)
+        ax.set_ylabel("价格指数", fontsize=12)
+
+        # 添加图例
+        handles, labels = [], []
+        for signal in [-1, 1]:  # 只显示多空信号的图例
+            if signal in date_df["predicted"].values:
+                handles.append(
+                    plt.Line2D(
+                        [0],
+                        [0],
+                        marker="v" if signal == -1 else "^",
+                        color="w",
+                        markerfacecolor=signal_colors[signal],
+                        markersize=10,
+                    )
+                )
+                labels.append(signal_labels[signal])
+        ax.legend(handles, labels, loc="best")
+
+        # 添加统计信息
+        signal_counts = date_df["predicted"].value_counts()
+        info_text = f"总样本: {len(date_df)}\n"
+        for signal, label in signal_labels.items():
+            count = signal_counts.get(signal, 0)
+            pct = count / len(date_df) * 100
+            info_text += f"{label}: {count} ({pct:.1f}%)\n"
+
+        # 在图右上角添加统计信息文本框
+        plt.figtext(
+            0.92,
+            0.9,
+            info_text,
+            horizontalalignment="right",
+            bbox=dict(facecolor="white", alpha=0.8, boxstyle="round,pad=0.5"),
         )
-        plt.xlabel("Time")
-        plt.ylabel("Values")
-        plt.title("Predicted and Actual Values Over Time")
-        plt.legend()
-        plt.grid(True)
+
+        # 保存图形
         plt.tight_layout()
-        plt.savefig(os.path.join(config.logdir, "lgbm_values_over_time.png"), dpi=300)
+        filename = os.path.join(signals_dir, f"price_and_signals_{date_str}.png")
+        plt.savefig(filename, dpi=300)
         plt.close()
+
+    logger.info(f"每日价格与信号图已保存到 {signals_dir} 目录")
+
+    # 额外创建一个全局视图
+    plot_overall_signals(df, config.logdir)
+
+
+def plot_overall_signals(df, save_dir):
+    """
+    绘制整体时间段的信号概览图
+    """
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+
+    fig, ax = plt.subplots(figsize=(16, 8))
+
+    # 绘制价格曲线
+    ax.plot(df["timestamp"], df["price_index"], color="gray", alpha=0.7, linewidth=1)
+
+    # 设置信号颜色映射
+    signal_colors = {-1: "red", 0: "gray", 1: "green"}
+
+    # 添加信号标记
+    for signal in [-1, 1]:  # 只关注多空信号
+        signal_points = df[df["predicted"] == signal]
+        if not signal_points.empty:
+            ax.scatter(
+                signal_points["timestamp"],
+                signal_points["price_index"],
+                color=signal_colors[signal],
+                s=30,  # 更小的点，因为数据可能更多
+                marker="^" if signal == 1 else "v",
+                alpha=0.7,
+                edgecolors="black",
+                linewidth=0.5,
+            )
+
+    # 格式化 x 轴日期
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator())
+    fig.autofmt_xdate()  # 自动旋转日期标签
+
+    ax.grid(True, linestyle="--", alpha=0.6)
+    ax.set_title("全时段价格走势与交易信号概览", fontsize=15)
+    ax.set_xlabel("日期", fontsize=12)
+    ax.set_ylabel("价格指数", fontsize=12)
+
+    plt.tight_layout()
+    plt.savefig(os.path.join(save_dir, "price_and_signals_overview.png"), dpi=300)
+    plt.close()
