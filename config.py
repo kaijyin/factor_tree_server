@@ -108,9 +108,7 @@ data_format = "parquet"  # Data format for saving, parquet or csv
 # 训练数据的起始时间
 
 train_symbols = [
-    "BTC/USDT",
     "DOGE/USDT",
-    "ETH/USDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date
@@ -118,7 +116,7 @@ train_symbols = [
 
 train_start_date = "20230101"  # Start date
 # 训练数据的结束时间
-train_end_date = "20230901"  # End date
+train_end_date = "20230301"  # End date
 
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
@@ -127,4 +125,4 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 min_return = 0.01
 
 eval_start_date = "20240101"  # Start date
-eval_end_date = "20241101"  # End date
+eval_end_date = "20240301"  # End date

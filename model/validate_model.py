@@ -9,7 +9,7 @@ import os
 import json
 import pandas as pd
 import numpy as np
-import lightgbm as lgb
+from lgbm import LGBMFinanceModel, LGBMClassifierModel, LGBMRegressorModel
 import matplotlib.pyplot as plt
 import logging
 import sys
@@ -23,7 +23,7 @@ import config
 
 # 导入辅助函数
 from model_helper import evaluate_trading_strategy, plot_prediction_vs_actual
-from factor_dataloader import FactorDataLoader
+from model_dataloader import FactorDataLoader
 
 # 忽略警告
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -42,65 +42,55 @@ logger = logging.getLogger(__name__)
 
 def load_model_and_metadata():
     """
-    加载保存的LightGBM模型、特征名称和缩放器
+    加载已保存的模型和相关元数据
 
     Returns:
-        tuple: (模型, 特征名称, 缩放器, 预测类型, 使用的因子)
+        tuple: (model, feature_names, scaler, prediction_type, used_factors)
+            - model: 加载的LightGBM模型
+            - feature_names: 模型使用的特征名称列表
+            - scaler: 特征标准化缩放器
+            - prediction_type: 预测类型 ('classification' 或 'regression')
+            - used_factors: 用于训练模型的因子列表
     """
-    logger.info("加载模型和元数据...")
+    model_dir = os.path.join(config.logdir)
+    logger.info(f"从 {model_dir} 加载模型...")
 
-    # 加载模型
-    model_path = os.path.join(config.logdir, "best_lgbm_model.txt")
-    if not os.path.exists(model_path):
-        raise FileNotFoundError(f"模型文件不存在: {model_path}")
-    model = lgb.Booster(model_file=model_path)
+    # 加载模型元数据文件，确认预测类型
+    with open(os.path.join(model_dir, "model_metadata.json"), "r") as f:
+        metadata = json.load(f)
 
-    # 加载特征名称
-    feature_names_path = os.path.join(config.logdir, "feature_names.pkl")
-    if os.path.exists(feature_names_path):
-        feature_names = joblib.load(feature_names_path)
-    else:
-        # 尝试从模型中获取特征名称
-        feature_names = model.feature_name()
-        if not feature_names:
-            raise ValueError("无法获取特征名称，模型训练时可能未保存特征信息")
+    prediction_type = metadata.get("prediction_type", "classification")
 
-    # 加载缩放器
-    scaler_path = os.path.join(config.logdir, "feature_scaler.pkl")
-    if os.path.exists(scaler_path):
-        scaler = joblib.load(scaler_path)
-    else:
-        logger.warning("特征缩放器不存在，将使用原始特征值")
-        scaler = None
+    # 根据预测类型选择正确的模型类
+    model_class = (
+        LGBMClassifierModel
+        if prediction_type == "classification"
+        else LGBMRegressorModel
+    )
 
-    # 加载模型元数据确定预测类型和使用的因子
-    results_path = os.path.join(config.logdir, "lgbm_results_summary.json")
-    if os.path.exists(results_path):
-        with open(results_path, "r") as f:
-            results_summary = json.load(f)
+    # 使用类方法加载模型
+    model = model_class.load(model_dir)
 
-        # 从结果摘要获取预测类型
-        if (
-            "model_config" in results_summary
-            and "num_class" in results_summary["model_config"]
-        ):
-            prediction_type = "classification"
+    # 获取特征名称和缩放器
+    feature_names = model.feature_names
+    scaler = model.scaler
+
+    # 加载使用的因子列表
+    try:
+        factors_df = pd.read_csv(config.filtered_features_file_path)
+        # 过滤掉标记为删除的因子
+        if "delete" in factors_df.columns:
+            used_factors = factors_df[factors_df["delete"] == False][
+                "expression"
+            ].tolist()
         else:
-            prediction_type = "regression"
-
-        # 获取使用的因子
-        used_factors = results_summary.get("used_factors", None)
-    else:
-        # 从模型参数推断预测类型
-        model_params = model.params if hasattr(model, "params") else {}
-        prediction_type = (
-            "classification" if "num_class" in model_params else "regression"
-        )
+            used_factors = factors_df["expression"].tolist()
+        logger.info(f"加载了 {len(used_factors)} 个因子用于评估")
+    except Exception as e:
+        logger.warning(f"无法加载因子列表: {e}，将使用所有可用因子")
         used_factors = None
-        logger.warning("未找到模型结果摘要，根据模型参数推断预测类型")
 
-    logger.info(f"成功加载模型 (预测类型: {prediction_type})")
-    logger.info(f"特征数量: {len(feature_names)}")
+    logger.info(f"模型加载成功: {prediction_type} 类型, {len(feature_names)} 个特征")
 
     return model, feature_names, scaler, prediction_type, used_factors
 
@@ -129,73 +119,23 @@ def evaluate_model_trading():
         train_symbols=config.train_symbols,
     )
 
-    # 读取filtered_features.csv获取有效因子
-    try:
-        df = pd.read_csv(config.filtered_features_file_path)
-        # 过滤掉标记为删除的因子
-        if "delete" in df.columns:
-            factors_to_use = df[df["delete"] == False]["expression"].tolist()
-        else:
-            factors_to_use = df["expression"].tolist()
-        logger.info(f"从filtered_features.csv加载了 {len(factors_to_use)} 个有效因子")
-    except Exception as e:
-        logger.warning(f"未能从CSV文件加载因子: {e}")
-        factors_to_use = None
-        logger.info("将使用所有可用因子")
-
     # 准备模型评估数据 - 使用与训练相同的因子和预处理
-    eval_data_tuple = data_loader.prepare_model_data(
-        factors_to_use=factors_to_use,
+    eval_data = data_loader.prepare_eval_data(
+        factors_to_use=used_factors,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,
+        scaler=scaler,
         classification_threshold=config.min_return,
         force_recache=True,
     )
 
-    # 正确处理元组返回值
-    eval_data = eval_data_tuple[0]  # 第一个元素是数据字典
-    loaded_factors = eval_data_tuple[1]  # 第二个元素是实际加载的因子列表
-
-    # 记录实际加载的因子数量
-    logger.info(f"成功加载 {len(loaded_factors)} 个因子进行评估")
-    # 确保特征列与模型训练时完全一致
-    if isinstance(eval_data["X_test"], pd.DataFrame):
-        # 检查是否有缺失或额外的特征
-        model_features = set(feature_names)
-        data_features = set(eval_data["X_test"].columns)
-
-        missing_features = model_features - data_features
-        extra_features = data_features - model_features
-
-        if missing_features:
-            logger.warning(f"发现 {len(missing_features)} 个缺失特征，用0填充")
-            for feat in missing_features:
-                eval_data["X_test"][feat] = 0
-
-        if extra_features:
-            logger.warning(f"发现 {len(extra_features)} 个额外特征，将忽略")
-
-        # 确保特征顺序一致
-        X_eval = eval_data["X_test"][feature_names]
-    else:
-        X_eval = eval_data["X_test"]
-
-    # 获取真实值
-    y_true = eval_data[f"y_test_{prediction_type}"]
+    X_eval = eval_data["X_eval"]
+    y_true = eval_data[f"y_eval"]
 
     # 进行预测
     if prediction_type == "classification":
         # 分类模型预测
-        y_pred_proba = model.predict(X_eval)
-
-        # LightGBM的多分类输出可能需要重塑
-        if len(y_pred_proba.shape) == 1:
-            n_samples = len(y_pred_proba) // 3  # 假设有3个类别
-            y_pred_proba = y_pred_proba.reshape(n_samples, 3)
-
-        # 获取预测类别并映射回-1,0,1
-        y_pred_class = np.argmax(y_pred_proba, axis=1)
-        y_pred = y_pred_class - 1  # 映射回原始交易信号
+        y_pred = model.predict(X_eval)
 
         # 创建预测结果DataFrame
         predictions_df = pd.DataFrame(
@@ -203,9 +143,6 @@ def evaluate_model_trading():
                 "actual": y_true,
                 "predicted": y_pred,
                 "actual_return": eval_data["actual_return"],
-                "prob_class_0": y_pred_proba[:, 0],  # -1类概率
-                "prob_class_1": y_pred_proba[:, 1],  # 0类概率
-                "prob_class_2": y_pred_proba[:, 2],  # 1类概率
             }
         )
 
@@ -259,12 +196,8 @@ def evaluate_model_trading():
             "r2": r2,
             "ic": ic,
         }
-
-    # 添加时间戳信息(如果有)
-    if "timestamp" in eval_data:
-        predictions_df["timestamp"] = eval_data["timestamp"]
-    elif hasattr(eval_data, "test_df") and "timestamp" in eval_data["test_df"]:
-        predictions_df["timestamp"] = eval_data["test_df"]["timestamp"].values
+    # 加上timestamp列，方便分析
+    predictions_df["timestamp"] = eval_data["timestamp"]
 
     # 评估交易策略
     trading_results = evaluate_trading_strategy(
@@ -308,10 +241,6 @@ def evaluate_model_trading():
             "ic": float(ic),
         }
 
-    # 保存预测结果和评估摘要
-    predictions_df.to_csv(
-        os.path.join(config.logdir, "lgbm_eval_predictions.csv"), index=False
-    )
     with open(os.path.join(config.logdir, "lgbm_eval_summary.json"), "w") as f:
         json.dump(
             evaluation_summary,
@@ -327,19 +256,6 @@ def evaluate_model_trading():
                 )
             ),
         )
-
-    # 打印关键指标
-    logger.info("===== 模型评估摘要 =====")
-    logger.info(
-        f"策略年化收益率 (考虑成本): {trading_results['strategy_return_net']:.6f}"
-    )
-    logger.info(
-        f"策略Sharpe比率 (考虑成本): {trading_results['strategy_sharpe_net']:.4f}"
-    )
-    logger.info(f"总交易次数: {trading_results['total_trades']}")
-    logger.info(f"胜率: {trading_results['win_ratio']:.2f}%")
-    logger.info(f"最大回撤: {trading_results['max_drawdown']:.4f}")
-    logger.info("模型交易评估完成!")
 
     return trading_results, predictions_df, performance_metrics
 

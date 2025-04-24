@@ -302,8 +302,7 @@ class LGBMFinanceModel(BaseEstimator):
         if sample_weight is None and is_classification:
             class_counts = np.bincount(y_mapped)
             class_weights = {
-                i: max(50.0, len(y_mapped) / (3 * count))
-                for i, count in enumerate(class_counts)
+                i: len(y_mapped) / (3 * count) for i, count in enumerate(class_counts)
             }
             sample_weight = np.ones(len(y_mapped))
             for class_idx, weight in class_weights.items():
@@ -652,15 +651,15 @@ def main():
         factors_to_use=factors_to_use,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,
-        force_recache=True,
+        # force_recache=True,
         classification_threshold=classification_threshold,
     )
 
     # 创建对应类型的模型
     if prediction_type == "classification":
-        model = LGBMClassifierModel(optimization_trials=15)
+        model = LGBMClassifierModel(optimization_trials=5)
     else:
-        model = LGBMRegressorModel(optimization_trials=15)
+        model = LGBMRegressorModel(optimization_trials=5)
 
     # 获取模型训练所需数据
     X_train, y_train = data["X_train"], data[f"y_train_{prediction_type}"]
@@ -695,7 +694,7 @@ def main():
     )
 
     # 绘制预测vs实际对比图
-    plot_prediction_vs_actual(evaluation_results["test_predictions"])
+    # plot_prediction_vs_actual(evaluation_results["test_predictions"])
 
     # 保存模型和结果
     model.save(config.logdir)

@@ -244,22 +244,38 @@ def evaluate_trading_strategy(
 
     # 可视化策略收益
     plt.figure(figsize=(12, 6))
-    plt.plot(
-        df["cum_actual"] if "timestamp" not in df.columns else df.index,
-        df["cum_actual"],
-        label="Benchmark (Buy & Hold)",
-    )
-    plt.plot(
-        df["cum_strategy"] if "timestamp" not in df.columns else df.index,
-        df["cum_strategy"],
-        label="Strategy (before costs)",
-    )
-    plt.plot(
-        df["cum_strategy_net"] if "timestamp" not in df.columns else df.index,
-        df["cum_strategy_net"],
-        label="Strategy (after costs)",
-    )
-    plt.xlabel("Date" if "timestamp" in df.columns else "Time")
+
+    # 确保timestamp是datetime类型并设置为索引（如果有timestamp列）
+    if "timestamp" in df.columns:
+        df_plot = df.copy()
+
+        # 确保timestamp是datetime类型
+        if not pd.api.types.is_datetime64_any_dtype(df_plot["timestamp"]):
+            df_plot["timestamp"] = pd.to_datetime(df_plot["timestamp"])
+
+        # 设置timestamp为索引用于绘图
+        df_plot = df_plot.set_index("timestamp")
+
+        # 绘制三条线
+        plt.plot(df_plot.index, df_plot["cum_actual"], label="Benchmark (Buy & Hold)")
+        plt.plot(
+            df_plot.index, df_plot["cum_strategy"], label="Strategy (before costs)"
+        )
+        plt.plot(
+            df_plot.index, df_plot["cum_strategy_net"], label="Strategy (after costs)"
+        )
+
+        # 格式化x轴日期
+        plt.gcf().autofmt_xdate()  # 自动格式化日期标签
+
+    else:
+        # 如果没有timestamp列，使用原始方式绘图
+        plt.plot(df.index, df["cum_actual"], label="Benchmark (Buy & Hold)")
+        plt.plot(df.index, df["cum_strategy"], label="Strategy (before costs)")
+        plt.plot(df.index, df["cum_strategy_net"], label="Strategy (after costs)")
+
+    # 其余部分保持不变
+    plt.xlabel("Date/Time")
     plt.ylabel("Cumulative Return")
     plt.title(
         f"Trading Strategy Performance ({'Classification' if is_classification else 'Regression'} Model)"

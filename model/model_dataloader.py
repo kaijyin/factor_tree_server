@@ -94,103 +94,18 @@ class FactorDataLoader:
             合并后的因子数据框
         """
 
-        # 获取因子索引
-        factor_indices = {
-            expr: idx
-            for expr, idx in self.expression_mapping.items()
-            if expr in factors_to_use
-        }
+        # 导入因子加载器
+        from load_data.factor_loader import get_factor_data
 
-        if not factor_indices:
-            raise ValueError("没有有效的因子可加载")
-
-        # 存储每个因子每个日期的数据
-        all_factor_dfs = []
-
-        # 遍历日期加载数据
-        for day in tqdm(self.date_range, desc="加载因子数据"):
-            day_dfs = []
-            for expr, idx in factor_indices.items():
-                # 构建因子文件路径
-                factor_path = os.path.join(
-                    config.datadir,
-                    "future/kline",
-                    day,
-                    self.frequency,
-                    f"factor_{idx}.{self.data_format}",
-                )
-
-                # 检查文件是否存在
-                if not os.path.exists(factor_path):
-                    logger.error(f"因子文件不存在: {factor_path}")
-                    raise FileNotFoundError(f"因子文件不存在: {factor_path}")
-
-                # 读取因子数据
-                try:
-                    # 只读取与train_symbols相关的列
-                    symbol_cols = []
-                    for symbol in self.train_symbols:
-                        symbol_key = symbol.lower().replace("/", "_")
-                        symbol_cols.append(symbol_key)
-
-                    # 应该根据train_symbols来挑选对应的标的的特征来训练
-                    if self.data_format == "parquet":
-                        df = pd.read_parquet(
-                            factor_path, columns=["timestamp"] + symbol_cols
-                        )
-                    else:
-                        df = pd.read_csv(
-                            factor_path, colnums=["timestamp"] + symbol_cols
-                        )
-
-                    # 重置索引，确保时间戳是列
-                    if df.index.name == "timestamp":
-                        df = df.reset_index()
-
-                    # 重命名列，使其包含因子信息
-                    for col in df.columns:
-                        if col != "timestamp":
-                            df = df.rename(columns={col: f"{idx}_{col}"})
-
-                    # 确保时间戳是datetime类型
-                    if "timestamp" in df.columns:
-                        df["timestamp"] = pd.to_datetime(df["timestamp"])
-                        df["date"] = day  # 添加日期列
-                        day_dfs.append(df)
-
-                except Exception as e:
-                    logger.warning(f"读取因子文件失败: {factor_path}, 错误: {e}")
-                    continue
-
-            # 合并当天的所有因子数据
-            if day_dfs:
-                # 按时间戳合并所有因子
-                day_df = day_dfs[0]
-                for i in range(1, len(day_dfs)):
-                    day_df = pd.merge(
-                        day_df, day_dfs[i], on=["timestamp", "date"], how="outer"
-                    )
-                all_factor_dfs.append(day_df)
-
-        # 合并所有日期的数据
-        if not all_factor_dfs:
-            raise ValueError("没有加载到任何因子数据")
-
-        combined_df = pd.concat(all_factor_dfs, ignore_index=True)
-        combined_df = combined_df.sort_values(by=["timestamp"]).reset_index()
-
-        # 获取成功加载的因子列表
-        loaded_factors = set()
-        for col in combined_df.columns:
-            if col != "timestamp" and col != "date" and col != "index":
-                col_idx = col.split("_")[0]
-                loaded_factors.add(col_idx)
-
-        logger.info(
-            f"成功加载 {len(loaded_factors)}/{len(factors_to_use)} 个因子, {len(combined_df)} 行数据"
+        # 调用独立的因子加载函数
+        return get_factor_data(
+            factors_to_use=factors_to_use,
+            symbols=self.train_symbols,
+            start_date=self.start_date,
+            end_date=self.end_date,
+            frequency=self.frequency,
+            data_format=self.data_format,
         )
-
-        return combined_df
 
     def load_target_returns(self, ret_frequency: str) -> pd.DataFrame:
         """
@@ -203,92 +118,16 @@ class FactorDataLoader:
             收益率数据框
         """
         # 计算收益率的时间步长
-        ret_step = int(
-            pd.Timedelta(ret_frequency).total_seconds()
-            / pd.Timedelta(self.frequency).total_seconds()
+        from load_data.kline_loader import get_target_returns
+
+        return get_target_returns(
+            symbols=self.train_symbols,
+            start_date=self.start_date,
+            end_date=self.end_date,
+            frequency=self.frequency,
+            ret_frequency=ret_frequency,
+            data_format=self.data_format,
         )
-
-        # 存储所有K线数据，以便按时间排序处理
-        all_klines = []
-
-        for symbol in tqdm(self.train_symbols, desc="加载收益率数据"):
-            for day in self.date_range:
-                try:
-                    # 构建K线文件路径
-                    kline_path = os.path.join(
-                        config.datadir,
-                        "future/kline",
-                        day,
-                        self.frequency,
-                        f"{symbol.lower().replace('/', '_')}.parquet",
-                    )
-
-                    if not os.path.exists(kline_path):
-                        continue
-
-                    # 读取K线数据
-                    df = pd.read_parquet(kline_path)
-
-                    # 保留原始索引中的时间戳信息
-                    if df.index.name == "timestamp":
-                        df = df.reset_index()
-
-                    # 确保时间戳是datetime类型，但保留其原始日期时间信息
-                    if "timestamp" in df.columns:
-                        if not pd.api.types.is_datetime64_any_dtype(df["timestamp"]):
-                            df["timestamp"] = pd.to_datetime(df["timestamp"])
-
-                        # 添加来源日期信息，用于调试和验证
-                        df["source_date"] = day
-                        df["symbol"] = symbol
-
-                        # 只保留需要的列
-                        all_klines.append(
-                            df[["timestamp", "source_date", "symbol", "close"]]
-                        )
-
-                except Exception as e:
-                    logger.warning(f"读取{symbol} {day}的K线数据失败: {e}")
-
-        if not all_klines:
-            raise ValueError("没有加载到任何K线数据")
-
-        # 合并所有K线数据
-        combined_df = pd.concat(all_klines, ignore_index=True)
-
-        # 按时间戳和品种排序，确保时间序列正确
-        combined_df = combined_df.sort_values(["timestamp", "symbol"]).reset_index(
-            drop=True
-        )
-
-        # 计算每个品种的未来收益率
-        returns_df = pd.DataFrame()
-        returns_df["timestamp"] = combined_df["timestamp"].unique()
-        returns_df = returns_df.sort_values("timestamp").reset_index()
-
-        # 为每个品种单独计算收益率
-        for symbol in self.train_symbols:
-            symbol_data = combined_df[combined_df["symbol"] == symbol].copy()
-            symbol_data["next_return"] = (
-                symbol_data["close"].pct_change(ret_step).shift(-ret_step)
-            )
-
-            # 使用正确排序的时间戳作为基准进行合并
-            symbol_returns = symbol_data[["timestamp", "next_return"]].rename(
-                columns={"next_return": f"{symbol}_next_return"}
-            )
-            returns_df = pd.merge(
-                returns_df, symbol_returns, on="timestamp", how="left"
-            )
-
-        # 添加日期列（基于时间戳），便于后续处理
-        returns_df["date"] = returns_df["timestamp"].dt.strftime("%Y%m%d")
-
-        logger.info(
-            f"成功加载 {len(self.train_symbols)} 个品种的收益率数据, {len(returns_df)} 行"
-        )
-
-        return returns_df
 
     def generate_features(
         self, factor_df: pd.DataFrame, windows: List[int] = [5, 10, 20]
@@ -421,9 +260,7 @@ class FactorDataLoader:
         returns_df = self.load_target_returns(config.ret_frequency)
 
         # 合并因子和收益率数据
-        merged_df = pd.merge(
-            factor_df, returns_df, on=["timestamp", "date"], how="inner"
-        )
+        merged_df = pd.merge(factor_df, returns_df, on=["timestamp"], how="inner")
         logger.info(f"合并后的数据: {len(merged_df)} 行")
 
         # 去除包含NaN的行,
@@ -471,7 +308,6 @@ class FactorDataLoader:
             if col
             not in [
                 "timestamp",
-                "date",
                 "target",
                 "actual_return",
                 "target_regression",
@@ -579,5 +415,180 @@ class FactorDataLoader:
                 f,
             )
         logger.info(f"训练数据已缓存: {cache_file}")
+
+        return data
+
+    def prepare_eval_data(
+        self,
+        factors_to_use: List[str],
+        target_symbol: str,
+        scaler: StandardScaler,
+        generate_features: bool = False,
+        prediction_type="regression",
+        force_recache=False,
+        classification_threshold=0.001,
+    ) -> dict:
+        """
+        准备用于模型评估的数据（不划分训练集和测试集）
+
+        Args:
+            factors_to_use: 要使用的因子列表
+            target_symbol: 目标品种
+            scaler: 用于标准化特征的标准化器
+            generate_features: 是否生成衍生特征
+            force_recache: 是否强制重新计算缓存
+            prediction_type: 预测类型，"regression"或"classification"
+            classification_threshold: 分类阈值
+
+        Returns:
+            准备好的评估数据
+        """
+        if scaler is None:
+            raise ValueError("请提供一个标准化器实例")
+        # 创建缓存目录
+        cache_dir = os.path.join(config.cachedir, ".model_data")
+        os.makedirs(cache_dir, exist_ok=True)
+
+        # 生成缓存文件名(基于关键参数)
+        cache_params = {
+            "target": target_symbol,
+            "gen_features": generate_features,
+            "start": self.start_date,
+            "end": self.end_date,
+            "ret_freq": config.ret_frequency,
+            "prediction_type": prediction_type,
+            "threshold": classification_threshold,
+            "train_symbols": "_".join(self.train_symbols),
+            "freq": self.frequency,
+            "factors": hashlib.md5(
+                "_".join(sorted(factors_to_use or [])).encode()
+            ).hexdigest()[:8],
+        }
+        param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
+        cache_key = hashlib.md5(param_str.encode()).hexdigest()
+        cache_file = os.path.join(cache_dir, f"eval_data_{cache_key}.pkl")
+
+        # 检查缓存是否存在
+        if (not force_recache) and os.path.exists(cache_file):
+            logger.info(f"从缓存加载评估数据: {cache_file}")
+            try:
+                with open(cache_file, "rb") as f:
+                    cached_result = pickle.load(f)
+                    return cached_result["data"]
+            except Exception as e:
+                logger.warning(f"加载缓存失败: {e}，将重新处理数据")
+
+        # 如果没有缓存或缓存加载失败，执行原始数据处理流程
+        logger.info("处理评估数据并创建新缓存...")
+
+        # 获取因子数据
+        factor_df = self.load_factor_data(factors_to_use)
+
+        # 对因子异常值用0填充，表示因子无效
+        factor_df = factor_df.replace([np.inf, -np.inf], 0)  # 处理无穷值
+        factor_df = factor_df.fillna(0)  # 填充NaN值为0
+
+        # 获取收益率数据
+        returns_df = self.load_target_returns(config.ret_frequency)
+
+        # 合并因子和收益率数据 - 只使用timestamp作为连接键
+        merged_df = pd.merge(factor_df, returns_df, on="timestamp", how="inner")
+        logger.info(f"合并后的数据: {len(merged_df)} 行")
+
+        # 去除包含NaN的行
+        nan_count_before = len(merged_df)
+        merged_df = merged_df.dropna()
+        logger.info(
+            f"去除NaN后的数据: {len(merged_df)} 行 (删除了 {nan_count_before - len(merged_df)} 行)"
+        )
+
+        # 生成衍生特征（如果需要）
+        if generate_features:
+            merged_df = self.generate_features(merged_df)
+
+        # 处理目标变量
+        return_columns = [
+            col for col in merged_df.columns if col.endswith("_next_return")
+        ]
+        actual_return_colname = f"{target_symbol}_next_return"
+
+        # 添加回归目标变量
+        merged_df["target_regression"] = merged_df[actual_return_colname]
+
+        # 添加分类目标变量
+        merged_df["target_classification"] = 0
+        merged_df.loc[
+            merged_df[actual_return_colname] > classification_threshold,
+            "target_classification",
+        ] = 1
+        merged_df.loc[
+            merged_df[actual_return_colname] < -classification_threshold,
+            "target_classification",
+        ] = -1
+
+        # 根据预测类型选择目标变量
+        merged_df["target"] = merged_df[f"target_{prediction_type}"]
+        merged_df["actual_return"] = merged_df[actual_return_colname]
+
+        # 特征列和目标列
+        feature_columns = [
+            col
+            for col in merged_df.columns
+            if col
+            not in [
+                "timestamp",
+                "target",
+                "actual_return",
+                "target_regression",
+                "target_classification",
+            ]
+            + return_columns
+        ]
+
+        # 为LightGBM模型添加时间特征
+        merged_df["hour"] = merged_df["timestamp"].dt.hour
+        merged_df["minute"] = merged_df["timestamp"].dt.minute
+        merged_df["day_of_week"] = merged_df["timestamp"].dt.dayofweek
+        merged_df["day_of_month"] = merged_df["timestamp"].dt.day
+        merged_df["week_of_year"] = merged_df["timestamp"].dt.isocalendar().week
+        merged_df["month"] = merged_df["timestamp"].dt.month
+
+        # 添加时间特征后，更新特征列
+        time_features = [
+            "hour",
+            "minute",
+            "day_of_week",
+            "day_of_month",
+            "week_of_year",
+            "month",
+        ]
+        feature_columns = feature_columns + time_features
+
+        # 按时间顺序排序数据
+        merged_df = merged_df.sort_values("timestamp")
+
+        # 标准化特征
+        X_eval = scaler.transform(merged_df[feature_columns])
+
+        y_eval = merged_df["target"].values
+
+        # 准备返回数据
+        data = {
+            "X_eval": X_eval,
+            "y_eval": y_eval,
+            "actual_return": merged_df["actual_return"].values,
+            "timestamp": merged_df["timestamp"].values,
+        }
+
+        # 在数据处理完成后，保存缓存
+        with open(cache_file, "wb") as f:
+            pickle.dump(
+                {
+                    "data": data,
+                    "created_at": datetime.now().isoformat(),
+                },
+                f,
+            )
+        logger.info(f"评估数据已缓存: {cache_file}")
 
         return data
