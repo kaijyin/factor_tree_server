@@ -386,14 +386,13 @@ class LGBMFinanceModel(BaseEstimator):
 
         return self.model.predict(X, num_iteration=self.model.best_iteration)
 
-    def evaluate(self, X, y, actual_returns=None):
+    def evaluate(self, X, y):
         """
         评估模型性能
 
         Args:
             X: 特征数据
             y: 真实标签
-            actual_returns: 实际收益率
 
         Returns:
             评估结果字典
@@ -440,10 +439,6 @@ class LGBMFinanceModel(BaseEstimator):
         # 创建预测结果DataFrame
         test_predictions = pd.DataFrame({"actual": y, "predicted": y_pred})
 
-        # 如果提供了实际收益率，添加到结果中
-        if actual_returns is not None:
-            test_predictions["actual_return"] = actual_returns
-
         # 添加概率列(如果是分类任务)
         if is_classification:
             probs = self.predict_proba(X)
@@ -456,9 +451,9 @@ class LGBMFinanceModel(BaseEstimator):
 
     def evaluate_trading(
         self,
-        X,
-        y=None,
+        pred_df,
         actual_returns=None,
+        actual_close=None,
         timestamps=None,
         threshold=0.0005,
         transaction_cost=0.0005,
@@ -467,8 +462,7 @@ class LGBMFinanceModel(BaseEstimator):
         评估交易策略性能
 
         Args:
-            X: 特征数据
-            y: 真实标签(可选)
+            pred_df: 预测结果DataFrame
             actual_returns: 实际收益率
             timestamps: 时间戳
             threshold: 交易信号阈值
@@ -480,31 +474,9 @@ class LGBMFinanceModel(BaseEstimator):
         if self.model is None:
             raise RuntimeError("模型尚未训练，请先调用fit()方法")
 
-        # 获取预测结果
-        y_pred = self.predict(X)
-
-        # 创建评估DataFrame
-        pred_df = pd.DataFrame(
-            {
-                "predicted": y_pred,
-            }
-        )
-
-        if y is not None:
-            pred_df["actual"] = y
-
-        if actual_returns is not None:
-            pred_df["actual_return"] = actual_returns
-
-        if timestamps is not None:
-            pred_df["timestamp"] = timestamps
-
-        # 如果是分类任务，添加概率信息
-        if self.prediction_type == "classification":
-            probs = self.predict_proba(X)
-            pred_df["prob_class_0"] = probs[:, 0]  # 对应原始标签-1
-            pred_df["prob_class_1"] = probs[:, 1]  # 对应原始标签0
-            pred_df["prob_class_2"] = probs[:, 2]  # 对应原始标签1
+        pred_df["actual_return"] = actual_returns
+        pred_df["actual_close"] = actual_close
+        pred_df["timestamp"] = timestamps
 
         # 评估交易策略
         trading_results = evaluate_trading_strategy(
@@ -677,7 +649,8 @@ def main():
 
     # 评估模型
     evaluation_results = model.evaluate(
-        X_test, y_test, actual_returns=data["actual_return"]
+        X_test,
+        y_test,
     )
 
     # 分析特征重要性
@@ -687,9 +660,9 @@ def main():
 
     # 评估交易策略
     trading_results = model.evaluate_trading(
-        X=X_test,
-        y=y_test,
+        pred_df=evaluation_results["test_predictions"],
         actual_returns=data["actual_return"],
+        actual_close=data["actual_close"],
         timestamps=data["timestamp"],
         threshold=0.0005,
         transaction_cost=0.0005,

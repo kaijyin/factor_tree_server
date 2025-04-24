@@ -118,16 +118,39 @@ class FactorDataLoader:
             收益率数据框
         """
         # 计算收益率的时间步长
-        from load_data.kline_loader import get_target_returns
+        from load_data.kline_loader import get_target_price
 
-        return get_target_returns(
+        price_df = get_target_price(
             symbols=self.train_symbols,
             start_date=self.start_date,
             end_date=self.end_date,
             frequency=self.frequency,
-            ret_frequency=ret_frequency,
-            data_format=self.data_format,
         )
+        # 计算对数收益率
+        ret_step = int(
+            pd.Timedelta(ret_frequency).total_seconds()
+            / pd.Timedelta(self.frequency).total_seconds()
+        )
+
+        # 创建结果DataFrame，保留时间戳列
+        returns_df = pd.DataFrame()
+        returns_df["timestamp"] = price_df["timestamp"]
+
+        # 为每个品种计算收益率
+        for symbol in self.train_symbols:
+            symbol_key = symbol.lower().replace("/", "_")
+            price_col = price_df[f"{symbol_key}_close"]
+
+            returns_df[f"{symbol_key}_next_return"] = (
+                price_col.pct_change(ret_step).shift(-ret_step)
+            )
+            returns_df[f"{symbol_key}_close"] = price_col
+
+        logger.info(
+            f"成功加载 {len(self.train_symbols)} 个品种的收益率数据, {len(returns_df)} 行"
+        )
+
+        return returns_df
 
     def generate_features(
         self, factor_df: pd.DataFrame, windows: List[int] = [5, 10, 20]
@@ -264,7 +287,7 @@ class FactorDataLoader:
         logger.info(f"合并后的数据: {len(merged_df)} 行")
 
         # 去除包含NaN的行,
-        # 即收益率为NaN的行，就最开始的几行数据
+        # 即收益率为NaN的行，就最末尾的几行数据
         nan_count_before = len(merged_df)
         merged_df = merged_df.dropna()
         logger.info(
@@ -278,8 +301,9 @@ class FactorDataLoader:
         return_columns = [
             col for col in merged_df.columns if col.endswith("_next_return")
         ]
+        close_columns = [col for col in merged_df.columns if col.endswith("_close")]
 
-        acutual_return_colname = f"{target_symbol}_next_return"
+        acutual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
 
         merged_df["target_regression"] = merged_df[acutual_return_colname]
 
@@ -301,6 +325,9 @@ class FactorDataLoader:
 
         merged_df["actual_return"] = merged_df[acutual_return_colname]
 
+        acutual_close_colname = f"{target_symbol.lower().replace('/','_')}_close"
+        merged_df["actual_close"] = merged_df[acutual_close_colname]
+
         # 特征列和目标列
         feature_columns = [
             col
@@ -310,10 +337,12 @@ class FactorDataLoader:
                 "timestamp",
                 "target",
                 "actual_return",
+                "actual_close",
                 "target_regression",
                 "target_classification",
             ]
             + return_columns
+            + close_columns
         ]
 
         # 为LightGBM模型添加时间特征
@@ -374,6 +403,7 @@ class FactorDataLoader:
         X_test = test_features
         y_test = test_df["target"].values
         actrual_return_test = test_df[acutual_return_colname].values
+        actrual_close_test = test_df[acutual_close_colname].values
         timestamp = test_df["timestamp"].values
 
         # 保存数据
@@ -386,6 +416,7 @@ class FactorDataLoader:
             "y_test": y_test,
             # 注意这里只保存测试集的实际收益率
             "actual_return": actrual_return_test,
+            "actual_close": actrual_close_test,
             "timestamp": timestamp,
             "feature_names": feature_columns,
             "train_df": train_df,
@@ -510,7 +541,10 @@ class FactorDataLoader:
         return_columns = [
             col for col in merged_df.columns if col.endswith("_next_return")
         ]
-        actual_return_colname = f"{target_symbol}_next_return"
+
+        close_columns = [col for col in merged_df.columns if col.endswith("_close")]
+        actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
+        actual_close_colname = f"{target_symbol.lower().replace("/","_")}_close"
 
         # 添加回归目标变量
         merged_df["target_regression"] = merged_df[actual_return_colname]
@@ -529,6 +563,7 @@ class FactorDataLoader:
         # 根据预测类型选择目标变量
         merged_df["target"] = merged_df[f"target_{prediction_type}"]
         merged_df["actual_return"] = merged_df[actual_return_colname]
+        merged_df["actual_close"] = merged_df[actual_close_colname]
 
         # 特征列和目标列
         feature_columns = [
@@ -539,10 +574,12 @@ class FactorDataLoader:
                 "timestamp",
                 "target",
                 "actual_return",
+                "actual_close",
                 "target_regression",
                 "target_classification",
             ]
             + return_columns
+            + close_columns
         ]
 
         # 为LightGBM模型添加时间特征
@@ -577,6 +614,7 @@ class FactorDataLoader:
             "X_eval": X_eval,
             "y_eval": y_eval,
             "actual_return": merged_df["actual_return"].values,
+            "actual_close": merged_df["actual_close"].values,
             "timestamp": merged_df["timestamp"].values,
         }
 

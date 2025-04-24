@@ -22,7 +22,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 # 导入辅助函数
-from model_helper import evaluate_trading_strategy, plot_prediction_vs_actual
+from model_helper import evaluate_trading_strategy
 from model_dataloader import FactorDataLoader
 
 # 忽略警告

@@ -87,34 +87,26 @@ def get_kline(
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
 
 
-def get_target_returns(
+def get_target_price(
     symbols: List[str],
     start_date: str,
     end_date: str,
     frequency: str,
-    ret_frequency: str,
-    data_format: str,
 ) -> pd.DataFrame:
     """
-    加载目标收益率数据，正确处理跨天K线
+    加载指定交易对的时间序列价格
 
     Args:
-        ret_frequency: 收益率频率，如"30m"
         symbols: 交易对列表
         start_date: 起始日期（格式：YYYYMMDD）
         end_date: 截止日期（格式：YYYYMMDD）
         frequency: K线频率，如"5m", "1m"
-        data_format: 数据格式 ("parquet" 或 "csv")
-
 
     Returns:
-        收益率数据框
+        对数收益率数据框
     """
-    # 计算收益率的时间步长
-    ret_step = int(
-        pd.Timedelta(ret_frequency).total_seconds()
-        / pd.Timedelta(frequency).total_seconds()
-    )
+    import numpy as np  # 添加numpy导入
+
     datadir = config.datadir
     # 存储所有K线数据，以便按时间排序处理
     all_klines = []
@@ -170,25 +162,20 @@ def get_target_returns(
         drop=True
     )
 
-    # 计算每个品种的未来收益率
     returns_df = pd.DataFrame()
     returns_df["timestamp"] = combined_df["timestamp"].unique()
     returns_df = returns_df.sort_values("timestamp").reset_index()
 
-    # 为每个品种单独计算收益率
     for symbol in symbols:
         symbol_data = combined_df[combined_df["symbol"] == symbol].copy()
-        symbol_data["next_return"] = (
-            symbol_data["close"].pct_change(ret_step).shift(-ret_step)
-        )
 
         # 使用正确排序的时间戳作为基准进行合并
-        symbol_returns = symbol_data[["timestamp", "next_return"]].rename(
-            columns={"next_return": f"{symbol}_next_return"}
+        symbol_returns = symbol_data[["timestamp", "close"]].rename(
+            columns={"close": f"{symbol.lower().replace('/', '_')}_close"}
         )
         returns_df = pd.merge(returns_df, symbol_returns, on="timestamp", how="left")
 
-    logger.info(f"成功加载 {len(symbols)} 个品种的收益率数据, {len(returns_df)} 行")
+    logger.info(f"成功加载 {len(symbols)} 个品种的收盘价数据, {len(returns_df)} 行")
 
     return returns_df
 

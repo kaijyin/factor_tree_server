@@ -309,12 +309,25 @@ def plot_singnal(prediction_df: pd.DataFrame):
     绘制时间序列价格和交易信号，每天一个单独的图表文件
 
     Args:
-        prediction_df: 包含预测信号的DataFrame，需要包含timestamp, predicted, actual_return列
+        prediction_df: 包含预测信号的DataFrame，需要包含timestamp, predicted, actual_close列
     """
     import matplotlib.pyplot as plt
     import matplotlib.dates as mdates
     from matplotlib.patches import Patch
 
+    # 添加中文支持
+    from matplotlib import rcParams
+
+    rcParams["font.family"] = "sans-serif"
+    rcParams["font.sans-serif"] = [
+        "Noto Sans CJK JP",
+        "Noto Sans CJK TC",
+        "Noto Sans CJK SC",
+        "WenQuanYi Micro Hei",
+        "Microsoft YaHei",
+        "SimHei",
+        "Arial Unicode MS",
+    ]
     # 检查必要的列是否存在
     required_cols = ["timestamp", "predicted"]
     if not all(col in prediction_df.columns for col in required_cols):
@@ -332,20 +345,12 @@ def plot_singnal(prediction_df: pd.DataFrame):
     # 添加日期列，用于分组
     df["date"] = df["timestamp"].dt.date
 
-    # 基于实际收益率计算累积价格指数
-    if "actual_return" in df.columns:
-        # 为每一天分别计算价格指数
-        df["price_index"] = df.groupby("date")["actual_return"].transform(
-            lambda x: (1 + x).cumprod()
-        )
-    else:
-        # 如果没有实际收益率，创建一个虚拟的价格指数
-        df["price_index"] = df.groupby("date").cumcount() + 1
+    # 直接使用实际价格
+    logger.info("使用实际价格(actual_close)绘制图表")
+    df["price_data"] = df["actual_close"]
 
     # 设置信号颜色映射
-    signal_colors = {-1: "red", 0: "gray", 1: "green"}  # 空头信号  # 无信号  # 多头信号
-
-    # 信号标签
+    signal_colors = {-1: "red", 0: "gray", 1: "green"}
     signal_labels = {-1: "做空信号", 0: "无信号", 1: "做多信号"}
 
     # 创建保存图表的目录
@@ -362,7 +367,7 @@ def plot_singnal(prediction_df: pd.DataFrame):
         # 绘制价格曲线
         ax.plot(
             date_df["timestamp"],
-            date_df["price_index"],
+            date_df["price_data"],
             color="gray",
             alpha=0.7,
             linewidth=1,
@@ -374,29 +379,23 @@ def plot_singnal(prediction_df: pd.DataFrame):
             if not signal_points.empty:
                 ax.scatter(
                     signal_points["timestamp"],
-                    signal_points["price_index"],
+                    signal_points["price_data"],
                     color=signal_colors[signal],
                     s=50,
                     marker="^" if signal == 1 else ("o" if signal == 0 else "v"),
-                    label=(
-                        signal_labels[signal] if signal != 0 else None
-                    ),  # 不显示无信号的图例
-                    alpha=0.7 if signal != 0 else 0.3,  # 降低无信号点的不透明度
+                    label=(signal_labels[signal] if signal != 0 else None),
+                    alpha=0.7 if signal != 0 else 0.3,
                     edgecolors="black" if signal != 0 else None,
                     linewidth=1,
                 )
 
         # 添加高置信度信号标记（如果有概率列）
         if all(col in date_df.columns for col in ["prob_class_0", "prob_class_2"]):
-            # 高置信度做空信号 (prob_class_0 > 0.7)
-            high_conf_short = date_df[
-                # (date_df["predicted"] == -1) & (date_df["prob_class_0"] > 0.7)
-                (date_df["predicted"] == -1)
-            ]
+            high_conf_short = date_df[(date_df["predicted"] == -1)]
             if not high_conf_short.empty:
                 ax.scatter(
                     high_conf_short["timestamp"],
-                    high_conf_short["price_index"],
+                    high_conf_short["price_data"],
                     color=signal_colors[-1],
                     s=100,
                     marker="v",
@@ -405,15 +404,11 @@ def plot_singnal(prediction_df: pd.DataFrame):
                     linewidth=1.5,
                 )
 
-            # 高置信度做多信号 (prob_class_2 > 0.7)
-            high_conf_long = date_df[
-                # (date_df["predicted"] == 1) & (date_df["prob_class_2"] > 0.7)
-                (date_df["predicted"] == 1)
-            ]
+            high_conf_long = date_df[(date_df["predicted"] == 1)]
             if not high_conf_long.empty:
                 ax.scatter(
                     high_conf_long["timestamp"],
-                    high_conf_long["price_index"],
+                    high_conf_long["price_data"],
                     color=signal_colors[1],
                     s=100,
                     marker="^",
@@ -485,10 +480,31 @@ def plot_overall_signals(df, save_dir):
     import matplotlib.pyplot as plt
     import matplotlib.dates as mdates
 
-    fig, ax = plt.subplots(figsize=(16, 8))
+    # 添加中文支持
+    # plt.rcParams["font.sans-serif"] = [
+    #     "SimHei",
+    #     "DejaVu Sans",
+    #     "Arial Unicode MS",
+    #     "sans-serif",
+    # ]  # 用来正常显示中文
+    # plt.rcParams["axes.unicode_minus"] = False  # 用来正常显示负号
+    from matplotlib import rcParams
 
-    # 绘制价格曲线
-    ax.plot(df["timestamp"], df["price_index"], color="gray", alpha=0.7, linewidth=1)
+    rcParams["font.family"] = "sans-serif"
+    rcParams["font.sans-serif"] = [
+        "Noto Sans CJK JP",
+        "Noto Sans CJK TC",
+        "Noto Sans CJK SC",
+        "WenQuanYi Micro Hei",
+        "Microsoft YaHei",
+        "SimHei",
+        "Arial Unicode MS",
+    ]
+    fig, ax = plt.subplots(figsize=(16, 8))
+    df["price_data"] = df["actual_close"]
+
+    # 绘制价格曲线，使用实际价格
+    ax.plot(df["timestamp"], df["price_data"], color="gray", alpha=0.7, linewidth=1)
 
     # 设置信号颜色映射
     signal_colors = {-1: "red", 0: "gray", 1: "green"}
@@ -499,9 +515,9 @@ def plot_overall_signals(df, save_dir):
         if not signal_points.empty:
             ax.scatter(
                 signal_points["timestamp"],
-                signal_points["price_index"],
+                signal_points["price_data"],
                 color=signal_colors[signal],
-                s=30,  # 更小的点，因为数据可能更多
+                s=30,
                 marker="^" if signal == 1 else "v",
                 alpha=0.7,
                 edgecolors="black",
