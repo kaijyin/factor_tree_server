@@ -96,6 +96,320 @@ def analyze_feature_importance(model, feature_names: List[str], top_n: int = 20)
     return feature_importance, factor_group_importance
 
 
+def evaluate_classification_trading_strategy(
+    prediction_df: pd.DataFrame,
+    transaction_cost: float = 0.0005,
+):
+    """
+    评估分类模型的交易策略，包含完整的开平仓逻辑、止盈止损和最大持仓时间限制
+
+    Args:
+        prediction_df: 包含预测结果的DataFrame，需包含timestamp, predicted, actual_return, actual_close列
+        transaction_cost: 交易成本（单边）
+
+    Returns:
+        包含策略表现指标的字典
+    """
+    logger.info("开始评估分类模型交易策略...")
+
+    # 复制DataFrame以避免修改原始数据
+    df = prediction_df.copy()
+
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
+
+    # 初始化列
+    df["position"] = 0  # 当前持仓：1=多头，-1=空头，0=不持仓
+    df["entry_price"] = 0.0  # 开仓价格
+    df["entry_time"] = pd.NaT  # 开仓时间
+    df["exit_price"] = 0.0  # 平仓价格
+    df["exit_time"] = pd.NaT  # 平仓时间
+    df["trade_return"] = 0.0  # 交易收益率
+    df["trade_cost"] = 0.0  # 交易成本
+    df["reason"] = ""  # 平仓原因
+
+    # 添加连续信号计数
+    df["signal_same"] = (df["predicted"] == df["predicted"].shift(1)).astype(int)
+    df["signal_group"] = (~df["signal_same"]).cumsum()
+    df["signal_streak"] = df.groupby("signal_group")["signal_same"].cumsum() + 1
+
+    # 当前持仓信息
+    position = 0
+    entry_price = 0.0
+    entry_time = None
+    last_trade_time = None
+
+    # 遍历时间点模拟交易
+    for i in range(len(df)):
+        current_time = df.iloc[i]["timestamp"]
+        current_price = df.iloc[i]["actual_close"]
+        signal = df.iloc[i]["predicted"]
+        signal_streak = df.iloc[i]["signal_streak"]
+
+        # 检查是否有足够的置信度
+        has_confidence = True
+        if (
+            "prob_class_0" in df.columns
+            and "prob_class_1" in df.columns
+            and "prob_class_2" in df.columns
+        ):
+            prob_short = df.iloc[i]["prob_class_0"]  # 做空概率
+            prob_long = df.iloc[i]["prob_class_2"]  # 做多概率
+
+            if signal == -1 and prob_short < config.min_probability:
+                has_confidence = False
+            elif signal == 1 and prob_long < config.min_probability:
+                has_confidence = False
+
+        # 未持仓时考虑开仓
+        if position == 0:
+            # 检查开仓条件：信号非零，连续次数达到要求，置信度足够
+            if (
+                signal != 0
+                and signal_streak >= config.min_signal_count
+                and has_confidence
+            ):
+
+                # 检查交易间隔
+                if (
+                    last_trade_time is None
+                    or (current_time - last_trade_time).total_seconds() / 60
+                    >= config.min_signal_interval
+                ):
+                    # 开仓
+                    position = signal
+                    entry_price = current_price
+                    entry_time = current_time
+
+                    # 记录开仓信息
+                    df.loc[i, "position"] = position
+                    df.loc[i, "entry_price"] = entry_price
+                    df.loc[i, "entry_time"] = entry_time
+                    df.loc[i, "trade_cost"] = transaction_cost
+
+        # 已持仓时考虑平仓
+        elif position != 0:
+            # 计算当前持仓时间（分钟）
+            holding_time = (current_time - entry_time).total_seconds() / 60
+
+            # 计算当前收益率（考虑做多和做空）
+            if position == 1:  # 多头
+                current_return = (current_price / entry_price) - 1
+            else:  # 空头
+                current_return = 1 - (current_price / entry_price)
+
+            # 检查平仓条件
+            close_position = False
+            reason = ""
+
+            # 1. 止盈
+            if current_return >= config.take_profit:
+                close_position = True
+                reason = "止盈"
+
+            # 2. 止损
+            elif current_return <= -config.max_drawdown:
+                close_position = True
+                reason = "止损"
+
+            # 3. 最大持仓时间
+            elif holding_time >= config.max_hold_time:
+                close_position = True
+                reason = "到期平仓"
+
+            # 4. 反向信号（如果信号与当前持仓方向相反且满足条件）
+            elif (
+                signal == -position
+                and signal_streak >= config.min_signal_count
+                and has_confidence
+            ):
+                close_position = True
+                reason = "反向信号"
+
+            # 执行平仓
+            if close_position:
+                # 记录平仓信息
+                df.loc[i, "position"] = 0
+                df.loc[i, "exit_price"] = current_price
+                df.loc[i, "exit_time"] = current_time
+                df.loc[i, "trade_cost"] += transaction_cost  # 加上平仓成本
+                df.loc[i, "reason"] = reason
+
+                # 计算交易收益
+                if position == 1:  # 多头平仓
+                    df.loc[i, "trade_return"] = (
+                        (current_price / entry_price) - 1 - df.loc[i, "trade_cost"]
+                    )
+                else:  # 空头平仓
+                    df.loc[i, "trade_return"] = (
+                        1 - (current_price / entry_price) - df.loc[i, "trade_cost"]
+                    )
+
+                # 更新交易状态
+                position = 0
+                last_trade_time = current_time
+            else:
+                # 如果不平仓，则继续持有
+                df.loc[i, "position"] = position
+
+        # 更新每个时间点的持仓状态
+        df.loc[i, "position"] = position
+
+    # 如果结束时仍有持仓，按最后价格强制平仓
+    if position != 0:
+        last_idx = len(df) - 1
+        last_price = df.iloc[last_idx]["actual_close"]
+
+        df.loc[last_idx, "position"] = 0
+        df.loc[last_idx, "exit_price"] = last_price
+        df.loc[last_idx, "exit_time"] = df.iloc[last_idx]["timestamp"]
+        df.loc[last_idx, "trade_cost"] += transaction_cost
+        df.loc[last_idx, "reason"] = "结束平仓"
+
+        if position == 1:  # 多头平仓
+            df.loc[last_idx, "trade_return"] = (
+                (last_price / entry_price) - 1 - df.loc[last_idx, "trade_cost"]
+            )
+        else:  # 空头平仓
+            df.loc[last_idx, "trade_return"] = (
+                1 - (last_price / entry_price) - df.loc[last_idx, "trade_cost"]
+            )
+
+    # 计算交易统计数据
+    trades = df[df["trade_return"] != 0].copy()
+    total_trades = len(trades)
+
+    if total_trades > 0:
+        win_trades = len(trades[trades["trade_return"] > 0])
+        win_ratio = win_trades / total_trades * 100
+        avg_win = (
+            trades[trades["trade_return"] > 0]["trade_return"].mean()
+            if win_trades > 0
+            else 0
+        )
+        avg_loss = (
+            trades[trades["trade_return"] < 0]["trade_return"].mean()
+            if len(trades[trades["trade_return"] < 0]) > 0
+            else 0
+        )
+        profit_factor = (
+            abs(avg_win * win_trades / (avg_loss * (total_trades - win_trades)))
+            if avg_loss != 0 and (total_trades - win_trades) > 0
+            else float("inf")
+        )
+
+        # 计算累积收益
+        df["strategy_return"] = np.zeros(len(df))
+        df.loc[trades.index, "strategy_return"] = trades["trade_return"]
+        df["cum_strategy"] = (1 + df["strategy_return"]).cumprod() - 1
+
+        # 计算基准收益（买入持有）
+        df["cum_actual"] = (1 + df["actual_return"]).cumprod() - 1
+
+        # 计算夏普比率
+        trading_minutes_per_day = 1440  # 24小时交易
+        trading_days_per_year = 365  # 全年交易天数
+        prediction_horizon = 30  # 预测周期(分钟)
+        annual_factor = (
+            trading_minutes_per_day * trading_days_per_year
+        ) / prediction_horizon
+
+        strategy_mean = df["strategy_return"].mean()
+        strategy_std = df["strategy_return"].std()
+        sharpe_ratio = (
+            strategy_mean / strategy_std * np.sqrt(annual_factor)
+            if strategy_std > 0
+            else 0
+        )
+
+        # 计算最大回撤
+        def calculate_max_drawdown(returns):
+            cum_returns = (1 + returns).cumprod()
+            running_max = cum_returns.cummax()
+            drawdown = (cum_returns / running_max) - 1
+            return drawdown.min()
+
+        max_drawdown = calculate_max_drawdown(df["strategy_return"])
+
+        # 计算年化收益率
+        annualized_return = ((1 + df["strategy_return"].mean()) ** annual_factor) - 1
+    else:
+        win_ratio = 0
+        avg_win = 0
+        avg_loss = 0
+        profit_factor = 0
+        sharpe_ratio = 0
+        max_drawdown = 0
+        annualized_return = 0
+        df["cum_strategy"] = 0
+        df["cum_actual"] = (1 + df["actual_return"]).cumprod() - 1
+
+    # 打印交易统计
+    logger.info(f"总交易次数: {total_trades}")
+    logger.info(f"胜率: {win_ratio:.2f}%")
+    logger.info(f"平均盈利: {avg_win:.4f}")
+    logger.info(f"平均亏损: {avg_loss:.4f}")
+    logger.info(f"盈亏比: {profit_factor:.2f}")
+    logger.info(f"年化收益率: {annualized_return:.4f}")
+    logger.info(f"夏普比率: {sharpe_ratio:.4f}")
+    logger.info(f"最大回撤: {max_drawdown:.4f}")
+
+    # 按平仓原因统计
+    if total_trades > 0:
+        reason_counts = trades["reason"].value_counts()
+        logger.info("\n平仓原因统计:")
+        for reason, count in reason_counts.items():
+            logger.info(f"{reason}: {count} 次 ({count/total_trades*100:.1f}%)")
+
+    # 可视化策略收益
+    plt.figure(figsize=(12, 6))
+
+    if "timestamp" in df.columns:
+        plt.plot(df["timestamp"], df["cum_actual"], label="Benchmark (Buy & Hold)")
+        plt.plot(df["timestamp"], df["cum_strategy"], label="Strategy")
+        plt.gcf().autofmt_xdate()  # 自动格式化日期标签
+    else:
+        plt.plot(df.index, df["cum_actual"], label="Benchmark (Buy & Hold)")
+        plt.plot(df.index, df["cum_strategy"], label="Strategy")
+
+    plt.xlabel("Date/Time")
+    plt.ylabel("Cumulative Return")
+    plt.title("Classification Trading Strategy Performance")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(
+        os.path.join(config.logdir, "classification_trading_strategy.png"), dpi=300
+    )
+    plt.close()
+
+    # 保存交易结果
+    df.to_csv(
+        os.path.join(config.logdir, "classification_trading_results.csv"), index=False
+    )
+
+    # 如果有交易，保存详细交易记录
+    if total_trades > 0:
+        trade_details = df[
+            (~df["entry_time"].isna()) | (~df["exit_time"].isna())
+        ].copy()
+        trade_details.to_csv(
+            os.path.join(config.logdir, "classification_trade_details.csv"), index=False
+        )
+
+    # 返回结果
+    return {
+        "total_trades": total_trades,
+        "win_ratio": win_ratio,
+        "avg_win": avg_win,
+        "avg_loss": avg_loss,
+        "profit_factor": profit_factor,
+        "strattegy_return": annualized_return,
+        "sharpe_ratio": sharpe_ratio,
+        "max_drawdown": max_drawdown,
+        "results_df": df,
+    }
+
+
 def evaluate_trading_strategy(
     prediction_df: pd.DataFrame,
     threshold: float = 0.0003,
@@ -315,15 +629,6 @@ def plot_singnal(prediction_df: pd.DataFrame):
     import matplotlib.dates as mdates
     from matplotlib.patches import Patch
 
-    # 添加中文支持
-    # plt.rcParams["font.sans-serif"] = [
-    #     "SimHei",
-    #     "DejaVu Sans",
-    #     "Arial Unicode MS",
-    #     "sans-serif",
-    # ]  # 用来正常显示中文
-
-    # plt.rcParams["axes.unicode_minus"] = False  # 用来正常显示负号
     from matplotlib import rcParams
 
     rcParams["font.family"] = "sans-serif"
@@ -337,7 +642,8 @@ def plot_singnal(prediction_df: pd.DataFrame):
         "Arial Unicode MS",
     ]
     # 检查必要的列是否存在
-    required_cols = ["timestamp", "predicted"]
+    required_cols = ["timestamp", "predicted", "actual", "actual_close"]
+
     if not all(col in prediction_df.columns for col in required_cols):
         logger.error(f"预测数据缺少必要的列: {required_cols}")
         return
@@ -482,7 +788,104 @@ def plot_singnal(prediction_df: pd.DataFrame):
     logger.info(f"每日价格与信号图已保存到 {signals_dir} 目录")
 
     # 额外创建一个全局视图
-    plot_overall_signals(df, config.logdir)
+    # plot_overall_signals(df, config.logdir)
+    _plot_overall_signal_comparison(df, config.logdir)
+
+
+def _plot_overall_signal_comparison(df, save_dir):
+    """绘制整体时间段的预测与实际信号对比概览图"""
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+
+    from matplotlib import rcParams
+
+    rcParams["font.family"] = "sans-serif"
+    rcParams["font.sans-serif"] = [
+        "Noto Sans CJK JP",
+        "Noto Sans CJK TC",
+        "Noto Sans CJK SC",
+        "WenQuanYi Micro Hei",
+        "Microsoft YaHei",
+        "SimHei",
+        "Arial Unicode MS",
+    ]
+
+    fig, ax = plt.subplots(figsize=(16, 8))
+
+    # 绘制价格曲线
+    ax.plot(df["timestamp"], df["price_data"], color="gray", alpha=0.7, linewidth=1)
+
+    # 设置信号颜色映射
+    signal_colors = {-1: "red", 0: "gray", 1: "green"}
+
+    # 添加预测信号
+    for signal in [-1, 1]:  # 只关注多空信号
+        signal_points = df[df["predicted"] == signal]
+        if not signal_points.empty:
+            ax.scatter(
+                signal_points["timestamp"],
+                signal_points["price_data"],
+                color=signal_colors[signal],
+                s=30,
+                marker="^" if signal == 1 else "v",  # 三角形标记预测信号
+                label=f"预测{'做多' if signal==1 else '做空'}",
+                alpha=0.7,
+                edgecolors="black",
+                linewidth=0.5,
+            )
+
+    # 添加实际信号
+    for signal in [-1, 1]:
+        signal_points = df[df["actual"] == signal]
+        if not signal_points.empty:
+            ax.scatter(
+                signal_points["timestamp"],
+                signal_points["price_data"],
+                color=signal_colors[signal],
+                s=20,
+                marker="o",  # 圆形标记实际信号
+                label=f"实际{'做多' if signal==1 else '做空'}",
+                alpha=0.4,
+                edgecolors="black",
+                linewidth=0.5,
+            )
+
+    # 格式化x轴日期
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator())
+    fig.autofmt_xdate()
+
+    # 添加网格和标题
+    ax.grid(True, linestyle="--", alpha=0.6)
+    ax.set_title("全时段价格走势与预测/实际信号对比", fontsize=15)
+    ax.set_xlabel("日期", fontsize=12)
+    ax.set_ylabel("价格", fontsize=12)
+
+    # 去除重复的图例项
+    handles, labels = [], []
+    seen_labels = set()
+    for h, l in zip(*ax.get_legend_handles_labels()):
+        if l not in seen_labels:
+            handles.append(h)
+            labels.append(l)
+            seen_labels.add(l)
+
+    ax.legend(handles, labels, loc="best")
+
+    # 添加整体一致性统计
+    agreement = (df["predicted"] == df["actual"]).mean() * 100
+    info_text = f"预测与实际信号一致性: {agreement:.1f}%"
+    plt.figtext(
+        0.92,
+        0.02,
+        info_text,
+        horizontalalignment="right",
+        bbox=dict(facecolor="white", alpha=0.8, boxstyle="round,pad=0.5"),
+    )
+
+    plt.tight_layout()
+    plt.savefig(os.path.join(save_dir, "signal_comparison_overview.png"), dpi=300)
+    plt.close()
 
 
 def plot_overall_signals(df, save_dir):

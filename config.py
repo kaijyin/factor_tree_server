@@ -112,9 +112,9 @@ train_symbols = [
 # train_start_date = "20230101"  # Start date
 # train_end_date = "20230501"  # End date
 
-train_start_date = "20230101"  # Start date
+train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
-train_end_date = "20230301"  # End date
+train_end_date = "20241230"  # End date
 
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
@@ -128,25 +128,26 @@ max_loss = 0.002
 
 # 交易策略
 # 开仓
+
 # 最小置信度
 min_probability = 0.5
 # 最少连续信号出现的次数
-min_signal_count = 3
+min_signal_count = 2
 
-# 最大持仓数量,同时持有的仓位数量
-max_position = 5
+# 最小开仓时间间隔
+min_signal_interval = 5
+
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.002
+max_drawdown = 1
 # 止盈限制,
-# 到达止盈限制的一半后，如果信号还是同向，则加仓一倍。
-# 如果预期不会涨，就平一半
-# 到达止盈限制后，平仓
-take_profit = 0.01
+
+# 某个仓位到达止盈限制后，平仓
+take_profit = 1
 
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
 
-eval_start_date = "20240101"  # Start date
-eval_end_date = "20240301"  # End date
+eval_start_date = "20250101"  # Start date
+eval_end_date = "20250301"  # End date

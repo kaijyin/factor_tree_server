@@ -82,76 +82,6 @@ class FactorDataLoader:
 
         logger.info(f"加载了 {len(self.expression_mapping)} 个因子表达式")
 
-    def load_factor_data(self, factors_to_use: List[str]) -> pd.DataFrame:
-        """
-        加载指定因子的所有数据,把因子数据按照timestamp为索引合并成一个数据框,
-        [timestamp,factor1_symbol1,factor1_symbol2,factor2_symbol1,...]
-
-        Args:
-            factors_to_use: 要加载的因子列表
-
-        Returns:
-            合并后的因子数据框
-        """
-
-        # 导入因子加载器
-        from load_data.factor_loader import get_factor_data
-
-        # 调用独立的因子加载函数
-        return get_factor_data(
-            factors_to_use=factors_to_use,
-            symbols=self.train_symbols,
-            start_date=self.start_date,
-            end_date=self.end_date,
-            frequency=self.frequency,
-            data_format=self.data_format,
-        )
-
-    def load_target_returns(self, ret_frequency: str) -> pd.DataFrame:
-        """
-        加载目标收益率数据，正确处理跨天K线
-
-        Args:
-            ret_frequency: 收益率频率，如"30m"
-
-        Returns:
-            收益率数据框
-        """
-        # 计算收益率的时间步长
-        from load_data.kline_loader import get_target_price
-
-        price_df = get_target_price(
-            symbols=self.train_symbols,
-            start_date=self.start_date,
-            end_date=self.end_date,
-            frequency=self.frequency,
-        )
-        # 计算对数收益率
-        ret_step = int(
-            pd.Timedelta(ret_frequency).total_seconds()
-            / pd.Timedelta(self.frequency).total_seconds()
-        )
-
-        # 创建结果DataFrame，保留时间戳列
-        returns_df = pd.DataFrame()
-        returns_df["timestamp"] = price_df["timestamp"]
-
-        # 为每个品种计算收益率
-        for symbol in self.train_symbols:
-            symbol_key = symbol.lower().replace("/", "_")
-            price_col = price_df[f"{symbol_key}_close"]
-
-            returns_df[f"{symbol_key}_next_return"] = price_col.pct_change(
-                ret_step
-            ).shift(-ret_step)
-            returns_df[f"{symbol_key}_close"] = price_col
-
-        logger.info(
-            f"成功加载 {len(self.train_symbols)} 个品种的收益率数据, {len(returns_df)} 行"
-        )
-
-        return returns_df
-
     def generate_features(
         self, factor_df: pd.DataFrame, windows: List[int] = [5, 10, 20]
     ) -> pd.DataFrame:
@@ -216,6 +146,118 @@ class FactorDataLoader:
 
         return df
 
+    def load_factor_data(self, factors_to_use: List[str]) -> pd.DataFrame:
+        """
+        加载指定因子的所有数据,把因子数据按照timestamp为索引合并成一个数据框,
+        [timestamp,factor1_symbol1,factor1_symbol2,factor2_symbol1,...]
+
+        Args:
+            factors_to_use: 要加载的因子列表
+
+        Returns:
+            合并后的因子数据框
+        """
+
+        # 导入因子加载器
+        from load_data.factor_loader import get_factor_data
+
+        # 调用独立的因子加载函数
+        return get_factor_data(
+            factors_to_use=factors_to_use,
+            symbols=self.train_symbols,
+            start_date=self.start_date,
+            end_date=self.end_date,
+            frequency=self.frequency,
+            data_format=self.data_format,
+        )
+
+    def load_target_returns(self, ret_frequency: str) -> pd.DataFrame:
+        """
+        加载目标收益率数据，正确处理跨天K线
+
+        Args:
+            ret_frequency: 收益率频率，如"30m"
+
+        Returns:
+            收益率数据框
+        """
+        # 计算收益率的时间步长
+        from load_data.kline_loader import get_target_price
+
+        price_df = get_target_price(
+            symbols=self.train_symbols,
+            start_date=self.start_date,
+            end_date=self.end_date,
+            frequency=self.frequency,
+        )
+        # 计算对数收益率
+        ret_step = int(
+            pd.Timedelta(ret_frequency).total_seconds()
+            / pd.Timedelta(self.frequency).total_seconds()
+        )
+
+        # 创建结果DataFrame，保留时间戳列
+        returns_df = pd.DataFrame()
+        returns_df["timestamp"] = price_df["timestamp"]
+
+        # 为每个品种计算收益率
+        # for symbol in self.train_symbols:
+        #     symbol_key = symbol.lower().replace("/", "_")
+        #     price_col = price_df[f"{symbol_key}_close"]
+        # log_prices = np.log(price_df[price_col])
+        # 对数收益率
+        # returns_df[f"{symbol_key}_next_return"] = (
+        #     log_prices.shift(-ret_step) - log_prices
+        # )
+
+        # returns_df[f"{symbol_key}_next_return"] = price_col.pct_change(
+        #     ret_step
+        # ).shift(-ret_step)
+
+        # returns_df[f"{symbol_key}_close"] = price_col
+
+        # 先搞一个基础版，就max判断收益率和min判断损失
+        for symbol in self.train_symbols:
+            symbol_key = symbol.lower().replace("/", "_")
+            price_col = price_df[f"{symbol_key}_close"]
+
+            returns_df[f"{symbol_key}_close"] = price_col
+
+            # 计算对数价格
+            # log_price = np.log(price_col)
+
+            # 反转序列顺序，这样普通的rolling就变成了向前看
+            # reverse_log_price = log_price.iloc[::-1]
+            reverse_log_price = price_col.iloc[::-1]
+
+            # 使用常规rolling计算滚动最大值和最小值
+            reverse_max = reverse_log_price.rolling(window=ret_step + 1).max()
+            reverse_min = reverse_log_price.rolling(window=ret_step + 1).min()
+
+            # 将结果再次反转回正常顺序
+            forward_max = reverse_max.iloc[::-1]
+            forward_min = reverse_min.iloc[::-1]
+
+            returns_df[f"{symbol_key}_next_return"] = price_col.pct_change(
+                ret_step
+            ).shift(-ret_step)
+
+            # 计算最大收益率和最小收益率
+            # returns_df[f"{symbol_key}_max_return"] = forward_max - log_price
+            # returns_df[f"{symbol_key}_min_return"] = forward_min - log_price
+            returns_df[f"{symbol_key}_max_return"] = (
+                forward_max - price_col
+            ) / price_col
+            returns_df[f"{symbol_key}_min_return"] = (
+                forward_min - price_col
+            ) / price_col
+
+        logger.info(
+            f"成功加载 {len(self.train_symbols)} 个品种的收益率数据, {len(returns_df)} 行"
+        )
+
+        return returns_df
+
     def prepare_model_data(
         self,
         factors_to_use: List[str],
@@ -223,7 +265,8 @@ class FactorDataLoader:
         generate_features: bool = False,
         force_recache=False,
         prediction_type="regression",
-        classification_threshold=0.001,
+        classification_threshold=0.01,
+        classification_tolerance=0.002,
     ) -> dict:
         """
         准备用于模型训练的数据
@@ -250,8 +293,11 @@ class FactorDataLoader:
             "ret_freq": config.ret_frequency,
             "prediction_type": prediction_type,
             "threshold": classification_threshold,
+            "torlerance": classification_tolerance,
             "train_symbols": self.train_symbols,
             "freq": self.frequency,
+            "min_return": config.min_return,
+            "max_loss": config.max_loss,
             "factors": "_".join(factors_to_use),
         }
         param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
@@ -301,7 +347,16 @@ class FactorDataLoader:
         return_columns = [
             col for col in merged_df.columns if col.endswith("_next_return")
         ]
+        max_return_columns = [
+            col for col in merged_df.columns if col.endswith("_max_return")
+        ]
+        min_return_columns = [
+            col for col in merged_df.columns if col.endswith("_min_return")
+        ]
+
         close_columns = [col for col in merged_df.columns if col.endswith("_close")]
+        max_columns = [col for col in merged_df.columns if col.endswith("_max_return")]
+        min_columns = [col for col in merged_df.columns if col.endswith("_min_return")]
 
         acutual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
 
@@ -311,12 +366,27 @@ class FactorDataLoader:
 
         # 添加分类目标变量,通过对收益率筛选
         merged_df["target_classification"] = 0
+        # 获取最大和最小收益率列名
+        symbol_key = target_symbol.lower().replace("/", "_")
+        max_return_colname = f"{symbol_key}_max_return"
+        min_return_colname = f"{symbol_key}_min_return"
+        # 1. 做多信号: 最大收益超过阈值且反向损失在容忍范围内
         merged_df.loc[
-            merged_df[acutual_return_colname] > classification_threshold,
+            (merged_df[max_return_colname] > classification_threshold)  # 上涨空间足够大
+            & (
+                merged_df[min_return_colname] >= -classification_tolerance
+            ),  # 下跌风险可控
             "target_classification",
         ] = 1
+
+        # 2. 做空信号: 最大下跌超过阈值且反向收益在容忍范围内
         merged_df.loc[
-            merged_df[acutual_return_colname] < -classification_threshold,
+            (
+                merged_df[min_return_colname] < -classification_threshold
+            )  # 下跌空间足够大
+            & (
+                merged_df[max_return_colname] <= classification_tolerance
+            ),  # 上涨风险可控
             "target_classification",
         ] = -1
 
@@ -343,6 +413,8 @@ class FactorDataLoader:
             ]
             + return_columns
             + close_columns
+            + max_return_columns
+            + min_return_columns
         ]
 
         # 为LightGBM模型添加时间特征
@@ -380,14 +452,11 @@ class FactorDataLoader:
             f"训练集: {len(train_df)} 行, 验证集: {len(val_df)} 行, 测试集: {len(test_df)} 行"
         )
 
-        # TODO:模型训练应该用所有数据标准化吗?会不会有未来数据泄露?
-        # 这里是用训练数据得到一个标准化器，然后用这个标准化器来转换验证集和测试集
-        # 后续预测的时候也要用这个标准化器来转换
-
         # train_features = train_df[feature_columns]
         # val_features = val_df[feature_columns]
         # test_features = test_df[feature_columns]
         # 标准化特征（使用训练集的均值和标准差）
+        # 不同数据集单独标准化，防止数据泄露
         scaler = StandardScaler()
         train_features = scaler.fit_transform(train_df[feature_columns])
         val_features = scaler.transform(val_df[feature_columns])
@@ -457,7 +526,8 @@ class FactorDataLoader:
         generate_features: bool = False,
         prediction_type="regression",
         force_recache=False,
-        classification_threshold=0.001,
+        classification_threshold=0.01,
+        classification_tolerance=0.002,
     ) -> dict:
         """
         准备用于模型评估的数据（不划分训练集和测试集）
@@ -515,18 +585,21 @@ class FactorDataLoader:
         # 获取因子数据
         factor_df = self.load_factor_data(factors_to_use)
 
-        # 对因子异常值用0填充，表示因子无效
+        # 对因子异常值用0填充，表示因子无效,
+        # 编写因子和回测的时候,都应该认为因子偏离0越远越有效,越靠近0效果越差
+        # 这样最后填充0值就不会影响模型训练
         factor_df = factor_df.replace([np.inf, -np.inf], 0)  # 处理无穷值
         factor_df = factor_df.fillna(0)  # 填充NaN值为0
 
         # 获取收益率数据
         returns_df = self.load_target_returns(config.ret_frequency)
 
-        # 合并因子和收益率数据 - 只使用timestamp作为连接键
-        merged_df = pd.merge(factor_df, returns_df, on="timestamp", how="inner")
+        # 合并因子和收益率数据
+        merged_df = pd.merge(factor_df, returns_df, on=["timestamp"], how="inner")
         logger.info(f"合并后的数据: {len(merged_df)} 行")
 
-        # 去除包含NaN的行
+        # 去除包含NaN的行,
+        # 即收益率为NaN的行，就最末尾的几行数据
         nan_count_before = len(merged_df)
         merged_df = merged_df.dropna()
         logger.info(
@@ -537,33 +610,59 @@ class FactorDataLoader:
         if generate_features:
             merged_df = self.generate_features(merged_df)
 
-        # 处理目标变量
         return_columns = [
             col for col in merged_df.columns if col.endswith("_next_return")
         ]
+        max_return_columns = [
+            col for col in merged_df.columns if col.endswith("_max_return")
+        ]
+        min_return_columns = [
+            col for col in merged_df.columns if col.endswith("_min_return")
+        ]
 
         close_columns = [col for col in merged_df.columns if col.endswith("_close")]
-        actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
-        actual_close_colname = f"{target_symbol.lower().replace("/","_")}_close"
+        max_columns = [col for col in merged_df.columns if col.endswith("_max_return")]
+        min_columns = [col for col in merged_df.columns if col.endswith("_min_return")]
 
-        # 添加回归目标变量
-        merged_df["target_regression"] = merged_df[actual_return_colname]
+        acutual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
 
-        # 添加分类目标变量
+        merged_df["target_regression"] = merged_df[acutual_return_colname]
+
+        # load_data时不管你用什么模型，我只定义目标变量
+
+        # 添加分类目标变量,通过对收益率筛选
         merged_df["target_classification"] = 0
+        # 获取最大和最小收益率列名
+        symbol_key = target_symbol.lower().replace("/", "_")
+        max_return_colname = f"{symbol_key}_max_return"
+        min_return_colname = f"{symbol_key}_min_return"
+        # 1. 做多信号: 最大收益超过阈值且反向损失在容忍范围内
         merged_df.loc[
-            merged_df[actual_return_colname] > classification_threshold,
+            (merged_df[max_return_colname] > classification_threshold)  # 上涨空间足够大
+            & (
+                merged_df[min_return_colname] >= -classification_tolerance
+            ),  # 下跌风险可控
             "target_classification",
         ] = 1
+
+        # 2. 做空信号: 最大下跌超过阈值且反向收益在容忍范围内
         merged_df.loc[
-            merged_df[actual_return_colname] < -classification_threshold,
+            (
+                merged_df[min_return_colname] < -classification_threshold
+            )  # 下跌空间足够大
+            & (
+                merged_df[max_return_colname] <= classification_tolerance
+            ),  # 上涨风险可控
             "target_classification",
         ] = -1
 
         # 根据预测类型选择目标变量
         merged_df["target"] = merged_df[f"target_{prediction_type}"]
-        merged_df["actual_return"] = merged_df[actual_return_colname]
-        merged_df["actual_close"] = merged_df[actual_close_colname]
+
+        merged_df["actual_return"] = merged_df[acutual_return_colname]
+
+        acutual_close_colname = f"{target_symbol.lower().replace('/','_')}_close"
+        merged_df["actual_close"] = merged_df[acutual_close_colname]
 
         # 特征列和目标列
         feature_columns = [
@@ -580,6 +679,8 @@ class FactorDataLoader:
             ]
             + return_columns
             + close_columns
+            + max_return_columns
+            + min_return_columns
         ]
 
         # 为LightGBM模型添加时间特征
@@ -601,7 +702,7 @@ class FactorDataLoader:
         ]
         feature_columns = feature_columns + time_features
 
-        # 按时间顺序排序数据
+        # 划分训练、验证和测试集（按时间顺序）
         merged_df = merged_df.sort_values("timestamp")
 
         # 标准化特征

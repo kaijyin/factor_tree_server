@@ -32,6 +32,7 @@ from model_helper import (
     analyze_feature_importance,
     plot_singnal,
     evaluate_trading_strategy,
+    evaluate_classification_trading_strategy,
 )
 from model_dataloader import FactorDataLoader
 
@@ -265,6 +266,22 @@ class LGBMFinanceModel(BaseEstimator):
         if optimize_hyperparams:
             self.best_params = self.optimize_hyperparams(X, y, sample_weight)
             params = self.best_params
+            # {
+            #     "n_estimators": 684,
+            #     "learning_rate": 0.0588504931025277,
+            #     "num_leaves": 20,
+            #     "max_depth": 12,
+            #     "min_child_samples": 72,
+            #     "subsample": 0.7820389007184249,
+            #     "colsample_bytree": 0.8969036846477706,
+            #     "reg_alpha": 0.08269360640659228,
+            #     "reg_lambda": 0.15971933577688913,
+            #     "objective": "multiclass",
+            #     "num_class": 3,
+            #     "metric": "multi_logloss",
+            #     "boosting_type": "gbdt",
+            #     "random_state": 42,
+            # }
         else:
             # 使用初始化时提供的参数
             params = {
@@ -485,6 +502,10 @@ class LGBMFinanceModel(BaseEstimator):
             transaction_cost=transaction_cost,
             prediction_type=self.prediction_type,
         )
+        # trading_results = evaluate_classification_trading_strategy(
+        #     prediction_df=pred_df,
+        #     transaction_cost=transaction_cost,
+        # )
 
         plot_singnal(prediction_df=pred_df)
 
@@ -619,6 +640,7 @@ def main():
     # 设置预测类型和阈值
     prediction_type = "classification"  # 或 "regression"
     classification_threshold = config.min_return  # 分类阈值
+    classification_tolerance = config.max_loss
 
     # 准备模型数据
     data = data_loader.prepare_model_data(
@@ -627,13 +649,14 @@ def main():
         prediction_type=prediction_type,
         # force_recache=True,
         classification_threshold=classification_threshold,
+        classification_tolerance=classification_tolerance,
     )
 
     # 创建对应类型的模型
     if prediction_type == "classification":
-        model = LGBMClassifierModel(optimization_trials=5)
+        model = LGBMClassifierModel(optimization_trials=15)
     else:
-        model = LGBMRegressorModel(optimization_trials=5)
+        model = LGBMRegressorModel(optimization_trials=15)
 
     # 获取模型训练所需数据
     X_train, y_train = data["X_train"], data[f"y_train_{prediction_type}"]
@@ -677,8 +700,6 @@ def main():
         "trading_results": {
             "total_trades": trading_results["total_trades"],
             "win_ratio": float(trading_results["win_ratio"]),
-            "strategy_return": float(trading_results["strategy_return"]),
-            "strategy_return_net": float(trading_results["strategy_return_net"]),
             "strategy_sharpe": float(trading_results["strategy_sharpe"]),
             "strategy_sharpe_net": float(trading_results["strategy_sharpe_net"]),
             "max_drawdown": float(trading_results["max_drawdown"]),
