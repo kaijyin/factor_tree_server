@@ -55,8 +55,16 @@ symbols = [
     "APT/USDT",
 ]
 
-expression = "ts_zscore(@close,90)"  # Factor expression
-reason = "标准化收盘价"  # Reason for the factor expression
+# -0.0646,-2.7733,1.3726,-1.2874,False,
+expression = "subtract(ts_filter_top_ratio(@close,ts_rank(@volume,13),21,0.382),ts_filter_top_ratio(imbalance(@high,@low),@volume,21,0.382))"
+# 反身性v4：38.2%量价强势股 - 同比例多空失衡股。黄金比例动态平衡策略,20240101,20250301,1m,30m,30,2025-04-21 10:22:09
+# -0.0636,-2.4784,1.9318,-1.7072,False,
+# expression = "ts_zscore(divide(ts_gammaalpha(@close,20),ts_gammabeta(@close,20)),150)"
+
+# expression = "ts_accelerate(ts_ret(@volume,1),5)"  # Factor expression
+# expression = "ts_zscore(ts_wmean(@close,@volume,30),150)"
+expression = "ts_zscore(ts_rank(@close,150),150)"  # Factor expression
+reason = "标准化价格"  # Reason for the factor expression
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间

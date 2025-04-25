@@ -8,7 +8,6 @@ import numpy as np
 import hashlib
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.preprocessing import StandardScaler
 from typing import List, Tuple, Optional
 from tqdm import tqdm
 from datetime import datetime
@@ -417,29 +416,96 @@ class FactorDataLoader:
             + min_return_columns
         ]
         # TODO:转化为循环编码
-        # df["hour_sin"] = np.sin(2 * np.pi * df["timestamp"].dt.hour / 24)
-        # df["hour_cos"] = np.cos(2 * np.pi * df["timestamp"].dt.hour / 24)
-        # df["day_sin"] = np.sin(2 * np.pi * df["timestamp"].dt.dayofweek / 7)
-        # df["day_cos"] = np.cos(2 * np.pi * df["timestamp"].dt.dayofweek / 7)
+        #  NOTE:需要时间特征的原因
+        # 是的，LGBM分类交易信号模型通常需要时间特征，因为：
+
+        # 捕捉市场周期性模式（日内效应、周效应、月效应等）
+        # 识别特定时间段的交易机会
+        # 提高模型对时间相关市场行为的适应性
+        # 循环编码的必要性与优势
+
+        # 树模型中，直接使用原始时间特征存在严重问题：
+        # 断点问题：23:59和00:01在数值上相差很大，但实际时间接近
+        # 错误关系学习：模型可能错误地认为小时23比小时0"大很多"
+        # 分裂效率低：树模型需要多次分裂才能学到周期性
+        # 循环编码的优势：
+
+        # 保持时间特征的连续性
+        # 正确表达周期性关系
+        # 允许模型识别相似时间模式
+        # 提高特征利用效率
 
         # 为LightGBM模型添加时间特征
-        # merged_df["hour"] = merged_df["timestamp"].dt.hour
-        # merged_df["minute"] = merged_df["timestamp"].dt.minute
-        # merged_df["day_of_week"] = merged_df["timestamp"].dt.dayofweek
-        # merged_df["day_of_month"] = merged_df["timestamp"].dt.day
-        # merged_df["week_of_year"] = merged_df["timestamp"].dt.isocalendar().week
-        # merged_df["month"] = merged_df["timestamp"].dt.month
+        # 小时循环编码 (24小时周期)
+        merged_df["hour_sin"] = np.sin(2 * np.pi * merged_df["timestamp"].dt.hour / 24)
+        merged_df["hour_cos"] = np.cos(2 * np.pi * merged_df["timestamp"].dt.hour / 24)
 
-        # # 添加时间特征后，更新特征列
-        # time_features = [
-        #     "hour",
-        #     "minute",
-        #     "day_of_week",
-        #     "day_of_month",
-        #     "week_of_year",
-        #     "month",
-        # ]
-        # feature_columns = feature_columns + time_features
+        # 分钟循环编码 (60分钟周期)
+        merged_df["minute_sin"] = np.sin(
+            2 * np.pi * merged_df["timestamp"].dt.minute / 60
+        )
+        merged_df["minute_cos"] = np.cos(
+            2 * np.pi * merged_df["timestamp"].dt.minute / 60
+        )
+
+        # 星期几循环编码 (7天周期)
+        merged_df["day_of_week_sin"] = np.sin(
+            2 * np.pi * merged_df["timestamp"].dt.dayofweek / 7
+        )
+        merged_df["day_of_week_cos"] = np.cos(
+            2 * np.pi * merged_df["timestamp"].dt.dayofweek / 7
+        )
+
+        # 月份循环编码 (12个月周期)
+        merged_df["month_sin"] = np.sin(
+            2 * np.pi * merged_df["timestamp"].dt.month / 12
+        )
+        merged_df["month_cos"] = np.cos(
+            2 * np.pi * merged_df["timestamp"].dt.month / 12
+        )
+
+        # 月中的日期循环编码 (约30天周期)
+        merged_df["day_of_month_sin"] = np.sin(
+            2 * np.pi * merged_df["timestamp"].dt.day / 31
+        )
+        merged_df["day_of_month_cos"] = np.cos(
+            2 * np.pi * merged_df["timestamp"].dt.day / 31
+        )
+
+        # 一年中的周数循环编码 (52周周期)
+        merged_df["week_of_year_sin"] = np.sin(
+            2 * np.pi * merged_df["timestamp"].dt.isocalendar().week / 53
+        )
+        merged_df["week_of_year_cos"] = np.cos(
+            2 * np.pi * merged_df["timestamp"].dt.isocalendar().week / 53
+        )
+
+        # 添加可能有用的组合时间特征
+        merged_df["is_weekend"] = (merged_df["timestamp"].dt.dayofweek >= 5).astype(int)
+        merged_df["is_night"] = (
+            (merged_df["timestamp"].dt.hour >= 22)
+            | (merged_df["timestamp"].dt.hour <= 5)
+        ).astype(int)
+
+        # 更新时间特征列表
+        time_features = [
+            "hour_sin",
+            "hour_cos",
+            "minute_sin",
+            "minute_cos",
+            "day_of_week_sin",
+            "day_of_week_cos",
+            "day_of_month_sin",
+            "day_of_month_cos",
+            "week_of_year_sin",
+            "week_of_year_cos",
+            "month_sin",
+            "month_cos",
+            "is_weekend",
+            "is_night",
+        ]
+
+        feature_columns = feature_columns + time_features
 
         # 划分训练、验证和测试集（按时间顺序）
         merged_df = merged_df.sort_values("timestamp")
@@ -457,15 +523,12 @@ class FactorDataLoader:
             f"训练集: {len(train_df)} 行, 验证集: {len(val_df)} 行, 测试集: {len(test_df)} 行"
         )
 
-        # train_features = train_df[feature_columns]
-        # val_features = val_df[feature_columns]
-        # test_features = test_df[feature_columns]
-        # 标准化特征（使用训练集的均值和标准差）
-        # 不同数据集单独标准化，防止数据泄露
-        scaler = StandardScaler()
-        train_features = scaler.fit_transform(train_df[feature_columns])
-        val_features = scaler.transform(val_df[feature_columns])
-        test_features = scaler.transform(test_df[feature_columns])
+        # NOTE:不要标准化，都应该在因子层面标准化，防止不同时期的因子值本身大小差异
+        # NOTE:所有因子都应该是衡量相对强度的指标，不应该包含标的本身的价格和当前时期的特定市场信息
+
+        train_features = train_df[feature_columns]
+        val_features = val_df[feature_columns]
+        test_features = test_df[feature_columns]
 
         # 准备LGBM数据集
         X_train = train_features
@@ -496,7 +559,6 @@ class FactorDataLoader:
             "train_df": train_df,
             "val_df": val_df,
             "test_df": test_df,
-            "scaler": scaler,
         }
 
         # 在返回的数据字典中也保存分类和回归标签
@@ -527,7 +589,6 @@ class FactorDataLoader:
         self,
         factors_to_use: List[str],
         target_symbol: str,
-        scaler: StandardScaler,
         generate_features: bool = False,
         prediction_type="regression",
         force_recache=False,
@@ -540,7 +601,6 @@ class FactorDataLoader:
         Args:
             factors_to_use: 要使用的因子列表
             target_symbol: 目标品种
-            scaler: 用于标准化特征的标准化器
             generate_features: 是否生成衍生特征
             force_recache: 是否强制重新计算缓存
             prediction_type: 预测类型，"regression"或"classification"
@@ -549,8 +609,6 @@ class FactorDataLoader:
         Returns:
             准备好的评估数据
         """
-        if scaler is None:
-            raise ValueError("请提供一个标准化器实例")
         # 创建缓存目录
         cache_dir = os.path.join(config.cachedir, ".model_data")
         os.makedirs(cache_dir, exist_ok=True)
@@ -709,7 +767,7 @@ class FactorDataLoader:
         merged_df = merged_df.sort_values("timestamp")
 
         # 标准化特征
-        X_eval = scaler.transform(merged_df[feature_columns])
+        X_eval = merged_df[feature_columns]
 
         y_eval = merged_df["target"].values
 

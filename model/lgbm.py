@@ -114,7 +114,6 @@ class LGBMFinanceModel(BaseEstimator):
         # 模型相关属性
         self.model = None
         self.feature_names = None
-        self.scaler = None
         self.best_params = None
         self.feature_importance_ = None
 
@@ -554,9 +553,6 @@ class LGBMFinanceModel(BaseEstimator):
                 self.feature_names, os.path.join(model_dir, "feature_names.pkl")
             )
 
-        if hasattr(self, "scaler") and self.scaler is not None:
-            joblib.dump(self.scaler, os.path.join(model_dir, "feature_scaler.pkl"))
-
         logger.info(f"模型和相关信息已保存到: {model_dir}")
 
     @classmethod
@@ -585,11 +581,6 @@ class LGBMFinanceModel(BaseEstimator):
         # 恢复参数和特征名称
         model_instance.best_params = meta.get("params")
         model_instance.feature_names = meta.get("feature_names")
-
-        # 加载特征缩放器(如果存在)
-        scaler_path = os.path.join(model_dir, "feature_scaler.pkl")
-        if os.path.exists(scaler_path):
-            model_instance.scaler = joblib.load(scaler_path)
 
         logger.info(f"从 {model_dir} 加载模型成功")
         return model_instance
@@ -667,7 +658,6 @@ def main():
 
     # 保存特征名和缩放器
     model.feature_names = data["feature_names"]
-    model.scaler = data["scaler"]
 
     # 训练模型（包含超参数优化）
     model.fit(X_train, y_train, eval_set=[(X_val, y_val)], optimize_hyperparams=True)
