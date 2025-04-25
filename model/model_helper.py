@@ -620,14 +620,14 @@ def evaluate_trading_strategy(
 
 def plot_singnal(prediction_df: pd.DataFrame):
     """
-    绘制时间序列价格和交易信号，同时显示预测信号和实际信号
+    绘制时间序列价格和交易信号，将预测信号和实际信号分别绘制在上下子图中
 
     Args:
         prediction_df: 包含预测信号的DataFrame，需要包含timestamp, predicted, actual, actual_close列
     """
     import matplotlib.pyplot as plt
     import matplotlib.dates as mdates
-    from matplotlib.patches import Patch
+    import numpy as np
 
     # 添加字体设置
     from matplotlib import rcParams
@@ -671,19 +671,26 @@ def plot_singnal(prediction_df: pd.DataFrame):
     signals_dir = os.path.join(config.logdir, "daily_signals")
     os.makedirs(signals_dir, exist_ok=True)
 
-    max_date = 15
+    max_date = 10
+    start_date = None
+    end_date = None
+
     # 按照日期分组生成图表
     for date, date_df in df.groupby("date"):
+        if start_date is None:
+            start_date = date
+
         date_str = date.strftime("%Y%m%d")
         max_date -= 1
         if max_date < 0:
             break
+        end_date = date
 
-        # 创建图形
-        fig, ax = plt.subplots(figsize=(14, 7))
+        # 创建包含两个子图的图表（上下排列）
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 10), sharex=True)
 
-        # 绘制价格曲线
-        ax.plot(
+        # 上半部分：价格和预测信号
+        ax1.plot(
             date_df["timestamp"],
             date_df["price_data"],
             color="gray",
@@ -691,86 +698,91 @@ def plot_singnal(prediction_df: pd.DataFrame):
             linewidth=1,
         )
 
-        # 添加预测信号标记
-        for signal in [-1, 0, 1]:
-            if signal == 0:  # 跳过无信号
-                continue
+        ax1.set_title(f"{date_str} - 预测信号", fontsize=14)
 
+        # 添加预测信号标记到上半部分
+        for signal in [-1, 1]:  # 只关注非零信号
             signal_points = date_df[date_df["predicted"] == signal]
-            ax.scatter(
-                signal_points["timestamp"],
-                signal_points["price_data"],
-                color=signal_colors[signal],
-                s=60,
-                marker="^" if signal == 1 else "v",  # 三角形标记预测信号
-                label=f"预测{signal_labels[signal]}",
-                alpha=0.7,
-                edgecolors="black",
-                linewidth=1,
-            )
+            if not signal_points.empty:
+                ax1.scatter(
+                    signal_points["timestamp"],
+                    signal_points["price_data"],
+                    color=signal_colors[signal],
+                    s=60,
+                    marker="^" if signal == 1 else "v",
+                    label=f"预测{signal_labels[signal]}",
+                    alpha=0.7,
+                    edgecolors="black",
+                    linewidth=1,
+                )
 
-        # 添加实际信号标记
-        for signal in [-1, 0, 1]:
-            if signal == 0:  # 跳过无信号
-                continue
+        ax1.grid(True, linestyle="--", alpha=0.6)
+        ax1.legend(loc="best")
 
+        # 下半部分：价格和实际信号
+        ax2.plot(
+            date_df["timestamp"],
+            date_df["price_data"],
+            color="gray",
+            alpha=0.7,
+            linewidth=1,
+        )
+
+        ax2.set_title(f"{date_str} - 实际信号", fontsize=14)
+
+        # 添加实际信号标记到下半部分
+        for signal in [-1, 1]:  # 只关注非零信号
             signal_points = date_df[date_df["actual"] == signal]
-            ax.scatter(
-                signal_points["timestamp"],
-                signal_points["price_data"],
-                color=signal_colors[signal],
-                s=40,
-                marker="o",  # 圆形标记实际信号
-                label=f"实际{signal_labels[signal]}",
-                alpha=0.4,
-                edgecolors="black",
-                linewidth=1,
-            )
+            if not signal_points.empty:
+                ax2.scatter(
+                    signal_points["timestamp"],
+                    signal_points["price_data"],
+                    color=signal_colors[signal],
+                    s=60,
+                    marker="o",
+                    label=f"实际{signal_labels[signal]}",
+                    alpha=0.7,
+                    edgecolors="black",
+                    linewidth=1,
+                )
 
-        # 格式化x轴时间
-        ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
-        ax.xaxis.set_major_locator(mdates.HourLocator(interval=2))
+        ax2.grid(True, linestyle="--", alpha=0.6)
+        ax2.legend(loc="best")
 
-        # 添加网格线和标签
-        ax.grid(True, linestyle="--", alpha=0.6)
-        ax.set_title(f"{date_str} 价格走势与交易信号对比", fontsize=15)
-        ax.set_xlabel("时间", fontsize=12)
-        ax.set_ylabel("价格", fontsize=12)
+        # 格式化x轴时间（只需要在下方子图设置，因为共享x轴）
+        ax2.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+        ax2.xaxis.set_major_locator(mdates.HourLocator(interval=2))
 
-        # 去除重复的图例项
-        handles, labels = [], []
-        seen_labels = set()
-        for h, l in zip(*ax.get_legend_handles_labels()):
-            if l not in seen_labels:
-                handles.append(h)
-                labels.append(l)
-                seen_labels.add(l)
+        # 设置标签
+        ax2.set_xlabel("时间", fontsize=12)
+        ax1.set_ylabel("价格", fontsize=12)
+        ax2.set_ylabel("价格", fontsize=12)
 
-        # 添加图例
-        ax.legend(handles, labels, loc="best")
-
-        # 计算预测与实际信号的一致性
-        agreement = (date_df["predicted"] == date_df["actual"]).mean() * 100
+        # 计算预测与实际信号的一致性（仅考虑非零信号）
+        signal_rows = date_df[(date_df["predicted"] != 0) | (date_df["actual"] != 0)]
+        if len(signal_rows) > 0:
+            agreement = (signal_rows["predicted"] == signal_rows["actual"]).mean() * 100
+            agreement_text = f"非零信号一致性: {agreement:.1f}%"
+        else:
+            agreement_text = "非零信号一致性: 无信号"
 
         # 添加统计信息
         pred_counts = date_df["predicted"].value_counts()
         actual_counts = date_df["actual"].value_counts()
 
         info_text = f"总样本: {len(date_df)}\n\n预测信号:\n"
-        for signal in [-1, 0, 1]:
+        for signal in [-1, 1]:
             count = pred_counts.get(signal, 0)
             pct = count / len(date_df) * 100
-            if signal != 0:
-                info_text += f"{signal_labels[signal]}: {count} ({pct:.1f}%)\n"
+            info_text += f"{signal_labels[signal]}: {count} ({pct:.1f}%)\n"
 
         info_text += f"\n实际信号:\n"
-        for signal in [-1, 0, 1]:
+        for signal in [-1, 1]:
             count = actual_counts.get(signal, 0)
             pct = count / len(date_df) * 100
-            if signal != 0:
-                info_text += f"{signal_labels[signal]}: {count} ({pct:.1f}%)\n"
+            info_text += f"{signal_labels[signal]}: {count} ({pct:.1f}%)\n"
 
-        info_text += f"\n预测与实际信号一致性: {agreement:.1f}%"
+        info_text += f"\n{agreement_text}"
 
         # 在图右上角添加统计信息文本框
         plt.figtext(
@@ -781,20 +793,24 @@ def plot_singnal(prediction_df: pd.DataFrame):
             bbox=dict(facecolor="white", alpha=0.8, boxstyle="round,pad=0.5"),
         )
 
-        # 保存图形
+        # 调整子图间距
         plt.tight_layout()
+        plt.subplots_adjust(hspace=0.1)  # 减少子图之间的空间
+
+        # 保存图形
         filename = os.path.join(signals_dir, f"signal_comparison_{date_str}.png")
         plt.savefig(filename, dpi=300)
         plt.close()
 
+    logger.info(f"起始日期: {start_date} 结束日期: {end_date}")
     logger.info(f"预测与实际信号对比图已保存到 {signals_dir} 目录")
 
-    # 创建一个全局概览图
-    _plot_overall_signal_comparison(df, config.logdir)
+    # 创建一个全局概览图（也使用上下分割子图）
+    _plot_overall_signal_comparison_split(df, config.logdir)
 
 
-def _plot_overall_signal_comparison(df, save_dir):
-    """绘制整体时间段的预测与实际信号对比概览图"""
+def _plot_overall_signal_comparison_split(df, save_dir):
+    """绘制整体时间段的预测与实际信号对比概览图，使用上下分割子图"""
     import matplotlib.pyplot as plt
     import matplotlib.dates as mdates
 
@@ -810,72 +826,74 @@ def _plot_overall_signal_comparison(df, save_dir):
         "SimHei",
         "Arial Unicode MS",
     ]
-
-    fig, ax = plt.subplots(figsize=(16, 8))
-
-    # 绘制价格曲线
-    ax.plot(df["timestamp"], df["price_data"], color="gray", alpha=0.7, linewidth=1)
-
-    # 设置信号颜色映射
     signal_colors = {-1: "red", 0: "gray", 1: "green"}
+
+    # 创建上下分割的子图
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(16, 12), sharex=True)
+
+    # 上半部分：价格和预测信号
+    ax1.plot(df["timestamp"], df["price_data"], color="gray", alpha=0.7, linewidth=1)
+    ax1.set_title("预测信号概览", fontsize=14)
 
     # 添加预测信号
     for signal in [-1, 1]:  # 只关注多空信号
         signal_points = df[df["predicted"] == signal]
         if not signal_points.empty:
-            ax.scatter(
+            ax1.scatter(
                 signal_points["timestamp"],
                 signal_points["price_data"],
-                color=signal_colors[signal],
+                color=signal_colors[signal] if signal in signal_colors else "blue",
                 s=30,
-                marker="^" if signal == 1 else "v",  # 三角形标记预测信号
+                marker="^" if signal == 1 else "v",
                 label=f"预测{'做多' if signal==1 else '做空'}",
                 alpha=0.7,
                 edgecolors="black",
                 linewidth=0.5,
             )
 
+    ax1.grid(True, linestyle="--", alpha=0.6)
+    ax1.legend(loc="best")
+    ax1.set_ylabel("价格", fontsize=12)
+
+    # 下半部分：价格和实际信号
+    ax2.plot(df["timestamp"], df["price_data"], color="gray", alpha=0.7, linewidth=1)
+    ax2.set_title("实际信号概览", fontsize=14)
+
     # 添加实际信号
     for signal in [-1, 1]:
         signal_points = df[df["actual"] == signal]
         if not signal_points.empty:
-            ax.scatter(
+            ax2.scatter(
                 signal_points["timestamp"],
                 signal_points["price_data"],
-                color=signal_colors[signal],
-                s=20,
-                marker="o",  # 圆形标记实际信号
+                color=signal_colors[signal] if signal in signal_colors else "blue",
+                s=30,
+                marker="o",
                 label=f"实际{'做多' if signal==1 else '做空'}",
-                alpha=0.4,
+                alpha=0.7,
                 edgecolors="black",
                 linewidth=0.5,
             )
 
     # 格式化x轴日期
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
-    ax.xaxis.set_major_locator(mdates.AutoDateLocator())
+    ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
+    ax2.xaxis.set_major_locator(mdates.AutoDateLocator())
     fig.autofmt_xdate()
 
-    # 添加网格和标题
-    ax.grid(True, linestyle="--", alpha=0.6)
-    ax.set_title("全时段价格走势与预测/实际信号对比", fontsize=15)
-    ax.set_xlabel("日期", fontsize=12)
-    ax.set_ylabel("价格", fontsize=12)
+    ax2.grid(True, linestyle="--", alpha=0.6)
+    ax2.legend(loc="best")
+    ax2.set_xlabel("日期", fontsize=12)
+    ax2.set_ylabel("价格", fontsize=12)
 
-    # 去除重复的图例项
-    handles, labels = [], []
-    seen_labels = set()
-    for h, l in zip(*ax.get_legend_handles_labels()):
-        if l not in seen_labels:
-            handles.append(h)
-            labels.append(l)
-            seen_labels.add(l)
+    # 计算非零信号一致性
+    signal_rows = df[(df["predicted"] != 0) | (df["actual"] != 0)]
+    if len(signal_rows) > 0:
+        agreement = (signal_rows["predicted"] == signal_rows["actual"]).mean() * 100
+        info_text = f"非零信号预测一致性: {agreement:.1f}%"
+    else:
+        info_text = "非零信号预测一致性: 无信号"
 
-    ax.legend(handles, labels, loc="best")
-
-    # 添加整体一致性统计
-    agreement = (df["predicted"] == df["actual"]).mean() * 100
-    info_text = f"预测与实际信号一致性: {agreement:.1f}%"
+    # 添加一致性统计
     plt.figtext(
         0.92,
         0.02,
@@ -884,72 +902,10 @@ def _plot_overall_signal_comparison(df, save_dir):
         bbox=dict(facecolor="white", alpha=0.8, boxstyle="round,pad=0.5"),
     )
 
+    # 调整子图间距
     plt.tight_layout()
-    plt.savefig(os.path.join(save_dir, "signal_comparison_overview.png"), dpi=300)
-    plt.close()
+    plt.subplots_adjust(hspace=0.1)  # 减少子图之间的空间
 
-
-def plot_overall_signals(df, save_dir):
-    """
-    绘制整体时间段的信号概览图
-    """
-    import matplotlib.pyplot as plt
-    import matplotlib.dates as mdates
-
-    # 添加中文支持
-    # plt.rcParams["font.sans-serif"] = [
-    #     "SimHei",
-    #     "DejaVu Sans",
-    #     "Arial Unicode MS",
-    #     "sans-serif",
-    # ]  # 用来正常显示中文
-    # plt.rcParams["axes.unicode_minus"] = False  # 用来正常显示负号
-    from matplotlib import rcParams
-
-    rcParams["font.family"] = "sans-serif"
-    rcParams["font.sans-serif"] = [
-        "Noto Sans CJK JP",
-        "Noto Sans CJK TC",
-        "Noto Sans CJK SC",
-        "WenQuanYi Micro Hei",
-        "Microsoft YaHei",
-        "SimHei",
-        "Arial Unicode MS",
-    ]
-    fig, ax = plt.subplots(figsize=(16, 8))
-    df["price_data"] = df["actual_close"]
-
-    # 绘制价格曲线，使用实际价格
-    ax.plot(df["timestamp"], df["price_data"], color="gray", alpha=0.7, linewidth=1)
-
-    # 设置信号颜色映射
-    signal_colors = {-1: "red", 0: "gray", 1: "green"}
-
-    # 添加信号标记
-    for signal in [-1, 1]:  # 只关注多空信号
-        signal_points = df[df["predicted"] == signal]
-        if not signal_points.empty:
-            ax.scatter(
-                signal_points["timestamp"],
-                signal_points["price_data"],
-                color=signal_colors[signal],
-                s=30,
-                marker="^" if signal == 1 else "v",
-                alpha=0.7,
-                edgecolors="black",
-                linewidth=0.5,
-            )
-
-    # 格式化 x 轴日期
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
-    ax.xaxis.set_major_locator(mdates.AutoDateLocator())
-    fig.autofmt_xdate()  # 自动旋转日期标签
-
-    ax.grid(True, linestyle="--", alpha=0.6)
-    ax.set_title("全时段价格走势与交易信号概览", fontsize=15)
-    ax.set_xlabel("日期", fontsize=12)
-    ax.set_ylabel("价格指数", fontsize=12)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(save_dir, "price_and_signals_overview.png"), dpi=300)
+    # 保存图形
+    plt.savefig(os.path.join(save_dir, "signal_comparison_overview_split.png"), dpi=300)
     plt.close()

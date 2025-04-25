@@ -55,15 +55,13 @@ symbols = [
     "APT/USDT",
 ]
 
-expression = (
-    "divide(ts_sum(multiply(ts_ret(@close,5),ts_ema(@volume,30)),30),ts_std(@close,30))"
-)
-reason = "量价动量优化：30日EMA成交量加权的5日收益累计，波动率调整。加入成交量平滑处理"
+expression = "ts_zscore(@close,90)"  # Factor expression
+reason = "标准化收盘价"  # Reason for the factor expression
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
 start_date = "20230101"  # Start date
-end_date = "20250401"  # End date
+end_date = "20240101"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -114,7 +112,7 @@ train_symbols = [
 
 train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
-train_end_date = "20240130"  # End date
+train_end_date = "20240330"  # End date
 
 target_symbol = "DOGE/USDT"  # Target symbol for training
 

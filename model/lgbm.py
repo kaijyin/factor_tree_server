@@ -330,7 +330,7 @@ class LGBMFinanceModel(BaseEstimator):
         train_data = lgb.Dataset(
             X,
             label=y_mapped,
-            weight=sample_weight,
+            # weight=sample_weight,
             feature_name=self.feature_names if self.feature_names else None,
         )
 
@@ -497,16 +497,16 @@ class LGBMFinanceModel(BaseEstimator):
         pred_df["timestamp"] = timestamp
 
         # 评估交易策略
-        trading_results = evaluate_trading_strategy(
-            prediction_df=pred_df,
-            threshold=threshold,
-            transaction_cost=transaction_cost,
-            prediction_type=self.prediction_type,
-        )
-        # trading_results = evaluate_classification_trading_strategy(
+        # trading_results = evaluate_trading_strategy(
         #     prediction_df=pred_df,
+        #     threshold=threshold,
         #     transaction_cost=transaction_cost,
+        #     prediction_type=self.prediction_type,
         # )
+        trading_results = evaluate_classification_trading_strategy(
+            prediction_df=pred_df,
+            transaction_cost=transaction_cost,
+        )
 
         plot_singnal(prediction_df=pred_df)
 
@@ -648,14 +648,15 @@ def main():
         factors_to_use=factors_to_use,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,
-        # force_recache=True,
+        force_recache=True,
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
+        generate_features=False,
     )
 
     # 创建对应类型的模型
     if prediction_type == "classification":
-        model = LGBMClassifierModel(optimization_trials=15)
+        model = LGBMClassifierModel(optimization_trials=5)
     else:
         model = LGBMRegressorModel(optimization_trials=15)
 
@@ -701,8 +702,6 @@ def main():
         "trading_results": {
             "total_trades": trading_results["total_trades"],
             "win_ratio": float(trading_results["win_ratio"]),
-            "strategy_sharpe": float(trading_results["strategy_sharpe"]),
-            "strategy_sharpe_net": float(trading_results["strategy_sharpe_net"]),
             "max_drawdown": float(trading_results["max_drawdown"]),
         },
         "top_factors": feature_importance["Feature"].tolist()[:20],

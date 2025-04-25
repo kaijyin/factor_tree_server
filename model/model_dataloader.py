@@ -83,7 +83,7 @@ class FactorDataLoader:
         logger.info(f"加载了 {len(self.expression_mapping)} 个因子表达式")
 
     def generate_features(
-        self, factor_df: pd.DataFrame, windows: List[int] = [5, 10, 20]
+        self, factor_df: pd.DataFrame, windows: List[int] = [5, 15, 30]
     ) -> pd.DataFrame:
         """
         基于原始因子生成额外特征
@@ -416,25 +416,30 @@ class FactorDataLoader:
             + max_return_columns
             + min_return_columns
         ]
+        # TODO:转化为循环编码
+        # df["hour_sin"] = np.sin(2 * np.pi * df["timestamp"].dt.hour / 24)
+        # df["hour_cos"] = np.cos(2 * np.pi * df["timestamp"].dt.hour / 24)
+        # df["day_sin"] = np.sin(2 * np.pi * df["timestamp"].dt.dayofweek / 7)
+        # df["day_cos"] = np.cos(2 * np.pi * df["timestamp"].dt.dayofweek / 7)
 
         # 为LightGBM模型添加时间特征
-        merged_df["hour"] = merged_df["timestamp"].dt.hour
-        merged_df["minute"] = merged_df["timestamp"].dt.minute
-        merged_df["day_of_week"] = merged_df["timestamp"].dt.dayofweek
-        merged_df["day_of_month"] = merged_df["timestamp"].dt.day
-        merged_df["week_of_year"] = merged_df["timestamp"].dt.isocalendar().week
-        merged_df["month"] = merged_df["timestamp"].dt.month
+        # merged_df["hour"] = merged_df["timestamp"].dt.hour
+        # merged_df["minute"] = merged_df["timestamp"].dt.minute
+        # merged_df["day_of_week"] = merged_df["timestamp"].dt.dayofweek
+        # merged_df["day_of_month"] = merged_df["timestamp"].dt.day
+        # merged_df["week_of_year"] = merged_df["timestamp"].dt.isocalendar().week
+        # merged_df["month"] = merged_df["timestamp"].dt.month
 
-        # 添加时间特征后，更新特征列
-        time_features = [
-            "hour",
-            "minute",
-            "day_of_week",
-            "day_of_month",
-            "week_of_year",
-            "month",
-        ]
-        feature_columns = feature_columns + time_features
+        # # 添加时间特征后，更新特征列
+        # time_features = [
+        #     "hour",
+        #     "minute",
+        #     "day_of_week",
+        #     "day_of_month",
+        #     "week_of_year",
+        #     "month",
+        # ]
+        # feature_columns = feature_columns + time_features
 
         # 划分训练、验证和测试集（按时间顺序）
         merged_df = merged_df.sort_values("timestamp")

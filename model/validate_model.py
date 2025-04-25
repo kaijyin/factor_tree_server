@@ -152,10 +152,6 @@ def evaluate_model_trading():
         "trading_results": {
             "total_trades": trading_results["total_trades"],
             "win_ratio": float(trading_results["win_ratio"]),
-            "strategy_return": float(trading_results["strategy_return"]),
-            "strategy_return_net": float(trading_results["strategy_return_net"]),
-            "strategy_sharpe": float(trading_results["strategy_sharpe"]),
-            "strategy_sharpe_net": float(trading_results["strategy_sharpe_net"]),
             "max_drawdown": float(trading_results["max_drawdown"]),
         },
         "prediction_type": prediction_type,
