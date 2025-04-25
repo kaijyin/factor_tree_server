@@ -671,7 +671,7 @@ def plot_singnal(prediction_df: pd.DataFrame):
     signals_dir = os.path.join(config.logdir, "daily_signals")
     os.makedirs(signals_dir, exist_ok=True)
 
-    max_date = 10
+    max_date = 30
     start_date = None
     end_date = None
 

@@ -155,5 +155,5 @@ take_profit = 1
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
 
-eval_start_date = "20240101"  # Start date
-eval_end_date = "20240131"  # End date
+eval_start_date = "20250101"  # Start date
+eval_end_date = "20250131"  # End date

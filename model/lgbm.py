@@ -131,6 +131,8 @@ class LGBMFinanceModel(BaseEstimator):
         """
         is_classification = self.prediction_type == "classification"
         logger.info(f"开始超参数优化... (预测类型: {self.prediction_type})")
+        # 检查X的类型并进行适当的转换
+        is_dataframe = isinstance(X, pd.DataFrame)
 
         def objective(trial):
             # 共享的超参数搜索空间
@@ -167,9 +169,14 @@ class LGBMFinanceModel(BaseEstimator):
             y_mapped = y + 1 if is_classification else y
 
             for train_idx, val_idx in tscv.split(X):
-                # 获取CV划分的数据
-                X_train_cv = X[train_idx]
-                X_val_cv = X[val_idx]
+
+                # 获取CV划分的数据 - 正确处理DataFrame和NumPy数组
+                if is_dataframe:
+                    X_train_cv = X.iloc[train_idx].values
+                    X_val_cv = X.iloc[val_idx].values
+                else:
+                    X_train_cv = X[train_idx]
+                    X_val_cv = X[val_idx]
                 y_train_cv = y_mapped[train_idx]
                 y_val_cv = y_mapped[val_idx]
 

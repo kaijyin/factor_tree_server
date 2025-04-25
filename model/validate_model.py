@@ -45,10 +45,9 @@ def load_model_and_metadata():
     加载已保存的模型和相关元数据
 
     Returns:
-        tuple: (model, feature_names, scaler, prediction_type, used_factors)
+        tuple: (model, feature_names,  prediction_type, used_factors)
             - model: 加载的LightGBM模型
             - feature_names: 模型使用的特征名称列表
-            - scaler: 特征标准化缩放器
             - prediction_type: 预测类型 ('classification' 或 'regression')
             - used_factors: 用于训练模型的因子列表
     """
@@ -73,7 +72,6 @@ def load_model_and_metadata():
 
     # 获取特征名称和缩放器
     feature_names = model.feature_names
-    scaler = model.scaler
 
     # 加载使用的因子列表
     try:
@@ -92,7 +90,7 @@ def load_model_and_metadata():
 
     logger.info(f"模型加载成功: {prediction_type} 类型, {len(feature_names)} 个特征")
 
-    return model, feature_names, scaler, prediction_type, used_factors
+    return model, feature_names, prediction_type, used_factors
 
 
 def evaluate_model_trading():
@@ -103,9 +101,7 @@ def evaluate_model_trading():
         dict: 评估结果
     """
     # 加载模型和元数据
-    model, feature_names, scaler, prediction_type, used_factors = (
-        load_model_and_metadata()
-    )
+    model, feature_names, prediction_type, used_factors = load_model_and_metadata()
 
     logger.info(
         f"开始在新时间段评估模型交易表现... ({config.eval_start_date} 到 {config.eval_end_date})"
@@ -124,9 +120,9 @@ def evaluate_model_trading():
         factors_to_use=used_factors,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,
-        scaler=scaler,
         classification_threshold=config.min_return,
-        # force_recache=True,
+        classification_tolerance=config.max_loss,
+        force_recache=True,
     )
 
     X_eval = eval_data["X_eval"]

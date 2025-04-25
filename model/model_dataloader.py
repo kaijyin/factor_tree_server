@@ -257,64 +257,15 @@ class FactorDataLoader:
 
         return returns_df
 
-    def prepare_model_data(
+    def prepare_merged_data(
         self,
         factors_to_use: List[str],
         target_symbol: str,
         generate_features: bool = False,
-        force_recache=False,
         prediction_type="regression",
         classification_threshold=0.01,
         classification_tolerance=0.002,
-    ) -> dict:
-        """
-        准备用于模型训练的数据
-
-        Args:
-            factors_to_use: 要使用的因子列表
-            target_symbol: 目标品种
-            generate_features: 是否生成衍生特征
-
-        Returns:
-            准备好的数据
-        """
-
-        # 创建缓存目录
-        cache_dir = os.path.join(config.cachedir, ".model_data")
-        os.makedirs(cache_dir, exist_ok=True)
-
-        # 生成缓存文件名(基于关键参数)
-        cache_params = {
-            "target": target_symbol,
-            "gen_features": generate_features,
-            "start": config.train_start_date,
-            "end": config.train_end_date,
-            "ret_freq": config.ret_frequency,
-            "prediction_type": prediction_type,
-            "threshold": classification_threshold,
-            "torlerance": classification_tolerance,
-            "train_symbols": self.train_symbols,
-            "freq": self.frequency,
-            "min_return": config.min_return,
-            "max_loss": config.max_loss,
-            "factors": "_".join(factors_to_use),
-        }
-        param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
-        cache_key = hashlib.md5(param_str.encode()).hexdigest()
-        cache_file = os.path.join(cache_dir, f"training_data_{cache_key}.pkl")
-
-        # 检查缓存是否存在
-        if (not force_recache) and os.path.exists(cache_file):
-            logger.info(f"从缓存加载训练数据: {cache_file}")
-            try:
-                with open(cache_file, "rb") as f:
-                    cached_result = pickle.load(f)
-                    return cached_result["data"]
-            except Exception as e:
-                logger.warning(f"加载缓存失败: {e}，将重新处理数据")
-        # 如果没有缓存或缓存加载失败，执行原始数据处理流程
-        logger.info("处理数据并创建新缓存...")
-
+    ) -> Tuple[pd.DataFrame, List[str]]:
         # 获取因子数据
         factor_df = self.load_factor_data(factors_to_use)
 
@@ -354,12 +305,10 @@ class FactorDataLoader:
         ]
 
         close_columns = [col for col in merged_df.columns if col.endswith("_close")]
-        max_columns = [col for col in merged_df.columns if col.endswith("_max_return")]
-        min_columns = [col for col in merged_df.columns if col.endswith("_min_return")]
 
-        acutual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
+        actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
 
-        merged_df["target_regression"] = merged_df[acutual_return_colname]
+        merged_df["target_regression"] = merged_df[actual_return_colname]
 
         # load_data时不管你用什么模型，我只定义目标变量
 
@@ -392,10 +341,10 @@ class FactorDataLoader:
         # 根据预测类型选择目标变量
         merged_df["target"] = merged_df[f"target_{prediction_type}"]
 
-        merged_df["actual_return"] = merged_df[acutual_return_colname]
+        merged_df["actual_return"] = merged_df[actual_return_colname]
 
-        acutual_close_colname = f"{target_symbol.lower().replace('/','_')}_close"
-        merged_df["actual_close"] = merged_df[acutual_close_colname]
+        actual_close_colname = f"{target_symbol.lower().replace('/','_')}_close"
+        merged_df["actual_close"] = merged_df[actual_close_colname]
 
         # 特征列和目标列
         feature_columns = [
@@ -509,6 +458,74 @@ class FactorDataLoader:
 
         # 划分训练、验证和测试集（按时间顺序）
         merged_df = merged_df.sort_values("timestamp")
+        return merged_df, feature_columns
+
+    def prepare_model_data(
+        self,
+        factors_to_use: List[str],
+        target_symbol: str,
+        generate_features: bool = False,
+        force_recache=False,
+        prediction_type="regression",
+        classification_threshold=0.01,
+        classification_tolerance=0.002,
+    ) -> dict:
+        """
+        准备用于模型训练的数据
+
+        Args:
+            factors_to_use: 要使用的因子列表
+            target_symbol: 目标品种
+            generate_features: 是否生成衍生特征
+
+        Returns:
+            准备好的数据
+        """
+
+        # 创建缓存目录
+        cache_dir = os.path.join(config.cachedir, ".model_data")
+        os.makedirs(cache_dir, exist_ok=True)
+
+        # 生成缓存文件名(基于关键参数)
+        cache_params = {
+            "target": target_symbol,
+            "gen_features": generate_features,
+            "start": config.train_start_date,
+            "end": config.train_end_date,
+            "ret_freq": config.ret_frequency,
+            "prediction_type": prediction_type,
+            "threshold": classification_threshold,
+            "torlerance": classification_tolerance,
+            "train_symbols": self.train_symbols,
+            "freq": self.frequency,
+            "min_return": config.min_return,
+            "max_loss": config.max_loss,
+            "factors": "_".join(factors_to_use),
+        }
+        param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
+        cache_key = hashlib.md5(param_str.encode()).hexdigest()
+        cache_file = os.path.join(cache_dir, f"training_data_{cache_key}.pkl")
+
+        # 检查缓存是否存在
+        if (not force_recache) and os.path.exists(cache_file):
+            logger.info(f"从缓存加载训练数据: {cache_file}")
+            try:
+                with open(cache_file, "rb") as f:
+                    cached_result = pickle.load(f)
+                    return cached_result["data"]
+            except Exception as e:
+                logger.warning(f"加载缓存失败: {e}，将重新处理数据")
+        # 如果没有缓存或缓存加载失败，执行原始数据处理流程
+        logger.info("处理数据并创建新缓存...")
+
+        merged_df, feature_columns = self.prepare_merged_data(
+            factors_to_use=factors_to_use,
+            target_symbol=target_symbol,
+            generate_features=generate_features,
+            prediction_type=prediction_type,
+            classification_threshold=classification_threshold,
+            classification_tolerance=classification_tolerance,
+        )
 
         # 使用最后15%的数据作为测试集
         train_val_size = int(len(merged_df) * 0.85)
@@ -539,8 +556,11 @@ class FactorDataLoader:
 
         X_test = test_features
         y_test = test_df["target"].values
-        actrual_return_test = test_df[acutual_return_colname].values
-        actrual_close_test = test_df[acutual_close_colname].values
+
+        actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
+        actual_close_colname = f"{target_symbol.lower().replace('/','_')}_close"
+        actrual_return_test = test_df[actual_return_colname].values
+        actrual_close_test = test_df[actual_close_colname].values
         timestamp = test_df["timestamp"].values
 
         # 保存数据
@@ -645,127 +665,14 @@ class FactorDataLoader:
         # 如果没有缓存或缓存加载失败，执行原始数据处理流程
         logger.info("处理评估数据并创建新缓存...")
 
-        # 获取因子数据
-        factor_df = self.load_factor_data(factors_to_use)
-
-        # 对因子异常值用0填充，表示因子无效,
-        # 编写因子和回测的时候,都应该认为因子偏离0越远越有效,越靠近0效果越差
-        # 这样最后填充0值就不会影响模型训练
-        factor_df = factor_df.replace([np.inf, -np.inf], 0)  # 处理无穷值
-        factor_df = factor_df.fillna(0)  # 填充NaN值为0
-
-        # 获取收益率数据
-        returns_df = self.load_target_returns(config.ret_frequency)
-
-        # 合并因子和收益率数据
-        merged_df = pd.merge(factor_df, returns_df, on=["timestamp"], how="inner")
-        logger.info(f"合并后的数据: {len(merged_df)} 行")
-
-        # 去除包含NaN的行,
-        # 即收益率为NaN的行，就最末尾的几行数据
-        nan_count_before = len(merged_df)
-        merged_df = merged_df.dropna()
-        logger.info(
-            f"去除NaN后的数据: {len(merged_df)} 行 (删除了 {nan_count_before - len(merged_df)} 行)"
+        merged_df, feature_columns = self.prepare_merged_data(
+            factors_to_use=factors_to_use,
+            target_symbol=target_symbol,
+            generate_features=generate_features,
+            prediction_type=prediction_type,
+            classification_threshold=classification_threshold,
+            classification_tolerance=classification_tolerance,
         )
-
-        # 生成衍生特征（如果需要）
-        if generate_features:
-            merged_df = self.generate_features(merged_df)
-
-        return_columns = [
-            col for col in merged_df.columns if col.endswith("_next_return")
-        ]
-        max_return_columns = [
-            col for col in merged_df.columns if col.endswith("_max_return")
-        ]
-        min_return_columns = [
-            col for col in merged_df.columns if col.endswith("_min_return")
-        ]
-
-        close_columns = [col for col in merged_df.columns if col.endswith("_close")]
-
-        acutual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
-
-        merged_df["target_regression"] = merged_df[acutual_return_colname]
-
-        # load_data时不管你用什么模型，我只定义目标变量
-
-        # 添加分类目标变量,通过对收益率筛选
-        merged_df["target_classification"] = 0
-        # 获取最大和最小收益率列名
-        symbol_key = target_symbol.lower().replace("/", "_")
-        max_return_colname = f"{symbol_key}_max_return"
-        min_return_colname = f"{symbol_key}_min_return"
-        # 1. 做多信号: 最大收益超过阈值且反向损失在容忍范围内
-        merged_df.loc[
-            (merged_df[max_return_colname] > classification_threshold)  # 上涨空间足够大
-            & (
-                merged_df[min_return_colname] >= -classification_tolerance
-            ),  # 下跌风险可控
-            "target_classification",
-        ] = 1
-
-        # 2. 做空信号: 最大下跌超过阈值且反向收益在容忍范围内
-        merged_df.loc[
-            (
-                merged_df[min_return_colname] < -classification_threshold
-            )  # 下跌空间足够大
-            & (
-                merged_df[max_return_colname] <= classification_tolerance
-            ),  # 上涨风险可控
-            "target_classification",
-        ] = -1
-
-        # 根据预测类型选择目标变量
-        merged_df["target"] = merged_df[f"target_{prediction_type}"]
-
-        merged_df["actual_return"] = merged_df[acutual_return_colname]
-
-        acutual_close_colname = f"{target_symbol.lower().replace('/','_')}_close"
-        merged_df["actual_close"] = merged_df[acutual_close_colname]
-
-        # 特征列和目标列
-        feature_columns = [
-            col
-            for col in merged_df.columns
-            if col
-            not in [
-                "timestamp",
-                "target",
-                "actual_return",
-                "actual_close",
-                "target_regression",
-                "target_classification",
-            ]
-            + return_columns
-            + close_columns
-            + max_return_columns
-            + min_return_columns
-        ]
-
-        # 为LightGBM模型添加时间特征
-        merged_df["hour"] = merged_df["timestamp"].dt.hour
-        merged_df["minute"] = merged_df["timestamp"].dt.minute
-        merged_df["day_of_week"] = merged_df["timestamp"].dt.dayofweek
-        merged_df["day_of_month"] = merged_df["timestamp"].dt.day
-        merged_df["week_of_year"] = merged_df["timestamp"].dt.isocalendar().week
-        merged_df["month"] = merged_df["timestamp"].dt.month
-
-        # 添加时间特征后，更新特征列
-        time_features = [
-            "hour",
-            "minute",
-            "day_of_week",
-            "day_of_month",
-            "week_of_year",
-            "month",
-        ]
-        feature_columns = feature_columns + time_features
-
-        # 划分训练、验证和测试集（按时间顺序）
-        merged_df = merged_df.sort_values("timestamp")
-
         # 标准化特征
         X_eval = merged_df[feature_columns]
 
