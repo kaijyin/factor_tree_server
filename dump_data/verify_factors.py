@@ -66,6 +66,15 @@ def verify_factor_data(
         f"factor_{factor_idx}.{data_format}",
     )
 
+    prev_day = (pd.to_datetime(day) - pd.Timedelta(days=1)).strftime("%Y%m%d")
+    factor_prev_state_file = os.path.join(
+        config.datadir,
+        "future/kline",
+        prev_day,
+        frequency,
+        f"factor_{factor_idx}.state",
+    )
+
     if not os.path.exists(factor_file):
         logger.error(f"因子文件不存在: {factor_file}")
         return False, {"error": "因子文件不存在"}
@@ -100,6 +109,10 @@ def verify_factor_data(
     init_args = ft.InitArgs(stock_count)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
+
+    if os.path.exists(factor_prev_state_file):
+        # 加载状态文件
+        factor_tree.load_checkpoint(factor_prev_state_file)
 
     factor_values = []
     timestamps = []
@@ -272,43 +285,19 @@ def verify_all_factors_for_day(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="验证因子数据一致性")
-    parser.add_argument(
-        "--day", type=str, required=True, help="要验证的日期 (YYYYMMDD)"
-    )
-    parser.add_argument(
-        "--symbols", nargs="+", default=config.symbols, help="交易对列表"
-    )
-    parser.add_argument(
-        "--frequency", type=str, default=config.frequency, help="数据频率"
-    )
-    parser.add_argument(
-        "--format",
-        type=str,
-        default=config.data_format,
-        choices=["parquet", "csv"],
-        help="数据格式",
-    )
-    parser.add_argument("--expression", type=str, help="指定验证单个表达式")
-    parser.add_argument("--csv-file", type=str, help="从CSV文件读取要验证的表达式列表")
-
-    args = parser.parse_args()
 
     # 确定要验证的表达式
     expression_filter = None
-    if args.expression:
-        expression_filter = [args.expression]
-    elif args.csv_file:
-        df = pd.read_csv(args.csv_file)
-        if "expression" in df.columns:
-            expression_filter = df["expression"].dropna().tolist()
+    df = pd.read_csv(config.filtered_features_file_path)
+    if "expression" in df.columns:
+        expression_filter = df["expression"].dropna().tolist()
 
     # 执行验证
     results = verify_all_factors_for_day(
-        day=args.day,
-        symbols=args.symbols,
-        frequency=args.frequency,
-        data_format=args.format,
+        day=config.factor_start_date,
+        symbols=config.symbols,
+        frequency=config.frequency,
+        data_format=config.data_format,
         expression_filter=expression_filter,
     )
 
@@ -318,10 +307,3 @@ if __name__ == "__main__":
     print(
         f"一致因子数: {results['matched_factors']}/{results['total_factors']} ({results['matched_factors']/results['total_factors']*100:.1f}%)"
     )
-
-    # 输出不一致的因子
-    if not results["all_match"]:
-        print("\n不一致因子列表:")
-        for expr, result in results["details"].items():
-            if not result["match"]:
-                print(f"- {expr}")

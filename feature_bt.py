@@ -279,15 +279,16 @@ def caculate_ic_ir_sharpe(
             # ic要过线
             # 收益率可以低一些，但ir不能低
             # 牺牲收益率来换取因子稳定性
-            abs(ic_mean) > (0.005)
-            and abs(ir) > 0.6
-            and (abs(top_sharpe) > 0.3 or abs(bot_sharpe) > 0.3)
-            and (
-                abs(ic_mean) > 0.008
-                or abs(ir) > 0.8
-                or abs(top_sharpe) > 0.8
-                or abs(bot_sharpe) > 0.8
-            )
+            # abs(ic_mean) > (0.005)
+            # and abs(ir) > 0.6
+            # and (abs(top_sharpe) > 0.3 or abs(bot_sharpe) > 0.3)
+            # and (
+            #     abs(ic_mean) > 0.008
+            #     or abs(ir) > 0.8
+            #     or abs(top_sharpe) > 0.8
+            #     or abs(bot_sharpe) > 0.8
+            # )
+            True
         ):
             msg = ""
             valid = False
@@ -340,45 +341,33 @@ if __name__ == "__main__":
 
     df = pd.read_csv(f"{config.filtered_features_file_path}")
 
-    # for expression, reason, bot_sharpe, top_sharpe in zip(
-    #     df["expression"].to_list(),
-    #     df["reason"].to_list(),
-    #     df["bot_sharpe"].to_list(),
-    #     df["top_sharpe"].to_list(),
-    # ):
-    #     # 改进判断条件：当bot_sharpe或top_sharpe接近0，或者指标异常时重新测试
-    #     should_retest = False
-
-    #     # 检查sharpe值接近0的情况
-    #     if abs(bot_sharpe) < 0.00001 and abs(top_sharpe) < 0.00001:
-    #         should_retest = True
-
-    #     if should_retest:
-    #         result = caculate_ic_ir_sharpe(
-    #             symbols=config.symbols,
-    #             expression=expression,
-    #             reason=reason,
-    #             start_date=config.start_date,
-    #             end_date=config.end_date,
-    #             frequency=config.frequency,
-    #             ret_frequency=config.ret_frequency,
-    #             interval_days=config.bt_interval_days,
-    #             force_bt=True,
-    #         )
-    #         logger.info(
-    #             f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]}"
-    #         )
-    result = caculate_ic_ir_sharpe(
-        symbols=config.symbols,
-        expression=config.expression,
-        reason=config.reason,
-        start_date=config.start_date,
-        end_date=config.end_date,
-        frequency=config.frequency,
-        ret_frequency=config.ret_frequency,
-        interval_days=config.bt_interval_days,
-        force_bt=True,
-    )
-    logger.info(
-        f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]}"
-    )
+    for expression, reason in zip(
+        df["expression"].to_list(),
+        df["reason"].to_list(),
+    ):
+        # 改进判断条件：当bot_sharpe或top_sharpe接近0，或者指标异常时重新测试
+        result = caculate_ic_ir_sharpe(
+            symbols=config.symbols,
+            expression=expression,
+            reason=reason,
+            start_date=config.start_date,
+            end_date=config.end_date,
+            frequency=config.frequency,
+            ret_frequency=config.ret_frequency,
+            interval_days=config.bt_interval_days,
+            force_bt=True,
+        )
+    # result = caculate_ic_ir_sharpe(
+    #     symbols=config.symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     start_date=config.start_date,
+    #     end_date=config.end_date,
+    #     frequency=config.frequency,
+    #     ret_frequency=config.ret_frequency,
+    #     interval_days=config.bt_interval_days,
+    #     force_bt=True,
+    # )
+    # logger.info(
+    #     f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]}"
+    # )

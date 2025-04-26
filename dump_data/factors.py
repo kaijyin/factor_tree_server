@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import factor_tree_py as ft
 import json
 import os
+from datetime import datetime, timedelta
 import pandas as pd
 import numpy as np
 from typing import List, Dict
@@ -47,9 +48,23 @@ def process_factor_for_day(
     """
 
     # 构造输出文件路径
-    output_dir = os.path.join(config.datadir, "future/kline", day, frequency)
+    base_dir = os.path.join(config.datadir, "future/kline")
+    output_dir = os.path.join(base_dir, day, frequency)
     os.makedirs(output_dir, exist_ok=True)
     factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
+
+    prev_date_str = (datetime.strptime(day, "%Y%m%d") - timedelta(days=1)).strftime(
+        "%Y%m%d"
+    )
+    # 前一天的状态文件路径
+    factor_prev_state_file = os.path.join(
+        base_dir, prev_date_str, frequency, f"factor_{factor_idx}.state"
+    )
+    factor_curr_state_file = os.path.join(output_dir, f"factor_{factor_idx}.state")
+
+    # NOTE:如果有部分数据已经下载可以跳过，但前面窗口部分应该需要重新计算.
+    # 即应该把enddate设置得长一点，而不是上一次下载的startdate,覆盖掉窗口的状态区域
+    # 或者单独再设置强制重新计算的参数，再在开始哪几天重新计算一下
 
     # 检查文件是否已存在
     if (not force_download) and os.path.exists(factor_file):
@@ -59,6 +74,21 @@ def process_factor_for_day(
     # 获取当天的所有 symbols 的数据,左闭右闭区间
     start_date = day
     end_date = day
+
+    # 初始化因子树
+    stock_count = len(symbols)
+    init_args = ft.InitArgs(stock_count)
+    factor_tree = ft.FactorTree(init_args)
+    factor_tree.create_tree(expression)
+
+    # 从前一天的状态文件加载状态
+    # NOTE:注意，同一个因子只能按照日期串行计算，因为是有状态的
+    if os.path.exists(factor_prev_state_file):
+        factor_tree.load_checkpoint(factor_prev_state_file)
+    else:
+        logger.warning(
+            f"因子: {expression} 前一天的状态文件不存在: {factor_prev_state_file}"
+        )
 
     data_frames = []
     for symbol in symbols:
@@ -77,12 +107,6 @@ def process_factor_for_day(
     combined_df = (
         pd.concat(data_frames).sort_values(by=["timestamp", "symbol"]).reset_index()
     )
-
-    # 初始化因子树
-    stock_count = len(symbols)
-    init_args = ft.InitArgs(stock_count)
-    factor_tree = ft.FactorTree(init_args)
-    factor_tree.create_tree(expression)
 
     # 初始化因子值存储
     factor_values = []
@@ -115,7 +139,7 @@ def process_factor_for_day(
     # 设置索引名称
     factor_df.index.name = "timestamp"
 
-    # 保存因子值到指定格式的文件
+    # 保存因子值和状态到指定格式的文件
     try:
         if data_format == "parquet":
             factor_df.to_parquet(factor_file, compression="snappy", index=True)
@@ -123,9 +147,92 @@ def process_factor_for_day(
             factor_df.to_csv(factor_file, index=True)
         else:
             raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
-        logger.info(f"Factor {factor_idx} saved to: {factor_file}")
+
+        factor_tree.save_checkpoint(factor_curr_state_file)
+
+        logger.info(
+            f"Factor {factor_idx} saved to: {factor_file} and state to: {factor_curr_state_file}"
+        )
     except Exception as e:
         logger.error(f"Failed to save factor {factor_idx} for day {day}: {e}")
+
+
+def process_factor_across_dates(
+    expression: str,
+    expression_mapping: Dict[str, int],
+    date_range: List[str],
+    symbols: List[str],
+    frequency: str,
+    data_format: str = "parquet",
+    force_download: bool = False,
+):
+    """
+    按日期顺序处理单个因子在所有时间段上的计算
+
+    参数:
+        expression: 因子表达式
+        expression_mapping: 表达式到因子ID的映射字典
+        date_range: 要处理的日期范围，按顺序排列
+        symbols: 交易品种列表
+        frequency: 数据频率，如"1m", "5m"
+        data_format: 输出文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
+        force_download: 是否强制重新计算，即使文件已存在
+
+    返回:
+        None，计算结果直接写入文件
+    """
+    try:
+        # 获取因子ID
+        if expression not in expression_mapping:
+            logger.error(f"表达式未在映射中找到: {expression}")
+            return
+
+        factor_idx = expression_mapping[expression]
+        logger.info(f"开始处理因子 {factor_idx}: {expression}")
+
+        # 追踪处理进度
+        total_days = len(date_range)
+        processed_days = 0
+
+        # 按日期顺序处理
+        for day in date_range:
+            try:
+
+                # 处理单日因子
+                process_factor_for_day(
+                    day=day,
+                    symbols=symbols,
+                    expression=expression,
+                    frequency=frequency,
+                    factor_idx=factor_idx,
+                    data_format=data_format,
+                    force_download=force_download,
+                )
+
+                processed_days += 1
+
+                # 每处理10天记录一次进度
+                if processed_days % 10 == 0 or processed_days == total_days:
+                    logger.info(
+                        f"因子 {factor_idx} 处理进度: {processed_days}/{total_days} "
+                        f"({processed_days/total_days*100:.2f}%)"
+                    )
+
+            except Exception as e:
+                logger.error(f"处理因子 {factor_idx} 日期 {day} 时出错: {str(e)}")
+                # 记录详细的错误堆栈
+                logger.exception("详细错误信息:")
+                raise
+
+        logger.info(f"因子 {factor_idx} 处理完成。总天数: {total_days}, ")
+
+    except Exception as e:
+        # 处理顶级异常
+        logger.error(f"处理因子 {expression} 时发生严重错误: {str(e)}")
+        logger.exception("详细错误信息:")
+        raise  # 重新抛出异常，让调用者决定如何处理
+
+    return
 
 
 def dump_factors(
@@ -198,32 +305,35 @@ def dump_factors(
         json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
     logger.info(f"Expression mapping updated and saved to: {mapping_file}")
 
-    # 使用线程池并行处理
+    # 使用线程池按因子并行处理
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as executor:
         futures = []
-        for day in date_range:
-            for expression in expressions:
-                idx = expression_mapping[expression]
-                futures.append(
-                    executor.submit(
-                        process_factor_for_day,
-                        day,
-                        symbols,
-                        expression,
-                        frequency,
-                        idx,
-                        data_format,
-                        force_download,
-                    )
-                )
 
-        # 等待所有任务完成
+        # 外层循环为表达式，每个表达式作为一个独立任务提交
+        for expression in expressions:
+            # 提交整个因子的处理任务
+            futures.append(
+                executor.submit(
+                    process_factor_across_dates,
+                    expression,
+                    expression_mapping,
+                    date_range,
+                    symbols,
+                    frequency,
+                    data_format,
+                    force_download,
+                )
+            )
+
+        # 等待所有因子处理完成
         for future in as_completed(futures):
             try:
                 future.result()
             except Exception as e:
-                logger.error(f"Error in processing: {e}")
-    logger.info(f"All factors dumped successfully.")
+                logger.error(f"Fatal error in factor processing: {e}")
+
+
+logger.info(f"All factors dumped successfully.")
 
 
 def remove_factors(

@@ -62,7 +62,7 @@ timeserease_ic = True
 
 # 0.0981,1.0644,0.1701,0.6197,True,
 # expression = "ts_rank(multiply(positive(subtract(divide(#0.15,ts_rank(@close,45)),#1)),positive(subtract(divide(ts_sum(@volume,2),multiply(ts_mean(@volume,30),#6)),#1)))"
-expression = "ts_wmean(@volume,@close,30)"
+expression = "subtract(ts_filter_top_ratio(@close,ts_rank(@volume,13),21,0.382),ts_filter_top_ratio(imbalance(@high,@low),@volume,21,0.382))"
 
 reason = "标准化VWAP"
 
@@ -87,11 +87,15 @@ force_download = False
 # 接受的因子表达式与现有因子表达式的相关性阈值
 correlation_threshold = 0.7
 
+# NOTE:如果需要dump因子数据，且其中有一部分日期的因子数据已经存在，
+# 则需要在dump结束之后，从这些开始日期，重新强制dump一段时间，
+# 目的是把前面刚下载的缓存计算上，保证因子值一致,只要是dump超过因子归一化window长度就行，
+# 如果window为10000的话，则再下载七天的数据即可(10000/(60*24)=6.94)
+
+
 # 因子值和相互相关性计算,是左闭右闭区间
-# 对于有效因子，数据存储起始时间.不能太长,主要是把因子值提前计算存储，快速验证相关性
-factor_start_date = "20230101"  # Start date
-# 有效因子存储结束时间
-factor_end_date = "20250401"  # End date
+factor_start_date = "20250320"  # Start date
+factor_end_date = "20250321"  # End date
 
 
 # 回测数据频率

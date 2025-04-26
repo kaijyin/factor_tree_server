@@ -247,9 +247,9 @@ def calculate_ic(
         时序 IC 和截面 IC
     """
     if timeserise:
-        ic_values = calculate_time_series_ic(factors, returns)
+        ic_values = calculate_time_series_rank_ic_values(factors, returns)
     else:
-        ic_values = calculate_cross_sectional_ic(factors, returns)
+        ic_values = calculate_cross_sectional_rank_ic_values(factors, returns)
     return ic_values
 
 
