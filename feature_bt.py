@@ -3,12 +3,16 @@ from datetime import datetime
 from math_helper import (
     calculate_ic,
     calculate_ir,
-    calculate_sharpe,
     calculate_seg_sharpe,
 )
+import multiprocessing
 from typing import Tuple, List
 from dump_data.factors import dump_factors, remove_factors
-from filter_corr_features import filter_new_feature, add_new_feature
+from filter_corr_features import (
+    filter_new_feature,
+    add_new_feature,
+    add_new_feature_seg_sharpe,
+)
 import factor_tree_py as ft
 import numpy as np
 import pandas as pd
@@ -32,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 def calculate_metrics_for_interval(
     df: pd.DataFrame, expression: str
-) -> Tuple[float, float, float, float, float]:
+) -> Tuple[float, float, list]:
     """
     计算单个时间区间的 IC 值、IR 和 Sharpe 比率。
 
@@ -73,21 +77,14 @@ def calculate_metrics_for_interval(
     factors = np.array(factors)
     returns = np.array(returns)
 
-    # 计算 IC 和 Sharpe
-    ic_mean, ic_std = calculate_ic(factors, returns)
-    ir = calculate_ir(ic_mean, ic_std)
-    # sharpe = calculate_sharpe(factors, returns)
-    sharpe = 0
+    ic_values = calculate_ic(factors, returns, timeserise=config.timeserease_ic)
     seg_sharpe = calculate_seg_sharpe(
         factors,
         returns,
         config.segregate_num,
     )
 
-    top_sharpe = seg_sharpe[-1]
-    bot_sharpe = seg_sharpe[0]
-
-    return ic_mean, ir, sharpe, bot_sharpe, top_sharpe
+    return ic_values, seg_sharpe
 
 
 def caculate_ic_ir_sharpe(
@@ -168,9 +165,7 @@ def caculate_ic_ir_sharpe(
             return (0, 0, 0, 0, "Error checking existing backtest")
 
     all_ic_values = []
-    all_sharpe_values = []
-    all_bot_sharpe_values = []
-    all_top_sharpe_values = []
+    all_seg_sharpe_values = []
 
     # 按 interval_days 分段
     start_time = pd.to_datetime(start_date, format="%Y%m%d")
@@ -180,7 +175,7 @@ def caculate_ic_ir_sharpe(
         pd.Timedelta(ret_frequency).total_seconds()
         / pd.Timedelta(frequency).total_seconds()
     )
-    with ThreadPoolExecutor() as executor:
+    with ThreadPoolExecutor(max_workers=multiprocessing.cpu_count()) as executor:
         futures = []
         while start_time + pd.Timedelta(days=interval_days) <= end_time:
             interval_start = start_time
@@ -195,12 +190,6 @@ def caculate_ic_ir_sharpe(
                     interval_end.strftime("%Y%m%d"),
                     frequency,
                 )
-                if df.empty:
-                    err = f"No data available for {symbol} in interval {interval_start} to {interval_end}."
-                    logger.error(err)
-                    ret_msg += err + "."
-                    # continue
-                    return (0, 0, 0, 0, ret_msg)
                 df["symbol"] = symbol  # 添加品种标识
                 df["next_return"] = (
                     df["close"].pct_change(ret_step).shift(-ret_step)
@@ -228,34 +217,39 @@ def caculate_ic_ir_sharpe(
         # 收集结果
         for future in as_completed(futures):
             try:
-                ic_value, ir_value, sharpe_value, bot_sharpe, top_sharpe = (
-                    future.result()
-                )
+                ic_values, seg_sharpe = future.result()
                 interval_start = future.interval_start
                 interval_end = future.interval_end
+                bot_sharpe = seg_sharpe[0]
+                top_sharpe = seg_sharpe[-1]
                 logger.info(
-                    f"Metrics for interval {interval_start} to {interval_end}: IC={ic_value}, IR={ir_value}, Sharpe={sharpe_value}, Bot_sharpe={bot_sharpe}, Top_sharpe={top_sharpe}"
+                    f"Metrics for interval {interval_start} to {interval_end}: IC={np.nanmean(ic_values)}, Bot_sharpe={bot_sharpe}, Top_sharpe={top_sharpe}"
                 )
-                all_ic_values.append(ic_value)
-
-                all_bot_sharpe_values.append(bot_sharpe)  # 添加这行
-                all_top_sharpe_values.append(top_sharpe)  # 添加这行
-                all_sharpe_values.append(sharpe_value)
+                all_ic_values.append(ic_values)
+                all_seg_sharpe_values.append(seg_sharpe)  # 添加这行
             except Exception as e:
                 msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"
                 logger.error(f"{msg}")
                 ret_msg += f"{msg}."
                 return 0, 0, 0, 0, ret_msg
     # 计算 IC 平均值、IR 和 Sharpe 平均值
-    if all_ic_values and all_sharpe_values:
-        ic_mean = np.nanmean(all_ic_values)
-        ir = calculate_ir(ic_mean, np.nanstd(all_ic_values))
-        sharpe_mean = np.nanmean(all_sharpe_values)
-        top_sharpe_mean = np.nanmean(all_top_sharpe_values)
-        bot_sharpe_mean = np.nanmean(all_bot_sharpe_values)
+    if all_ic_values:
+        # 先计算每个时间段的IC平均值
+        ic_means = [np.nanmean(ic) for ic in all_ic_values]
+        # 然后计算整体平均
+        ic_mean = np.nanmean(ic_means)
+
+        # 同理计算标准差
+        ic_stds = [np.nanstd(ic) if len(ic) > 1 else 0 for ic in all_ic_values]
+        ic_std = np.nanmean(ic_stds)
+
+        ir = calculate_ir(ic_mean=ic_mean, ic_std=ic_std)
+        # 注意：seg_sharpe 是一个二维数组，第一维是时间区间，第二维是分层
+        seg_sharpe = np.nanmean(all_seg_sharpe_values, axis=0)
+        top_sharpe = seg_sharpe[-1]
+        bot_sharpe = seg_sharpe[0]
         logger.info(
-            f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Sharpe: {sharpe_mean:.4f}, "
-            f"Bot_sharpe: {bot_sharpe_mean:.4f}, Top_sharpe: {top_sharpe_mean:.4f}"
+            f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Bot_sharpe: {seg_sharpe[0]:.4f}, Top_sharpe: {seg_sharpe[-1]:.4f}"
         )
         current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -265,9 +259,7 @@ def caculate_ic_ir_sharpe(
             reason=reason,
             ic=ic_mean,
             ir=ir,
-            sharpe=sharpe_mean,
-            bot_sharpe=bot_sharpe_mean,
-            top_sharpe=top_sharpe_mean,
+            seg_sharpe=seg_sharpe,
             start_date=start_date,
             end_date=end_date,
             frequency=frequency,
@@ -277,18 +269,24 @@ def caculate_ic_ir_sharpe(
             timestamp=current_timestamp,
         )
 
+        add_new_feature_seg_sharpe(
+            new_expression=expression,
+            seg_sharpe=seg_sharpe,
+            input_csv_path=config.feature_seg_file_path,
+        )
+
         if (
             # ic要过线
             # 收益率可以低一些，但ir不能低
             # 牺牲收益率来换取因子稳定性
             abs(ic_mean) > (0.005)
             and abs(ir) > 0.6
-            and (abs(top_sharpe_mean) > 0.3 or abs(bot_sharpe_mean) > 0.3)
+            and (abs(top_sharpe) > 0.3 or abs(bot_sharpe) > 0.3)
             and (
                 abs(ic_mean) > 0.008
                 or abs(ir) > 0.8
-                or abs(top_sharpe_mean) > 0.8
-                or abs(bot_sharpe_mean) > 0.8
+                or abs(top_sharpe) > 0.8
+                or abs(bot_sharpe) > 0.8
             )
         ):
             msg = ""
@@ -316,9 +314,7 @@ def caculate_ic_ir_sharpe(
                 reason=reason,
                 ic=ic_mean,
                 ir=ir,
-                sharpe=sharpe_mean,
-                bot_sharpe=bot_sharpe_mean,
-                top_sharpe=top_sharpe_mean,
+                seg_sharpe=seg_sharpe,
                 start_date=start_date,
                 end_date=end_date,
                 frequency=frequency,
@@ -331,8 +327,8 @@ def caculate_ic_ir_sharpe(
         return (
             ic_mean,
             ir,
-            bot_sharpe_mean,
-            top_sharpe_mean,
+            bot_sharpe,
+            top_sharpe,
             ret_msg + " result:success",
         )
     else:

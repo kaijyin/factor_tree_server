@@ -11,10 +11,12 @@ cachedir = f"{repositorydir}/.cache"
 # for backtest
 
 # 因子值表达式路径
-filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
+# filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
+filtered_features_file_path = f"{repositorydir}/features/rankic_filtered_features.csv"
 
-feature_file_path = f"{repositorydir}/features/features.csv"
+feature_file_path = f"{repositorydir}/features/rankic_features.csv"
 featuresdir = f"{repositorydir}/features"
+feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 
 
 # 代理地址，方便国内访问Binance接口
@@ -55,16 +57,17 @@ symbols = [
     "APT/USDT",
 ]
 
-# -0.0646,-2.7733,1.3726,-1.2874,False,
-expression = "subtract(ts_filter_top_ratio(@close,ts_rank(@volume,13),21,0.382),ts_filter_top_ratio(imbalance(@high,@low),@volume,21,0.382))"
-# 反身性v4：38.2%量价强势股 - 同比例多空失衡股。黄金比例动态平衡策略,20240101,20250301,1m,30m,30,2025-04-21 10:22:09
-# -0.0636,-2.4784,1.9318,-1.7072,False,
-# expression = "ts_zscore(divide(ts_gammaalpha(@close,20),ts_gammabeta(@close,20)),150)"
+# 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
+timeserease_ic = True
 
-# expression = "ts_accelerate(ts_ret(@volume,1),5)"  # Factor expression
-# expression = "ts_zscore(ts_wmean(@close,@volume,30),150)"
-expression = "ts_zscore(ts_rank(@close,150),150)"  # Factor expression
-reason = "标准化价格"  # Reason for the factor expression
+# 0.0981,1.0644,0.1701,0.6197,True,
+# expression = "ts_rank(multiply(positive(subtract(divide(#0.15,ts_rank(@close,45)),#1)),positive(subtract(divide(ts_sum(@volume,2),multiply(ts_mean(@volume,30),#6)),#1)))"
+expression = "ts_wmean(@volume,@close,30)"
+
+reason = "标准化VWAP"
+
+# 标准化时回看窗口大小
+normalize_window = 10000
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
@@ -98,11 +101,11 @@ frequency = "1m"  # Time frequency
 ret_frequency = "30m"  # Return frequency
 
 # 因子收益率分层层数,例如segregate_num=5时，因子值前20%和后20%的收益率会被计算出来
-segregate_num = 5
+segregate_num = 10
 
 # backtest
 # 每次计算因子IC的时间间隔
-bt_interval_days = 30  # compute ic for each interval
+bt_interval_days = 60  # compute ic for each interval
 
 # downloading and reading data
 data_format = "parquet"  # Data format for saving, parquet or csv

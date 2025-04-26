@@ -126,15 +126,73 @@ def remove_feature(
         return False
 
 
+def add_new_feature_seg_sharpe(
+    new_expression: str, seg_sharpe: list, input_csv_path: str
+):
+    """
+    将新因子表达式添加到 CSV 文件中，如果表达式已存在则更新其分层收益。
+
+    Args:
+        new_expression: 因子表达式
+        seg_sharpe: 分层收益列表
+        input_csv_path: CSV文件路径
+
+    """
+    import pandas as pd
+    import os
+
+    # 检查文件是否存在
+    if os.path.exists(input_csv_path):
+        # 读取现有CSV文件
+        try:
+            df = pd.read_csv(input_csv_path)
+        except Exception as e:
+            print(f"读取CSV文件出错: {e}")
+            # 如果读取失败，创建新的DataFrame
+            df = pd.DataFrame(columns=["expression"])
+    else:
+        # 文件不存在，创建新的DataFrame
+        df = pd.DataFrame(columns=["expression"])
+
+    # 创建新行数据
+    new_row = {"expression": new_expression}
+
+    # 添加分层收益
+    for i, sharpe in enumerate(seg_sharpe):
+        group_name = f"group_{i+1}_sharpe"
+        new_row[group_name] = sharpe
+
+    # 检查表达式是否已存在
+    expression_exists = False
+    if "expression" in df.columns:
+        expression_exists = (df["expression"] == new_expression).any()
+
+    if expression_exists:
+        # 更新已存在的行
+        idx = df.index[df["expression"] == new_expression].tolist()[0]
+        for col, value in new_row.items():
+            df.at[idx, col] = value
+        print(f"更新表达式: {new_expression} 的分层收益")
+    else:
+        # 添加新行
+        df_new_row = pd.DataFrame([new_row])
+        df = pd.concat([df, df_new_row], ignore_index=True)
+        print(f"添加新表达式: {new_expression}")
+
+    # 保存到CSV文件
+    try:
+        df.to_csv(input_csv_path, index=False)
+    except Exception as e:
+        print(f"保存CSV文件失败: {e}")
+
+
 def add_new_feature(
     new_expression: str,
     input_csv_path: str,
     reason: str,
     ic: float,
     ir: float,
-    sharpe: float,
-    bot_sharpe: float,
-    top_sharpe: float,
+    seg_sharpe: list,
     start_date: str,
     end_date: str,
     frequency: str,
@@ -152,7 +210,7 @@ def add_new_feature(
         reason: 新因子设计的原因或描述。
         ic: 因子 IC 值。
         ir: 因子 IR 值。
-        sharpe: 因子 Sharpe 比率。
+        seg_sharpe: 因子分层夏普比率列表，包含 bot_sharpe 和 top_sharpe。
         start_date: 因子起始日期（格式：YYYYMMDD）。
         end_date: 因子结束日期（格式：YYYYMMDD）。
         frequency: 因子频率，例如 "1m"。
@@ -168,13 +226,14 @@ def add_new_feature(
     # 读取现有 CSV 文件
     df = pd.read_csv(input_csv_path)
 
+    bot_sharpe = seg_sharpe[0]
+    top_sharpe = seg_sharpe[-1]
     # 创建新因子记录
     new_feature = {
         "expression": new_expression,
         "reason": reason,
         "ic": round(float(ic), 4),
         "ir": round(float(ir), 4),
-        # "sharpe": sharpe,
         "bot_sharpe": round(float(bot_sharpe), 4),
         "top_sharpe": round(float(top_sharpe), 4),
         "start_date": start_date,
@@ -208,7 +267,7 @@ def add_new_feature(
 
         df.to_csv(input_csv_path, index=False)
         logger.info(
-            f"已更新因子 {new_expression} 的性能指标数据 ic: {ic}, ir: {ir}, sharpe: {sharpe},bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe} "
+            f"已更新因子 {new_expression} 的性能指标数据 ic: {ic}, ir: {ir}, ,bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe} "
         )
         return
 
@@ -220,7 +279,7 @@ def add_new_feature(
     df.to_csv(input_csv_path, index=False, encoding="utf-8")
     logger.info(f"新因子已添加到 CSV 文件: {input_csv_path} ")
     logger.info(
-        f"新因子表达式: {new_expression} ic: {ic} ir: {ir} sharpe: {sharpe}, bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe}"
+        f"新因子表达式: {new_expression} ic: {ic} ir: {ir}, bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe}"
     )
 
 
@@ -343,9 +402,7 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
                 top_sharpe_i = df.loc[df["expression"] == expr_i, "top_sharpe"].values[
                     0
                 ]
-                # sharpe_i = max(abs(bot_sharpe_i), abs(top_sharpe_i))
                 if abs(ic_i * ir_i) < abs(ic_j * ir_j):
-                    # if sharpe_i < sharpe_j:
                     to_remove.add(expr_i)
                 else:
                     to_remove.add(expr_j)

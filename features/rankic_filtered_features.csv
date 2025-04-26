@@ -1,0 +1,2 @@
+ic,ir,bot_sharpe,top_sharpe,delete,expression,reason,start_date,end_date,frequency,ret_frequency,interval_days,timestamp
+-0.0548,-3.6911,1.3714,-1.2522,True,"subtract(ts_filter_top_ratio(@close,ts_rank(@volume,13),21,0.382),ts_filter_top_ratio(imbalance(@high,@low),@volume,21,0.382))",反身性v4：38.2%量价强势股 - 同比例多空失衡股。黄金比例动态平衡策略,20230101,20240101,1m,30m,30,2025-04-25 19:52:02
