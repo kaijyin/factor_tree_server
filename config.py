@@ -88,7 +88,7 @@ filter_deleted = False
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
-force_download = False
+force_download = True
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
 correlation_threshold = 0.7
@@ -99,9 +99,12 @@ correlation_threshold = 0.7
 # 如果window为10000的话，则再下载七天的数据即可(10000/(60*24)=6.94)
 
 
+# 下载日志
+# 1.0427 20231220-20250301
+
 # 因子值和相互相关性计算,是左闭右闭区间
-factor_start_date = "20250320"  # Start date
-factor_end_date = "20250321"  # End date
+factor_start_date = "20231220"  # Start date
+factor_end_date = "20250301"  # End date
 
 
 # 回测数据频率

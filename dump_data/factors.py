@@ -1,11 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import factor_tree_py as ft
+from filelock import FileLock
 import json
 import os
 from datetime import datetime, timedelta
 import pandas as pd
 import numpy as np
-from typing import List, Dict
+from typing import Tuple, List, Dict
 import logging
 import sys
 
@@ -34,7 +35,7 @@ def process_factor_for_day(
     factor_idx: int,
     data_format: str = "parquet",
     force_download: bool = False,
-):
+) -> Tuple[float, float]:
     """
     计算某一天的单个因子的值，并保存为指定格式的文件（csv 或 parquet）。
 
@@ -139,6 +140,9 @@ def process_factor_for_day(
     # 设置索引名称
     factor_df.index.name = "timestamp"
 
+    nan_num = factor_df.isna().sum().sum()
+    sample_num = factor_df.shape[0] * factor_df.shape[1]
+
     # 保存因子值和状态到指定格式的文件
     try:
         if data_format == "parquet":
@@ -155,6 +159,7 @@ def process_factor_for_day(
         )
     except Exception as e:
         logger.error(f"Failed to save factor {factor_idx} for day {day}: {e}")
+    return nan_num, sample_num
 
 
 def process_factor_across_dates(
@@ -193,13 +198,14 @@ def process_factor_across_dates(
         # 追踪处理进度
         total_days = len(date_range)
         processed_days = 0
-
+        nan_num = 0
+        sample_num = 0
         # 按日期顺序处理
         for day in date_range:
             try:
 
                 # 处理单日因子
-                process_factor_for_day(
+                one_day_nan_num, one_day_sample_num = process_factor_for_day(
                     day=day,
                     symbols=symbols,
                     expression=expression,
@@ -208,6 +214,9 @@ def process_factor_across_dates(
                     data_format=data_format,
                     force_download=force_download,
                 )
+
+                nan_num += one_day_nan_num
+                sample_num += one_day_sample_num
 
                 processed_days += 1
 
@@ -231,6 +240,19 @@ def process_factor_across_dates(
         logger.error(f"处理因子 {expression} 时发生严重错误: {str(e)}")
         logger.exception("详细错误信息:")
         raise  # 重新抛出异常，让调用者决定如何处理
+
+    nan_ratio = float(nan_num) / sample_num if sample_num > 0 else 0
+
+    # 定义锁文件路径
+    lock_file = config.normalized_features_file_path + ".lock"
+
+    # 使用文件锁保护CSV文件的读写
+    with FileLock(lock_file):
+        df = pd.read_csv(config.normalized_features_file_path)
+        df.loc[df["expression"] == expression, "nan_ratio"] = (
+            nan_ratio  # 更新nan_ratio列
+        )
+        df.to_csv(config.normalized_features_file_path, index=False)
 
     return
 
@@ -467,6 +489,7 @@ def sync_factors(
 
         # 1. 生成CSV中的因子数据
         logger.info("开始生成因子数据...")
+        # TODO:应该写一个日志文件，记录dump的因子表达式以及起止日期，方便后续纠错
         dump_factors(
             symbols=symbols,
             expressions=expressions,
@@ -497,7 +520,7 @@ def sync_factors(
 
 if __name__ == "__main__":
 
-    filtered_features_path = config.filtered_features_file_path
+    filtered_features_path = config.normalized_features_file_path
     # 调用 dump_factors 函数
     sync_factors(
         csv_file=filtered_features_path,
