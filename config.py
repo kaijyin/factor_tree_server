@@ -61,10 +61,9 @@ symbols = [
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-# 0.0981,1.0644,0.1701,0.6197,True,
-expression = "ts_zscore(subtract(ts_filter_top_ratio(@close,ts_rank(@volume,13),21,0.382),ts_filter_top_ratio(imbalance(@high,@low),@volume,21,0.382)),3000)"
+expression = "ts_rank(multiply(positive(subtract(#0.1,ts_rank(@close,60))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#10)))),10000)"
 
-reason = "价格"
+reason = "量价背离理论（Granville),价格位于底部，但成交量突然增大，可能是要底部反转了"
 
 # 标准化时回看窗口大小
 normalize_window = 10000

@@ -43,9 +43,9 @@ rankic更能描述因子与预测值的非线性关系，
 即使训练时标准化了，哪也是在训练集上的标准，用在差距很大的数据上，仍然会有很大的误差。
 比如训练数据用zscore归一化，得到的均值和方差，在未来，均值早就变了，就不应该用过去的均值。
 
-所以不能在模型训练时标准化，只能在因子层面标准化
+实现min_max归一化，测试一下效果.
 
-[x]1.把factor dump的计算方式改正，改为开始时load前一天结尾的缓存，并在这一天结束后dump这一天的因子数据
+所以不能在模型训练时标准化，只能在因子层面标准化
 
 2.计算IC时，再计算一个因子值的NAN比率，放到csv文件里，调整条件筛选因子
 
@@ -58,27 +58,11 @@ factor_tree没有namespace,如果作为第三方库使用就很不合理,比如�
 
 
 编写ts_percentage
-2025-04-12 23:23:19,126 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
-2025-04-12 23:23:19,127 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
-2025-04-12 23:23:35,762 - ERROR - Error in calculating metrics: Unknown operator name: ts_percentile
 2025-04-12 23:23:35,783 - INFO - Testing performance of expression: ts_rank(divide(subtract(ts_mean(@close,10),ts_percentile(@close,20)),add(ts_std(@close,5),#0.001)),8)
 2025-04-12 23:23:35,783 - INFO - Reason: 极端超卖：10日均线与20%分位差标准化排名
-2025-04-12 23:23:35,783 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
-2025-04-12 23:23:35,783 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
-2025-04-12 23:23:52,771 - ERROR - Error in calculating metrics: Unknown operator name: ts_percentile
 2025-04-12 23:23:52,788 - INFO - Testing performance of expression: multiply(sign(ts_diff(ts_percentile(@close,90),5),ts_rank(ts_diff(@volume,5),10))
 2025-04-12 23:23:52,788 - INFO - Reason: 超买背离：价格触及90%分位但成交量下降
-2025-04-12 23:23:52,788 - INFO - Start date: 20240101, End date: 20250401, frequency: 1m, ret_frequency: 15m, interval_days: 30
-2025-04-12 23:23:52,788 - INFO - Backtesting symbols: ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'XRP/USDT', 'ADA/USDT', 'DOGE/USDT', 'SOL/USDT', 'TRX/USDT', 'DOT/USDT', 'LTC/USDT', 'SHIB/USDT', 'AVAX/USDT', 'UNI/USDT', 'LINK/USDT', 'ATOM/USDT', 'ETC/USDT', 'FIL/USDT', 'APT/USDT']
 
 
-主观经验：
-算子：不同的窗口也会有区别，但区别普遍不大
-修改后区别不大的原因：很可能是只修改了常数级，如果修改10倍的话，可能就会体现出区别
-但预测的是未来30分钟，如果看太长，反而会被太长的数据影响
-
-数据：不同数据频率，不同预测评率，因子的ic都不一样
-
-高频的因子普遍ic比较小，1m
-
-3. 高频订单铺
+可能需要重新调整的因子
+0.0272,1.9301,-0.1337,0.8651,True,"ts_zscore(multiply(relu(subtract(#0.15,ts_rank(@close,45))),relu(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))),10000)",量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍并增加90分钟波动率<2%条件，根据《市场微观结构》理论，更严格的波动过滤可减少假突破,20230101,20240101,1m,30m,60,2025-04-26 21:53:22
