@@ -12,10 +12,8 @@ cachedir = f"{repositorydir}/.cache"
 
 # 因子值表达式路径
 # filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
-origin_features_file_path = f"{repositorydir}/features/rankic_filtered_features.csv"
-filtered_features_file_path = (
-    f"{repositorydir}/features/normalized_filtered_features.csv"
-)
+origin_features_file_path = f"{repositorydir}/features/untestted_features.csv"
+filtered_features_file_path = f"{repositorydir}/features/rankic_filtered_features.csv"
 
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
 featuresdir = f"{repositorydir}/features"

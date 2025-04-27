@@ -345,8 +345,7 @@ if __name__ == "__main__":
         df["expression"].to_list(),
         df["reason"].to_list(),
     ):
-        expression = f"ts_zscore({expression},{config.normalize_window})"
-        # 改进判断条件：当bot_sharpe或top_sharpe接近0，或者指标异常时重新测试
+        # expression = f"ts_zscore({expression},{config.normalize_window})"
         result = caculate_ic_ir_sharpe(
             symbols=config.symbols,
             expression=expression,
