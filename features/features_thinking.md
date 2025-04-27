@@ -540,5 +540,10 @@ negative(multiply(subtract(#0.15,ts_rank(@close,45)),subtract(ts_sum(@volume,2),
 为什么不一开始就用relu，不产生nan？因为为了查看因子具体表现，ic，ir，sharpe等，都需要排除无信号的节点才准确。
 
 
+标准化后
+对部分因子调优
+
+0.0029,0.3479,0.4197,0.947,True,"ts_zscore(divide(ts_std(ts_ret(@close,1),5),ts_mean(ts_std(@close,30),30)),10000)",动态波动率因子V3：,20230101,20240101,1m,30m,60,2025-04-26 23:08:51
+想法：预测性很差，但头部收益很强，可以通过条件筛选，只取头部10%
 
 

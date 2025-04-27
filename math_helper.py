@@ -49,7 +49,10 @@ def calculate_time_series_ic(
 
 
 def calculate_cross_sectional_rank_ic_values(
-    factors: np.ndarray, returns: np.ndarray
+    factors: np.ndarray,
+    returns: np.ndarray,
+    min_valid_ratio=0.5,  # 至少50%的样本有效
+    min_valid_count=12,  # 至少12个有效样本
 ) -> list:
     """
     计算截面Rank IC（使用Spearman秩相关系数）
@@ -65,7 +68,6 @@ def calculate_cross_sectional_rank_ic_values(
 
     day_count = factors.shape[0]
     cross_sectional_ic = []
-
     for day in range(day_count):
         # 获取单天的因子值和收益率
         factor_values = factors[day, :]
@@ -74,13 +76,17 @@ def calculate_cross_sectional_rank_ic_values(
         # 去除 nan 值
         valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
 
+        valid_count = np.sum(valid_mask)
+        total_count = len(valid_mask)
+        valid_ratio = valid_count / total_count
+
         # nan表示因子无信号，所以当时的ret不该计算
         # TODO：如果因子大部分数据都是nan,数据量很少。
         # TODO:比如条件筛选的因子
         # 那就不该计算，因为数据量少和数据量大，得到的截面相关系数区别很大。
         # 最后算出来的IR会很小，ic波动很大
         # 但实际因子的效果可能很好
-        if np.sum(valid_mask) > 1:  # 至少需要两个有效点计算相关系数
+        if valid_count >= min_valid_count or (valid_ratio >= min_valid_ratio):
             # 使用spearmanr计算秩相关系数
             try:
                 # spearmanr返回(correlation, pvalue)，我们只需要correlation

@@ -339,12 +339,13 @@ def caculate_ic_ir_sharpe(
 
 if __name__ == "__main__":
 
-    df = pd.read_csv(f"{config.filtered_features_file_path}")
+    df = pd.read_csv(f"{config.origin_features_file_path}")
 
     for expression, reason in zip(
         df["expression"].to_list(),
         df["reason"].to_list(),
     ):
+        expression = f"ts_zscore({expression},{config.normalize_window})"
         # 改进判断条件：当bot_sharpe或top_sharpe接近0，或者指标异常时重新测试
         result = caculate_ic_ir_sharpe(
             symbols=config.symbols,

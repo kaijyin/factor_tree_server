@@ -12,7 +12,10 @@ cachedir = f"{repositorydir}/.cache"
 
 # 因子值表达式路径
 # filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
-filtered_features_file_path = f"{repositorydir}/features/rankic_filtered_features.csv"
+origin_features_file_path = f"{repositorydir}/features/rankic_filtered_features.csv"
+filtered_features_file_path = (
+    f"{repositorydir}/features/normalized_filtered_features.csv"
+)
 
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
 featuresdir = f"{repositorydir}/features"
@@ -61,10 +64,9 @@ symbols = [
 timeserease_ic = True
 
 # 0.0981,1.0644,0.1701,0.6197,True,
-# expression = "ts_rank(multiply(positive(subtract(divide(#0.15,ts_rank(@close,45)),#1)),positive(subtract(divide(ts_sum(@volume,2),multiply(ts_mean(@volume,30),#6)),#1)))"
-expression = "subtract(ts_filter_top_ratio(@close,ts_rank(@volume,13),21,0.382),ts_filter_top_ratio(imbalance(@high,@low),@volume,21,0.382))"
+expression = "ts_zscore(subtract(ts_filter_top_ratio(@close,ts_rank(@volume,13),21,0.382),ts_filter_top_ratio(imbalance(@high,@low),@volume,21,0.382)),3000)"
 
-reason = "标准化VWAP"
+reason = "价格"
 
 # 标准化时回看窗口大小
 normalize_window = 10000
