@@ -193,6 +193,7 @@ def add_new_feature(
     ic: float,
     ir: float,
     seg_sharpe: list,
+    nan_ratio: float,
     start_date: str,
     end_date: str,
     frequency: str,
@@ -211,6 +212,7 @@ def add_new_feature(
         ic: 因子 IC 值。
         ir: 因子 IR 值。
         seg_sharpe: 因子分层夏普比率列表，包含 bot_sharpe 和 top_sharpe。
+        nan_ratio: 因子缺失值比例。
         start_date: 因子起始日期（格式：YYYYMMDD）。
         end_date: 因子结束日期（格式：YYYYMMDD）。
         frequency: 因子频率，例如 "1m"。
@@ -236,6 +238,7 @@ def add_new_feature(
         "ir": round(float(ir), 4),
         "bot_sharpe": round(float(bot_sharpe), 4),
         "top_sharpe": round(float(top_sharpe), 4),
+        "nan_ratio": round(float(nan_ratio), 4),
         "start_date": start_date,
         "end_date": end_date,
         "frequency": frequency,
@@ -267,7 +270,7 @@ def add_new_feature(
 
         df.to_csv(input_csv_path, index=False)
         logger.info(
-            f"已更新因子 {new_expression} 的性能指标数据 ic: {ic}, ir: {ir}, ,bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe} "
+            f"已更新因子 {new_expression} 的性能指标数据 ic: {ic}, ir: {ir}, ,bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe} nan_ratio: {nan_ratio}"
         )
         return
 
@@ -279,7 +282,7 @@ def add_new_feature(
     df.to_csv(input_csv_path, index=False, encoding="utf-8")
     logger.info(f"新因子已添加到 CSV 文件: {input_csv_path} ")
     logger.info(
-        f"新因子表达式: {new_expression} ic: {ic} ir: {ir}, bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe}"
+        f"新因子表达式: {new_expression} ic: {ic} ir: {ir}, bot_sharpe: {bot_sharpe}, top_sharpe: {top_sharpe}, nan_ratio: {nan_ratio}"
     )
 
 

@@ -211,6 +211,6 @@ ic,ir,bot_sharpe,top_sharpe,nan_ratio,delete,expression,reason,start_date,end_da
 -0.0305,-1.6741,0.9475,0.1658,0.0,True,"ts_zscore(divide(subtract(@close,ts_min(@low,20)),add(ts_std(@close,10),#0.001)),10000)",极值波动：现价与20日最低点差值标准化,20230101,20240101,1m,30m,60,2025-04-27 02:10:42
 -0.0193,-1.402,0.6545,0.1942,0.0,True,"ts_zscore(subtract(ts_zscore(ts_rsi(@close,30),60),ts_zscore(ts_delay(ts_rsi(@close,30),60),3)),10000)",RSI双窗口背离：60窗口z-score的3日变化，6窗口标准化。根据Statistical Arbitrage原理，窗口差异化可捕捉不同时间尺度的背离。,20230101,20240101,1m,30m,60,2025-04-27 02:11:59
 -0.0277,-1.6176,0.4292,0.2084,0.0,True,"ts_zscore(ts_zscore(@close,10000),10000)",价格,20230101,20240101,1m,30m,60,2025-04-27 02:13:13
--0.0575,-2.4625,1.1214,0.335,0.0,True,"ts_zscore(ts_zscore(@close,60),10000)",价格,20230101,20240101,1m,30m,60,2025-04-27 02:14:27
+-0.0575,-2.4625,1.1214,0.335,0.0004,True,"ts_zscore(ts_zscore(@close,60),10000)",价格,20230101,20240101,1m,30m,60,2025-04-27 18:24:17
 0.0712,1.7732,0.3404,0.9758,0.0,True,"ts_zscore(multiply(positive(subtract(#0.1,ts_rank(@close,60))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#10)))),10000)","量价背离理论（Granville),价格位于底部，但成交量突然增大，可能是要底部反转了",20230101,20240101,1m,30m,60,2025-04-27 15:03:20
 0.0765,1.893,0.1462,1.0042,0.0,True,"ts_rank(multiply(positive(subtract(#0.1,ts_rank(@close,60))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#10)))),10000)","量价背离理论（Granville),价格位于底部，但成交量突然增大，可能是要底部反转了",20230101,20240101,1m,30m,60,2025-04-27 15:06:41

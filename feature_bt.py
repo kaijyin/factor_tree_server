@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 def calculate_metrics_for_interval(
     df: pd.DataFrame, expression: str
-) -> Tuple[float, float, list]:
+) -> Tuple[float, float, list, float]:
     """
     计算单个时间区间的 IC 值、IR 和 Sharpe 比率。
 
@@ -77,14 +77,17 @@ def calculate_metrics_for_interval(
     factors = np.array(factors)
     returns = np.array(returns)
 
-    ic_values = calculate_ic(factors, returns, timeserise=config.timeserease_ic)
+    ic_values, nan_num = calculate_ic(
+        factors, returns, timeserise=config.timeserease_ic
+    )
+    nan_ratio = float(nan_num) / (factors.shape[0] * factors.shape[1])
     seg_sharpe = calculate_seg_sharpe(
         factors,
         returns,
         config.segregate_num,
     )
 
-    return ic_values, seg_sharpe
+    return ic_values, seg_sharpe, nan_ratio
 
 
 def caculate_ic_ir_sharpe(
@@ -97,7 +100,7 @@ def caculate_ic_ir_sharpe(
     ret_frequency: str,
     interval_days: int,
     force_bt: bool = False,
-) -> Tuple[float, float, float, float, str]:
+) -> Tuple[float, float, float, float, float, str]:
     """
     按照 interval_days 分段回测，计算 IC、IR 和 Sharpe 比率。
 
@@ -164,7 +167,17 @@ def caculate_ic_ir_sharpe(
             logger.warning(f"Error checking existing backtest: {e}")
             return (0, 0, 0, 0, "Error checking existing backtest")
 
+    is_normalized = expression.startswith("ts_zscore") and expression.endswith(
+        f",{config.normalize_window})"
+    )
+    if config.auto_normalize and not is_normalized:
+        expression = f"ts_zscore({expression},{config.normalize_window})"
+        is_normalized = True
+        logger.info(f"Auto-normalizing expression: {expression}")
+        ret_msg += f"Auto-normalizing expression: {expression}."
+
     all_ic_values = []
+    all_nan_ratio_values = []
     all_seg_sharpe_values = []
 
     # 按 interval_days 分段
@@ -217,15 +230,16 @@ def caculate_ic_ir_sharpe(
         # 收集结果
         for future in as_completed(futures):
             try:
-                ic_values, seg_sharpe = future.result()
+                ic_values, seg_sharpe, nan_ratio = future.result()
                 interval_start = future.interval_start
                 interval_end = future.interval_end
                 bot_sharpe = seg_sharpe[0]
                 top_sharpe = seg_sharpe[-1]
                 logger.info(
-                    f"Metrics for interval {interval_start} to {interval_end}: IC={np.nanmean(ic_values)}, Bot_sharpe={bot_sharpe}, Top_sharpe={top_sharpe}"
+                    f"Metrics for interval {interval_start} to {interval_end}: IC={np.nanmean(ic_values)}, Bot_sharpe={bot_sharpe}, Top_sharpe={top_sharpe}, Nan_ratio={nan_ratio}"
                 )
                 all_ic_values.append(ic_values)
+                all_nan_ratio_values.append(nan_ratio)
                 all_seg_sharpe_values.append(seg_sharpe)  # 添加这行
             except Exception as e:
                 msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"
@@ -243,13 +257,15 @@ def caculate_ic_ir_sharpe(
         ic_stds = [np.nanstd(ic) if len(ic) > 1 else 0 for ic in all_ic_values]
         ic_std = np.nanmean(ic_stds)
 
+        nan_ratio = np.nanmean(all_nan_ratio_values)
+
         ir = calculate_ir(ic_mean=ic_mean, ic_std=ic_std)
         # 注意：seg_sharpe 是一个二维数组，第一维是时间区间，第二维是分层
         seg_sharpe = np.nanmean(all_seg_sharpe_values, axis=0)
         top_sharpe = seg_sharpe[-1]
         bot_sharpe = seg_sharpe[0]
         logger.info(
-            f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Bot_sharpe: {seg_sharpe[0]:.4f}, Top_sharpe: {seg_sharpe[-1]:.4f}"
+            f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Bot_sharpe: {seg_sharpe[0]:.4f}, Top_sharpe: {seg_sharpe[-1]:.4f}, Nan_ratio: {nan_ratio:.4f}"
         )
         current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -260,6 +276,7 @@ def caculate_ic_ir_sharpe(
             ic=ic_mean,
             ir=ir,
             seg_sharpe=seg_sharpe,
+            nan_ratio=nan_ratio,
             start_date=start_date,
             end_date=end_date,
             frequency=frequency,
@@ -276,22 +293,18 @@ def caculate_ic_ir_sharpe(
         )
 
         if (
-            # ic要过线
-            # 收益率可以低一些，但ir不能低
-            # 牺牲收益率来换取因子稳定性
-            # abs(ic_mean) > (0.005)
-            # and abs(ir) > 0.6
-            # and (abs(top_sharpe) > 0.3 or abs(bot_sharpe) > 0.3)
-            # and (
-            #     abs(ic_mean) > 0.008
-            #     or abs(ir) > 0.8
-            #     or abs(top_sharpe) > 0.8
-            #     or abs(bot_sharpe) > 0.8
-            # )
-            True
+            abs(ic_mean) > (0.008)
+            and abs(ir) > 1
+            and (abs(top_sharpe) > 0.7 or abs(bot_sharpe) > 0.7)
+            and (abs(ir) > 1.5 or abs(top_sharpe) > 0.9 or abs(bot_sharpe) > 0.9)
         ):
             msg = ""
             valid = False
+            input_file = (
+                config.normalized_features_file_path
+                if is_normalized
+                else config.filtered_features_file_path
+            )
             if config.check_corr_within_bt:
                 dump_factors(
                     symbols=symbols,
@@ -302,7 +315,7 @@ def caculate_ic_ir_sharpe(
                 )
                 msg = filter_new_feature(
                     new_expression=expression,
-                    input_csv_path=config.filtered_features_file_path,
+                    input_csv_path=input_file,
                     correlation_threshold=config.correlation_threshold,
                 )
                 valid = msg == "success"
@@ -311,11 +324,12 @@ def caculate_ic_ir_sharpe(
 
             add_new_feature(
                 new_expression=expression,
-                input_csv_path=config.filtered_features_file_path,
+                input_csv_path=input_file,
                 reason=reason,
                 ic=ic_mean,
                 ir=ir,
                 seg_sharpe=seg_sharpe,
+                nan_ratio=nan_ratio,
                 start_date=start_date,
                 end_date=end_date,
                 frequency=frequency,
@@ -330,6 +344,7 @@ def caculate_ic_ir_sharpe(
             ir,
             bot_sharpe,
             top_sharpe,
+            nan_ratio,
             ret_msg + " result:success",
         )
     else:
@@ -369,5 +384,5 @@ if __name__ == "__main__":
         force_bt=True,
     )
     logger.info(
-        f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]}"
+        f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
     )

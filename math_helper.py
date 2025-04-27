@@ -53,7 +53,7 @@ def calculate_cross_sectional_rank_ic_values(
     returns: np.ndarray,
     min_valid_ratio=0.5,  # 至少50%的样本有效
     min_valid_count=12,  # 至少12个有效样本
-) -> list:
+) -> Tuple[list, float]:
     """
     计算截面Rank IC（使用Spearman秩相关系数）
 
@@ -66,15 +66,16 @@ def calculate_cross_sectional_rank_ic_values(
     """
     from scipy.stats import spearmanr
 
-    day_count = factors.shape[0]
+    timestamp_count = factors.shape[0]
     cross_sectional_ic = []
-    for day in range(day_count):
-        # 获取单天的因子值和收益率
-        factor_values = factors[day, :]
-        return_values = returns[day, :]
+    nan_count = 0
+    for timestamp_idx in range(timestamp_count):
+        factor_values = factors[timestamp_idx, :]
+        return_values = returns[timestamp_idx, :]
 
         # 去除 nan 值
         valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
+        nan_count += np.sum(~valid_mask)
 
         valid_count = np.sum(valid_mask)
         total_count = len(valid_mask)
@@ -101,12 +102,12 @@ def calculate_cross_sectional_rank_ic_values(
                 print(f"计算Spearman相关系数时出错: {e}")
                 continue
 
-    return cross_sectional_ic
+    return cross_sectional_ic, nan_count
 
 
 def calculate_time_series_rank_ic_values(
     factors: np.ndarray, returns: np.ndarray
-) -> list:
+) -> Tuple[list, float]:
     """
     计算时序 Rank IC（使用Spearman秩相关系数）
 
@@ -121,6 +122,7 @@ def calculate_time_series_rank_ic_values(
 
     stock_count = factors.shape[1]
     time_series_ic = []
+    nan_count = 0
     for stock in range(stock_count):
         # 获取单只股票的因子值和收益率
         factor_values = factors[:, stock]
@@ -128,6 +130,7 @@ def calculate_time_series_rank_ic_values(
 
         # 去除 nan 值
         valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
+        nan_count += np.sum(~valid_mask)
 
         # nan表示因子无信号，所以当时的ret不该计算
         if np.sum(valid_mask) > 1:  # 至少需要两个有效点计算相关系数
@@ -146,7 +149,7 @@ def calculate_time_series_rank_ic_values(
                 print(f"计算Spearman相关系数时出错: {e}")
                 continue
 
-    return time_series_ic
+    return time_series_ic, nan_count
 
 
 def calculate_time_series_rank_ic(
@@ -240,7 +243,7 @@ def calculate_cross_sectional_ic(
 
 def calculate_ic(
     factors: np.ndarray, returns: np.ndarray, timeserise=True, rankic=True
-) -> list:
+) -> Tuple[list, float]:
     """
     计算时序 IC 和截面 IC
 
@@ -250,13 +253,15 @@ def calculate_ic(
 
     返回:
         (time_series_ic_mean):
-        时序 IC 和截面 IC
+        时序 IC 和截面 IC, Nan样本数量
     """
     if timeserise:
-        ic_values = calculate_time_series_rank_ic_values(factors, returns)
+        ic_values, nan_count = calculate_time_series_rank_ic_values(factors, returns)
     else:
-        ic_values = calculate_cross_sectional_rank_ic_values(factors, returns)
-    return ic_values
+        ic_values, nan_count = calculate_cross_sectional_rank_ic_values(
+            factors, returns
+        )
+    return ic_values, nan_count
 
 
 def calculate_ic_ir(factors: np.ndarray, returns: np.ndarray) -> Tuple[float, float]:

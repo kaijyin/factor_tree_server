@@ -11,12 +11,14 @@ cachedir = f"{repositorydir}/.cache"
 # for backtest
 
 # 因子值表达式路径
-filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 normalized_features_file_path = (
     f"{repositorydir}/features/normalized_filtered_features.csv"
 )
-# feature_file_path = f"{repositorydir}/features/rankic_features.csv"
-feature_file_path = f"{repositorydir}/features/features.csv"
+
+filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
+
+feature_file_path = f"{repositorydir}/features/rankic_features.csv"
+# feature_file_path = f"{repositorydir}/features/features.csv"
 
 featuresdir = f"{repositorydir}/features"
 feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
@@ -63,12 +65,15 @@ symbols = [
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-expression = "ts_rank(multiply(positive(subtract(#0.1,ts_rank(@close,60))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#10)))),10000)"
+# 0.0272, 1.9301, -0.1337, 0.8651, True,
+expression = "ts_zscore(@close,60)"
+reason = "60周期均值回复"
 
-reason = "量价背离理论（Granville),价格位于底部，但成交量突然增大，可能是要底部反转了"
 
 # 标准化时回看窗口大小
+normalize_function = "ts_zscore"  # 标准化函数
 normalize_window = 10000
+auto_normalize = True  # 是否自动标准化因子值
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
