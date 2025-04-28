@@ -131,9 +131,9 @@ def fetch_and_save_futures_data_for_day(
         logger.error(
             f"获取 {symbol} frequency:{timeframe} date:{date.strftime('%Y-%m-%d')} 数据失败: {e}"
         )
-        import traceback
-
-        logger.error(traceback.format_exc())
+        raise ValueError(
+            f"获取 {symbol} frequency:{timeframe} date:{date.strftime('%Y-%m-%d')} 数据失败: {e}"
+        ) from e
 
 
 def download_by_day(
@@ -196,6 +196,7 @@ def download_by_day(
                 future.result()
             except Exception as e:
                 logger.error(f"任务失败: {e}")
+                raise ValueError(f"任务失败: {e}") from e
 
 
 if __name__ == "__main__":

@@ -77,7 +77,7 @@ auto_normalize = True  # 是否自动标准化因子值
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
-start_date = "20221220"  # Start date
+start_date = "20231220"  # Start date
 end_date = "20250301"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
@@ -92,7 +92,7 @@ filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
-force_download = True
+force_download = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
 correlation_threshold = 0.7
