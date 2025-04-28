@@ -75,7 +75,7 @@ def load_model_and_metadata():
 
     # 加载使用的因子列表
     try:
-        factors_df = pd.read_csv(config.filtered_features_file_path)
+        factors_df = pd.read_csv(config.normalized_features_file_path)
         # 过滤掉标记为删除的因子
         if "delete" in factors_df.columns:
             used_factors = factors_df[factors_df["delete"] == False][

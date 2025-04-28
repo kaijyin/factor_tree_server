@@ -23,77 +23,144 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def analyze_feature_importance(model, feature_names: List[str], top_n: int = 20):
+def analyze_feature_importance(
+    model,
+    feature_names=None,
+    top_n=20,
+    output_dir=None,
+    model_name="model",
+    feature_expressions=None,
+    importance_type="gain",
+    figsize=(14, 10),
+    dpi=300,
+):
     """
-    分析和可视化特征重要性
+    通用的特征重要性分析和可视化函数
 
     Args:
-        model: 训练好的LightGBM模型
-        feature_names: 特征名称列表
+        model: 训练好的模型（支持LightGBM、DoubleEnsemble等）
+        feature_names: 特征名称列表（如果为None，尝试从模型中获取）
         top_n: 显示前N个最重要特征
+        output_dir: 输出目录（如果为None，则不保存文件）
+        model_name: 模型名称，用于生成输出文件名
+        feature_expressions: 特征名到表达式的映射字典（可选）
+        importance_type: 重要性类型，对于LightGBM可以是'gain'或'split'
+        figsize: 图形大小
+        dpi: 图像DPI
+
+    Returns:
+        特征重要性DataFrame
     """
-    # 获取特征重要性
-    importance = model.feature_importance(importance_type="gain")
+    # 获取特征重要性（处理不同类型的模型）
+    if hasattr(model, "feature_importance_"):
+        # DoubleEnsemble模型或自定义模型
+        if isinstance(model.feature_importance_, pd.Series):
+            importances = model.feature_importance_.copy()
+            if feature_names is None:
+                feature_names = importances.index.tolist()
+        else:
+            raise ValueError("模型的feature_importance_属性格式不受支持")
+    elif hasattr(model, "feature_importance") and callable(model.feature_importance):
+        # LightGBM模型
+        importances = model.feature_importance(importance_type=importance_type)
+        if feature_names is None:
+            if hasattr(model, "feature_name") and callable(model.feature_name):
+                feature_names = model.feature_name()
+            else:
+                raise ValueError("未提供特征名称，且无法从模型中获取")
+    else:
+        # 尝试其他常见模型类型（如sklearn的树模型）
+        try:
+            importances = model.feature_importances_
+            if feature_names is None and hasattr(model, "feature_names_in_"):
+                feature_names = model.feature_names_in_
+        except AttributeError:
+            raise ValueError("不支持的模型类型，无法提取特征重要性")
+
+    # 确保有特征名称
+    if feature_names is None:
+        raise ValueError("未提供特征名称，且无法从模型中获取")
+
+    # 确保特征名称和重要性长度匹配
+    if len(feature_names) != len(importances):
+        raise ValueError(
+            f"特征名称数量({len(feature_names)})与重要性数量({len(importances)})不匹配"
+        )
 
     # 创建特征重要性DataFrame
-    feature_importance = pd.DataFrame(
-        {"Feature": feature_names, "Importance": importance}
-    ).sort_values("Importance", ascending=False)
+    data = {"Feature": feature_names, "Importance": importances}
 
-    # 保存特征重要性
-    feature_importance.to_csv(
-        os.path.join(config.logdir, "lgbm_feature_importance.csv"), index=False
-    )
+    # 添加表达式（如果提供）
+    if feature_expressions:
+        data["Expression"] = [
+            feature_expressions.get(feat, "") for feat in feature_names
+        ]
 
-    # 可视化特征重要性
-    plt.figure(figsize=(12, 8))
-    sns.barplot(x="Importance", y="Feature", data=feature_importance.head(top_n))
-    plt.title(f"Top {top_n} Feature Importance (Gain)")
+    feature_importance = pd.DataFrame(data).sort_values("Importance", ascending=False)
+
+    # 生成可视化
+    plt.figure(figsize=figsize)
+
+    # 准备可视化数据 - 只展示前top_n个特征
+    vis_data = feature_importance.head(top_n).copy()
+    bar_plot = sns.barplot(x="Importance", y="Feature", data=vis_data)
+    plt.title(f"Top {top_n} Feature Importance")
     plt.tight_layout()
-    plt.savefig(os.path.join(config.logdir, "lgbm_feature_importance.png"), dpi=300)
+
+    # 如果有表达式，在条形图右侧添加表达式说明
+    if "Expression" in vis_data.columns:
+        max_imp = vis_data["Importance"].max()
+        for i, row in enumerate(vis_data.itertuples()):
+            if row.Expression:
+                # 截断过长的表达式
+                expr = (
+                    row.Expression
+                    if len(row.Expression) < 40
+                    else row.Expression[:37] + "..."
+                )
+                plt.text(row.Importance + max_imp * 0.05, i, expr, va="center")
+
+    # 保存结果（如果提供了输出目录）
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+
+        # 保存图表
+        plt.savefig(
+            os.path.join(output_dir, f"{model_name}_feature_importance.png"),
+            dpi=dpi,
+            bbox_inches="tight",
+        )
+
+        # 保存CSV
+        feature_importance.to_csv(
+            os.path.join(output_dir, f"{model_name}_feature_importance.csv"),
+            index=False,
+        )
+
+        # 如果有表达式，保存详细版本
+        if "Expression" in feature_importance.columns:
+            # 创建一个只包含有表达式的特征的数据框
+            expr_details = feature_importance[
+                feature_importance["Expression"] != ""
+            ].copy()
+            if not expr_details.empty:
+                expr_details.insert(0, "Rank", range(1, len(expr_details) + 1))
+                expr_details.to_csv(
+                    os.path.join(output_dir, f"{model_name}_feature_expressions.csv"),
+                    index=False,
+                )
+
     plt.close()
 
-    # 按原始因子分组的特征重要性
-    factor_groups = {}
+    # 打印前几个最重要的特征
+    logger.info(f"Top {min(top_n, len(feature_importance))} 特征重要性:")
+    for i, (_, row) in enumerate(feature_importance.head(top_n).iterrows(), 1):
+        msg = f"{i}. {row['Feature']}: {row['Importance']:.6f}"
+        if "Expression" in row and row["Expression"]:
+            msg += f" - {row['Expression']}"
+        logger.info(msg)
 
-    for feature, importance_value in zip(feature_names, importance):
-        # 提取原始因子名称（如果是衍生特征）
-        parts = feature.split("_")
-        if len(parts) > 2 and parts[-2] in ["ma", "std", "zscore", "mom", "rs"]:
-            # 衍生特征，格式为：原始因子_特征类型_窗口大小
-            base_name = "_".join(parts[:-2])
-        else:
-            # 原始特征
-            base_name = feature
-
-        if base_name not in factor_groups:
-            factor_groups[base_name] = 0
-        factor_groups[base_name] += importance_value
-
-    # 创建因子组重要性DataFrame
-    factor_group_importance = pd.DataFrame(
-        {
-            "Factor": list(factor_groups.keys()),
-            "Importance": list(factor_groups.values()),
-        }
-    ).sort_values("Importance", ascending=False)
-
-    # 保存因子组重要性
-    factor_group_importance.to_csv(
-        os.path.join(config.logdir, "lgbm_factor_group_importance.csv"), index=False
-    )
-
-    # 可视化因子组重要性
-    plt.figure(figsize=(12, 8))
-    sns.barplot(x="Importance", y="Factor", data=factor_group_importance.head(top_n))
-    plt.title(f"Top {top_n} Factor Group Importance")
-    plt.tight_layout()
-    plt.savefig(
-        os.path.join(config.logdir, "lgbm_factor_group_importance.png"), dpi=300
-    )
-    plt.close()
-
-    return feature_importance, factor_group_importance
+    return feature_importance
 
 
 def evaluate_classification_trading_strategy(
@@ -717,6 +784,12 @@ def plot_singnal(prediction_df: pd.DataFrame):
                 )
 
         ax1.grid(True, linestyle="--", alpha=0.6)
+
+        # 添加一个空的线条作为图例占位符（如果没有信号）
+        handles, labels = ax1.get_legend_handles_labels()
+        if not handles:
+            # 添加一个空的线条作为占位符
+            ax1.plot([], [], "s", color="none", label="无信号")
         ax1.legend(loc="best")
 
         # 下半部分：价格和实际信号

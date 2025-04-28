@@ -1,8 +1,8 @@
-datadir = "/root/code/data/"
-# datadir = "/home/yin/code/crypto_data"
+# datadir = "/root/code/data/"
+datadir = "/home/yin/code/crypto_data"
 
-# repositorydir = "/home/yin/code/agent/factor_tree_server"
-repositorydir = "/root/code/factor_tree_server"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{repositorydir}/.cache"
@@ -78,7 +78,8 @@ auto_normalize = True  # 是否自动标准化因子值
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
 start_date = "20231220"  # Start date
-end_date = "20250301"  # End date
+start_date = "20240101"  # Start date
+end_date = "20240401"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -176,4 +177,4 @@ take_profit = 1
 max_hold_time = 30  # 30 minutes
 
 eval_start_date = "20250101"  # Start date
-eval_end_date = "20250131"  # End date
+eval_end_date = "20250301"  # End date

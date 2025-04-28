@@ -145,6 +145,62 @@ class FactorDataLoader:
 
         return df
 
+    def get_feature_expressions(self, feature_names):
+        """
+        获取特征名到因子表达式的映射
+
+        Args:
+            feature_names: 特征名列表(如 "123_btcusdt")
+
+        Returns:
+            特征名到表达式的字典
+        """
+        feature_expressions = {}
+        for feature in feature_names:
+            # 特征名可能有多种格式，尝试提取因子ID
+            parts = feature.split("_")
+            if len(parts) >= 2:
+                factor_idx = parts[0]
+                if factor_idx.isdigit() and int(factor_idx) in self.idx_to_expression:
+                    feature_expressions[feature] = self.idx_to_expression[
+                        int(factor_idx)
+                    ]
+
+            # 处理时间特征和衍生特征
+            if feature in [
+                "hour_sin",
+                "hour_cos",
+                "minute_sin",
+                "minute_cos",
+                "day_of_week_sin",
+                "day_of_week_cos",
+                "is_weekend",
+                "is_night",
+                "month_sin",
+                "month_cos",
+                "day_of_month_sin",
+                "day_of_month_cos",
+                "week_of_year_sin",
+                "week_of_year_cos",
+            ]:
+                feature_expressions[feature] = f"时间特征: {feature}"
+
+            # 处理衍生特征
+            if (
+                "_ma_" in feature
+                or "_std_" in feature
+                or "_zscore_" in feature
+                or "_mom_" in feature
+                or "_rs_" in feature
+            ):
+                base_feature = feature.split("_")[0]
+                if base_feature in self.idx_to_expression:
+                    feature_expressions[feature] = (
+                        f"衍生特征: {feature} (基于 {self.idx_to_expression[base_feature]})"
+                    )
+
+        return feature_expressions
+
     def load_factor_data(self, factors_to_use: List[str]) -> pd.DataFrame:
         """
         加载指定因子的所有数据,把因子数据按照timestamp为索引合并成一个数据框,
@@ -352,6 +408,7 @@ class FactorDataLoader:
             for col in merged_df.columns
             if col
             not in [
+                "index",
                 "timestamp",
                 "target",
                 "actual_return",
@@ -556,6 +613,14 @@ class FactorDataLoader:
 
         X_test = test_features
         y_test = test_df["target"].values
+
+        # 在模型训练前检查并确保排除index
+        if "index" in X_train.columns:
+            X_train = X_train.drop(columns=["index"])
+        if "index" in X_val.columns:
+            X_val = X_val.drop(columns=["index"])
+        if "index" in X_test.columns:
+            X_test = X_test.drop(columns=["index"])
 
         actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
         actual_close_colname = f"{target_symbol.lower().replace('/','_')}_close"

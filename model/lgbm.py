@@ -337,7 +337,7 @@ class LGBMFinanceModel(BaseEstimator):
         train_data = lgb.Dataset(
             X,
             label=y_mapped,
-            # weight=sample_weight,
+            weight=sample_weight,
             feature_name=self.feature_names if self.feature_names else None,
         )
 
@@ -625,13 +625,14 @@ def main():
 
     # 读取filtered_features.csv获取有效因子
     try:
-        df = pd.read_csv(config.filtered_features_file_path)
+        features_file = config.normalized_features_file_path
+        df = pd.read_csv(features_file)
         # 过滤掉标记为删除的因子
         if "delete" in df.columns:
             factors_to_use = df[df["delete"] == False]["expression"].tolist()
         else:
             factors_to_use = df["expression"].tolist()
-        logger.info(f"从filtered_features.csv加载了 {len(factors_to_use)} 个有效因子")
+        logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
     except Exception as e:
         logger.warning(f"未能从CSV文件加载因子: {e}")
         factors_to_use = None
@@ -647,7 +648,7 @@ def main():
         factors_to_use=factors_to_use,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,
-        force_recache=True,
+        # force_recache=True,
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
         generate_features=False,
