@@ -1,6 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import factor_tree_py as ft
-from filelock import FileLock
 import json
 import os
 from datetime import datetime, timedelta

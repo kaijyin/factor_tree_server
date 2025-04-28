@@ -25,8 +25,11 @@ logger = logging.getLogger(__name__)
 
 
 def sync_all(
+    sync_factor_file,
     start_date,
     end_date,
+    factor_start_date,
+    factor_end_date,
     symbols,
     frequency,
     data_format: str = "parquet",
@@ -61,12 +64,11 @@ def sync_all(
 
     # 步骤2：生成因子数据
     logger.info("开始生成因子数据...")
-    filtered_features_path = config.filtered_features_file_path
     sync_factors(
-        csv_file=filtered_features_path,
+        csv_file=sync_factor_file,
         symbols=symbols,
-        start_date=start_date,
-        end_date=end_date,
+        start_date=factor_start_date,
+        end_date=factor_end_date,
         frequency=frequency,
         data_format=data_format,
         filter_deleted=filter_deleted,
@@ -85,8 +87,11 @@ def main():
 
     try:
         sync_all(
+            sync_factor_file=config.normalized_features_file_path,
             start_date=config.start_date,
             end_date=config.end_date,
+            factor_start_date=config.factor_start_date,
+            factor_end_date=config.factor_end_date,
             symbols=config.symbols,
             frequency=config.frequency,
             data_format=config.data_format,

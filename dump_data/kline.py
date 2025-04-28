@@ -100,7 +100,7 @@ def fetch_and_save_futures_data_for_day(
                 current_since = last_timestamp + 60000  # 强制前进1分钟
 
             # 强制休息以避免API速率限制
-            time.sleep(1)
+            time.sleep(config.limit_download_speed)
 
         # 转换为DataFrame
         df = pd.DataFrame(
@@ -121,6 +121,10 @@ def fetch_and_save_futures_data_for_day(
             1440 if timeframe == "1m" else 288 if timeframe == "5m" else None
         )
         logger.info(f"获取到 {symbol} 的 {data_count} 条数据，预期 {expected_count} 条")
+        if expected_count and data_count < expected_count:
+            raise ValueError(
+                f"获取的数据量 ({data_count}) 小于预期 ({expected_count})，可能数据不完整"
+            )
 
         # 保存到文件
         if data_format == "parquet":

@@ -7,6 +7,7 @@
 """
 
 import pandas as pd
+import numpy as np
 import os
 import argparse
 import logging
@@ -63,6 +64,7 @@ def reorder_csv_columns(file_path, backup=False):
             "ir",
             "bot_sharpe",
             "top_sharpe",
+            "nan_ratio",
             "delete",
             "expression",
             "reason",
@@ -80,12 +82,29 @@ def reorder_csv_columns(file_path, backup=False):
         # 确保ic列是数值类型
         df["ic"] = pd.to_numeric(df["ic"], errors="coerce")
 
-        # 按ic绝对值排序（降序）
-        df = df.sort_values(by="ic", key=lambda x: x.abs(), ascending=False)
-        logger.info(f"已按ic绝对值降序排序数据")
+        # # 按ic绝对值排序（降序）
+        # df = df.sort_values(by="ic", key=lambda x: x.abs(), ascending=False)
+        # logger.info(f"已按ic绝对值降序排序数据")
 
-        # 对所有浮点数列应用格式化，保留3位小数（不足补0）
-        float_cols = ["ic", "ir", "bot_sharpe", "top_sharpe"]
+        # 按bot_sharpe或top_sharpe绝对值的最大值降序排序
+        # 先计算每行的最大绝对值
+        df["max_abs_sharpe"] = df[["bot_sharpe", "top_sharpe"]].abs().max(axis=1)
+        # 按最大绝对值排序
+        df = df.sort_values(by="max_abs_sharpe", ascending=False)
+
+        # 删除临时列
+        df = df.drop(columns=["max_abs_sharpe"])
+        logger.info(f"已按bot_sharpe或top_sharpe绝对值的最大值降序排序数据")
+        float_cols = ["ic", "ir", "bot_sharpe", "top_sharpe", "nan_ratio"]
+
+        df["delete"] = False
+        # 把sharpe小于0.5的行的delete列置为True
+        df.loc[
+            (df["bot_sharpe"].abs() < 0.5) & (df["top_sharpe"].abs() < 0.5),
+            "delete",
+        ] = True
+
+        # 格式化浮点数列
         for col in float_cols:
             if col in df.columns:
                 # 先保证是数值类型
@@ -93,7 +112,7 @@ def reorder_csv_columns(file_path, backup=False):
                 # 格式化为字符串，保留4位小数，不足补0
                 df[col] = df[col].apply(lambda x: f"{x:.4f}" if pd.notna(x) else x)
 
-        logger.info(f"所有浮点数已格式化为3位小数")
+        logger.info(f"所有浮点数已格式化为四位小数")
 
         # 保存文件
         df.to_csv(file_path, index=False)
@@ -109,14 +128,13 @@ def reorder_csv_columns(file_path, backup=False):
 def main():
     parser = argparse.ArgumentParser(description="重排CSV文件列顺序")
     parser.add_argument("files", nargs="+", help="要处理的CSV文件路径")
-    parser.add_argument("--no-backup", action="store_true", help="不创建备份文件")
 
     args = parser.parse_args()
 
     success_count = 0
 
     for file_path in args.files:
-        if reorder_csv_columns(file_path, not args.no_backup):
+        if reorder_csv_columns(file_path):
             success_count += 1
 
     logger.info(f"处理完成: {success_count}/{len(args.files)} 个文件成功")
