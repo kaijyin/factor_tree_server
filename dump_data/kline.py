@@ -68,7 +68,7 @@ def fetch_and_save_futures_data_for_day(
                 symbol=symbol,
                 timeframe=timeframe,
                 since=current_since,
-                limit=1000,  # 减小批量，避免超过限制
+                limit=1000,
             )
 
             if not ohlcv:
@@ -88,16 +88,9 @@ def fetch_and_save_futures_data_for_day(
             elif timeframe == "5m":
                 current_since = last_timestamp + 300000  # 增加5分钟
             else:
-                # 默认增加该timeframe的毫秒数，避免重复
-                current_since = last_timestamp + 60000
-
-            # 防止无限循环
-            if (
-                current_since >= last_timestamp + 1000
-                and current_since <= last_timestamp + 2000
-            ):
-                logger.warning("时间戳几乎没有增长，可能陷入循环")
-                current_since = last_timestamp + 60000  # 强制前进1分钟
+                raise ValueError(
+                    f"Unsupported timeframe: {timeframe}. Supported timeframes are '1m' and '5m'."
+                )
 
             # 强制休息以避免API速率限制
             time.sleep(config.limit_download_speed)
@@ -121,9 +114,9 @@ def fetch_and_save_futures_data_for_day(
             1440 if timeframe == "1m" else 288 if timeframe == "5m" else None
         )
         logger.info(f"获取到 {symbol} 的 {data_count} 条数据，预期 {expected_count} 条")
-        if expected_count and data_count < expected_count:
+        if expected_count and data_count != expected_count:
             raise ValueError(
-                f"获取的数据量 ({data_count}) 小于预期 ({expected_count})，可能数据不完整"
+                f"获取的数据量 ({data_count}) 不如预期 ({expected_count})，可能数据不完整"
             )
 
         # 保存到文件
