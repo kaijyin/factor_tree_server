@@ -79,7 +79,7 @@ class FactorDataLoader:
             idx: expr for expr, idx in self.expression_mapping.items()
         }
 
-        logger.info(f"加载了 {len(self.expression_mapping)} 个因子表达式")
+        logger.info(f"总共 {len(self.expression_mapping)} 个因子表达式")
 
     def generate_features(
         self, factor_df: pd.DataFrame, windows: List[int] = [5, 15, 30]
@@ -707,6 +707,7 @@ class FactorDataLoader:
             "ret_freq": config.ret_frequency,
             "prediction_type": prediction_type,
             "threshold": classification_threshold,
+            "torlerance": classification_tolerance,
             "train_symbols": "_".join(self.train_symbols),
             "freq": self.frequency,
             "factors": hashlib.md5(

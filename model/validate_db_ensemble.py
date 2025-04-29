@@ -59,7 +59,7 @@ def load_model_and_metadata():
             - prediction_type: 预测类型 ('classification' 或 'regression')
             - used_factors: 用于训练模型的因子列表
     """
-    model_dir = os.path.join(config.logdir)
+    model_dir = os.path.join(config.modeldir)
     logger.info(f"从 {model_dir} 加载Double Ensemble模型...")
 
     # 加载模型元数据文件，确认预测类型
@@ -130,7 +130,7 @@ def evaluate_model_trading():
         prediction_type=prediction_type,
         classification_threshold=config.min_return,
         classification_tolerance=config.max_loss,
-        force_recache=True,
+        # force_recache=True,
     )
 
     X_eval = eval_data["X_eval"]
@@ -149,7 +149,7 @@ def evaluate_model_trading():
     trading_results = model.evaluate_trading(
         pred_df=evaluation_results["test_predictions"],
         threshold=0.0005,  # 交易阈值
-        transaction_cost=0.0005,  # 交易成本
+        transaction_cost=config.transaction_cost,  # 交易成本
     )
 
     # 保存评估结果摘要
