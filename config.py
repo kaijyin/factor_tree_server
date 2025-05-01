@@ -147,7 +147,7 @@ train_symbols = [
 # train_end_date = "20240601"  # End date
 train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
-train_end_date = "20240801"  # End date
+train_end_date = "20241231"  # End date
 
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
