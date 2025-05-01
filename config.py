@@ -141,9 +141,9 @@ train_symbols = [
 # train_start_date = "20230101"  # Start date
 # train_end_date = "20230501"  # End date
 
-train_start_date = "20240401"  # Start date
+train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
-train_end_date = "20240730"  # End date
+train_end_date = "20240401"  # End date
 
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
@@ -174,4 +174,4 @@ max_hold_time = 10  # 30 minutes
 eval_start_date = "20240801"  # Start date
 eval_end_date = "20241231"  # End date
 # modeldir = f"{repositorydir}/model/valid_model/baseline"
-modeldir = logdir
+modeldir = f"{repositorydir}/model/current_model"

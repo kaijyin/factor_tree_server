@@ -77,8 +77,6 @@ class DoubleEnsembleLGBM(BaseEstimator):
         reg_alpha=0.1,
         reg_lambda=0.1,
         verbose=100,
-        use_focal_loss=False,
-        class_weight=None,
         **kwargs,
     ):
         """
@@ -156,9 +154,6 @@ class DoubleEnsembleLGBM(BaseEstimator):
         self.reg_alpha = reg_alpha
         self.reg_lambda = reg_lambda
         self.verbose = verbose
-
-        self.use_focal_loss = use_focal_loss
-        self.class_weight = class_weight
 
         # 其他关键参数
         self.kwargs = kwargs
@@ -347,8 +342,6 @@ class DoubleEnsembleLGBM(BaseEstimator):
                     "objective": "multiclass",
                     "num_class": 3,  # 对应 -1, 0, 1
                     "metric": "multi_logloss",
-                    "use_focal_loss": self.use_focal_loss,  # 使用Focal Loss
-                    "class_weight": self.class_weight,  # 类别权重
                     "is_unbalance": True,  # 不平衡数据集
                 }
             )
@@ -426,8 +419,6 @@ class DoubleEnsembleLGBM(BaseEstimator):
         #     "objective": "multiclass",
         #     "num_class": 3,
         #     "metric": "multi_logloss",
-        #     "use_focal_loss": False,
-        #     "class_weight": "1:4.634723536945264,2:1.0,3:4.820187630298818",
         #     "is_unbalance": True,
         # }
         # 训练模型
@@ -1118,6 +1109,7 @@ def main():
         prediction_type=prediction_type,
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
+        # TODO:尝试生成特征
         generate_features=False,
         # force_recache=True,
     )
@@ -1125,15 +1117,11 @@ def main():
     # 创建对应类型的模型
     if prediction_type == "classification":
         model = DoubleEnsembleClassifier(
-            # num_models=4,  # 使用较少的模型进行演示
-            # enable_sr=True,
-            # enable_fs=True,
-            # epochs=100,
-            # early_stopping_rounds=30,
-            # 启用Focal Loss
-            # use_focal_loss=True,
-            # 增加对少数类的权重
-            # class_weight="{0: 5.0, 1: 1.0, 2: 5.0}",
+            num_models=6,
+            enable_sr=True,
+            enable_fs=True,
+            epochs=100,
+            early_stopping_rounds=30,
         )
     else:
         model = DoubleEnsembleRegressor(
@@ -1169,8 +1157,9 @@ def main():
         transaction_cost=0.0005,
     )
 
+    modeldir = config.modeldir
     # 保存模型和结果
-    model.save(config.logdir)
+    model.save(model_dir=modeldir)
 
     # 分析特征重要性
     if model.feature_importance_ is not None:
@@ -1178,12 +1167,11 @@ def main():
         feature_expressions = data_loader.get_feature_expressions(
             model.feature_importance_.index
         )
-
         # 使用通用分析函数
         analyze_feature_importance(
             model=model,
             feature_expressions=feature_expressions,
-            output_dir=config.logdir,
+            output_dir=modeldir,
             model_name="double_ensemble",
         )
 
@@ -1216,7 +1204,7 @@ def main():
         }
 
     # 保存结果摘要
-    with open(os.path.join(config.logdir, "double_ensemble_summary.json"), "w") as f:
+    with open(os.path.join(modeldir, "double_ensemble_summary.json"), "w") as f:
         # 使用自定义默认转换器处理NumPy类型
         json.dump(
             model_summary,
