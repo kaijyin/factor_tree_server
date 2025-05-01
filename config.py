@@ -66,9 +66,12 @@ symbols = [
 timeserease_ic = True
 
 # 0.0272, 1.9301, -0.1337, 0.8651, True,
-expression = "ts_zscore(@close,60)"
-reason = "60周期均值回复"
+# 因子10: 价格反转潜力
+expression = "multiply(negative(ts_ret(@close, 60)), positive(subtract(ts_rsi(@close, 14), #0.3)))"
+reason = "当中期趋势向下但RSI显示超卖回升时，捕捉潜在的反转机会，适合30分钟预测周期"
 
+expression = "multiply(sign(ts_ret(@close, 30)), multiply(divide(subtract(@high,@low),ts_mean(subtract(@high,@low),60)), power2(ts_rsi(@close, 14))))"
+reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在三者共振时提供更强的预测信号"
 
 # 标准化时回看窗口大小
 normalize_function = "ts_zscore"  # 标准化函数
@@ -77,9 +80,8 @@ auto_normalize = True  # 是否自动标准化因子值
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
-start_date = "20231220"  # Start date
 start_date = "20240101"  # Start date
-end_date = "20240401"  # End date
+end_date = "20250101"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -171,5 +173,5 @@ take_profit = 0.003
 max_hold_time = 10  # 30 minutes
 eval_start_date = "20240801"  # Start date
 eval_end_date = "20241231"  # End date
-modeldir = f"{repositorydir}/model/valid_model/baseline"
-# modeldir = logdir
+# modeldir = f"{repositorydir}/model/valid_model/baseline"
+modeldir = logdir

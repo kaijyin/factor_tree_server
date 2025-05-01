@@ -151,7 +151,7 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 # Label信号的最低收益率限制
 min_return = 0.005
 # Label信号发出到最大收益期间，允许的最大亏损限制
-max_loss = 0.001
+max_loss = 1
 # 交易策略
 transaction_cost = 0  # Transaction cost
 # 开仓

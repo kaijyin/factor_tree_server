@@ -292,12 +292,7 @@ def caculate_ic_ir_sharpe(
             input_csv_path=config.feature_seg_file_path,
         )
 
-        if (
-            abs(ic_mean) > (0.008)
-            and abs(ir) > 1
-            and (abs(top_sharpe) > 0.7 or abs(bot_sharpe) > 0.7)
-            and (abs(ir) > 1.5 or abs(top_sharpe) > 0.9 or abs(bot_sharpe) > 0.9)
-        ):
+        if abs(ir) > 1 and (abs(top_sharpe) > 0.7 or abs(bot_sharpe) > 0.7):
             msg = ""
             valid = False
             input_file = (

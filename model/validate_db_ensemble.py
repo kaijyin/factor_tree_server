@@ -26,12 +26,12 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 # 导入辅助函数
-from model_helper import (
+from util.model_helper import (
     evaluate_trading_strategy,
     evaluate_classification_trading_strategy,
     plot_singnal,
 )
-from model_dataloader import FactorDataLoader
+from util.model_dataloader import FactorDataLoader
 
 # 忽略警告
 warnings.filterwarnings("ignore", category=UserWarning)
