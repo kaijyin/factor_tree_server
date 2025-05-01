@@ -141,9 +141,13 @@ train_symbols = [
 # train_start_date = "20230101"  # Start date
 # train_end_date = "20230501"  # End date
 
+# double ensemble有效时间
+# train_start_date = "20240101"  # Start date
+# # 训练数据的结束时间
+# train_end_date = "20240601"  # End date
 train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
-train_end_date = "20240401"  # End date
+train_end_date = "20240801"  # End date
 
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
@@ -153,24 +157,25 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 # Label信号的最低收益率限制
 min_return = 0.005
 # Label信号发出到最大收益期间，允许的最大亏损限制
-max_loss = 0.001
+max_loss = 1
+
 # 交易策略
 transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.5
+min_probability = 0.6
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓时间间隔
 min_signal_interval = 5
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.003
+max_drawdown = 0.005
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
-take_profit = 0.003
+take_profit = 0.01
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
-max_hold_time = 10  # 30 minutes
+max_hold_time = 30  # 30 minutes
 eval_start_date = "20240801"  # Start date
 eval_end_date = "20241231"  # End date
 # modeldir = f"{repositorydir}/model/valid_model/baseline"

@@ -8,7 +8,7 @@ from typing import List
 import sys
 
 # 将上层目录添加到模块搜索路径
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append("/home/yin/code/agent/factor_tree_server")
 import config
 
 # 配置日志

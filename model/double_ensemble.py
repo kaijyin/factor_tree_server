@@ -76,7 +76,7 @@ class DoubleEnsembleLGBM(BaseEstimator):
         colsample_bytree=0.8,
         reg_alpha=0.1,
         reg_lambda=0.1,
-        verbose=100,
+        verbose=1,
         **kwargs,
     ):
         """
@@ -332,7 +332,7 @@ class DoubleEnsembleLGBM(BaseEstimator):
             "reg_alpha": self.reg_alpha,
             "reg_lambda": self.reg_lambda,
             "random_state": self.random_state,
-            "verbose": -1,
+            "verbose": self.verbose,
         }
 
         # 根据任务类型添加参数
@@ -348,6 +348,23 @@ class DoubleEnsembleLGBM(BaseEstimator):
         else:
             params.update({"objective": "regression", "metric": "rmse"})
 
+        # params = {
+        #     "n_estimators": 930,
+        #     "learning_rate": 0.025520289667115094,
+        #     "num_leaves": 93,
+        #     "max_depth": 5,
+        #     "min_child_samples": 11,
+        #     "subsample": 0.6051262592479538,
+        #     "colsample_bytree": 0.5133483542946937,
+        #     "reg_alpha": 0.45187226880287523,
+        #     "reg_lambda": 0.03197409825748912,
+        #     "objective": "multiclass",
+        #     "num_class": 3,
+        #     "metric": "multi_logloss",
+        #     "boosting_type": "gbdt",
+        #     "random_state": 42,
+        # }
+
         # 添加自定义参数
         params.update(self.kwargs)
 
@@ -362,21 +379,21 @@ class DoubleEnsembleLGBM(BaseEstimator):
         if self.prediction_type == "classification":
             # 计算每个类别的权重(类别计数的倒数)
             classes, counts = np.unique(y, return_counts=True)
-            max_count = np.max(counts)
-            class_weights = {
-                cls: max_count / count for cls, count in zip(classes, counts)
-            }
+            # max_count = np.max(counts)
+            # class_weights = {
+            #     cls: max_count / count for cls, count in zip(classes, counts)
+            # }
 
-            # 将类别标签+1(将-1,0,1映射为0,1,2)
-            class_weights_adj = {k + 1: v for k, v in class_weights.items()}
+            # # 将类别标签+1(将-1,0,1映射为0,1,2)
+            # class_weights_adj = {k + 1: v for k, v in class_weights.items()}
 
-            # 构造LightGBM格式的类别权重字符串
-            weight_str = ",".join(
-                [f"{int(k)}:{v}" for k, v in class_weights_adj.items()]
-            )
-            params["class_weight"] = weight_str
+            # # 构造LightGBM格式的类别权重字符串
+            # weight_str = ",".join(
+            #     [f"{int(k)}:{v}" for k, v in class_weights_adj.items()]
+            # )
+            # params["class_weight"] = weight_str
 
-            logger.info(f"使用类别权重: {class_weights}")
+            # logger.info(f"使用类别权重: {class_weights}")
 
         # 设置训练数据
         if weights is not None:
@@ -523,11 +540,11 @@ class DoubleEnsembleLGBM(BaseEstimator):
         return loss_curve
 
     def _get_loss(self, y_true, y_pred):
-        """计算损失函数
+        """计算三分类损失函数
 
         Args:
-            y_true: 真实标签
-            y_pred: 预测结果
+            y_true: 真实标签 (-1, 0, 1)
+            y_pred: 预测结果，可能是概率分布或类别预测
 
         Returns:
             损失值数组
@@ -536,9 +553,66 @@ class DoubleEnsembleLGBM(BaseEstimator):
             # 回归问题使用MSE
             return (y_true - y_pred) ** 2
         else:
-            # 分类问题，计算对数损失或直接使用平方误差
-            # 注意：这里简化处理，实际使用中可能需要更复杂的损失函数
-            return (y_true - y_pred) ** 2
+            # 检查预测输出格式
+            if len(y_pred.shape) > 1 and y_pred.shape[1] > 1:
+                # 如果是概率输出 [p(-1), p(0), p(1)]
+
+                # 将y_true转换为one-hot索引 (-1 -> 0, 0 -> 1, 1 -> 2)
+                y_true_idx = (y_true + 1).astype(int)
+
+                # 获取真实类别的预测概率
+                true_class_probs = np.array(
+                    [y_pred[i, idx] for i, idx in enumerate(y_true_idx)]
+                )
+
+                # 计算交叉熵损失
+                eps = 1e-15  # 避免log(0)
+                true_class_probs = np.clip(true_class_probs, eps, 1 - eps)
+                log_loss = -np.log(true_class_probs)
+
+                # 计算类别权重
+                class_weight = {-1: 2.0, 0: 1.0, 1: 2.0}
+                weights = np.array([class_weight.get(int(y), 1.0) for y in y_true])
+
+                # 应用类别权重
+                weighted_loss = log_loss * weights
+
+                # 特别处理方向性错误
+                # 找出预测概率最高的类别
+                pred_class = np.argmax(y_pred, axis=1) - 1  # 转回 -1, 0, 1
+
+                # 方向完全错误：真实是上涨但预测下跌，或真实下跌但预测上涨
+                direction_error = (
+                    (y_true * pred_class < 0)
+                    & (np.abs(y_true) == 1)
+                    & (np.abs(pred_class) == 1)
+                )
+                weighted_loss[direction_error] *= 2.0  # 增加惩罚
+
+                return weighted_loss
+            else:
+                # 如果是直接类别预测
+
+                # 基础平方损失
+                base_loss = (y_true - y_pred) ** 2
+
+                # 类别权重
+                class_weight = {-1: 2.0, 0: 1.0, 1: 2.0}
+                weights = np.array([class_weight.get(int(y), 1.0) for y in y_true])
+
+                # 方向完全错误惩罚
+                # 预测和真实值符号相反，且两者都不为0
+                direction_error = (
+                    (y_true * y_pred < 0)
+                    & (np.abs(y_true) == 1)
+                    & (np.abs(y_pred) == 1)
+                )
+
+                # 应用权重和惩罚
+                final_loss = base_loss * weights
+                final_loss[direction_error] *= 2.0
+
+                return final_loss
 
     def _sample_reweight(self, loss_curve, loss_values, k_th):
         """样本重加权机制
@@ -607,16 +681,36 @@ class DoubleEnsembleLGBM(BaseEstimator):
             # 创建临时特征矩阵，置换当前特征
             X_tmp = X.copy()
             X_tmp[feat] = np.random.permutation(X_tmp[feat].values)
+            if len(self.ensemble) > 0:
+                # 获取最后一个模型的索引
+                last_model_idx = len(self.ensemble) - 1
 
-            # 使用所有现有子模型进行预测
-            pred = pd.Series(np.zeros(N), index=X.index)
-            for i_s, submodel in enumerate(self.ensemble):
-                sub_feat = self.sub_features[i_s]
-                pred_s = self._predict_submodel(submodel, X_tmp[sub_feat])
-                pred += pred_s * self.sub_weights[i_s]
+                # 使用最后一个模型进行预测
+                last_submodel = self.ensemble[last_model_idx]
+                last_sub_feat = self.sub_features[last_model_idx]
 
-            # 归一化预测
-            pred = pred / np.sum(self.sub_weights[:M])
+                # 直接使用最后一个模型的预测结果
+                pred = self._predict_submodel(last_submodel, X_tmp[last_sub_feat])
+            else:
+                # 如果没有模型，返回零预测
+                pred = pd.Series(np.zeros(N), index=X.index)
+            # last_model_idx = len(self.ensemble) - 1
+
+            # # 使用最后一个模型进行预测
+            # last_submodel = self.ensemble[last_model_idx]
+            # last_sub_feat = self.sub_features[last_model_idx]
+
+            # # 直接使用最后一个模型的预测结果
+            # pred = self._predict_submodel(last_submodel, X_tmp[last_sub_feat])
+            # # 使用所有现有子模型进行预测
+            # pred = pd.Series(np.zeros(N), index=X.index)
+            # for i_s, submodel in enumerate(self.ensemble):
+            #     sub_feat = self.sub_features[i_s]
+            #     pred_s = self._predict_submodel(submodel, X_tmp[sub_feat])
+            #     pred += pred_s * self.sub_weights[i_s]
+
+            # # 归一化预测
+            # pred = pred / np.sum(self.sub_weights[:M])
 
             # 计算置换后的损失
             loss_feat = self._get_loss(y.values, pred.values)
@@ -1109,27 +1203,77 @@ def main():
         prediction_type=prediction_type,
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
-        # TODO:尝试生成特征
-        generate_features=False,
+        generate_features=True,
         # force_recache=True,
     )
 
+    param = {
+        "n_estimators": 500,
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "max_depth": 6,
+        "min_child_samples": 20,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "reg_alpha": 0.1,
+        "reg_lambda": 0.1,
+        "random_state": 42,
+        "verbose": 1,
+        "objective": "multiclass",
+        "num_class": 3,
+        "metric": "multi_logloss",
+        "is_unbalance": True,
+    }
     # 创建对应类型的模型
     if prediction_type == "classification":
         model = DoubleEnsembleClassifier(
-            num_models=6,
+            num_models=1,
             enable_sr=True,
-            enable_fs=True,
-            epochs=100,
-            early_stopping_rounds=30,
-        )
-    else:
-        model = DoubleEnsembleRegressor(
-            num_models=4,
-            enable_sr=True,
-            enable_fs=True,
-            epochs=100,
-            early_stopping_rounds=30,
+            enable_fs=False,
+            # n_estimators=20,
+            # learning_rate=0.1,
+            # num_leaves=100,
+            # max_depth=8,
+            # num_leaves=31,
+            # max_depth=6,
+            # min_child_samples=31,
+            # subsample=0.7,
+            # colsample_bytree=0.7,
+            # reg_alpha=0.2,
+            # reg_lambda=0.1,
+            # alpha1=1.0,
+            # alpha2=1.0,
+            # bins_sr=10,
+            # bins_fs=5,
+            # decay=1.0,
+            # sample_ratios=None,
+            # sub_weights=None,
+            # epochs=100,
+            # early_stopping_rounds=50,
+            # random_state=42,
+            # n_estimators=500,
+            # learning_rate=0.1,
+            # num_leaves=31,
+            # max_depth=6,
+            # min_child_samples=20,
+            # subsample=0.8,
+            # colsample_bytree=0.8,
+            # reg_alpha=0.1,
+            # reg_lambda=0.2,
+            # n_estimators=400,
+            # learning_rate=0.03,
+            # num_leaves=31,
+            # max_depth=-1,
+            # random_state=42,
+            # min_child_samples=50,
+            # subsample=0.5,
+            # colsample_bytree=0.7,
+            # reg_alpha=0.3,
+            # reg_lambda=1,
+            # epochs=100,
+            # early_stopping_rounds=30,
+            # verbose=1,
+            # sample_ratios=[0.1, 0.2, 0.3, 0.4, 0.5],
         )
 
     # 获取模型训练所需数据

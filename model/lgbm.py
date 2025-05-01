@@ -271,24 +271,20 @@ class LGBMFinanceModel(BaseEstimator):
 
         # 优化超参数
         if optimize_hyperparams:
-            self.best_params = self.optimize_hyperparams(X, y, sample_weight)
-            params = self.best_params
-            # {
-            #     "n_estimators": 684,
-            #     "learning_rate": 0.0588504931025277,
-            #     "num_leaves": 20,
-            #     "max_depth": 12,
-            #     "min_child_samples": 72,
-            #     "subsample": 0.7820389007184249,
-            #     "colsample_bytree": 0.8969036846477706,
-            #     "reg_alpha": 0.08269360640659228,
-            #     "reg_lambda": 0.15971933577688913,
-            #     "objective": "multiclass",
-            #     "num_class": 3,
-            #     "metric": "multi_logloss",
-            #     "boosting_type": "gbdt",
-            #     "random_state": 42,
-            # }
+            # self.best_params = self.optimize_hyperparams(X, y, sample_weight)
+            # params = self.best_params
+            params = {
+                "n_estimators": 422,
+                "learning_rate": 0.22361986995256222,
+                "num_leaves": 113,
+                "max_depth": 3,
+                "min_child_samples": 31,
+                "subsample": 0.7174357634947264,
+                "colsample_bytree": 0.7594905073237828,
+                "reg_alpha": 0.20646170239675676,
+                "reg_lambda": 0.011276068984552856,
+            }
+            self.best_params = params
         else:
             # 使用初始化时提供的参数
             params = {
@@ -648,15 +644,15 @@ def main():
         factors_to_use=factors_to_use,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,
-        # force_recache=True,
+        force_recache=True,
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
-        generate_features=False,
+        generate_features=True,
     )
 
     # 创建对应类型的模型
     if prediction_type == "classification":
-        model = LGBMClassifierModel(optimization_trials=5)
+        model = LGBMClassifierModel(optimization_trials=10)
     else:
         model = LGBMRegressorModel(optimization_trials=15)
 

@@ -1,17 +1,17 @@
 {
     "model_type": "DoubleEnsemble",
     "prediction_type": "classification",
-    "num_models": 6,
+    "num_models": 1,
     "enable_sr": true,
-    "enable_fs": true,
+    "enable_fs": false,
     "trading_results": {
-        "total_trades": 0,
-        "win_ratio": 0.0,
-        "max_drawdown": 0.0
+        "total_trades": 131,
+        "win_ratio": 53.43511450381679,
+        "max_drawdown": -0.05175574210452927
     },
-    "timestamp": "2025-05-01 14:40:09",
+    "timestamp": "2025-05-01 23:36:59",
     "performance": {
-        "accuracy": 0.661918663176968,
-        "confusion_matrix": "[[    0  3245     0]\n [    0 13151     0]\n [    0  3472     0]]"
+        "accuracy": 0.5300735612289053,
+        "confusion_matrix": "[[ 4138  6813  2359]\n [ 1957 17573  1928]\n [ 2503  6160  2789]]"
     }
 }

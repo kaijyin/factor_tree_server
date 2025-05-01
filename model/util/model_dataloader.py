@@ -13,9 +13,8 @@ from tqdm import tqdm
 from datetime import datetime
 
 # 将上层目录添加到模块搜索路径
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append("/home/yin/code/agent/factor_tree_server")
 import config
-
 
 # 配置日志
 logging.basicConfig(
@@ -81,69 +80,67 @@ class FactorDataLoader:
 
         logger.info(f"总共 {len(self.expression_mapping)} 个因子表达式")
 
-    def generate_features(
-        self, factor_df: pd.DataFrame, windows: List[int] = [5, 15, 30]
-    ) -> pd.DataFrame:
-        """
-        基于原始因子生成额外特征
+    def generate_features(self, factor_df, windows=[20], inplace=False):
+        """生成技术指标特征"""
+        logger.info("开始生成技术指标特征...")
 
-        Args:
-            factor_df: 因子数据框
-            windows: 移动窗口大小列表
+        # 如果不是就地修改，创建副本
+        if not inplace:
+            df = factor_df.copy()
+        else:
+            df = factor_df
 
-        Returns:
-            增强后的特征数据框
-        """
-        logger.info("开始生成衍生特征...")
+        # 获取因子列名
+        factor_columns = [
+            col for col in df.columns if col not in ["timestamp", "symbol"]
+        ]
 
-        # 复制原始数据框以避免修改原始数据
-        df = factor_df.copy()
-        factor_columns = [col for col in df.columns if col not in ["timestamp", "date"]]
+        # 创建空字典收集所有新特征
+        new_features = {}
 
-        # 按symbol分组生成特征
-        for symbol in tqdm(self.train_symbols, desc="生成衍生特征"):
-            symbol_cols = [
-                col for col in factor_columns if symbol.lower().replace("/", "_") in col
-            ]
+        # 为每个因子生成技术指标
+        for col in factor_columns:
+            for window in windows:
+                # 移动平均
+                new_features[f"{col}_ma_{window}"] = (
+                    df[col].rolling(window=window).mean()
+                )
 
-            if not symbol_cols:
-                continue
+                # 标准差
+                new_features[f"{col}_std_{window}"] = (
+                    df[col].rolling(window=window).std()
+                )
 
-            # 为每个因子生成移动平均、标准差、变化率等特征
-            for col in symbol_cols:
-                for window in windows:
-                    # 移动平均
-                    df[f"{col}_ma_{window}"] = (
-                        df[col].rolling(window=window, min_periods=1).mean()
-                    )
+                # Z-Score
+                new_features[f"{col}_zscore_{window}"] = (
+                    df[col] - new_features[f"{col}_ma_{window}"]
+                ) / new_features[f"{col}_std_{window}"].replace(0, 1)
 
-                    # 移动标准差
-                    df[f"{col}_std_{window}"] = (
-                        df[col].rolling(window=window, min_periods=1).std()
-                    )
+                # 动量（变化率）
+                new_features[f"{col}_mom_{window}"] = (
+                    df[col] / df[col].shift(window) - 1
+                )
 
-                    # Z-Score
-                    df[f"{col}_zscore_{window}"] = (
-                        df[col] - df[f"{col}_ma_{window}"]
-                    ) / df[f"{col}_std_{window}"].replace(0, 1)
+                # 相对强度
+                new_features[f"{col}_rs_{window}"] = (
+                    df[col] / new_features[f"{col}_ma_{window}"]
+                )
 
-                    # 动量（变化率）
-                    df[f"{col}_mom_{window}"] = df[col] / df[col].shift(window) - 1
-
-                    # 相对强度
-                    df[f"{col}_rs_{window}"] = df[col] / df[f"{col}_ma_{window}"]
+        # 一次性添加所有新特征
+        new_features_df = pd.DataFrame(new_features, index=df.index)
+        result_df = pd.concat([df, new_features_df], axis=1)
 
         # 填充NaN值
-        df = df.fillna(method="bfill").fillna(method="ffill").fillna(0)
+        result_df = result_df.fillna(method="bfill").fillna(method="ffill").fillna(0)
 
         # 移除无穷大值
-        df = df.replace([np.inf, -np.inf], 0)
+        result_df = result_df.replace([np.inf, -np.inf], 0)
 
         logger.info(
-            f"特征生成完成，从 {len(factor_columns)} 个原始特征生成 {len(df.columns) - len(factor_df.columns)} 个衍生特征"
+            f"特征生成完成，从 {len(factor_columns)} 个原始特征生成 {len(new_features)} 个衍生特征"
         )
 
-        return df
+        return result_df
 
     def get_feature_expressions(self, feature_names):
         """
@@ -338,10 +335,14 @@ class FactorDataLoader:
         merged_df = pd.merge(factor_df, returns_df, on=["timestamp"], how="inner")
         logger.info(f"合并后的数据: {len(merged_df)} 行")
 
-        # 去除包含NaN的行,
-        # 即收益率为NaN的行，就最末尾的几行数据
+        actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
+
+        # 去除label为NaN的行，就最末尾的几行数据
         nan_count_before = len(merged_df)
-        merged_df = merged_df.dropna()
+
+        # 只对收益率列应用dropna
+        merged_df = merged_df.dropna(subset=actual_return_colname)
+
         logger.info(
             f"去除NaN后的数据: {len(merged_df)} 行 (删除了 {nan_count_before - len(merged_df)} 行)"
         )
@@ -350,19 +351,11 @@ class FactorDataLoader:
         if generate_features:
             merged_df = self.generate_features(merged_df)
 
-        return_columns = [
-            col for col in merged_df.columns if col.endswith("_next_return")
-        ]
-        max_return_columns = [
-            col for col in merged_df.columns if col.endswith("_max_return")
-        ]
-        min_return_columns = [
-            col for col in merged_df.columns if col.endswith("_min_return")
-        ]
-
+        return_columns = [col for col in merged_df.columns if "next_return" in col]
+        max_return_columns = [col for col in merged_df.columns if "max_return" in col]
+        min_return_columns = [col for col in merged_df.columns if "min_return" in col]
+        # index_columns = [col for col in merged_df.columns if "index" in col]
         close_columns = [col for col in merged_df.columns if col.endswith("_close")]
-
-        actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
 
         merged_df["target_regression"] = merged_df[actual_return_colname]
 
@@ -420,6 +413,7 @@ class FactorDataLoader:
             + close_columns
             + max_return_columns
             + min_return_columns
+            # + index_columns
         ]
         # TODO:转化为循环编码
         #  NOTE:需要时间特征的原因
