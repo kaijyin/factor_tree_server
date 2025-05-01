@@ -1,1 +1,0 @@
-{'n_estimators': 134, 'learning_rate': 0.2608673104824625, 'num_leaves': 113, 'max_depth': 3, 'min_child_samples': 75, 'subsample': 0.8731816171605906, 'colsample_bytree': 0.7997067058940257, 'reg_alpha': 2.3725635633261724, 'reg_lambda': 0.5575497149221506, 'objective': 'multiclass', 'num_class': 3, 'metric': 'multi_logloss', 'boosting_type': 'gbdt', 'random_state': 42}

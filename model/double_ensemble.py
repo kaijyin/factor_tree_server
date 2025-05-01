@@ -23,7 +23,7 @@ from tqdm import tqdm
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from model_helper import (
+from util.model_helper import (
     analyze_feature_importance,
     evaluate_trading_strategy,
     evaluate_classification_trading_strategy,
@@ -36,7 +36,7 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.FileHandler(f"{config.logdir}/double_ensemble_training.log"),
-        logging.StreamHandler(),
+        # logging.StreamHandler(),
     ],
 )
 logger = logging.getLogger(__name__)
@@ -410,6 +410,26 @@ class DoubleEnsembleLGBM(BaseEstimator):
             callbacks.append(lgb.early_stopping(self.early_stopping_rounds))
         callbacks.append(lgb.log_evaluation(20))
 
+        logger.info(f"{params}")
+        # param = {
+        #     "n_estimators": 500,
+        #     "learning_rate": 0.1,
+        #     "num_leaves": 31,
+        #     "max_depth": 6,
+        #     "min_child_samples": 20,
+        #     "subsample": 0.8,
+        #     "colsample_bytree": 0.8,
+        #     "reg_alpha": 0.1,
+        #     "reg_lambda": 0.1,
+        #     "random_state": 42,
+        #     "verbose": -1,
+        #     "objective": "multiclass",
+        #     "num_class": 3,
+        #     "metric": "multi_logloss",
+        #     "use_focal_loss": False,
+        #     "class_weight": "1:4.634723536945264,2:1.0,3:4.820187630298818",
+        #     "is_unbalance": True,
+        # }
         # 训练模型
         model = lgb.train(
             params,
@@ -1061,7 +1081,7 @@ def main():
     np.random.seed(42)
 
     # 导入所需模块
-    from model_dataloader import FactorDataLoader
+    from util.model_dataloader import FactorDataLoader
 
     # 加载数据
     data_loader = FactorDataLoader(
@@ -1105,15 +1125,15 @@ def main():
     # 创建对应类型的模型
     if prediction_type == "classification":
         model = DoubleEnsembleClassifier(
-            num_models=4,  # 使用较少的模型进行演示
-            enable_sr=True,
-            enable_fs=True,
-            epochs=100,
-            early_stopping_rounds=30,
+            # num_models=4,  # 使用较少的模型进行演示
+            # enable_sr=True,
+            # enable_fs=True,
+            # epochs=100,
+            # early_stopping_rounds=30,
             # 启用Focal Loss
-            use_focal_loss=True,
+            # use_focal_loss=True,
             # 增加对少数类的权重
-            class_weight="{0: 5.0, 1: 1.0, 2: 5.0}",
+            # class_weight="{0: 5.0, 1: 1.0, 2: 5.0}",
         )
     else:
         model = DoubleEnsembleRegressor(

@@ -28,13 +28,13 @@ from datetime import datetime
 import warnings
 import optuna
 
-from model_helper import (
+from util.model_helper import (
     analyze_feature_importance,
     plot_singnal,
     evaluate_trading_strategy,
     evaluate_classification_trading_strategy,
 )
-from model_dataloader import FactorDataLoader
+from util.model_dataloader import FactorDataLoader
 
 # 忽略LightGBM的警告
 warnings.filterwarnings("ignore", category=UserWarning)

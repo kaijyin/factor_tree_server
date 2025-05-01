@@ -1,6 +1,6 @@
 {
     "prediction_type": "classification",
-    "num_models": 4,
+    "num_models": 6,
     "enable_sr": true,
     "enable_fs": true,
     "alpha1": 1.0,
@@ -16,6 +16,8 @@
         0.4
     ],
     "sub_weights": [
+        1,
+        1,
         1,
         1,
         1,
@@ -212,5 +214,5 @@
         "is_weekend",
         "is_night"
     ],
-    "timestamp": "2025-04-30 00:37:09"
+    "timestamp": "2025-05-01 00:04:19"
 }

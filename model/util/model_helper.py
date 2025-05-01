@@ -397,6 +397,13 @@ def evaluate_classification_trading_strategy(
 
         max_drawdown = calculate_max_drawdown(df["strategy_return"])
 
+        # 计算实际最大亏损（整个回测过程中的最大资金损失百分比）
+        initial_capital = 100  # 假设初始资金为100
+        equity_curve = initial_capital * (1 + df["cum_strategy"])
+        max_equity = equity_curve.max()
+        min_equity = equity_curve.min()
+        max_capital_loss = (min_equity - initial_capital) / initial_capital
+
         # 计算年化收益率
         annualized_return = ((1 + df["strategy_return"].mean()) ** annual_factor) - 1
     else:
@@ -406,6 +413,7 @@ def evaluate_classification_trading_strategy(
         profit_factor = 0
         sharpe_ratio = 0
         max_drawdown = 0
+        max_capital_loss = 0
         annualized_return = 0
         df["cum_strategy"] = 0
         df["cum_actual"] = (1 + df["actual_return"]).cumprod() - 1
@@ -419,6 +427,7 @@ def evaluate_classification_trading_strategy(
     logger.info(f"年化收益率: {annualized_return:.4f}")
     logger.info(f"夏普比率: {sharpe_ratio:.4f}")
     logger.info(f"最大回撤: {max_drawdown:.4f}")
+    logger.info(f"实际最大资金亏损: {max_capital_loss:.4f}")
 
     # 按平仓原因统计
     if total_trades > 0:
@@ -470,9 +479,10 @@ def evaluate_classification_trading_strategy(
         "avg_win": avg_win,
         "avg_loss": avg_loss,
         "profit_factor": profit_factor,
-        "strattegy_return": annualized_return,
+        "strategy_return": annualized_return,
         "sharpe_ratio": sharpe_ratio,
         "max_drawdown": max_drawdown,
+        "max_capital_loss": max_capital_loss,  # 添加实际最大资金亏损到返回值
         "results_df": df,
     }
 
