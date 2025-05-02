@@ -1230,7 +1230,7 @@ def main():
             num_models=1,
             enable_sr=True,
             enable_fs=False,
-            early_stopping_rounds=100,
+            early_stopping_rounds=50,
             # n_estimators=20,
             # learning_rate=0.1,
             # num_leaves=100,
