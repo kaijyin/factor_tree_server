@@ -135,7 +135,7 @@ data_format = "parquet"  # Data format for saving, parquet or csv
 # 训练数据的起始时间
 
 train_symbols = [
-    "BTC/USDT",
+    "DOGE/USDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date
@@ -148,7 +148,7 @@ train_symbols = [
 train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
 train_end_date = "20241231"  # End date
-target_symbol = "BTC/USDT"  # Target symbol for training
+target_symbol = "DOGE/USDT"  # Target symbol for training
 
 
 replace_nan_feature = True  # 是否替换nan特征值
@@ -177,7 +177,7 @@ max_drawdown = 0.005
 take_profit = 0.01
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
-eval_start_date = "20230901"  # Start date
-eval_end_date = "20231231"  # End date
+eval_start_date = "20250101"  # Start date
+eval_end_date = "20250301"  # End date
 # modeldir = f"{repositorydir}/model/valid_model/baseline"
 modeldir = f"{repositorydir}/model/current_model"

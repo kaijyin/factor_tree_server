@@ -1181,7 +1181,7 @@ def main():
         features_file = config.normalized_features_file_path
         df = pd.read_csv(features_file)
         # 过滤掉标记为删除的因子
-        if "delete" in df.columns:
+        if config.filter_deleted and "delete" in df.columns:
             factors_to_use = df[df["delete"] == False]["expression"].tolist()
         else:
             factors_to_use = df["expression"].tolist()
@@ -1230,6 +1230,7 @@ def main():
             num_models=1,
             enable_sr=True,
             enable_fs=False,
+            early_stopping_rounds=100,
             # n_estimators=20,
             # learning_rate=0.1,
             # num_leaves=100,

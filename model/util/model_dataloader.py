@@ -215,7 +215,7 @@ class FactorDataLoader:
         from datetime import datetime
 
         # 创建缓存目录(如果不存在)
-        cache_dir = os.path.join(config.cachedir, "factor_data")
+        cache_dir = os.path.join(config.cachedir, ".factor_data")
         os.makedirs(cache_dir, exist_ok=True)
 
         # 生成缓存键
@@ -772,17 +772,17 @@ class FactorDataLoader:
         cache_params = {
             "target": target_symbol,
             "gen_features": generate_features,
-            "start": self.start_date,
-            "end": self.end_date,
+            "start": config.train_start_date,
+            "end": config.train_end_date,
             "ret_freq": config.ret_frequency,
             "prediction_type": prediction_type,
             "threshold": classification_threshold,
             "torlerance": classification_tolerance,
-            "train_symbols": "_".join(self.train_symbols),
+            "train_symbols": self.train_symbols,
             "freq": self.frequency,
-            "factors": hashlib.md5(
-                "_".join(sorted(factors_to_use or [])).encode()
-            ).hexdigest()[:8],
+            "min_return": config.min_return,
+            "max_loss": config.max_loss,
+            "factors": "_".join(factors_to_use),
         }
         param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
         cache_key = hashlib.md5(param_str.encode()).hexdigest()

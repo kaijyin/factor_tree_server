@@ -85,7 +85,7 @@ def load_model_and_metadata():
     try:
         factors_df = pd.read_csv(config.normalized_features_file_path)
         # 过滤掉标记为删除的因子
-        if "delete" in factors_df.columns:
+        if config.filter_deleted and "delete" in factors_df.columns:
             used_factors = factors_df[factors_df["delete"] == False][
                 "expression"
             ].tolist()
