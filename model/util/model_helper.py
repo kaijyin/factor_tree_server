@@ -374,7 +374,7 @@ def evaluate_classification_trading_strategy(
         df["period_return"] = df["actual_close"].pct_change()
 
         # 填充第一个NaN值
-        df["period_return"].fillna(0, inplace=True)
+        df["period_return"] = df["period_return"].fillna(0)
 
         # 计算买入持有策略的累积收益
         df["cum_actual"] = (1 + df["period_return"]).cumprod() - 1

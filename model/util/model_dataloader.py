@@ -201,7 +201,7 @@ class FactorDataLoader:
     def load_factor_data(self, factors_to_use: List[str]) -> pd.DataFrame:
         """
         加载指定因子的所有数据,把因子数据按照timestamp为索引合并成一个数据框,
-        [timestamp,factor1_symbol1,factor1_symbol2,factor2_symbol1,...]
+        使用文件缓存加速重复加载
 
         Args:
             factors_to_use: 要加载的因子列表
@@ -209,12 +209,59 @@ class FactorDataLoader:
         Returns:
             合并后的因子数据框
         """
+        import hashlib
+        import os
+        import pickle
+        from datetime import datetime
+
+        # 创建缓存目录(如果不存在)
+        cache_dir = os.path.join(config.cachedir, "factor_data")
+        os.makedirs(cache_dir, exist_ok=True)
+
+        # 生成缓存键
+        factors_str = (
+            "_".join(sorted(factors_to_use)) if factors_to_use else "all_factors"
+        )
+        symbols_str = "_".join(sorted(self.train_symbols))
+        time_range = f"{self.start_date}_{self.end_date}_{self.frequency}"
+
+        # 创建唯一缓存文件名
+        cache_key = f"{factors_str}_{symbols_str}_{time_range}"
+        # 使用MD5生成固定长度文件名，避免文件名过长
+        cache_filename = hashlib.md5(cache_key.encode()).hexdigest() + ".pkl"
+        cache_path = os.path.join(cache_dir, cache_filename)
+
+        # 检查是否存在有效缓存
+        if os.path.exists(cache_path):
+            try:
+                # 尝试加载缓存数据
+                logger.info(f"从缓存加载因子数据: {cache_path}")
+                with open(cache_path, "rb") as f:
+                    cache_data = pickle.load(f)
+
+                # 验证缓存元数据匹配当前请求
+                if (
+                    cache_data.get("factors") == factors_to_use
+                    and cache_data.get("symbols") == self.train_symbols
+                    and cache_data.get("start_date") == self.start_date
+                    and cache_data.get("end_date") == self.end_date
+                    and cache_data.get("frequency") == self.frequency
+                ):
+
+                    logger.info(f"缓存命中，加载 {len(cache_data['data'])} 行数据")
+                    return cache_data["data"]
+                else:
+                    logger.info("缓存元数据不匹配，重新加载数据")
+            except Exception as e:
+                logger.warning(f"加载缓存失败: {e}，重新加载数据")
 
         # 导入因子加载器
         from load_data.factor_loader import get_factor_data
 
-        # 调用独立的因子加载函数
-        return get_factor_data(
+        # 调用独立的因子加载函数获取数据
+        logger.info("从原始数据源加载因子数据...")
+        start_time = datetime.now()
+        factor_data = get_factor_data(
             factors_to_use=factors_to_use,
             symbols=self.train_symbols,
             start_date=self.start_date,
@@ -222,6 +269,30 @@ class FactorDataLoader:
             frequency=self.frequency,
             data_format=self.data_format,
         )
+        end_time = datetime.now()
+        logger.info(
+            f"因子数据加载完成，用时 {(end_time - start_time).total_seconds():.2f} 秒"
+        )
+
+        # 将数据和元数据一起存入缓存
+        cache_data = {
+            "factors": factors_to_use,
+            "symbols": self.train_symbols,
+            "start_date": self.start_date,
+            "end_date": self.end_date,
+            "frequency": self.frequency,
+            "data": factor_data,
+            "created_at": datetime.now().isoformat(),
+        }
+
+        try:
+            logger.info(f"保存因子数据到缓存: {cache_path}")
+            with open(cache_path, "wb") as f:
+                pickle.dump(cache_data, f)
+        except Exception as e:
+            logger.warning(f"保存缓存失败: {e}")
+
+        return factor_data
 
     def load_target_returns(self, ret_frequency: str) -> pd.DataFrame:
         """
@@ -322,23 +393,28 @@ class FactorDataLoader:
         # 获取因子数据
         factor_df = self.load_factor_data(factors_to_use)
 
-        # 对因子异常值用0填充，表示因子无效,
-        # 编写因子和回测的时候,都应该认为因子偏离0越远越有效,越靠近0效果越差
-        # 这样最后填充0值就不会影响模型训练
-        factor_df = factor_df.replace([np.inf, -np.inf], 0)  # 处理无穷值
-        factor_df = factor_df.fillna(0)  # 填充NaN值为0
+        # 去除label为NaN的行，就最末尾的几行数据
+        nan_count_before = len(factor_df)
+
+        if config.replace_nan_feature:
+            # 对因子异常值用0填充，表示因子无效,
+            # 编写因子和回测的时候,都应该认为因子偏离0越远越有效,越靠近0效果越差
+            # 这样最后填充0值就不会影响模型训练
+            factor_df = factor_df.replace([np.inf, -np.inf], 0)  # 处理无穷值
+            factor_df = factor_df.fillna(0)  # 填充NaN值为0
 
         # 获取收益率数据
         returns_df = self.load_target_returns(config.ret_frequency)
 
+        if len(factor_df) != len(returns_df):
+            raise ValueError(
+                f"因子数据和收益率数据长度不匹配: {len(factor_df)} vs {len(returns_df)}"
+            )
         # 合并因子和收益率数据
         merged_df = pd.merge(factor_df, returns_df, on=["timestamp"], how="inner")
         logger.info(f"合并后的数据: {len(merged_df)} 行")
 
         actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
-
-        # 去除label为NaN的行，就最末尾的几行数据
-        nan_count_before = len(merged_df)
 
         # 只对收益率列应用dropna
         merged_df = merged_df.dropna(subset=actual_return_colname)

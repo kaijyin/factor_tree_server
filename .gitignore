@@ -13,3 +13,5 @@ wheels/
 
 # log
 logs/*
+
+model/current_model/
