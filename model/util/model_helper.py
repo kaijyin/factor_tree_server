@@ -370,8 +370,14 @@ def evaluate_classification_trading_strategy(
         df["cum_strategy"] = (1 + df["strategy_return"]).cumprod() - 1
 
         # 计算基准收益（买入持有）
-        df["cum_actual"] = (1 + df["actual_return"]).cumprod() - 1
+        # 从actual_close计算每个时间点的实际收益率
+        df["period_return"] = df["actual_close"].pct_change()
 
+        # 填充第一个NaN值
+        df["period_return"].fillna(0, inplace=True)
+
+        # 计算买入持有策略的累积收益
+        df["cum_actual"] = (1 + df["period_return"]).cumprod() - 1
         # 计算夏普比率
         trading_minutes_per_day = 1440  # 24小时交易
         trading_days_per_year = 365  # 全年交易天数
@@ -454,13 +460,13 @@ def evaluate_classification_trading_strategy(
     plt.grid(True)
     plt.tight_layout()
     plt.savefig(
-        os.path.join(config.logdir, "classification_trading_strategy.png"), dpi=300
+        os.path.join(config.modeldir, "classification_trading_strategy.png"), dpi=300
     )
     plt.close()
 
     # 保存交易结果
     df.to_csv(
-        os.path.join(config.logdir, "classification_trading_results.csv"), index=False
+        os.path.join(config.modeldir, "classification_trading_results.csv"), index=False
     )
 
     # 如果有交易，保存详细交易记录
@@ -469,7 +475,8 @@ def evaluate_classification_trading_strategy(
             (~df["entry_time"].isna()) | (~df["exit_time"].isna())
         ].copy()
         trade_details.to_csv(
-            os.path.join(config.logdir, "classification_trade_details.csv"), index=False
+            os.path.join(config.modeldir, "classification_trade_details.csv"),
+            index=False,
         )
 
     # 返回结果

@@ -160,14 +160,14 @@ min_return = 0.005
 max_loss = 1
 
 # 交易策略
-transaction_cost = 0  # Transaction cost
+transaction_cost = 0.0005  # Transaction cost
 # 开仓
 # 最小置信度
 min_probability = 0.6
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓时间间隔
-min_signal_interval = 5
+min_signal_interval = 1
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
 max_drawdown = 0.005
@@ -176,7 +176,7 @@ max_drawdown = 0.005
 take_profit = 0.01
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
-eval_start_date = "20240801"  # Start date
-eval_end_date = "20241231"  # End date
+eval_start_date = "20250101"  # Start date
+eval_end_date = "20250301"  # End date
 # modeldir = f"{repositorydir}/model/valid_model/baseline"
 modeldir = f"{repositorydir}/model/current_model"

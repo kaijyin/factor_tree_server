@@ -1,0 +1,182 @@
+# datadir = "/root/code/data/"
+datadir = "/home/yin/code/crypto_data"
+
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/root/code/factor_tree_server"
+
+logdir = f"{repositorydir}/logs"
+cachedir = f"{repositorydir}/.cache"
+
+# ----------------------------------------------------------------------
+# for backtest
+
+# 因子值表达式路径
+normalized_features_file_path = (
+    f"{repositorydir}/features/normalized_filtered_features.csv"
+)
+
+filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
+
+feature_file_path = f"{repositorydir}/features/rankic_features.csv"
+# feature_file_path = f"{repositorydir}/features/features.csv"
+
+featuresdir = f"{repositorydir}/features"
+feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
+
+
+# 代理地址，方便国内访问Binance接口
+# windows wsl
+proxy_url = "http://172.29.80.1:7890"
+
+# ubuntu
+# proxy_url = "http://127.0.0.1:7890"
+
+prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
+"表达式中只能包含\n"
+"1.基础字段：@open,@high,@low,@close,@volume\n"
+"2.回测框架支持的算子函数: 如ts_mean,sign,power2\n"
+"3.常数算子:如#0.001\n"
+"\n"
+
+
+# TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
+# 不要随意变，现在因子都是默认symbols不变的
+symbols = [
+    "BTC/USDT",
+    "ETH/USDT",
+    "BNB/USDT",
+    "XRP/USDT",
+    "ADA/USDT",
+    "DOGE/USDT",
+    "SOL/USDT",
+    "TRX/USDT",
+    "DOT/USDT",
+    "LTC/USDT",
+    "SHIB/USDT",
+    "AVAX/USDT",
+    "UNI/USDT",
+    "LINK/USDT",
+    "ATOM/USDT",
+    "ETC/USDT",
+    "FIL/USDT",
+    "APT/USDT",
+]
+
+# 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
+timeserease_ic = True
+
+# 0.0272, 1.9301, -0.1337, 0.8651, True,
+# 因子10: 价格反转潜力
+expression = "multiply(negative(ts_ret(@close, 60)), positive(subtract(ts_rsi(@close, 14), #0.3)))"
+reason = "当中期趋势向下但RSI显示超卖回升时，捕捉潜在的反转机会，适合30分钟预测周期"
+
+expression = "multiply(sign(ts_ret(@close, 30)), multiply(divide(subtract(@high,@low),ts_mean(subtract(@high,@low),60)), power2(ts_rsi(@close, 14))))"
+reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在三者共振时提供更强的预测信号"
+
+# 标准化时回看窗口大小
+normalize_function = "ts_zscore"  # 标准化函数
+normalize_window = 10000
+auto_normalize = True  # 是否自动标准化因子值
+
+# 所有日期都是左闭右闭区间
+# 原始k线数据和因子回测起止时间
+start_date = "20240101"  # Start date
+end_date = "20250101"  # End date
+
+# 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
+check_corr_within_bt = False
+
+
+# limit download rate
+limit_download_speed = 0  # Limit download rate, in seconds
+
+# 是否在同步因子数据时过滤标记为删除的因子
+filter_deleted = True
+
+# 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
+# k线或者因子数据
+force_download = False
+
+# 接受的因子表达式与现有因子表达式的相关性阈值
+correlation_threshold = 0.7
+
+# NOTE:如果需要dump因子数据，且其中有一部分日期的因子数据已经存在，
+# 则需要在dump结束之后，从这些开始日期，重新强制dump一段时间，
+# 目的是把前面刚下载的缓存计算上，保证因子值一致,只要是dump超过因子归一化window长度就行，
+# 如果window为10000的话，则再下载七天的数据即可(10000/(60*24)=6.94)
+
+
+# 下载日志
+# 1.0427 20231220-20250301
+
+# 因子值和相互相关性计算,是左闭右闭区间
+factor_start_date = "20231220"  # Start date
+factor_end_date = "20250301"  # End date
+
+
+# 回测数据频率
+frequency = "1m"  # Time frequency
+
+# 回测预测收益率的频率
+ret_frequency = "30m"  # Return frequency
+
+# 因子收益率分层层数,例如segregate_num=5时，因子值前20%和后20%的收益率会被计算出来
+segregate_num = 10
+
+# backtest
+# 每次计算因子IC的时间间隔
+bt_interval_days = 60  # compute ic for each interval
+
+# downloading and reading data
+data_format = "parquet"  # Data format for saving, parquet or csv
+
+# ----------------------------------------------------------------------
+# for training
+# 训练数据的起始时间
+
+train_symbols = [
+    "DOGE/USDT",
+]
+# 最长
+# train_start_date = "20230101"  # Start date
+# train_end_date = "20230501"  # End date
+
+# double ensemble有效时间
+# train_start_date = "20240101"  # Start date
+# # 训练数据的结束时间
+# train_end_date = "20240601"  # End date
+train_start_date = "20240101"  # Start date
+# 训练数据的结束时间
+train_end_date = "20241231"  # End date
+
+target_symbol = "DOGE/USDT"  # Target symbol for training
+
+
+# 模型设计
+# Label特征选取
+# Label信号的最低收益率限制
+min_return = 0.005
+# Label信号发出到最大收益期间，允许的最大亏损限制
+max_loss = 1
+
+# 交易策略
+transaction_cost = 0.0005  # Transaction cost
+# 开仓
+# 最小置信度
+min_probability = 0.6
+# 最少连续信号出现的次数
+min_signal_count = 1
+# 最小开仓时间间隔
+min_signal_interval = 5
+# 平仓
+# 强制止损限制，开仓后损失超过该限制则平仓
+max_drawdown = 0.005
+# 止盈限制,
+# 某个仓位到达止盈限制后，平仓
+take_profit = 0.01
+# 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
+max_hold_time = 30  # 30 minutes
+eval_start_date = "20250101"  # Start date
+eval_end_date = "20250301"  # End date
+# modeldir = f"{repositorydir}/model/valid_model/baseline"
+modeldir = f"{repositorydir}/model/current_model"
