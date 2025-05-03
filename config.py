@@ -185,5 +185,7 @@ take_profit = 0.02
 max_hold_time = 30  # 30 minutes
 eval_start_date = "20241108"  # Start date
 eval_end_date = "20250501"  # End date
-# modeldir = f"{repositorydir}/model/valid_model/baseline"
-modeldir = f"{repositorydir}/model/valid_model/gen_feature_with_10min_and_30min"
+modeldir = f"{repositorydir}/model/current_model"
+# modeldir = (
+#     f"{repositorydir}/model/valid_model/gen_feature_with_10min_and_30min"
+# )

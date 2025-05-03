@@ -92,7 +92,7 @@ class FactorDataLoader:
 
         # 获取因子列名
         factor_columns = [
-            col for col in df.columns if col not in ["timestamp", "symbol"]
+            col for col in df.columns if col not in ["timestamp", "symbol", "index"]
         ]
 
         # 创建空字典收集所有新特征
@@ -435,7 +435,7 @@ class FactorDataLoader:
         return_columns = [col for col in merged_df.columns if "next_return" in col]
         max_return_columns = [col for col in merged_df.columns if "max_return" in col]
         min_return_columns = [col for col in merged_df.columns if "min_return" in col]
-        # index_columns = [col for col in merged_df.columns if "index" in col]
+        index_columns = [col for col in merged_df.columns if "index" in col]
         close_columns = [col for col in merged_df.columns if col.endswith("_close")]
 
         merged_df["target_regression"] = merged_df[actual_return_colname]
@@ -494,7 +494,7 @@ class FactorDataLoader:
             + close_columns
             + max_return_columns
             + min_return_columns
-            # + index_columns
+            + index_columns
         ]
         # TODO:转化为循环编码
         #  NOTE:需要时间特征的原因
@@ -553,14 +553,6 @@ class FactorDataLoader:
             2 * np.pi * merged_df["timestamp"].dt.day / 31
         )
 
-        # 一年中的周数循环编码 (52周周期)
-        merged_df["week_of_year_sin"] = np.sin(
-            2 * np.pi * merged_df["timestamp"].dt.isocalendar().week / 53
-        )
-        merged_df["week_of_year_cos"] = np.cos(
-            2 * np.pi * merged_df["timestamp"].dt.isocalendar().week / 53
-        )
-
         # 添加可能有用的组合时间特征
         merged_df["is_weekend"] = (merged_df["timestamp"].dt.dayofweek >= 5).astype(int)
         merged_df["is_night"] = (
@@ -578,8 +570,6 @@ class FactorDataLoader:
             "day_of_week_cos",
             "day_of_month_sin",
             "day_of_month_cos",
-            "week_of_year_sin",
-            "week_of_year_cos",
             "month_sin",
             "month_cos",
             "is_weekend",
