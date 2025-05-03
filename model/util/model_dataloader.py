@@ -80,7 +80,7 @@ class FactorDataLoader:
 
         logger.info(f"总共 {len(self.expression_mapping)} 个因子表达式")
 
-    def generate_features(self, factor_df, windows=[20], inplace=False):
+    def generate_features(self, factor_df, windows=[10, 30], inplace=False):
         """生成技术指标特征"""
         logger.info("开始生成技术指标特征...")
 
@@ -130,9 +130,9 @@ class FactorDataLoader:
         new_features_df = pd.DataFrame(new_features, index=df.index)
         result_df = pd.concat([df, new_features_df], axis=1)
 
-        # 填充NaN值
-        result_df = result_df.fillna(method="bfill").fillna(method="ffill").fillna(0)
-
+        if config.replace_nan_feature:
+            # 填充NaN值
+            result_df = result_df.bfill().ffill().fillna(0)
         # 移除无穷大值
         result_df = result_df.replace([np.inf, -np.inf], 0)
 
@@ -288,7 +288,7 @@ class FactorDataLoader:
         try:
             logger.info(f"保存因子数据到缓存: {cache_path}")
             with open(cache_path, "wb") as f:
-                pickle.dump(cache_data, f)
+                pickle.dump(cache_data, f, protocol=4)
         except Exception as e:
             logger.warning(f"保存缓存失败: {e}")
 
@@ -711,31 +711,20 @@ class FactorDataLoader:
             "actual_close": actrual_close_test,
             "timestamp": timestamp,
             "feature_names": feature_columns,
-            "train_df": train_df,
-            "val_df": val_df,
-            "test_df": test_df,
         }
-
-        # 在返回的数据字典中也保存分类和回归标签
-        data["y_train_regression"] = train_df["target_regression"].values
-        data["y_val_regression"] = val_df["target_regression"].values
-        data["y_test_regression"] = test_df["target_regression"].values
-
-        data["y_train_classification"] = train_df["target_classification"].values
-        data["y_val_classification"] = val_df["target_classification"].values
-        data["y_test_classification"] = test_df["target_classification"].values
 
         data["prediction_type"] = prediction_type
 
         # 在数据处理完成后，保存缓存
-        with open(cache_file, "wb") as f:
-            pickle.dump(
-                {
-                    "data": data,
-                    "created_at": datetime.now().isoformat(),
-                },
-                f,
-            )
+        # with open(cache_file, "wb") as f:
+        #     pickle.dump(
+        #         {
+        #             "data": data,
+        #             "created_at": datetime.now().isoformat(),
+        #         },
+        #         f,
+        #         protocol=4,
+        #     )
         logger.info(f"训练数据已缓存: {cache_file}")
 
         return data
@@ -824,14 +813,15 @@ class FactorDataLoader:
         }
 
         # 在数据处理完成后，保存缓存
-        with open(cache_file, "wb") as f:
-            pickle.dump(
-                {
-                    "data": data,
-                    "created_at": datetime.now().isoformat(),
-                },
-                f,
-            )
+        # with open(cache_file, "wb") as f:
+        # pickle.dump(
+        #     {
+        #         "data": data,
+        #         "created_at": datetime.now().isoformat(),
+        #     },
+        #     f,
+        #     protocol=4,
+        # )
         logger.info(f"评估数据已缓存: {cache_file}")
 
         return data

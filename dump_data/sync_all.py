@@ -73,7 +73,7 @@ def sync_all(
         data_format=data_format,
         filter_deleted=filter_deleted,
         force_download=force_download,
-        remove_others=True,  # 默认删除不在CSV中的因子
+        remove_others=False,  # 默认删除不在CSV中的因子
     )
     logger.info("因子数据生成完成")
 

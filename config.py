@@ -1,11 +1,13 @@
 # datadir = "/root/code/data/"
 datadir = "/home/yin/code/crypto_data"
+# datadir = "/media/yin/79E3-13E9/crypto_data"
 
 repositorydir = "/home/yin/code/agent/factor_tree_server"
 # repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-cachedir = f"{repositorydir}/.cache"
+cachedir = "/media/yin/79E3-13E9/.cache"
+# cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
 # for backtest
@@ -26,10 +28,10 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 
 # 代理地址，方便国内访问Binance接口
 # windows wsl
-proxy_url = "http://172.29.80.1:7890"
+# proxy_url = "http://172.29.80.1:7890"
 
 # ubuntu
-# proxy_url = "http://127.0.0.1:7890"
+proxy_url = "http://127.0.0.1:7890"
 
 prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
 "表达式中只能包含\n"
@@ -81,7 +83,7 @@ auto_normalize = True  # 是否自动标准化因子值
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
 start_date = "20240101"  # Start date
-end_date = "20250101"  # End date
+end_date = "20250501"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -110,8 +112,10 @@ correlation_threshold = 0.7
 # 1.0427 20231220-20250301
 
 # 因子值和相互相关性计算,是左闭右闭区间
-factor_start_date = "20231220"  # Start date
-factor_end_date = "20250301"  # End date
+# factor_start_date = "20231220"  # Start date
+# factor_start_date = "20250501"  # Start date
+factor_start_date = "20250418"  # Start date
+factor_end_date = "20250418"  # End date
 
 
 # 回测数据频率
@@ -136,6 +140,7 @@ data_format = "parquet"  # Data format for saving, parquet or csv
 
 train_symbols = [
     "DOGE/USDT",
+    # "BTC/USDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date
@@ -162,6 +167,7 @@ max_loss = 1
 
 # 交易策略
 transaction_cost = 0.0005  # Transaction cost
+# transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
 min_probability = 0.8
@@ -177,7 +183,7 @@ max_drawdown = 0.02
 take_profit = 0.02
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
-eval_start_date = "20250101"  # Start date
-eval_end_date = "20250301"  # End date
+eval_start_date = "20241108"  # Start date
+eval_end_date = "20250501"  # End date
 # modeldir = f"{repositorydir}/model/valid_model/baseline"
-modeldir = f"{repositorydir}/model/current_model"
+modeldir = f"{repositorydir}/model/valid_model/gen_feature_with_10min_and_30min"

@@ -1278,9 +1278,9 @@ def main():
         )
 
     # 获取模型训练所需数据
-    X_train, y_train = data["X_train"], data[f"y_train_{prediction_type}"]
-    X_val, y_val = data["X_val"], data[f"y_val_{prediction_type}"]
-    X_test, y_test = data["X_test"], data[f"y_test_{prediction_type}"]
+    X_train, y_train = data["X_train"], data["y_train"]
+    X_val, y_val = data["X_val"], data["y_val"]
+    X_test, y_test = data["X_test"], data["y_test"]
 
     # 训练模型
     logger.info("开始训练Double Ensemble模型...")
