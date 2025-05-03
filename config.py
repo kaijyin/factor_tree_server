@@ -140,7 +140,7 @@ data_format = "parquet"  # Data format for saving, parquet or csv
 
 train_symbols = [
     "DOGE/USDT",
-    # "BTC/USDT",
+    "BTC/USDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date

@@ -13,3 +13,9 @@
 但模型中month和week of year的特征重要性又提升了。
 删除，只保留月份内的时间循环信息。
 防止模型在10月疯狂出现多头信号，去年10月的多头纯属特朗普上任。
+
+
+2.现在模型用到了close，最有效的是close_std.
+
+但close_ma也有很高的importance，应该保留close的std，删除close_ma
+或者对close_std和close_ma标准化.

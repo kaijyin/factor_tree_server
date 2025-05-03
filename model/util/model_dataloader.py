@@ -80,7 +80,7 @@ class FactorDataLoader:
 
         logger.info(f"总共 {len(self.expression_mapping)} 个因子表达式")
 
-    def generate_features(self, factor_df, windows=[10, 30], inplace=False):
+    def generate_features(self, factor_df, windows=[30], inplace=False):
         """生成技术指标特征"""
         logger.info("开始生成技术指标特征...")
 
@@ -100,6 +100,10 @@ class FactorDataLoader:
 
         # 为每个因子生成技术指标
         for col in factor_columns:
+            if "close" in col:
+                new_features[f"{col}_std_{15}"] = df[col].rolling(window=15).std()
+                new_features[f"{col}_std_{60}"] = df[col].rolling(window=60).std()
+                new_features[f"{col}_std_{5}"] = df[col].rolling(window=5).std()
             for window in windows:
                 # 移动平均
                 # ts_mean(alpha,window)
@@ -421,7 +425,7 @@ class FactorDataLoader:
 
         actual_return_colname = f"{target_symbol.lower().replace("/","_")}_next_return"
 
-        # 只对收益率列应用dropna
+        # # 只对收益率列应用dropna
         merged_df = merged_df.dropna(subset=actual_return_colname)
 
         logger.info(
