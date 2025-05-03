@@ -1,12 +1,14 @@
 # datadir = "/root/code/data/"
-datadir = "/home/yin/code/crypto_data"
+# datadir = "/home/yin/code/crypto_data"
+datadir = "/mnt/h/crypto_data"
 # datadir = "/media/yin/79E3-13E9/crypto_data"
 
 repositorydir = "/home/yin/code/agent/factor_tree_server"
 # repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-cachedir = "/media/yin/79E3-13E9/.cache"
+cachedir = "/mnt/h/.cache"
+# cachedir = "/media/yin/79E3-13E9/.cache"
 # cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
@@ -29,9 +31,10 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 # 代理地址，方便国内访问Binance接口
 # windows wsl
 # proxy_url = "http://172.29.80.1:7890"
+proxy_url = "http://172.19.144.1:7890"
 
 # ubuntu
-proxy_url = "http://127.0.0.1:7890"
+# proxy_url = "http://127.0.0.1:7890"
 
 prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
 "表达式中只能包含\n"
@@ -82,12 +85,11 @@ auto_normalize = True  # 是否自动标准化因子值
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
-start_date = "20240101"  # Start date
+start_date = "20250101"  # Start date
 end_date = "20250501"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
-
 
 # limit download rate
 limit_download_speed = 0  # Limit download rate, in seconds
@@ -114,8 +116,8 @@ correlation_threshold = 0.7
 # 因子值和相互相关性计算,是左闭右闭区间
 # factor_start_date = "20231220"  # Start date
 # factor_start_date = "20250501"  # Start date
-factor_start_date = "20250418"  # Start date
-factor_end_date = "20250418"  # End date
+factor_start_date = "20241231"  # Start date
+factor_end_date = "20250501"  # End date
 
 
 # 回测数据频率
