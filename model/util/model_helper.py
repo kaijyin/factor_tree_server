@@ -786,7 +786,17 @@ def plot_singnal(prediction_df: pd.DataFrame):
 
         # 添加预测信号标记到上半部分
         for signal in [-1, 1]:  # 只关注非零信号
-            signal_points = date_df[date_df["predicted"] == signal]
+            if signal == 1:  # 做多信号
+                signal_points = date_df[
+                    (date_df["predicted"] == signal)
+                    & (date_df["prob_class_2"] > config.min_probability)
+                ]
+            else:  # 做空信号
+                signal_points = date_df[
+                    (date_df["predicted"] == signal)
+                    & (date_df["prob_class_0"] > config.min_probability)
+                ]
+
             if not signal_points.empty:
                 ax1.scatter(
                     signal_points["timestamp"],
@@ -794,7 +804,7 @@ def plot_singnal(prediction_df: pd.DataFrame):
                     color=signal_colors[signal],
                     s=60,
                     marker="^" if signal == 1 else "v",
-                    label=f"预测{signal_labels[signal]}",
+                    label=f"预测{signal_labels[signal]}（置信度>{config.min_probability}）",
                     alpha=0.7,
                     edgecolors="black",
                     linewidth=1,
