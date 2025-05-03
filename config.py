@@ -152,7 +152,7 @@ train_symbols = [
 # train_end_date = "20240601"  # End date
 train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
-train_end_date = "20241231"  # End date
+train_end_date = "20250501"  # End date
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
 
@@ -170,7 +170,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.8
+min_probability = 0.7
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓时间间隔
