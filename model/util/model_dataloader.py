@@ -102,26 +102,31 @@ class FactorDataLoader:
         for col in factor_columns:
             for window in windows:
                 # 移动平均
+                # ts_mean(alpha,window)
                 new_features[f"{col}_ma_{window}"] = (
                     df[col].rolling(window=window).mean()
                 )
 
                 # 标准差
+                # ts_std(alpha,window)
                 new_features[f"{col}_std_{window}"] = (
                     df[col].rolling(window=window).std()
                 )
 
                 # Z-Score
+                # ts_zscore(alpha,window)
                 new_features[f"{col}_zscore_{window}"] = (
                     df[col] - new_features[f"{col}_ma_{window}"]
                 ) / new_features[f"{col}_std_{window}"].replace(0, 1)
 
-                # 动量（变化率）
+                # 动量（变化率）,实际对应文档的
+                # subtract(divide(@alpha,ts_delay(@alpha,window)),#1)
                 new_features[f"{col}_mom_{window}"] = (
                     df[col] / df[col].shift(window) - 1
                 )
 
-                # 相对强度
+                # 相对强度 实际对应文档的
+                # ts_mom(@alpha,window)
                 new_features[f"{col}_rs_{window}"] = (
                     df[col] / new_features[f"{col}_ma_{window}"]
                 )
