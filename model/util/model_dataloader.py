@@ -11,6 +11,8 @@ import seaborn as sns
 from typing import List, Tuple, Optional
 from tqdm import tqdm
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+from multiprocessing import cpu_count
 
 # 将上层目录添加到模块搜索路径
 sys.path.append("/home/yin/code/agent/factor_tree_server")
@@ -81,7 +83,7 @@ class FactorDataLoader:
         logger.info(f"总共 {len(self.expression_mapping)} 个因子表达式")
 
     def generate_features(self, factor_df, windows=[30], inplace=False):
-        """生成技术指标特征"""
+        """生成技术指标特征（并行版本）"""
         logger.info("开始生成技术指标特征...")
 
         # 如果不是就地修改，创建副本
@@ -94,43 +96,46 @@ class FactorDataLoader:
         factor_columns = [
             col for col in df.columns if col not in ["timestamp", "symbol", "index"]
         ]
+
         factor_columns = [col for col in factor_columns if "close" not in col]
 
-        # 创建空字典收集所有新特征
-        new_features = {}
+        # 定义计算单个因子的特征函数
+        def compute_features(col):
+            features = {}
 
-        # 为每个因子生成技术指标
-        for col in factor_columns:
             for window in windows:
                 # 移动平均
                 # ts_mean(alpha,window)
-                new_features[f"{col}_ma_{window}"] = (
-                    df[col].rolling(window=window).mean()
-                )
+                features[f"{col}_ma_{window}"] = df[col].rolling(window=window).mean()
 
                 # 标准差
                 # ts_std(alpha,window)
-                new_features[f"{col}_std_{window}"] = (
-                    df[col].rolling(window=window).std()
-                )
+                features[f"{col}_std_{window}"] = df[col].rolling(window=window).std()
 
                 # Z-Score
                 # ts_zscore(alpha,window)
-                new_features[f"{col}_zscore_{window}"] = (
-                    df[col] - new_features[f"{col}_ma_{window}"]
-                ) / new_features[f"{col}_std_{window}"].replace(0, 1)
+                features[f"{col}_zscore_{window}"] = (
+                    df[col] - features[f"{col}_ma_{window}"]
+                ) / features[f"{col}_std_{window}"].replace(0, 1)
 
                 # 动量（变化率）,实际对应文档的
                 # subtract(divide(@alpha,ts_delay(@alpha,window)),#1)
-                new_features[f"{col}_mom_{window}"] = (
-                    df[col] / df[col].shift(window) - 1
-                )
+                features[f"{col}_mom_{window}"] = df[col] / df[col].shift(window) - 1
 
                 # 相对强度 实际对应文档的
                 # ts_mom(@alpha,window)
-                new_features[f"{col}_rs_{window}"] = (
-                    df[col] / new_features[f"{col}_ma_{window}"]
+                features[f"{col}_rs_{window}"] = (
+                    df[col] / features[f"{col}_ma_{window}"]
                 )
+
+            return features
+
+        # 并行计算所有因子的特征
+        new_features = {}
+        with ThreadPoolExecutor(max_workers=cpu_count()) as executor:
+            results = executor.map(compute_features, factor_columns)
+            for feature_dict in results:
+                new_features.update(feature_dict)
 
         # 一次性添加所有新特征
         new_features_df = pd.DataFrame(new_features, index=df.index)
