@@ -86,7 +86,7 @@ auto_normalize = True  # 是否自动标准化因子值
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
-start_date = "20250101"  # Start date
+start_date = "20240101"  # Start date
 end_date = "20250501"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
@@ -100,7 +100,7 @@ filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
-force_download = False
+force_download = True
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
 correlation_threshold = 0.7
@@ -117,7 +117,8 @@ correlation_threshold = 0.7
 # 因子值和相互相关性计算,是左闭右闭区间
 # factor_start_date = "20231220"  # Start date
 # factor_start_date = "20250501"  # Start date
-factor_start_date = "20241231"  # Start date
+# 出问题,241220-250101的因子数据需要重新下载
+factor_start_date = "20240101"  # Start date
 factor_end_date = "20250501"  # End date
 
 
@@ -180,7 +181,7 @@ min_signal_count = 1
 min_signal_interval = 1
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.01
+max_drawdown = 0.02
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
 take_profit = 0.02

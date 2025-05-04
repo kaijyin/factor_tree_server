@@ -94,16 +94,13 @@ class FactorDataLoader:
         factor_columns = [
             col for col in df.columns if col not in ["timestamp", "symbol", "index"]
         ]
+        factor_columns = [col for col in factor_columns if "close" not in col]
 
         # 创建空字典收集所有新特征
         new_features = {}
 
         # 为每个因子生成技术指标
         for col in factor_columns:
-            if "close" in col:
-                new_features[f"{col}_std_{15}"] = df[col].rolling(window=15).std()
-                new_features[f"{col}_std_{60}"] = df[col].rolling(window=60).std()
-                new_features[f"{col}_std_{5}"] = df[col].rolling(window=5).std()
             for window in windows:
                 # 移动平均
                 # ts_mean(alpha,window)

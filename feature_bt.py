@@ -292,7 +292,8 @@ def caculate_ic_ir_sharpe(
             input_csv_path=config.feature_seg_file_path,
         )
 
-        if abs(ir) > 1 and (abs(top_sharpe) > 0.7 or abs(bot_sharpe) > 0.7):
+        # if abs(ir) > 1 and (abs(top_sharpe) > 0.5 or abs(bot_sharpe) > 0.5):
+        if True:
             msg = ""
             valid = False
             input_file = (
@@ -349,35 +350,89 @@ def caculate_ic_ir_sharpe(
 
 if __name__ == "__main__":
 
-    # df = pd.read_csv(f"{config.origin_features_file_path}")
+    df = pd.read_csv(f"{config.normalized_features_file_path}")
 
     # for expression, reason in zip(
     #     df["expression"].to_list(),
     #     df["reason"].to_list(),
     # ):
-    #     # expression = f"ts_zscore({expression},{config.normalize_window})"
-    #     result = caculate_ic_ir_sharpe(
-    #         symbols=config.symbols,
-    #         expression=expression,
-    #         reason=reason,
-    #         start_date=config.start_date,
-    #         end_date=config.end_date,
-    #         frequency=config.frequency,
-    #         ret_frequency=config.ret_frequency,
-    #         interval_days=config.bt_interval_days,
-    #         force_bt=True,
-    #     )
-    result = caculate_ic_ir_sharpe(
-        symbols=config.symbols,
-        expression=config.expression,
-        reason=config.reason,
-        start_date=config.start_date,
-        end_date=config.end_date,
-        frequency=config.frequency,
-        ret_frequency=config.ret_frequency,
-        interval_days=config.bt_interval_days,
-        force_bt=True,
-    )
-    logger.info(
-        f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
-    )
+    # gen_str = ""
+    # new_features[f"{col}_std_{15}"] = df[col].rolling(window=15).std()
+    # new_features[f"{col}_std_{60}"] = df[col].rolling(window=60).std()
+    # new_features[f"{col}_std_{5}"] = df[col].rolling(window=5).std()
+    # 移动平均
+    # ts_mean(alpha,window)
+    # new_features[f"{col}_ma_{window}"] = (
+    #     df[col].rolling(window=window).mean()
+    # )
+
+    # # 标准差
+    # # ts_std(alpha,window)
+    # new_features[f"{col}_std_{window}"] = (
+    #     df[col].rolling(window=window).std()
+    # )
+
+    # # Z-Score
+    # # ts_zscore(alpha,window)
+    # new_features[f"{col}_zscore_{window}"] = (
+    #     df[col] - new_features[f"{col}_ma_{window}"]
+    # ) / new_features[f"{col}_std_{window}"].replace(0, 1)
+
+    # # 动量（变化率）,实际对应文档的
+    # # subtract(divide(@alpha,ts_delay(@alpha,window)),#1)
+    # new_features[f"{col}_mom_{window}"] = (
+    #     df[col] / df[col].shift(window) - 1
+    # )
+
+    # # 相对强度 实际对应文档的
+    # # ts_mom(@alpha,window)
+    # new_features[f"{col}_rs_{window}"] = (
+    #     df[col] / new_features[f"{col}_ma_{window}"]
+    # )
+    # result = caculate_ic_ir_sharpe(
+    #     symbols=config.symbols,
+    #     expression=expression,
+    #     reason=reason,
+    #     start_date=config.start_date,
+    #     end_date=config.end_date,
+    #     frequency=config.frequency,
+    #     ret_frequency=config.ret_frequency,
+    #     interval_days=config.bt_interval_days,
+    #     force_bt=True,
+    # )
+    expressions = [
+        "ts_wmean(@close,@volume,5)",
+        "ts_wmean(@close,@volume,15)",
+        "ts_wmean(@close,@volume,30)",
+        "ts_wmean(@close,@volume,60)",
+        "ts_wmean(@close,@volume,120)",
+    ]
+    for expression in expressions:
+        result = caculate_ic_ir_sharpe(
+            symbols=config.symbols,
+            expression=expression,
+            reason="成交量的指数移动平均线",
+            start_date=config.start_date,
+            end_date=config.end_date,
+            frequency=config.frequency,
+            ret_frequency=config.ret_frequency,
+            interval_days=config.bt_interval_days,
+            force_bt=True,
+        )
+        logger.info(
+            f"测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
+        )
+    # result = caculate_ic_ir_sharpe(
+    #     symbols=config.symbols,
+    #     expression="ts_std(@close,5)",
+    #     reason=config.reason,
+    #     start_date=config.start_date,
+    #     end_date=config.end_date,
+    #     frequency=config.frequency,
+    #     ret_frequency=config.ret_frequency,
+    #     interval_days=config.bt_interval_days,
+    #     force_bt=True,
+    # )
+    # logger.info(
+    #     f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
+    # )

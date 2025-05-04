@@ -1204,7 +1204,7 @@ def main():
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
         generate_features=True,
-        # force_recache=True,
+        force_recache=True,
     )
 
     param = {
