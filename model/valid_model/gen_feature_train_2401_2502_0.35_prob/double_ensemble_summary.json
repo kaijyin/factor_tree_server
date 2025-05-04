@@ -1,0 +1,17 @@
+{
+    "model_type": "DoubleEnsemble",
+    "prediction_type": "classification",
+    "num_models": 1,
+    "enable_sr": true,
+    "enable_fs": false,
+    "trading_results": {
+        "total_trades": 0,
+        "win_ratio": 0.0,
+        "max_drawdown": 0.0
+    },
+    "timestamp": "2025-05-04 12:33:50",
+    "performance": {
+        "accuracy": 0.528406282085409,
+        "confusion_matrix": "[[22015  9815  1719]\n [11092 29378  2428]\n [14119 10433  4189]]"
+    }
+}

@@ -1,13 +1,14 @@
 # datadir = "/root/code/data/"
 # datadir = "/home/yin/code/crypto_data"
-datadir = "/mnt/h/crypto_data"
+diskdir = "/media/yin/20501"
+datadir = f"{diskdir}/crypto_data"
 # datadir = "/media/yin/79E3-13E9/crypto_data"
 
 repositorydir = "/home/yin/code/agent/factor_tree_server"
 # repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-cachedir = "/mnt/h/.cache"
+cachedir = f"{diskdir}/.cache"
 # cachedir = "/media/yin/79E3-13E9/.cache"
 # cachedir = f"{repositorydir}/.cache"
 
@@ -172,20 +173,20 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.7
+min_probability = 0.35
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓时间间隔
 min_signal_interval = 1
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.02
+max_drawdown = 0.01
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
 take_profit = 0.02
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
-eval_start_date = "20241108"  # Start date
+eval_start_date = "20250217"  # Start date
 eval_end_date = "20250501"  # End date
 modeldir = f"{repositorydir}/model/current_model"
 # modeldir = (

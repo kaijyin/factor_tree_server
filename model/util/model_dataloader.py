@@ -715,15 +715,15 @@ class FactorDataLoader:
         data["prediction_type"] = prediction_type
 
         # 在数据处理完成后，保存缓存
-        # with open(cache_file, "wb") as f:
-        #     pickle.dump(
-        #         {
-        #             "data": data,
-        #             "created_at": datetime.now().isoformat(),
-        #         },
-        #         f,
-        #         protocol=4,
-        #     )
+        with open(cache_file, "wb") as f:
+            pickle.dump(
+                {
+                    "data": data,
+                    "created_at": datetime.now().isoformat(),
+                },
+                f,
+                protocol=4,
+            )
         logger.info(f"训练数据已缓存: {cache_file}")
 
         return data
@@ -812,15 +812,15 @@ class FactorDataLoader:
         }
 
         # 在数据处理完成后，保存缓存
-        # with open(cache_file, "wb") as f:
-        # pickle.dump(
-        #     {
-        #         "data": data,
-        #         "created_at": datetime.now().isoformat(),
-        #     },
-        #     f,
-        #     protocol=4,
-        # )
+        with open(cache_file, "wb") as f:
+            pickle.dump(
+                {
+                    "data": data,
+                    "created_at": datetime.now().isoformat(),
+                },
+                f,
+                protocol=4,
+            )
         logger.info(f"评估数据已缓存: {cache_file}")
 
         return data
