@@ -65,7 +65,7 @@ class FactorDataLoader:
 
         # 加载映射文件
         self.mapping_file = os.path.join(
-            config.datadir, "future/kline", "expression_mapping.json"
+            config.datadir, config.market_type, "kline", "expression_mapping.json"
         )
 
         if not os.path.exists(self.mapping_file):

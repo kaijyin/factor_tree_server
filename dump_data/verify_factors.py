@@ -44,10 +44,9 @@ def verify_factor_data(
         bool: 数据是否一致
         dict: 包含详细比较结果的字典
     """
+    base_path = os.path.join(config.datadir, config.market_type, "kline")
     # 步骤1: 查找因子ID
-    mapping_file = os.path.join(
-        config.datadir, "future/kline", "expression_mapping.json"
-    )
+    mapping_file = os.path.join(base_path, "expression_mapping.json")
     with open(mapping_file, "r", encoding="utf-8") as f:
         expression_mapping = json.load(f)
 
@@ -59,8 +58,7 @@ def verify_factor_data(
 
     # 步骤2: 读取已下载的因子数据
     factor_file = os.path.join(
-        config.datadir,
-        "future/kline",
+        base_path,
         day,
         frequency,
         f"factor_{factor_idx}.{data_format}",
@@ -68,8 +66,7 @@ def verify_factor_data(
 
     prev_day = (pd.to_datetime(day) - pd.Timedelta(days=1)).strftime("%Y%m%d")
     factor_prev_state_file = os.path.join(
-        config.datadir,
-        "future/kline",
+        base_path,
         prev_day,
         frequency,
         f"factor_{factor_idx}.state",
@@ -234,10 +231,9 @@ def verify_all_factors_for_day(
     """
     验证一天内所有因子的数据一致性
     """
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
     # 读取表达式映射
-    mapping_file = os.path.join(
-        config.datadir, "future/kline", "expression_mapping.json"
-    )
+    mapping_file = os.path.join(base_dir, "expression_mapping.json")
     with open(mapping_file, "r", encoding="utf-8") as f:
         expression_mapping = json.load(f)
 

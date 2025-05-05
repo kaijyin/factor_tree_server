@@ -41,9 +41,8 @@ def get_factor_data(
     Returns:
         合并后的因子数据框
     """
-
-    data_dir = config.datadir
-    mapping_file = os.path.join(data_dir, "future/kline", "expression_mapping.json")
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    mapping_file = os.path.join(base_dir, "expression_mapping.json")
     if os.path.exists(mapping_file):
         with open(mapping_file, "r", encoding="utf-8") as f:
             expression_mapping = json.load(f)
@@ -76,8 +75,7 @@ def get_factor_data(
         for expr, idx in factor_indices.items():
             # 构建因子文件路径
             factor_path = os.path.join(
-                data_dir,
-                "future/kline",
+                base_dir,
                 day,
                 frequency,
                 f"factor_{idx}.{data_format}",
@@ -147,5 +145,3 @@ def get_factor_data(
     )
 
     return combined_df
-
-

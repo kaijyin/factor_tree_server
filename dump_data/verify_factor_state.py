@@ -49,9 +49,9 @@ def test_factor_state_consistency(
         end_date: 结束日期 (YYYYMMDD)
         frequency: 频率，如 "1m"
     """
-    mapping_file = os.path.join(
-        config.datadir, "future/kline", "expression_mapping.json"
-    )
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+
+    mapping_file = os.path.join(base_dir, "expression_mapping.json")
     if os.path.exists(mapping_file):
         with open(mapping_file, "r", encoding="utf-8") as f:
             expression_mapping = json.load(f)
@@ -101,8 +101,6 @@ def test_factor_state_consistency(
     logger.info("开始使用状态文件的计算过程...")
 
     stock_count = len(symbols)
-
-    base_dir = os.path.join(config.datadir, "future/kline")
 
     for day_idx, day in enumerate(tqdm(date_range, desc="按日期计算(使用状态)")):
         # 加载前一天的状态

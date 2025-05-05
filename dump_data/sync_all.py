@@ -50,7 +50,7 @@ def sync_all(
     """
 
     logger.info(f"开始同步K线数据 ({start_date} 到 {end_date})...")
-    base_path = os.path.join(config.datadir, "future/kline")
+    base_path = os.path.join(config.datadir, config.market_type, "kline")
     download_by_day(
         base_path=base_path,
         start_date=start_date,

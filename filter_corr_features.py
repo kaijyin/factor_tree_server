@@ -343,7 +343,9 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
         start_date = config.factor_start_date
         end_date = config.factor_end_date
         frequency = config.frequency
-        base_path = os.path.join(config.datadir, "future/kline")  # 保存路径
+        base_path = os.path.join(
+            config.datadir, config.market_type, "kline"
+        )  # 保存路径
 
         # 调用 calculate_factors_corr 接口计算相关性
         symbol_corr_matrices = calculate_factors_corr(

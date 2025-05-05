@@ -164,7 +164,7 @@ def main():
     parser = argparse.ArgumentParser(description="检查K线文件的记录数是否符合预期")
     parser.add_argument(
         "--base_path",
-        default=os.path.join(config.datadir, "future/kline"),
+        default=os.path.join(config.datadir, config.market_type, "kline"),
         help="数据根目录路径",
     )
     parser.add_argument(
