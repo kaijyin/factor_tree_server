@@ -427,11 +427,12 @@ def remove_factors(
             factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
 
             if os.path.exists(factor_file):
-                try:
-                    os.remove(factor_file)
-                    removed_count += 1
-                except Exception as e:
-                    logger.error(f"删除因子文件失败: {factor_file}, 错误: {e}")
+                os.remove(factor_file)
+                removed_count += 1
+            state_file = os.path.join(output_dir, f"factor_{factor_idx}.state")
+            if os.path.exists(state_file):
+                os.remove(state_file)
+                removed_count += 1
 
     logger.info(
         f"因子清理完成，共删除了 {len(factors_to_remove)} 个因子的 {removed_count} 个文件"
@@ -523,10 +524,9 @@ def sync_factors(
 
 if __name__ == "__main__":
 
-    filtered_features_path = config.gen_normalized_features_file_path
     # 调用 dump_factors 函数
     sync_factors(
-        csv_file=filtered_features_path,
+        csv_file=config.gen_normalized_features_file_path,
         symbols=config.symbols,  # 从配置中读取 symbols
         start_date=config.factor_start_date,
         end_date=config.factor_end_date,

@@ -128,6 +128,9 @@ correlation_threshold = 0.7
 factor_start_date = "20231220"  # Start date
 factor_end_date = "20250501"  # End date
 
+# 固定每个月的01号 保存上一个月的checkpoint
+# 以后生成新数据也必须从01开始重新计算
+
 # 回测数据频率
 frequency = "1m"  # Time frequency
 
