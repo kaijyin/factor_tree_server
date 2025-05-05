@@ -5,7 +5,6 @@ from math_helper import (
     calculate_ir,
     calculate_seg_sharpe,
 )
-import multiprocessing
 from typing import Tuple, List
 from dump_data.factors import dump_factors, remove_factors
 from filter_corr_features import (
@@ -188,7 +187,7 @@ def caculate_ic_ir_sharpe(
         pd.Timedelta(ret_frequency).total_seconds()
         / pd.Timedelta(frequency).total_seconds()
     )
-    with ThreadPoolExecutor(max_workers=multiprocessing.cpu_count()) as executor:
+    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
         futures = []
         while start_time + pd.Timedelta(days=interval_days) <= end_time:
             interval_start = start_time

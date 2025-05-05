@@ -59,7 +59,7 @@ def main():
         filtered_factors.iterrows(), total=len(filtered_factors), desc="生成特征"
     ):
         # 添加原始因子
-        # gen_factors.append(factor.to_dict())
+        gen_factors.append(factor.to_dict())
 
         original_expr = factor["expression"]
         original_reason = (

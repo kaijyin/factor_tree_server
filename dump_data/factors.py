@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 def process_factor_for_day(
+    base_dir: str,
     day: str,
     symbols: List[str],
     expression: str,
@@ -39,6 +40,7 @@ def process_factor_for_day(
     计算某一天的单个因子的值，并保存为指定格式的文件（csv 或 parquet）。
 
     参数:
+        base_dir: 下载数据的基础目录
         day: 日期（格式：YYYYMMDD）
         symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
         expression: 因子表达式
@@ -48,7 +50,6 @@ def process_factor_for_day(
     """
 
     # 构造输出文件路径
-    base_dir = os.path.join(config.datadir, "future/kline")
     output_dir = os.path.join(base_dir, day, frequency)
     os.makedirs(output_dir, exist_ok=True)
     factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
@@ -66,10 +67,20 @@ def process_factor_for_day(
     # 即应该把enddate设置得长一点，而不是上一次下载的startdate,覆盖掉窗口的状态区域
     # 或者单独再设置强制重新计算的参数，再在开始哪几天重新计算一下
 
+    not_finish_flag_file = factor_file + ".not_finish"
+    # 如果文件存在且没有.not_finish标记，则跳过计算
     # 检查文件是否已存在
-    if (not force_download) and os.path.exists(factor_file):
+    if (
+        (not force_download)
+        and (not os.path.exists(not_finish_flag_file))
+        and os.path.exists(factor_file)
+    ):
         logger.info(f"Factor file already exists: {factor_file}, skipping computation.")
         return
+
+    # 创建标记文件，表示正在下载
+    with open(not_finish_flag_file, "w") as f:
+        f.write("正在下载因子数据...")
 
     # 获取当天的所有 symbols 的数据,左闭右闭区间
     start_date = day
@@ -150,6 +161,9 @@ def process_factor_for_day(
 
         factor_tree.save_checkpoint(factor_curr_state_file)
 
+        # 删除.not_finish标记文件
+        os.remove(not_finish_flag_file)
+
         logger.info(
             f"Factor {factor_idx} saved to: {factor_file} and state to: {factor_curr_state_file}"
         )
@@ -158,6 +172,7 @@ def process_factor_for_day(
 
 
 def process_factor_across_dates(
+    base_dir: str,
     expression: str,
     expression_mapping: Dict[str, int],
     date_range: List[str],
@@ -170,6 +185,7 @@ def process_factor_across_dates(
     按日期顺序处理单个因子在所有时间段上的计算
 
     参数:
+        base_dir: 基础目录
         expression: 因子表达式
         expression_mapping: 表达式到因子ID的映射字典
         date_range: 要处理的日期范围，按顺序排列
@@ -199,6 +215,7 @@ def process_factor_across_dates(
 
                 # 处理单日因子
                 process_factor_for_day(
+                    base_dir=base_dir,
                     day=day,
                     symbols=symbols,
                     expression=expression,
@@ -270,6 +287,7 @@ def dump_factors(
     logger.info(
         f"Start date: {start_date}, end date: {end_date}, frequency: {frequency}"
     )
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
 
     # 生成日期范围
     date_range = (
@@ -279,9 +297,7 @@ def dump_factors(
     )
 
     # 加载或初始化表达式映射
-
     # NOTE: 注意,mapping_file和index都只增加，不删除,防止反复删除下载导致的索引不一致
-    base_dir = os.path.join(config.datadir, config.market_type, "kline")
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
     if os.path.exists(mapping_file):
         with open(mapping_file, "r", encoding="utf-8") as f:
@@ -316,7 +332,7 @@ def dump_factors(
     logger.info(f"Expression mapping updated and saved to: {mapping_file}")
 
     # 使用线程池按因子并行处理
-    with ThreadPoolExecutor(max_workers=os.cpu_count()) as executor:
+    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
         futures = []
 
         # 外层循环为表达式，每个表达式作为一个独立任务提交
@@ -325,13 +341,14 @@ def dump_factors(
             futures.append(
                 executor.submit(
                     process_factor_across_dates,
-                    expression,
-                    expression_mapping,
-                    date_range,
-                    symbols,
-                    frequency,
-                    data_format,
-                    force_download,
+                    base_dir=base_dir,
+                    expression=expression,
+                    expression_mapping=expression_mapping,
+                    date_range=date_range,
+                    symbols=symbols,
+                    frequency=frequency,
+                    data_format=data_format,
+                    force_download=force_download,
                 )
             )
 
@@ -476,7 +493,6 @@ def sync_factors(
 
         # 1. 生成CSV中的因子数据
         logger.info("开始生成因子数据...")
-        # TODO:应该写一个日志文件，记录dump的因子表达式以及起止日期，方便后续纠错
         dump_factors(
             symbols=symbols,
             expressions=expressions,

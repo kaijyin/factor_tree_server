@@ -12,7 +12,6 @@ from typing import List, Tuple, Optional
 from tqdm import tqdm
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
-from multiprocessing import cpu_count
 
 # 将上层目录添加到模块搜索路径
 sys.path.append("/home/yin/code/agent/factor_tree_server")
@@ -130,7 +129,7 @@ class FactorDataLoader:
 
         # 并行计算所有因子的特征
         new_features = {}
-        with ThreadPoolExecutor(max_workers=cpu_count()) as executor:
+        with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
             results = executor.map(compute_features, factor_columns)
             for feature_dict in results:
                 new_features.update(feature_dict)

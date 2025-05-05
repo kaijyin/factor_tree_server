@@ -89,7 +89,6 @@ def check_directory(
     if timeframes is None:
         timeframes = ["1m", "5m"]
 
-    max_workers = min(32, multiprocessing.cpu_count() * 2)  # 限制并发数，避免过度并发
     error_dates = set()
 
     # 如果提供了日期范围，则遍历日期范围内的所有日期目录
@@ -104,7 +103,7 @@ def check_directory(
             current += timedelta(days=1)
 
         logger.info(
-            f"将并行检查 {len(date_range)} 个日期目录，使用 {max_workers} 个工作线程"
+            f"将并行检查 {len(date_range)} 个日期目录，使用 {config.max_workers} 个工作线程"
         )
 
         # 准备并行任务参数
@@ -113,7 +112,7 @@ def check_directory(
         ]
 
         # 并行执行检查任务
-        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
             futures = [executor.submit(check_date_directory, arg) for arg in check_args]
 
             for future in as_completed(futures):
