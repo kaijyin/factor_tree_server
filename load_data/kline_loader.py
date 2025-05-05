@@ -30,7 +30,7 @@ def get_kline(
         包含指定时间范围的 K 线数据的 Pandas DataFrame
     """
     # 数据存储的基础路径
-    base_path = os.path.join(config.datadir, "future/kline")
+    kline_base_path = os.path.join(config.datadir, config.market_type, "kline")
 
     # 将日期字符串转换为 datetime 对象
     start_time = datetime.strptime(start_date, "%Y%m%d")
@@ -49,7 +49,7 @@ def get_kline(
         if config.data_format == "csv":
             # 读取文件数据
             file_path = os.path.join(
-                base_path,
+                kline_base_path,
                 date_str,
                 frequency,
                 f"{symbol.replace('/', '_').lower()}.csv",
@@ -60,7 +60,7 @@ def get_kline(
             all_data.append(df)
         elif config.data_format == "parquet":
             file_path = os.path.join(
-                base_path,
+                kline_base_path,
                 date_str,
                 frequency,
                 f"{symbol.replace('/', '_').lower()}.parquet",
@@ -107,7 +107,7 @@ def get_target_price(
     """
     import numpy as np  # 添加numpy导入
 
-    datadir = config.datadir
+    kline_base_path = os.path.join(config.datadir, config.market_type, "kline")
     # 存储所有K线数据，以便按时间排序处理
     all_klines = []
     date_range = (
@@ -121,8 +121,7 @@ def get_target_price(
             try:
                 # 构建K线文件路径
                 kline_path = os.path.join(
-                    datadir,
-                    "future/kline",
+                    kline_base_path,
                     day,
                     frequency,
                     f"{symbol.lower().replace('/', '_')}.parquet",
@@ -182,9 +181,9 @@ def get_target_price(
 
 # 示例调用
 if __name__ == "__main__":
-    symbol = "BTC/USDT"
-    start_date = "20250403"
-    end_date = "20250403"
+    symbol = "DOGE/USDT"
+    start_date = "20250501"
+    end_date = "20250501"
     frequency = "1m"
 
     df = get_kline(symbol, start_date, end_date, frequency)

@@ -352,54 +352,6 @@ if __name__ == "__main__":
 
     df = pd.read_csv(f"{config.normalized_features_file_path}")
 
-    # for expression, reason in zip(
-    #     df["expression"].to_list(),
-    #     df["reason"].to_list(),
-    # ):
-    # gen_str = ""
-    # new_features[f"{col}_std_{15}"] = df[col].rolling(window=15).std()
-    # new_features[f"{col}_std_{60}"] = df[col].rolling(window=60).std()
-    # new_features[f"{col}_std_{5}"] = df[col].rolling(window=5).std()
-    # 移动平均
-    # ts_mean(alpha,window)
-    # new_features[f"{col}_ma_{window}"] = (
-    #     df[col].rolling(window=window).mean()
-    # )
-
-    # # 标准差
-    # # ts_std(alpha,window)
-    # new_features[f"{col}_std_{window}"] = (
-    #     df[col].rolling(window=window).std()
-    # )
-
-    # # Z-Score
-    # # ts_zscore(alpha,window)
-    # new_features[f"{col}_zscore_{window}"] = (
-    #     df[col] - new_features[f"{col}_ma_{window}"]
-    # ) / new_features[f"{col}_std_{window}"].replace(0, 1)
-
-    # # 动量（变化率）,实际对应文档的
-    # # subtract(divide(@alpha,ts_delay(@alpha,window)),#1)
-    # new_features[f"{col}_mom_{window}"] = (
-    #     df[col] / df[col].shift(window) - 1
-    # )
-
-    # # 相对强度 实际对应文档的
-    # # ts_mom(@alpha,window)
-    # new_features[f"{col}_rs_{window}"] = (
-    #     df[col] / new_features[f"{col}_ma_{window}"]
-    # )
-    # result = caculate_ic_ir_sharpe(
-    #     symbols=config.symbols,
-    #     expression=expression,
-    #     reason=reason,
-    #     start_date=config.start_date,
-    #     end_date=config.end_date,
-    #     frequency=config.frequency,
-    #     ret_frequency=config.ret_frequency,
-    #     interval_days=config.bt_interval_days,
-    #     force_bt=True,
-    # )
     expressions = [
         "ts_wmean(@close,@volume,5)",
         "ts_wmean(@close,@volume,15)",

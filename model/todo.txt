@@ -1,9 +1,13 @@
 
 -试一试用生成的feature
 
-
 试一试btc的特征也用来来预测DOGE。
 
 试一试更多窗口的特征的效果
+
+dump数据一致性检查：
+factor和kline
+下载前生成.notfinish文件，生成完成后再删除.notfinish文件。
+最后再统一检查哪些目录下有.notfinish文件，就重新下载
 
 

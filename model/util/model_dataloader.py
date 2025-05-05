@@ -97,8 +97,6 @@ class FactorDataLoader:
             col for col in df.columns if col not in ["timestamp", "symbol", "index"]
         ]
 
-        factor_columns = [col for col in factor_columns if "close" not in col]
-
         # 定义计算单个因子的特征函数
         def compute_features(col):
             features = {}
@@ -396,8 +394,8 @@ class FactorDataLoader:
         self,
         factors_to_use: List[str],
         target_symbol: str,
-        generate_features: bool = False,
-        prediction_type="regression",
+        generate_features: bool = True,
+        prediction_type="classification",
         classification_threshold=0.01,
         classification_tolerance=0.002,
     ) -> Tuple[pd.DataFrame, List[str]]:
@@ -413,6 +411,10 @@ class FactorDataLoader:
             # 这样最后填充0值就不会影响模型训练
             factor_df = factor_df.replace([np.inf, -np.inf], 0)  # 处理无穷值
             factor_df = factor_df.fillna(0)  # 填充NaN值为0
+
+        # 生成衍生特征
+        if generate_features:
+            factor_df = self.generate_features(factor_df=factor_df)
 
         # 获取收益率数据
         returns_df = self.load_target_returns(config.ret_frequency)
@@ -433,10 +435,6 @@ class FactorDataLoader:
         logger.info(
             f"去除NaN后的数据: {len(merged_df)} 行 (删除了 {nan_count_before - len(merged_df)} 行)"
         )
-
-        # 生成衍生特征（如果需要）
-        if generate_features:
-            merged_df = self.generate_features(merged_df)
 
         return_columns = [col for col in merged_df.columns if "next_return" in col]
         max_return_columns = [col for col in merged_df.columns if "max_return" in col]

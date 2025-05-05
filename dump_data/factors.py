@@ -281,9 +281,8 @@ def dump_factors(
     # 加载或初始化表达式映射
 
     # NOTE: 注意,mapping_file和index都只增加，不删除,防止反复删除下载导致的索引不一致
-    mapping_file = os.path.join(
-        config.datadir, "future/kline", "expression_mapping.json"
-    )
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    mapping_file = os.path.join(base_dir, "expression_mapping.json")
     if os.path.exists(mapping_file):
         with open(mapping_file, "r", encoding="utf-8") as f:
             expression_mapping = json.load(f)
@@ -291,11 +290,10 @@ def dump_factors(
         expression_mapping = {}
 
     # 从index.txt读取最大索引值，而不是从expression_mapping计算
-    index_file = os.path.join(config.datadir, "future/kline", "index.txt")
+    index_file = os.path.join(base_dir, "index.txt")
     try:
         with open(index_file, "r") as f:
             max_idx = int(f.read().strip())
-            print(max_idx)
     except (FileNotFoundError, ValueError):
         logger.warning(
             f"Index file not found or invalid, using max index in prev expression."
@@ -368,9 +366,8 @@ def remove_factors(
     logger.info(f"开始删除不在表达式列表中的因子文件...")
 
     # 构建映射文件路径，与dump_factors保持一致
-    mapping_file = os.path.join(
-        config.datadir, "future/kline", "expression_mapping.json"
-    )
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    mapping_file = os.path.join(base_dir, "expression_mapping.json")
 
     # 读取现有的表达式映射
     try:
@@ -409,7 +406,7 @@ def remove_factors(
         # 遍历日期范围，删除每一天的因子文件
         for day in date_range:
             # 构造与dump_factors相同路径的文件
-            output_dir = os.path.join(config.datadir, "future/kline", day, frequency)
+            output_dir = os.path.join(base_dir, day, frequency)
             factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
 
             if os.path.exists(factor_file):
@@ -510,7 +507,7 @@ def sync_factors(
 
 if __name__ == "__main__":
 
-    filtered_features_path = config.normalized_features_file_path
+    filtered_features_path = config.gen_normalized_features_file_path
     # 调用 dump_factors 函数
     sync_factors(
         csv_file=filtered_features_path,

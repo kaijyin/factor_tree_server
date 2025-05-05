@@ -2,14 +2,12 @@
 # datadir = "/home/yin/code/crypto_data"
 diskdir = "/media/yin/20501"
 datadir = f"{diskdir}/crypto_data"
-# datadir = "/media/yin/79E3-13E9/crypto_data"
 
 repositorydir = "/home/yin/code/agent/factor_tree_server"
 # repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"
-# cachedir = "/media/yin/79E3-13E9/.cache"
 # cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
@@ -18,6 +16,9 @@ cachedir = f"{diskdir}/.cache"
 # 因子值表达式路径
 normalized_features_file_path = (
     f"{repositorydir}/features/normalized_filtered_features.csv"
+)
+gen_normalized_features_file_path = (
+    f"{repositorydir}/features/gen_normalized_features.csv"
 )
 
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
@@ -32,10 +33,10 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 # 代理地址，方便国内访问Binance接口
 # windows wsl
 # proxy_url = "http://172.29.80.1:7890"
-proxy_url = "http://172.19.144.1:7890"
+# proxy_url = "http://172.19.144.1:7890"
 
 # ubuntu
-# proxy_url = "http://127.0.0.1:7890"
+proxy_url = "http://127.0.0.1:7890"
 
 prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
 "表达式中只能包含\n"
@@ -47,34 +48,37 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
+# symbols = [
+#     "BTC/USDT",
+#     "ETH/USDT",
+#     "BNB/USDT",
+#     "XRP/USDT",
+#     "ADA/USDT",
+#     "DOGE/USDT",
+#     "SOL/USDT",
+#     "TRX/USDT",
+#     "DOT/USDT",
+#     "LTC/USDT",
+#     "SHIB/USDT",
+#     "AVAX/USDT",
+#     "UNI/USDT",
+#     "LINK/USDT",
+#     "ATOM/USDT",
+#     "ETC/USDT",
+#     "FIL/USDT",
+#     "APT/USDT",
+# ]
 symbols = [
-    "BTC/USDT",
-    "ETH/USDT",
-    "BNB/USDT",
-    "XRP/USDT",
-    "ADA/USDT",
-    "DOGE/USDT",
-    "SOL/USDT",
-    "TRX/USDT",
-    "DOT/USDT",
-    "LTC/USDT",
-    "SHIB/USDT",
-    "AVAX/USDT",
-    "UNI/USDT",
-    "LINK/USDT",
-    "ATOM/USDT",
-    "ETC/USDT",
-    "FIL/USDT",
-    "APT/USDT",
+    "BTCUSDT",
+    "DOGEUSDT",
+    "SOLUSDT",
 ]
+
+market = "binance"  # 交易所
+market_type = "future"  # 交易类型
 
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
-
-# 0.0272, 1.9301, -0.1337, 0.8651, True,
-# 因子10: 价格反转潜力
-expression = "multiply(negative(ts_ret(@close, 60)), positive(subtract(ts_rsi(@close, 14), #0.3)))"
-reason = "当中期趋势向下但RSI显示超卖回升时，捕捉潜在的反转机会，适合30分钟预测周期"
 
 expression = "multiply(sign(ts_ret(@close, 30)), multiply(divide(subtract(@high,@low),ts_mean(subtract(@high,@low),60)), power2(ts_rsi(@close, 14))))"
 reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在三者共振时提供更强的预测信号"
@@ -83,17 +87,18 @@ reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在�
 normalize_function = "ts_zscore"  # 标准化函数
 normalize_window = 10000
 auto_normalize = True  # 是否自动标准化因子值
+generate_feature_windows = [30]  # 生成特征的窗口大小
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
-start_date = "20240101"  # Start date
+start_date = "20250501"  # Start date
 end_date = "20250501"  # End date
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
 
 # limit download rate
-limit_download_speed = 0  # Limit download rate, in seconds
+limit_download_speed = 1  # Limit download rate, in seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
 filter_deleted = True
@@ -118,7 +123,7 @@ correlation_threshold = 0.7
 # factor_start_date = "20231220"  # Start date
 # factor_start_date = "20250501"  # Start date
 # 出问题,241220-250101的因子数据需要重新下载
-factor_start_date = "20240101"  # Start date
+factor_start_date = "20231220"  # Start date
 factor_end_date = "20250501"  # End date
 
 
@@ -143,8 +148,8 @@ data_format = "parquet"  # Data format for saving, parquet or csv
 # 训练数据的起始时间
 
 train_symbols = [
-    "DOGE/USDT",
-    "BTC/USDT",
+    "DOGEUSDT",
+    "BTCUSDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date

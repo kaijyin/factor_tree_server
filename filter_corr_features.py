@@ -42,7 +42,9 @@ def filter_new_feature(
     start_date = config.factor_start_date
     end_date = config.factor_end_date
     frequency = config.frequency
-    base_path = os.path.join(config.datadir, "future/kline")  # 因子文件路径
+    base_path = os.path.join(
+        config.datadir, config.market_type, "kline"
+    )  # 因子文件路径
 
     msg = "success"
     # 调用 calculate_new_factor_corr 计算新因子与现有因子的相关性

@@ -160,18 +160,32 @@ def download_by_day(
 
     # 使用 Binance Futures API
     proxy_url = config.proxy_url
-    exchange = ccxt.binance(
-        {
-            "enableRateLimit": True,  # 启用速率限制
-            "proxies": {
-                "http": proxy_url,
-                "https": proxy_url,
-            },
-            "requests_params": {
-                "pool_maxsize": 50,  # 增加连接池大小
-            },
-        }
-    )
+    params = {
+        "enableRateLimit": True,  # 启用速率限制
+        "proxies": {
+            "http": proxy_url,
+            "https": proxy_url,
+        },
+        "requests_params": {
+            "pool_maxsize": 50,  # 增加连接池大小
+        },
+    }
+    if config.market != "binance":
+        raise ValueError(
+            f"Unsupported market: {config.market}. Supported market is 'binance'."
+        )
+    if config.market_type == "futures":
+        exchange = ccxt.binanceusdm(
+            params=params,
+        )
+    elif config.market_type == "spot":
+        exchange = ccxt.binance(
+            params=params,
+        )
+    else:
+        raise ValueError(
+            f"Unsupported market type: {config.market_type}. Supported types are 'futures' and 'spot'."
+        )
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = []
@@ -200,7 +214,7 @@ def download_by_day(
 
 
 if __name__ == "__main__":
-    base_path = os.path.join(config.datadir, "future/kline")  # 保存路径
+    base_path = os.path.join(config.datadir, config.market_type, "kline")  # 保存路径
 
     # 按天并行获取并保存数据
     download_by_day(
