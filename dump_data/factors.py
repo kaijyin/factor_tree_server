@@ -33,6 +33,7 @@ def process_factor_for_day(
     expression: str,
     frequency: str,
     factor_idx: int,
+    factor_tree: ft.FactorTree,
     data_format: str = "parquet",
     force_download: bool = False,
 ):
@@ -46,6 +47,7 @@ def process_factor_for_day(
         expression: 因子表达式
         frequency: 时间频率，例如 "5m"
         factor_idx: 因子编号
+        factor_tree: 因子树对象
         data_format: 文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
     """
 
@@ -54,52 +56,13 @@ def process_factor_for_day(
     os.makedirs(output_dir, exist_ok=True)
     factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
 
-    prev_date_str = (datetime.strptime(day, "%Y%m%d") - timedelta(days=1)).strftime(
-        "%Y%m%d"
-    )
-    # 前一天的状态文件路径
-    factor_prev_state_file = os.path.join(
-        base_dir, prev_date_str, frequency, f"factor_{factor_idx}.state"
-    )
-    factor_curr_state_file = os.path.join(output_dir, f"factor_{factor_idx}.state")
-
     # NOTE:如果有部分数据已经下载可以跳过，但前面窗口部分应该需要重新计算.
     # 即应该把enddate设置得长一点，而不是上一次下载的startdate,覆盖掉窗口的状态区域
     # 或者单独再设置强制重新计算的参数，再在开始哪几天重新计算一下
 
-    not_finish_flag_file = factor_file + ".not_finish"
-    # 如果文件存在且没有.not_finish标记，则跳过计算
-    # 检查文件是否已存在
-    if (
-        (not force_download)
-        and (not os.path.exists(not_finish_flag_file))
-        and os.path.exists(factor_file)
-    ):
-        logger.info(f"Factor file already exists: {factor_file}, skipping computation.")
-        return
-
-    # 创建标记文件，表示正在下载
-    with open(not_finish_flag_file, "w") as f:
-        f.write("正在下载因子数据...")
-
     # 获取当天的所有 symbols 的数据,左闭右闭区间
     start_date = day
     end_date = day
-
-    # 初始化因子树
-    stock_count = len(symbols)
-    init_args = ft.InitArgs(stock_count)
-    factor_tree = ft.FactorTree(init_args)
-    factor_tree.create_tree(expression)
-
-    # 从前一天的状态文件加载状态
-    # NOTE:注意，同一个因子只能按照日期串行计算，因为是有状态的
-    if os.path.exists(factor_prev_state_file):
-        factor_tree.load_checkpoint(factor_prev_state_file)
-    else:
-        logger.warning(
-            f"因子: {expression} 前一天的状态文件不存在: {factor_prev_state_file}"
-        )
 
     data_frames = []
     for symbol in symbols:
@@ -159,14 +122,7 @@ def process_factor_for_day(
         else:
             raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
 
-        factor_tree.save_checkpoint(factor_curr_state_file)
-
-        # 删除.not_finish标记文件
-        os.remove(not_finish_flag_file)
-
-        logger.info(
-            f"Factor {factor_idx} saved to: {factor_file} and state to: {factor_curr_state_file}"
-        )
+        logger.info(f"Factor {factor_idx} saved to: {factor_file}")
     except Exception as e:
         logger.error(f"Failed to save factor {factor_idx} for day {day}: {e}")
 
@@ -197,71 +153,95 @@ def process_factor_across_dates(
     返回:
         None，计算结果直接写入文件
     """
-    try:
-        # 获取因子ID
-        if expression not in expression_mapping:
-            logger.error(f"表达式未在映射中找到: {expression}")
-            return
 
-        factor_idx = expression_mapping[expression]
-        logger.info(f"开始处理因子 {factor_idx}: {expression}")
+    # 获取因子ID
+    if expression not in expression_mapping:
+        logger.error(f"表达式未在映射中找到: {expression}")
+        return
 
-        # 追踪处理进度
-        total_days = len(date_range)
-        processed_days = 0
-        # 按日期顺序处理
-        for day in date_range:
-            try:
+    factor_idx = expression_mapping[expression]
+    start_date = date_range[0]
+    end_date = date_range[-1]
 
-                # 处理单日因子
-                process_factor_for_day(
-                    base_dir=base_dir,
-                    day=day,
-                    symbols=symbols,
-                    expression=expression,
-                    frequency=frequency,
-                    factor_idx=factor_idx,
-                    data_format=data_format,
-                    force_download=force_download,
-                )
+    end_factor_state_file = os.path.join(
+        base_dir, end_date, frequency, f"factor_{factor_idx}.state"
+    )
+    not_finish_flag_file = end_factor_state_file + ".not_finish"
+    # 如果文件存在且没有.not_finish标记，则跳过计算
+    # 检查文件是否已存在
+    if (
+        (not force_download)
+        and (not os.path.exists(not_finish_flag_file))
+        and os.path.exists(end_factor_state_file)
+    ):
+        logger.info(
+            f"Factor file already exists: {end_factor_state_file}, skipping computation."
+        )
+        return
 
-                processed_days += 1
+    logger.info(f"开始处理因子 {factor_idx}: {expression}")
 
-                # 每处理10天记录一次进度
-                if processed_days % 10 == 0 or processed_days == total_days:
-                    logger.info(
-                        f"因子 {factor_idx} 处理进度: {processed_days}/{total_days} "
-                        f"({processed_days/total_days*100:.2f}%)"
-                    )
+    # 创建标记文件，表示正在下载
+    with open(not_finish_flag_file, "w") as f:
+        f.write("正在下载因子数据...")
 
-            except Exception as e:
-                logger.error(f"处理因子 {factor_idx} 日期 {day} 时出错: {str(e)}")
-                # 记录详细的错误堆栈
-                logger.exception("详细错误信息:")
-                raise
+    # 初始化因子树
+    stock_count = len(symbols)
+    init_args = ft.InitArgs(stock_count)
+    factor_tree = ft.FactorTree(init_args)
+    factor_tree.create_tree(expression)
 
-        logger.info(f"因子 {factor_idx} 处理完成。总天数: {total_days}, ")
+    prev_date_str = (
+        datetime.strptime(start_date, "%Y%m%d") - timedelta(days=1)
+    ).strftime("%Y%m%d")
+    # 前一天的状态文件路径
+    factor_prev_state_file = os.path.join(
+        base_dir, prev_date_str, frequency, f"factor_{factor_idx}.state"
+    )
 
-    except Exception as e:
-        # 处理顶级异常
-        logger.error(f"处理因子 {expression} 时发生严重错误: {str(e)}")
-        logger.exception("详细错误信息:")
-        raise  # 重新抛出异常，让调用者决定如何处理
+    # 从前一天的状态文件加载状态
+    # NOTE:注意，同一个因子只能按照日期串行计算，因为是有状态的
+    if os.path.exists(factor_prev_state_file):
+        factor_tree.load_checkpoint(factor_prev_state_file)
+    else:
+        logger.warning(
+            f"因子: {expression} 前一天的状态文件不存在: {factor_prev_state_file}"
+        )
 
-    # nan_ratio = float(nan_num) / sample_num if sample_num > 0 else 0
+    # 追踪处理进度
+    total_days = len(date_range)
+    processed_days = 0
+    # 按日期顺序处理
+    for day in date_range:
+        try:
 
-    # # 定义锁文件路径
-    # lock_file = config.normalized_features_file_path + ".lock"
+            # 处理单日因子
+            process_factor_for_day(
+                base_dir=base_dir,
+                day=day,
+                symbols=symbols,
+                expression=expression,
+                frequency=frequency,
+                factor_idx=factor_idx,
+                factor_tree=factor_tree,
+                data_format=data_format,
+                force_download=force_download,
+            )
 
-    # # 使用文件锁保护CSV文件的读写
-    # with FileLock(lock_file):
-    #     df = pd.read_csv(config.normalized_features_file_path)
-    #     df.loc[df["expression"] == expression, "nan_ratio"] = (
-    #         nan_ratio  # 更新nan_ratio列
-    #     )
-    #     df.to_csv(config.normalized_features_file_path, index=False)
+            processed_days += 1
 
-    # return
+        except Exception as e:
+            logger.error(f"处理因子 {factor_idx} 日期 {day} 时出错: {str(e)}")
+            # 记录详细的错误堆栈
+            logger.exception("详细错误信息:")
+            raise
+
+    factor_tree.save_checkpoint(end_factor_state_file)
+
+    # 删除.not_finish标记文件
+    os.remove(not_finish_flag_file)
+
+    logger.info(f"因子 {factor_idx} 处理完成。总天数: {total_days}, ")
 
 
 def dump_factors(
