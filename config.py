@@ -86,7 +86,8 @@ reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在�
 normalize_function = "ts_zscore"  # 标准化函数
 normalize_window = 10000
 auto_normalize = True  # 是否自动标准化因子值
-generate_feature_windows = [15, 30]  # 生成特征的窗口大小
+# generate_feature_windows = [15, 30]  # 生成特征的窗口大小
+generate_feature_windows = [30]  # 生成特征的窗口大小
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
@@ -94,7 +95,7 @@ start_date = "20231220"  # Start date
 end_date = "20250501"  # End date
 
 # 最大线程数
-max_workers = 24
+max_workers = 12
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
