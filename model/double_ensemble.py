@@ -342,7 +342,8 @@ class DoubleEnsembleLGBM(BaseEstimator):
                     "objective": "multiclass",
                     "num_class": 3,  # 对应 -1, 0, 1
                     "metric": "multi_logloss",
-                    "is_unbalance": True,  # 不平衡数据集
+                    # "is_unbalance": True,  # 不平衡数据集
+                    # 在数据本身就比较均衡的情况下,用不用都没有区别
                 }
             )
         else:
@@ -1170,8 +1171,10 @@ def main():
 
     # 加载数据
     data_loader = FactorDataLoader(
-        start_date=config.train_start_date,
-        end_date=config.train_end_date,
+        # start_date=config.train_start_date,
+        # end_date=config.train_end_date,
+        start_month=config.train_start_month,
+        end_month=config.train_end_month,
         frequency=config.frequency,
         train_symbols=config.train_symbols,
     )
@@ -1210,8 +1213,10 @@ def main():
     param = {
         "n_estimators": 500,
         "learning_rate": 0.1,
-        "num_leaves": 31,
-        "max_depth": 6,
+        "num_leaves": 50,
+        # "num_leaves": 31,
+        # "max_depth": 6,
+        "max_depth": 8,
         "min_child_samples": 20,
         "subsample": 0.8,
         "colsample_bytree": 0.8,
@@ -1234,8 +1239,8 @@ def main():
             # n_estimators=20,
             # learning_rate=0.1,
             # num_leaves=100,
-            # max_depth=8,
-            # num_leaves=31,
+            max_depth=8,
+            num_leaves=50,
             # max_depth=6,
             # min_child_samples=31,
             # subsample=0.7,

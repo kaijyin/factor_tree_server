@@ -10,28 +10,18 @@ sys.path.append("/home/yin/code/agent/factor_tree_server")
 import config
 
 
-def extract_inner_expression(expr):
-    """提取表达式中的内部表达式"""
-    # 检查表达式是否以 ts_zscore(..., 10000) 格式开头
-    match = re.match(r"^ts_zscore\((.*),\s*10000\)$", expr)
-    if match:
-        return match.group(1)
-    return expr
-
-
-def generate_new_expressions(inner_expr, window):
-    normalize_window = config.normalize_window
-    """基于内部表达式和窗口生成5种新的表达式"""
+def generate_new_expressions(alpha, window):
+    """基于表达式和窗口生成5种新的表达式"""
     # 移动平均 (MA)
-    ma_expr = f"ts_zscore(ts_mean({inner_expr}, {window}), {normalize_window})"
+    ma_expr = f"ts_mean({alpha}, {window})"
     # 标准差 (STD)
-    std_expr = f"ts_zscore(ts_std({inner_expr}, {window}), {normalize_window})"
+    std_expr = f"ts_std({alpha}, {window})"
     # Z-Score
-    zscore_expr = f"ts_zscore(ts_zscore({inner_expr}, {window}), {normalize_window})"
+    zscore_expr = f"ts_zscore({alpha}, {window})"
     # 动量/变化率 (MOM)
-    mom_expr = f"ts_zscore(subtract(divide({inner_expr}, ts_delay({inner_expr}, {window})), #1), {normalize_window})"
+    mom_expr = f"subtract(divide({alpha}, ts_delay({alpha}, {window})), #1)"
     # 相对强度 (RS)
-    rs_expr = f"ts_zscore(divide({inner_expr}, ts_mean({inner_expr}, {window})), {normalize_window})"
+    rs_expr = f"divide({alpha}, ts_mean({alpha}, {window}))"
 
     return [ma_expr, std_expr, zscore_expr, mom_expr, rs_expr]
 
@@ -69,11 +59,9 @@ def main():
         # 为每个窗口生成新表达式
         for window in windows:
             try:
-                # 提取内部表达式
-                inner_expr = extract_inner_expression(original_expr)
 
                 # 生成新表达式
-                new_expressions = generate_new_expressions(inner_expr, window)
+                new_expressions = generate_new_expressions(original_expr, window)
                 reasons = [
                     f"移动平均 (MA {window}) 基于 {original_reason}",
                     f"标准差 (STD {window}) 基于 {original_reason}",

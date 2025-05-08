@@ -11,7 +11,8 @@ import seaborn as sns
 from typing import List, Tuple, Optional
 from tqdm import tqdm
 from datetime import datetime
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import factor_tree_py as ft
 
 # 将上层目录添加到模块搜索路径
 sys.path.append("/home/yin/code/agent/factor_tree_server")
@@ -34,8 +35,10 @@ class FactorDataLoader:
 
     def __init__(
         self,
-        start_date: str,
-        end_date: str,
+        # start_date: str,
+        # end_date: str,
+        start_month: str,
+        end_month: str,
         frequency: str,
         train_symbols: List[str],
         data_format: str = "parquet",
@@ -46,22 +49,26 @@ class FactorDataLoader:
         Args:
             start_date: 开始日期 (YYYYMMDD)
             end_date: 结束日期 (YYYYMMDD)
+            start_month: 开始月份 (YYYYMM)
+            end_month: 结束月份 (YYYYMM)
             frequency: 数据频率
             train_symbols: 品种列表
             data_format: 数据格式
         """
-        self.start_date = start_date
-        self.end_date = end_date
+        # self.start_date = start_date
+        # self.end_date = end_date
+        self.start_month = start_month
+        self.end_month = end_month
         self.frequency = frequency
         self.train_symbols = train_symbols
         self.data_format = data_format
 
         # 生成日期范围
-        self.date_range = (
-            pd.date_range(start=start_date, end=end_date, freq="D")
-            .strftime("%Y%m%d")
-            .tolist()
-        )
+        # self.date_range = (
+        #     pd.date_range(start=start_date, end=end_date, freq="D")
+        #     .strftime("%Y%m%d")
+        #     .tolist()
+        # )
 
         # 加载映射文件
         self.mapping_file = os.path.join(
@@ -100,6 +107,7 @@ class FactorDataLoader:
         def compute_features(col):
             features = {}
 
+            expression = "ts_mean(@alpha, 30)"
             for window in windows:
                 # 移动平均
                 # ts_mean(alpha,window)
@@ -125,14 +133,45 @@ class FactorDataLoader:
                     df[col] / features[f"{col}_ma_{window}"]
                 )
 
+            # if col == "727_doge_usdt":
+            #     print(f"\n===== 第一个因子 {col} 的特征示例 =====")
+
+            #     # 创建临时DataFrame来显示特征数据（修复部分）
+            #     temp_df = pd.DataFrame(
+            #         {
+            #             "timestamp": (
+            #                 df.index
+            #                 if df.index.name == "timestamp"
+            #                 else df["timestamp"]
+            #             ),
+            #             f"{col}": df[col],  # 原始因子值
+            #         }
+            #     )
+
+            #     # 添加衍生特征列
+            #     for feat_name, feat_values in features.items():
+            #         temp_df[feat_name] = feat_values
+
+            #     # 显示前200行数据
+            #     temp_df.head(200).to_csv(
+            #         f"{config.logdir}/first_factor_features.csv", index=False
+            #     )
             return features
 
         # 并行计算所有因子的特征
         new_features = {}
         with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
-            results = executor.map(compute_features, factor_columns)
-            for feature_dict in results:
-                new_features.update(feature_dict)
+            futures = []
+            for factor in factor_columns:
+                # 提交任务到线程池
+                futures.append(executor.submit(compute_features, factor))
+            # 等待所有任务完成
+            for future in tqdm(as_completed(futures), desc="计算特征", unit="因子"):
+                try:
+                    feature_dict = future.result()
+                    new_features.update(feature_dict)
+                except Exception as e:
+                    logger.error(f"计算特征失败: {e}")
 
         # 一次性添加所有新特征
         new_features_df = pd.DataFrame(new_features, index=df.index)
@@ -231,7 +270,8 @@ class FactorDataLoader:
             "_".join(sorted(factors_to_use)) if factors_to_use else "all_factors"
         )
         symbols_str = "_".join(sorted(self.train_symbols))
-        time_range = f"{self.start_date}_{self.end_date}_{self.frequency}"
+        # time_range = f"{self.start_date}_{self.end_date}_{self.frequency}"
+        time_range = f"{self.start_month}_{self.end_month}_{self.frequency}"
 
         # 创建唯一缓存文件名
         cache_key = f"{factors_str}_{symbols_str}_{time_range}"
@@ -251,8 +291,10 @@ class FactorDataLoader:
                 if (
                     cache_data.get("factors") == factors_to_use
                     and cache_data.get("symbols") == self.train_symbols
-                    and cache_data.get("start_date") == self.start_date
-                    and cache_data.get("end_date") == self.end_date
+                    # and cache_data.get("start_date") == self.start_date
+                    # and cache_data.get("end_date") == self.end_date
+                    and cache_data.get("start_month") == self.start_month
+                    and cache_data.get("end_month") == self.end_month
                     and cache_data.get("frequency") == self.frequency
                 ):
 
@@ -264,16 +306,16 @@ class FactorDataLoader:
                 logger.warning(f"加载缓存失败: {e}，重新加载数据")
 
         # 导入因子加载器
-        from load_data.factor_loader import get_factor_data
+        from load_data.factor_loader import get_factor_data_by_month
 
         # 调用独立的因子加载函数获取数据
         logger.info("从原始数据源加载因子数据...")
         start_time = datetime.now()
-        factor_data = get_factor_data(
+        factor_data = get_factor_data_by_month(
             factors_to_use=factors_to_use,
             symbols=self.train_symbols,
-            start_date=self.start_date,
-            end_date=self.end_date,
+            start_month=self.start_month,
+            end_month=self.end_month,
             frequency=self.frequency,
             data_format=self.data_format,
         )
@@ -286,8 +328,10 @@ class FactorDataLoader:
         cache_data = {
             "factors": factors_to_use,
             "symbols": self.train_symbols,
-            "start_date": self.start_date,
-            "end_date": self.end_date,
+            # "start_date": self.start_date,
+            # "end_date": self.end_date,
+            "start_month": self.start_month,
+            "end_month": self.end_month,
             "frequency": self.frequency,
             "data": factor_data,
             "created_at": datetime.now().isoformat(),
@@ -313,12 +357,14 @@ class FactorDataLoader:
             收益率数据框
         """
         # 计算收益率的时间步长
-        from load_data.kline_loader import get_target_price
+        from load_data.kline_loader import get_target_price_by_month
 
-        price_df = get_target_price(
+        price_df = get_target_price_by_month(
             symbols=self.train_symbols,
-            start_date=self.start_date,
-            end_date=self.end_date,
+            # start_date=self.start_date,
+            # end_date=self.end_date,
+            start_month=self.start_month,
+            end_month=self.end_month,
             frequency=self.frequency,
         )
         # 计算对数收益率
@@ -404,16 +450,16 @@ class FactorDataLoader:
         # 去除label为NaN的行，就最末尾的几行数据
         nan_count_before = len(factor_df)
 
+        # 生成衍生特征
+        if generate_features:
+            factor_df = self.generate_features(factor_df=factor_df)
+
         if config.replace_nan_feature:
             # 对因子异常值用0填充，表示因子无效,
             # 编写因子和回测的时候,都应该认为因子偏离0越远越有效,越靠近0效果越差
             # 这样最后填充0值就不会影响模型训练
             factor_df = factor_df.replace([np.inf, -np.inf], 0)  # 处理无穷值
             factor_df = factor_df.fillna(0)  # 填充NaN值为0
-
-        # 生成衍生特征
-        if generate_features:
-            factor_df = self.generate_features(factor_df=factor_df)
 
         # 获取收益率数据
         returns_df = self.load_target_returns(config.ret_frequency)
@@ -615,8 +661,8 @@ class FactorDataLoader:
         cache_params = {
             "target": target_symbol,
             "gen_features": generate_features,
-            "start": config.train_start_date,
-            "end": config.train_end_date,
+            "start": config.train_start_month,
+            "end": config.train_start_month,
             "ret_freq": config.ret_frequency,
             "prediction_type": prediction_type,
             "threshold": classification_threshold,

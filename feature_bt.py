@@ -6,7 +6,7 @@ from math_helper import (
     calculate_seg_sharpe,
 )
 from typing import Tuple, List
-from dump_data.factors import dump_factors, remove_factors
+from dump_data.factors import dump_factors_by_month, remove_factors
 from filter_corr_features import (
     filter_new_feature,
     add_new_feature,
@@ -301,7 +301,7 @@ def caculate_ic_ir_sharpe(
                 else config.filtered_features_file_path
             )
             if config.check_corr_within_bt:
-                dump_factors(
+                dump_factors_by_month(
                     symbols=symbols,
                     expressions=[expression],
                     start_date=config.factor_start_date,

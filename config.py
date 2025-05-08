@@ -94,6 +94,9 @@ generate_feature_windows = [30]  # 生成特征的窗口大小
 start_date = "20231220"  # Start date
 end_date = "20250501"  # End date
 
+start_month = "202312"  # Start date
+end_month = "202504"  # End date
+
 # 最大线程数
 max_workers = 12
 
@@ -128,6 +131,9 @@ correlation_threshold = 0.7
 # 出问题,241220-250101的因子数据需要重新下载
 factor_start_date = "20231220"  # Start date
 factor_end_date = "20250501"  # End date
+
+factor_start_month = "202312"  # Start date
+factor_end_month = "202504"  # End date
 
 # 固定每个月的01号 保存上一个月的checkpoint
 # 以后生成新数据也必须从01开始重新计算
@@ -167,6 +173,11 @@ train_symbols = [
 train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
 train_end_date = "20250501"  # End date
+
+train_start_month = "202401"  # Start date
+# 训练数据的结束时间
+train_end_month = "202504"  # End date
+
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
 

@@ -13,7 +13,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from load_data.kline_loader import get_kline
+from load_data.kline_loader import get_kline_by_day
 
 logging.basicConfig(
     level=logging.INFO,
@@ -66,7 +66,7 @@ def process_factor_for_day(
 
     data_frames = []
     for symbol in symbols:
-        df = get_kline(symbol, start_date, end_date, frequency)
+        df = get_kline_by_day(symbol, start_date, end_date, frequency)
         if df.empty:
             logger.warning(f"No K-line data available for symbol: {symbol} on {day}")
             continue
@@ -244,7 +244,7 @@ def process_factor_across_dates(
     logger.info(f"因子 {factor_idx} 处理完成。总天数: {total_days}, ")
 
 
-def dump_factors(
+def dump_factors_by_day(
     symbols: List[str],
     expressions: List[str],
     start_date: str,
@@ -343,7 +343,7 @@ def dump_factors(
 logger.info(f"All factors dumped successfully.")
 
 
-def remove_factors(
+def remove_factors_by_day(
     expressions: List[str],
     start_date: str,
     end_date: str,
@@ -420,7 +420,7 @@ def remove_factors(
     logger.info(f"表达式映射已更新并保存到: {mapping_file}")
 
 
-def sync_factors(
+def sync_factors_by_day(
     csv_file: str,
     symbols: List[str],
     start_date: str,
@@ -474,7 +474,7 @@ def sync_factors(
 
         # 1. 生成CSV中的因子数据
         logger.info("开始生成因子数据...")
-        dump_factors(
+        dump_factors_by_day(
             symbols=symbols,
             expressions=expressions,
             start_date=start_date,
@@ -487,7 +487,7 @@ def sync_factors(
         # 2. 删除不在CSV中的因子数据
         if remove_others:
             logger.info("开始清理不需要的因子数据...")
-            remove_factors(
+            remove_factors_by_day(
                 expressions=expressions,
                 start_date=start_date,
                 end_date=end_date,
@@ -502,14 +502,511 @@ def sync_factors(
         raise
 
 
-if __name__ == "__main__":
+def process_factor_for_month(
+    base_dir: str,
+    month: str,
+    symbols: List[str],
+    frequency: str,
+    factor_idx: int,
+    factor_tree: ft.FactorTree,
+    data_format: str = "parquet",
+    force_download: bool = False,
+):
+    """
+    计算某一个月的单个因子的值，并保存为指定格式的文件（csv 或 parquet）。
 
-    # 调用 dump_factors 函数
-    sync_factors(
-        csv_file=config.gen_normalized_features_file_path,
+    参数:
+        base_dir: 下载数据的基础目录
+        month: 月份（格式：YYYYMM）
+        symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
+        frequency: 时间频率，例如 "5m"
+        factor_idx: 因子编号
+        factor_tree: 因子树对象
+        data_format: 文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
+        force_download: 是否强制重新计算
+    """
+    # 构造输出文件路径
+    output_dir = os.path.join(base_dir, month, frequency)
+    os.makedirs(output_dir, exist_ok=True)
+    factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
+    factor_state_file = os.path.join(output_dir, f"factor_{factor_idx}.state")
+    not_finish_flag_file = factor_state_file + ".not_finish"
+
+    # 检查文件是否已存在
+    if (
+        (not force_download)
+        and (not os.path.exists(not_finish_flag_file))
+        and os.path.exists(factor_state_file)
+    ):
+        logger.info(
+            f"Factor file already exists: {factor_state_file}, skipping computation."
+        )
+        return
+
+    # 创建标记文件，表示正在计算
+    with open(not_finish_flag_file, "w") as f:
+        f.write("正在计算因子数据...")
+
+    # 获取整个月的所有 symbols 的数据
+    start_month = month
+    end_month = month
+
+    from load_data.kline_loader import get_kline_by_month
+
+    data_frames = []
+    for symbol in symbols:
+        df = get_kline_by_month(symbol, start_month, end_month, frequency)
+        if df.empty:
+            logger.warning(f"No K-line data available for symbol: {symbol} in {month}")
+            raise ValueError(
+                f"No K-line data available for symbol: {symbol} in {month}"
+            )
+        df["symbol"] = symbol  # 添加品种标识
+        data_frames.append(df)
+
+    if not data_frames:
+        logger.warning(f"No data available for any symbols in {month}")
+        os.remove(not_finish_flag_file)
+        return
+
+    # 合并所有 symbols 的数据
+    combined_df = (
+        pd.concat(data_frames).sort_values(by=["timestamp", "symbol"]).reset_index()
+    )
+
+    # 初始化因子值存储
+    factor_values = []
+
+    # 按时间戳分组计算因子值
+    for timestamp, group in combined_df.groupby("timestamp"):
+        # 创建批处理数据字典
+        data = {
+            "open": group["open"].values.astype(np.float64),
+            "high": group["high"].values.astype(np.float64),
+            "low": group["low"].values.astype(np.float64),
+            "close": group["close"].values.astype(np.float64),
+            "volume": group["volume"].values.astype(np.float64),
+        }
+
+        # 批量更新因子树
+        factor_values.append(factor_tree.update(data))
+
+    # 转换因子值为 DataFrame，每列是一个 symbol
+    factor_df = pd.DataFrame(
+        {
+            symbol.replace("/", "_").lower(): [
+                factor_values[i][j] for i in range(len(factor_values))
+            ]
+            for j, symbol in enumerate(symbols)
+        },
+        index=combined_df["timestamp"].unique(),
+    )
+
+    # 设置索引名称
+    factor_df.index.name = "timestamp"
+
+    # 保存因子值和状态到指定格式的文件
+    try:
+        if data_format == "parquet":
+            factor_df.to_parquet(factor_file, compression="snappy", index=True)
+        elif data_format == "csv":
+            factor_df.to_csv(factor_file, index=True)
+        else:
+            raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
+
+        # 保存因子树状态
+        factor_tree.save_checkpoint(factor_state_file)
+
+        logger.info(f"Factor {factor_idx} saved to: {factor_file}")
+    except Exception as e:
+        logger.error(f"Failed to save factor {factor_idx} for month {month}: {e}")
+
+    # 删除标记文件
+    os.remove(not_finish_flag_file)
+
+
+def process_factor_across_months(
+    base_dir: str,
+    expression: str,
+    factor_idx: int,
+    months: List[str],
+    symbols: List[str],
+    frequency: str,
+    data_format: str = "parquet",
+    force_download: bool = False,
+):
+    """
+    按月份顺序处理单个因子在所有月份上的计算
+
+    参数:
+        base_dir: 基础目录
+        expression: 因子表达式
+        factor_idx: 因子ID
+        months: 要处理的月份列表，按顺序排列
+        symbols: 交易品种列表
+        frequency: 数据频率，如"1m", "5m"
+        data_format: 输出文件格式，支持"csv"或"parquet"
+        force_download: 是否强制重新计算
+
+    返回:
+        None，计算结果直接写入文件
+    """
+    logger.info(f"开始处理因子 {factor_idx}: {expression}")
+
+    # 初始化因子树
+    stock_count = len(symbols)
+    init_args = ft.InitArgs(stock_count)
+    factor_tree = ft.FactorTree(init_args)
+    factor_tree.create_tree(expression)
+
+    # 处理前一个月的状态（如果有）
+    if months:
+        prev_month = None
+        current_month = months[0]
+
+        # 尝试查找前一个月
+        year = int(current_month[:4])
+        month_num = int(current_month[4:6])
+        if month_num == 1:
+            prev_month = f"{year-1}12"
+        else:
+            prev_month = f"{year}{month_num-1:02d}"
+
+        # 尝试加载前一个月的状态
+        prev_state_file = os.path.join(
+            base_dir, prev_month, frequency, f"factor_{factor_idx}.state"
+        )
+        if os.path.exists(prev_state_file):
+            logger.info(f"Loading state from {prev_state_file}")
+            factor_tree.load_checkpoint(prev_state_file)
+
+    # 按月份顺序处理同一个因子
+    for month in months:
+        try:
+            # 处理单月因子
+            process_factor_for_month(
+                base_dir=base_dir,
+                month=month,
+                symbols=symbols,
+                frequency=frequency,
+                factor_idx=factor_idx,
+                factor_tree=factor_tree,
+                data_format=data_format,
+                force_download=force_download,
+            )
+        except Exception as e:
+            logger.error(f"处理因子 {factor_idx} 月份 {month} 时出错: {str(e)}")
+            logger.exception("详细错误信息:")
+            raise
+
+    logger.info(f"因子 {factor_idx} 处理完成, 共处理 {len(months)} 个月份")
+
+
+def dump_factors_by_month(
+    symbols: List[str],
+    expressions: List[str],
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    data_format: str = "parquet",
+    force_download: bool = False,
+):
+    """
+    并行计算一批因子的结果，并按月保存到文件，同时更新表达式映射文件。
+
+    参数:
+        symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
+        expressions: 因子表达式列表
+        start_month: 起始月份（格式：YYYYMM）
+        end_month: 截止月份（格式：YYYYMM）
+        frequency: 时间频率，例如 "5m"
+        data_format: 文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
+        force_download: 是否强制重新计算
+    """
+    logger.info(f"Dumping factors: {expressions}")
+    logger.info(
+        f"Start month: {start_month}, end month: {end_month}, frequency: {frequency}"
+    )
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+
+    # 生成月份范围
+    start_year = int(start_month[:4])
+    start_month_num = int(start_month[4:6])
+    end_year = int(end_month[:4])
+    end_month_num = int(end_month[4:6])
+
+    months = []
+    current_year = start_year
+    current_month = start_month_num
+
+    while current_year < end_year or (
+        current_year == end_year and current_month <= end_month_num
+    ):
+        months.append(f"{current_year}{current_month:02d}")
+
+        # 更新到下一个月
+        if current_month == 12:
+            current_year += 1
+            current_month = 1
+        else:
+            current_month += 1
+
+    # 加载或初始化表达式映射
+    mapping_file = os.path.join(base_dir, "expression_mapping.json")
+    if os.path.exists(mapping_file):
+        with open(mapping_file, "r", encoding="utf-8") as f:
+            expression_mapping = json.load(f)
+    else:
+        expression_mapping = {}
+
+    # 从index.txt读取最大索引值
+    index_file = os.path.join(base_dir, "index.txt")
+    try:
+        with open(index_file, "r") as f:
+            max_idx = int(f.read().strip())
+    except (FileNotFoundError, ValueError):
+        logger.warning(
+            f"Index file not found or invalid, using max index in prev expression."
+        )
+        max_idx = max(expression_mapping.values(), default=0)
+
+    # 为新表达式分配 idx
+    for expression in expressions:
+        if expression not in expression_mapping:
+            max_idx += 1
+            expression_mapping[expression] = max_idx
+
+    # 保存更新后的索引到文件
+    with open(index_file, "w") as f:
+        f.write(str(max_idx))
+
+    # 保存更新后的表达式映射文件
+    with open(mapping_file, "w", encoding="utf-8") as f:
+        json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
+    logger.info(f"Expression mapping updated and saved to: {mapping_file}")
+
+    # 使用线程池按因子并行处理
+    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+        futures = []
+
+        # 为每个因子表达式创建一个任务
+        for expression in expressions:
+            factor_idx = expression_mapping[expression]
+            futures.append(
+                executor.submit(
+                    process_factor_across_months,
+                    base_dir=base_dir,
+                    expression=expression,
+                    factor_idx=factor_idx,
+                    months=months,
+                    symbols=symbols,
+                    frequency=frequency,
+                    data_format=data_format,
+                    force_download=force_download,
+                )
+            )
+
+        # 等待所有任务完成
+        for future in as_completed(futures):
+            try:
+                future.result()
+            except Exception as e:
+                logger.error(f"Fatal error in factor processing: {e}")
+                # 继续处理其他因子，不终止程序
+
+    logger.info(f"All factors dumped successfully.")
+
+
+def remove_factors_by_month(
+    expressions: List[str],
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    data_format: str = "parquet",
+):
+    """
+    删除不在表达式列表中的因子文件（按月组织的因子数据）
+
+    Args:
+        expressions: 要保留的因子表达式列表
+        start_month: 开始月份（格式：YYYYMM）
+        end_month: 结束月份（格式：YYYYMM）
+        frequency: 数据频率
+        data_format: 数据格式，默认为parquet
+    """
+    logger.info(f"开始删除不在表达式列表中的因子文件...")
+
+    # 构建映射文件路径
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    mapping_file = os.path.join(base_dir, "expression_mapping.json")
+
+    # 读取现有的表达式映射
+    try:
+        with open(mapping_file, "r", encoding="utf-8") as f:
+            expression_mapping = json.load(f)
+    except FileNotFoundError:
+        logger.warning(f"映射文件不存在: {mapping_file}")
+        return
+
+    # 将需要保留的表达式转换为集合，方便查找
+    expressions_set = set(expressions)
+
+    # 找出要删除的因子（在映射中但不在expressions列表中）
+    factors_to_remove = [
+        factor for factor in expression_mapping.keys() if factor not in expressions_set
+    ]
+
+    if not factors_to_remove:
+        logger.info("没有需要删除的因子文件")
+        return
+
+    logger.info(f"将删除 {len(factors_to_remove)} 个因子的数据")
+
+    # 生成月份范围
+    start_year = int(start_month[:4])
+    start_month_num = int(start_month[4:6])
+    end_year = int(end_month[:4])
+    end_month_num = int(end_month[4:6])
+
+    months = []
+    current_year = start_year
+    current_month = start_month_num
+
+    while current_year < end_year or (
+        current_year == end_year and current_month <= end_month_num
+    ):
+        months.append(f"{current_year}{current_month:02d}")
+
+        # 更新到下一个月
+        if current_month == 12:
+            current_year += 1
+            current_month = 1
+        else:
+            current_month += 1
+
+    # 删除因子文件
+    removed_count = 0
+    for factor in factors_to_remove:
+        factor_idx = expression_mapping[factor]
+
+        # 遍历月份范围，删除每一个月的因子文件
+        for month in months:
+            # 构造与dump_factors相同路径的文件
+            output_dir = os.path.join(base_dir, month, frequency)
+            factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
+            state_file = os.path.join(output_dir, f"factor_{factor_idx}.state")
+            not_finish_flag_file = state_file + ".not_finish"
+
+            # 删除因子数据文件
+            if os.path.exists(factor_file):
+                os.remove(factor_file)
+                removed_count += 1
+
+            # 删除状态文件
+            if os.path.exists(state_file):
+                os.remove(state_file)
+                removed_count += 1
+
+            # 删除未完成标记文件
+            if os.path.exists(not_finish_flag_file):
+                os.remove(not_finish_flag_file)
+                removed_count += 1
+
+    logger.info(
+        f"因子清理完成，共删除了 {len(factors_to_remove)} 个因子的 {removed_count} 个文件"
+    )
+
+
+def sync_factors_by_month(
+    csv_file: str,
+    symbols: List[str],
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    data_format: str = "parquet",
+    filter_deleted: bool = False,
+    force_download: bool = False,
+    remove_others: bool = False,
+):
+    """
+    从CSV文件同步因子数据，按月生成CSV中的因子数据
+
+    Args:
+        csv_file: 因子表达式CSV文件路径
+        symbols: 股票代码列表
+        start_month: 开始月份（格式：YYYYMM）
+        end_month: 结束月份（格式：YYYYMM）
+        frequency: 数据频率
+        data_format: 数据格式，默认为parquet
+        filter_deleted: 是否过滤掉标记为删除的因子
+        force_download: 是否强制重新计算因子数据
+        remove_others: 是否删除不在CSV中的因子数据
+    """
+    logger.info(f"开始从CSV文件同步因子数据: {csv_file}")
+
+    # 读取CSV文件
+    try:
+        df = pd.read_csv(csv_file)
+
+        # 检查所需列是否存在
+        if "expression" not in df.columns:
+            logger.error(f"CSV文件中缺少必要的'expression'列: {csv_file}")
+            return
+
+        # 根据filter_deleted参数决定是否过滤掉标记为删除的因子
+        if filter_deleted and "delete" in df.columns:
+            expressions = (
+                df[df["delete"] == False]["expression"].dropna().unique().tolist()
+            )
+            logger.info(
+                f"从CSV中加载了{len(expressions)}个有效因子表达式（已过滤删除标记）"
+            )
+        else:
+            expressions = df["expression"].dropna().unique().tolist()
+            logger.info(f"从CSV中加载了{len(expressions)}个有效因子表达式")
+
+        # 如果没有有效表达式则退出
+        if not expressions:
+            logger.warning("没有找到有效的因子表达式，操作取消")
+            return
+
+        # 1. 生成CSV中的因子数据
+        logger.info("开始按月生成因子数据...")
+        dump_factors_by_month(
+            symbols=symbols,
+            expressions=expressions,
+            start_month=start_month,
+            end_month=end_month,
+            frequency=frequency,
+            data_format=data_format,
+            force_download=force_download,
+        )
+
+        # 2. 删除不在CSV中的因子数据（如果需要）
+        if remove_others:
+            logger.info("开始清理不需要的因子数据...")
+            remove_factors_by_month(
+                expressions=expressions,
+                start_month=start_month,
+                end_month=end_month,
+                frequency=frequency,
+                data_format=data_format,
+            )
+
+        logger.info(f"因子数据同步完成，共处理{len(expressions)}个因子")
+
+    except Exception as e:
+        logger.error(f"同步因子数据时发生错误: {e}")
+        raise
+
+
+if __name__ == "__main__":
+    # 按月份调用 sync_factors
+    sync_factors_by_month(
+        csv_file=config.normalized_features_file_path,
         symbols=config.symbols,  # 从配置中读取 symbols
-        start_date=config.factor_start_date,
-        end_date=config.factor_end_date,
+        start_month=config.factor_start_month,
+        end_month=config.factor_end_month,
         frequency=config.frequency,
         data_format=config.data_format,
         filter_deleted=config.filter_deleted,

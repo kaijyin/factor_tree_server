@@ -4,6 +4,7 @@ import pandas as pd
 from typing import List
 from datetime import datetime, timedelta
 from tqdm import tqdm
+import calendar
 import logging
 
 
@@ -14,7 +15,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 
-def get_kline(
+def get_kline_by_day(
     symbol: str, start_date: str, end_date: str, frequency: str
 ) -> pd.DataFrame:
     """
@@ -87,7 +88,7 @@ def get_kline(
         return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
 
 
-def get_target_price(
+def get_target_price_by_day(
     symbols: List[str],
     start_date: str,
     end_date: str,
@@ -179,12 +180,192 @@ def get_target_price(
     return returns_df
 
 
+def get_kline_by_month(
+    symbol: str, start_month: str, end_month: str, frequency: str
+) -> pd.DataFrame:
+    """
+    从本地文件中读取指定月份范围的 K 线数据
+
+    参数:
+        symbol: 交易对（如 "BTC/USDT"）
+        start_month: 起始月份（格式：YYYYMM）
+        end_month: 截止月份（格式：YYYYMM）
+        frequency: 时间频率（如 "5m", "1m"）
+
+    返回:
+        包含指定月份范围的 K 线数据的 Pandas DataFrame
+    """
+    # 数据存储的基础路径
+    kline_base_path = os.path.join(config.datadir, config.market_type, "kline")
+
+    # 将月份字符串转换为 datetime 对象
+    start_time = datetime.strptime(start_month, "%Y%m")
+    end_time = datetime.strptime(end_month, "%Y%m")
+
+    # 计算下个月的第一天
+    _, last_day = calendar.monthrange(
+        end_time.year, end_time.month
+    )  # 获取该月的最后一天
+    end_time = end_time.replace(day=last_day) + timedelta(days=1)  # 下个月的第一天
+    print(f"开始时间: {start_time}, 结束时间: {end_time}")
+
+    # 初始化空的 DataFrame
+    all_data = []
+
+    # 遍历月份范围
+    current_date = start_time
+    while current_date < end_time:
+        # 构造文件路径
+        month_str = current_date.strftime("%Y%m")
+        file_path = os.path.join(
+            kline_base_path,
+            month_str,
+            frequency,
+            f"{symbol.replace('/', '_').lower()}.parquet",
+        )
+
+        if os.path.exists(file_path):
+            df = pd.read_parquet(file_path)
+            all_data.append(df)
+        else:
+            logger.warning(
+                f"No data found for {symbol} in {month_str} with frequency {frequency}"
+            )
+
+        # 更新日期为下一个月
+        current_date += pd.Timedelta(days=31)
+        current_date = current_date.replace(day=1)
+
+    # 合并所有数据
+    if all_data:
+        result = pd.concat(all_data)
+        # 按时间排序
+        result.sort_index(inplace=True)
+        return result
+    else:
+        logger.error(f"No data found for {symbol} from {start_month} to {end_month}.")
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume"])
+
+
+def get_target_price_by_month(
+    symbols: List[str],
+    start_month: str,
+    end_month: str,
+    frequency: str,
+) -> pd.DataFrame:
+    """
+    加载指定交易对的时间序列价格（按月读取）
+
+    Args:
+        symbols: 交易对列表
+        start_month: 起始月份（格式：YYYYMM）
+        end_month: 截止月份（格式：YYYYMM）
+        frequency: K线频率，如"5m", "1m"
+
+    Returns:
+        对数收益率数据框
+    """
+    kline_base_path = os.path.join(config.datadir, config.market_type, "kline")
+    # 存储所有K线数据，以便按时间排序处理
+    all_klines = []
+
+    # 将月份字符串转换为 datetime 对象
+    start_time = datetime.strptime(start_month, "%Y%m")
+    end_time = datetime.strptime(end_month, "%Y%m")
+
+    # 计算下个月的第一天
+    _, last_day = calendar.monthrange(
+        end_time.year, end_time.month
+    )  # 获取该月的最后一天
+    end_time = end_time.replace(day=last_day) + timedelta(days=1)  # 下个月的第一天
+
+    # 遍历月份范围
+    current_date = start_time
+    while current_date < end_time:
+        month_str = current_date.strftime("%Y%m")
+        for symbol in symbols:
+            try:
+                # 构建K线文件路径
+                kline_path = os.path.join(
+                    kline_base_path,
+                    month_str,
+                    frequency,
+                    f"{symbol.lower().replace('/', '_')}.parquet",
+                )
+
+                if not os.path.exists(kline_path):
+                    logger.warning(
+                        f"No data found for {symbol} in {month_str} with frequency {frequency}"
+                    )
+                    continue
+
+                # 读取K线数据
+                df = pd.read_parquet(kline_path, columns=["timestamp", "close"])
+
+                # 保留原始索引中的时间戳信息
+                if df.index.name == "timestamp":
+                    df = df.reset_index()
+
+                # 确保时间戳是datetime类型
+                if "timestamp" in df.columns:
+                    if not pd.api.types.is_datetime64_any_dtype(df["timestamp"]):
+                        df["timestamp"] = pd.to_datetime(df["timestamp"])
+
+                    df["symbol"] = symbol
+
+                    # 只保留需要的列
+                    all_klines.append(df[["timestamp", "symbol", "close"]])
+
+            except Exception as e:
+                logger.warning(f"读取{symbol} {month_str}的K线数据失败: {e}")
+
+        # 更新日期为下一个月
+        current_date += pd.Timedelta(days=31)
+        current_date = current_date.replace(day=1)
+
+    if not all_klines:
+        raise ValueError("没有加载到任何K线数据")
+
+    # 合并所有K线数据
+    combined_df = pd.concat(all_klines, ignore_index=True)
+
+    # 按时间戳和品种排序，确保时间序列正确
+    combined_df = combined_df.sort_values(["timestamp", "symbol"]).reset_index(
+        drop=True
+    )
+
+    returns_df = pd.DataFrame()
+    returns_df["timestamp"] = combined_df["timestamp"].unique()
+    returns_df = returns_df.sort_values("timestamp").reset_index(drop=True)
+
+    for symbol in symbols:
+        symbol_data = combined_df[combined_df["symbol"] == symbol].copy()
+
+        # 使用正确排序的时间戳作为基准进行合并
+        symbol_returns = symbol_data[["timestamp", "close"]].rename(
+            columns={"close": f"{symbol.lower().replace('/', '_')}_close"}
+        )
+        returns_df = pd.merge(returns_df, symbol_returns, on="timestamp", how="left")
+
+    logger.info(f"成功加载 {len(symbols)} 个品种的收盘价数据, {len(returns_df)} 行")
+
+    return returns_df
+
+
 # 示例调用
 if __name__ == "__main__":
-    symbol = "DOGE/USDT"
-    start_date = "20250501"
-    end_date = "20250501"
+    symbol = "BTC/USDT"
+    start_month = "202312"
+    end_month = "202312"
     frequency = "1m"
 
-    df = get_kline(symbol, start_date, end_date, frequency)
+    df = get_kline_by_month(
+        symbol=symbol, start_month=start_month, end_month=end_month, frequency=frequency
+    )
+    start_date = "20231220"
+    end_date = "20231220"
+
+    df = get_kline_by_day(
+        symbol=symbol, start_date=start_date, end_date=end_date, frequency=frequency
+    )
     print(df.head(), df.tail())
