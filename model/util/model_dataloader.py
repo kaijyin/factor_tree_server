@@ -673,7 +673,7 @@ class FactorDataLoader:
         )
 
         # 使用最后15%的数据作为测试集
-        train_val_size = int(len(merged_df) * 0.85)
+        train_val_size = int(len(merged_df) * 0.7)
         train_size = int(train_val_size * 0.8)
 
         # 划分数据集
@@ -779,7 +779,7 @@ class FactorDataLoader:
         cache_params = {
             "target": target_symbol,
             "gen_features": generate_features,
-            "start": config.train_start_month,
+            "start": config.eval_start_month,
             "end": config.eval_end_month,
             "ret_freq": config.ret_frequency,
             "prediction_type": prediction_type,

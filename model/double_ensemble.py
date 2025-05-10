@@ -27,6 +27,7 @@ from util.model_helper import (
     analyze_feature_importance,
     evaluate_trading_strategy,
     evaluate_classification_trading_strategy,
+    evaluate_daily_classification_trading_strategy,
     plot_singnal,
 )
 
@@ -342,7 +343,7 @@ class DoubleEnsembleLGBM(BaseEstimator):
                     "objective": "multiclass",
                     "num_class": 3,  # 对应 -1, 0, 1
                     "metric": "multi_logloss",
-                    # "is_unbalance": True,  # 不平衡数据集
+                    "is_unbalance": True,  # 不平衡数据集
                     # 在数据本身就比较均衡的情况下,用不用都没有区别
                 }
             )
@@ -1009,7 +1010,11 @@ class DoubleEnsembleLGBM(BaseEstimator):
 
         # 根据预测类型选择评估方法
         if self.prediction_type == "classification":
-            trading_results = evaluate_classification_trading_strategy(
+            # trading_results = evaluate_classification_trading_strategy(
+            #     prediction_df=pred_df,
+            #     transaction_cost=transaction_cost,
+            # )
+            trading_results = evaluate_daily_classification_trading_strategy(
                 prediction_df=pred_df,
                 transaction_cost=transaction_cost,
             )
@@ -1207,7 +1212,7 @@ def main():
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
         # generate_features=True,
-        # force_recache=True,
+        force_recache=True,
     )
 
     param = {
@@ -1236,7 +1241,7 @@ def main():
             enable_sr=True,
             enable_fs=False,
             early_stopping_rounds=50,
-            # n_estimators=20,
+            # n_estimators=600,
             # learning_rate=0.1,
             # num_leaves=100,
             max_depth=8,

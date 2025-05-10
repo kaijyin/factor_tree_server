@@ -195,7 +195,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.65
+min_probability = 0.7
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓时间间隔
@@ -210,7 +210,7 @@ take_profit = 0.01
 max_hold_time = 30  # 30 minutes
 eval_start_date = "20250217"  # Start date
 eval_end_date = "20250430"  # End date
-eval_start_month = "202503"  # Start date
+eval_start_month = "202501"  # Start date
 eval_end_month = "202504"  # End date
 
 modeldir = f"{repositorydir}/model/current_model"
