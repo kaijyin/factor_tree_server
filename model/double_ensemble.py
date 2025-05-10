@@ -1181,7 +1181,7 @@ def main():
 
     # 读取filtered_features.csv获取有效因子
     try:
-        features_file = config.normalized_features_file_path
+        features_file = config.gen_normalized_features_file_path
         df = pd.read_csv(features_file)
         # 过滤掉标记为删除的因子
         if config.filter_deleted and "delete" in df.columns:
@@ -1206,8 +1206,8 @@ def main():
         prediction_type=prediction_type,
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
-        generate_features=True,
-        force_recache=True,
+        # generate_features=True,
+        # force_recache=True,
     )
 
     param = {

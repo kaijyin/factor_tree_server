@@ -43,43 +43,42 @@ def main():
 
     # 窗口参数
     windows = config.generate_feature_windows  # 默认窗口大小
-
-    # 为每个因子生成新的表达式
     for _, factor in tqdm(
         filtered_factors.iterrows(), total=len(filtered_factors), desc="生成特征"
     ):
         # 添加原始因子
         gen_factors.append(factor.to_dict())
+    # 为每个窗口生成新表达式
+    for window in windows:
 
-        original_expr = factor["expression"]
-        original_reason = (
-            factor["reason"] if not pd.isna(factor["reason"]) else "无描述"
-        )
+        # 为每个因子生成新的表达式
+        for _, factor in tqdm(
+            filtered_factors.iterrows(), total=len(filtered_factors), desc="生成特征"
+        ):
 
-        # 为每个窗口生成新表达式
-        for window in windows:
-            try:
+            original_expr = factor["expression"]
+            original_reason = (
+                factor["reason"] if not pd.isna(factor["reason"]) else "无描述"
+            )
 
-                # 生成新表达式
-                new_expressions = generate_new_expressions(original_expr, window)
-                reasons = [
-                    f"移动平均 (MA {window}) 基于 {original_reason}",
-                    f"标准差 (STD {window}) 基于 {original_reason}",
-                    f"Z-Score (ZSCORE {window}) 基于 {original_reason}",
-                    f"动量变化率 (MOM {window}) 基于 {original_reason}",
-                    f"相对强度 (RS {window}) 基于 {original_reason}",
-                ]
-                types = ["ma", "std", "zscore", "mom", "rs"]
+            # 生成新表达式
+            new_expressions = generate_new_expressions(original_expr, window)
+            reasons = [
+                f"移动平均 (MA {window}) 基于 {original_reason}",
+                f"标准差 (STD {window}) 基于 {original_reason}",
+                f"Z-Score (ZSCORE {window}) 基于 {original_reason}",
+                f"动量变化率 (MOM {window}) 基于 {original_reason}",
+                f"相对强度 (RS {window}) 基于 {original_reason}",
+            ]
+            types = ["ma", "std", "zscore", "mom", "rs"]
 
-                # 添加生成的新因子
-                for i, new_expr in enumerate(new_expressions):
-                    new_factor = factor.copy()
-                    new_factor["expression"] = new_expr
-                    new_factor["reason"] = reasons[i]
-                    new_factor["type"] = types[i]  # 添加类型字段方便区分
-                    gen_factors.append(new_factor)
-            except Exception as e:
-                print(f"处理因子时出错: {original_expr}, 错误: {e}")
+            # 添加生成的新因子
+            for i, new_expr in enumerate(new_expressions):
+                new_factor = factor.copy()
+                new_factor["expression"] = new_expr
+                new_factor["reason"] = reasons[i]
+                new_factor["type"] = types[i]  # 添加类型字段方便区分
+                gen_factors.append(new_factor)
 
     # 创建DataFrame并保存
     gen_factors_df = pd.DataFrame(gen_factors)

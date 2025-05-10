@@ -207,7 +207,6 @@ def get_kline_by_month(
         end_time.year, end_time.month
     )  # 获取该月的最后一天
     end_time = end_time.replace(day=last_day) + timedelta(days=1)  # 下个月的第一天
-    print(f"开始时间: {start_time}, 结束时间: {end_time}")
 
     # 初始化空的 DataFrame
     all_data = []
@@ -355,15 +354,16 @@ def get_target_price_by_month(
 # 示例调用
 if __name__ == "__main__":
     symbol = "BTC/USDT"
-    start_month = "202312"
-    end_month = "202312"
+    start_month = "202401"
+    end_month = "202401"
     frequency = "1m"
 
     df = get_kline_by_month(
         symbol=symbol, start_month=start_month, end_month=end_month, frequency=frequency
     )
-    start_date = "20231220"
-    end_date = "20231220"
+    print(df.head(), df.tail())
+    start_date = "20240101"
+    end_date = "20240101"
 
     df = get_kline_by_day(
         symbol=symbol, start_date=start_date, end_date=end_date, frequency=frequency

@@ -108,13 +108,28 @@ def fetch_and_save_kline_data_for_day(
         all_data, columns=["timestamp", "open", "high", "low", "close", "volume"]
     )
 
-    # 将时间戳转换为日期时间格式并过滤范围
+    # 将时间戳转换为日期时间格式并使用UTC+8时区
     df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
-    df = df[(df["timestamp"] >= start_time) & (df["timestamp"] < next_time)]
+    df["timestamp"] = (
+        df["timestamp"].dt.tz_localize("UTC").dt.tz_convert("Asia/Shanghai")
+    )  # 转换为中国时区
+
+    # 使用本地时区的时间进行过滤
+    start_time_local = pd.Timestamp(start_time).tz_localize("Asia/Shanghai")
+    next_time_local = pd.Timestamp(next_time).tz_localize("Asia/Shanghai")
+    df = df[(df["timestamp"] >= start_time_local) & (df["timestamp"] < next_time_local)]
 
     # 去重并按时间排序
     df = df.drop_duplicates(subset=["timestamp"]).sort_values("timestamp")
     df.set_index("timestamp", inplace=True)
+    logger.info(
+        f"数据获取完成，数据量: {len(df)},start_time: {start_time_local}, end_time: {next_time_local}"
+    )
+
+    # 记录获取的数据量
+    data_count = len(df)
+    expected_count = 1440 if timeframe == "1m" else 288 if timeframe == "5m" else None
+    logger.info(f"获取到 {symbol} 的 {data_count} 条数据，预期 {expected_count} 条")
 
     # 记录获取的数据量
     data_count = len(df)
@@ -448,30 +463,29 @@ if __name__ == "__main__":
     base_path = os.path.join(config.datadir, config.market_type, "kline")  # 保存路径
 
     # # 按天并行获取并保存数据
-    # download_by_day(
-    #     base_path,
-    #     config.start_date,
-    #     config.end_date,
-    #     config.symbols,
-    #     config.frequency,
-    #     config.data_format,
-    #     config.force_download,
-    # )
-    # 下载完成后，输出本轮下载的所有参数信息
-    # logger.info(
-    #     f"k线下载完成 base_path:{base_path} start_date:{config.start_date}, end_date:{config.end_date},symbols:{config.symbols}, frequency:{config.frequency}"
-    # )
-    # 按月并行获取并保存数据
-    download_by_month(
+    download_by_day(
         base_path,
-        config.start_month,
-        config.end_month,
+        config.start_date,
+        config.end_date,
         config.symbols,
         config.frequency,
         config.data_format,
         config.force_download,
     )
-    # 下载完成后，输出本轮下载的所有参数信息
     logger.info(
-        f"k线下载完成 base_path:{base_path} start_month:{config.start_month}, end_month:{config.end_month},symbols:{config.symbols}, frequency:{config.frequency}"
+        f"k线下载完成 base_path:{base_path} start_date:{config.start_date}, end_date:{config.end_date},symbols:{config.symbols}, frequency:{config.frequency}"
     )
+    # 按月并行获取并保存数据
+    # download_by_month(
+    #     base_path,
+    #     config.start_month,
+    #     config.end_month,
+    #     config.symbols,
+    #     config.frequency,
+    #     config.data_format,
+    #     config.force_download,
+    # )
+    # # 下载完成后，输出本轮下载的所有参数信息
+    # logger.info(
+    #     f"k线下载完成 base_path:{base_path} start_month:{config.start_month}, end_month:{config.end_month},symbols:{config.symbols}, frequency:{config.frequency}"
+    # )

@@ -91,7 +91,7 @@ generate_feature_windows = [30]  # 生成特征的窗口大小
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
-start_date = "20231220"  # Start date
+start_date = "20231201"  # Start date
 end_date = "20250501"  # End date
 
 start_month = "202312"  # Start date
@@ -129,7 +129,7 @@ correlation_threshold = 0.7
 # factor_start_date = "20231220"  # Start date
 # factor_start_date = "20250501"  # Start date
 # 出问题,241220-250101的因子数据需要重新下载
-factor_start_date = "20231220"  # Start date
+factor_start_date = "20231201"  # Start date
 factor_end_date = "20250501"  # End date
 
 factor_start_month = "202312"  # Start date
@@ -195,17 +195,17 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.35
+min_probability = 0.65
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓时间间隔
 min_signal_interval = 1
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.02
+max_drawdown = 0.005
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
-take_profit = 0.02
+take_profit = 0.005
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
 eval_start_date = "20250217"  # Start date

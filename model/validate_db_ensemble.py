@@ -130,7 +130,7 @@ def evaluate_model_trading():
         prediction_type=prediction_type,
         classification_threshold=config.min_return,
         classification_tolerance=config.max_loss,
-        generate_features=True,
+        # generate_features=True,
         # force_recache=True,
     )
 

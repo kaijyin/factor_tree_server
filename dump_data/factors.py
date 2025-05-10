@@ -19,7 +19,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
+        logging.FileHandler(f"{config.logdir}/factors.log"),  # 输出到日志文件
         logging.StreamHandler(),  # 输出到终端
     ],
 )
@@ -139,6 +139,7 @@ def process_factor_across_dates(
 ):
     """
     按日期顺序处理单个因子在所有时间段上的计算
+    # 不支持中断，如果中断了就重新计算
 
     参数:
         base_dir: 基础目录
@@ -502,6 +503,114 @@ def sync_factors_by_day(
         raise
 
 
+def CheckStateForOneDay(
+    base_dir: str,
+    month: str,
+    symbols: List[str],
+    frequency: str,
+    factor_idx: int,
+    factor_tree: ft.FactorTree,
+    data_format: str = "parquet",
+) -> bool:
+    """
+    检查某一天的单个因子的状态文件是否存在
+    参数:
+        base_dir: 下载数据的基础目录
+        month: 月份（格式：YYYYMM）
+        symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
+        frequency: 时间频率，例如 "5m"
+        factor_idx: 因子编号
+        factor_tree: 因子树对象
+        data_format: 文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
+    """
+    # 构造输出文件路径
+    output_dir = os.path.join(base_dir, month, frequency)
+    os.makedirs(output_dir, exist_ok=True)
+    factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
+
+    # 获取当月第一天的日期字符串
+    first_day = f"{month}01"  # 例如 "20231201"
+
+    # 获取当月第一天的K线数据，仅获取第一个symbol的数据
+    first_symbol = symbols[0]
+    df = get_kline_by_day(first_symbol, first_day, first_day, frequency)
+
+    if df.empty:
+        return False
+    if df.index.name == "timestamp":
+        df = df.reset_index()
+    # 计算一天的因子值
+    factor_values = []
+    timestamps = []
+    for _, row in df.iterrows():
+        timestamps.append(row["timestamp"])
+        data = {
+            "open": np.array([row["open"]], dtype=np.float64),
+            "high": np.array([row["high"]], dtype=np.float64),
+            "low": np.array([row["low"]], dtype=np.float64),
+            "close": np.array([row["close"]], dtype=np.float64),
+            "volume": np.array([row["volume"]], dtype=np.float64),
+        }
+        # 获取计算结果（因为只传入一个symbol的数据，所以结果是一个只有一个元素的数组）
+        value = factor_tree.update(data)[0]
+        factor_values.append(value)
+
+    if not factor_values:
+        logger.warning(f"No factor values calculated for {first_symbol} on {first_day}")
+        return True
+
+    # 转换symbol格式以匹配保存的文件中的列名
+    symbol_col = first_symbol.replace("/", "_").lower()
+    # 读取已保存的因子文件中的值进行比较
+    if data_format == "parquet":
+        saved_df = pd.read_parquet(factor_file, columns=["timestamp", symbol_col])
+        if "timestamp" in saved_df.columns:
+            saved_df.set_index("timestamp", inplace=True)
+
+    else:
+        saved_df = pd.read_csv(factor_file, index_col="timestamp")
+
+    # 验证所有时间点的因子值
+    mismatched_count = 0
+    num = 100
+    for i, timestamp in enumerate(timestamps):
+        num -= 1
+        if num <= 0:
+            break
+        if timestamp in saved_df.index:
+            saved_value = saved_df.loc[timestamp, symbol_col]
+            calc_value = factor_values[i]
+
+            # 使用相对误差进行比较
+            if abs(calc_value - saved_value) / (abs(saved_value) + 1e-10) >= 1e-6:
+                mismatched_count += 1
+                if mismatched_count <= 3:  # 只记录前几个不匹配的值，避免日志过多
+                    logger.warning(
+                        f"Factor value mismatch at {timestamp}: calculated={calc_value}, saved={saved_value}"
+                    )
+        else:
+            mismatched_count += 1
+            if mismatched_count <= 3:
+                logger.warning(f"Timestamp {timestamp} not found in saved factor file")
+
+    # 总结验证结果
+    total_points = len(timestamps)
+    match_rate = (
+        (total_points - mismatched_count) / total_points if total_points > 0 else 0
+    )
+
+    if mismatched_count == 0:
+        logger.info(
+            f"All {total_points} factor values match for {first_symbol} on {first_day}"
+        )
+        return True
+    else:
+        logger.warning(
+            f"Factor validation failed: {mismatched_count}/{total_points} values mismatched ({match_rate*100:.2f}% match)"
+        )
+        return False
+
+
 def process_factor_for_month(
     base_dir: str,
     month: str,
@@ -514,7 +623,9 @@ def process_factor_for_month(
 ):
     """
     计算某一个月的单个因子的值，并保存为指定格式的文件（csv 或 parquet）。
-
+    # 支持中断，如果中断了可以从中断的月份开始加载
+    # 重新计算，注意，这里是按月份计算的，所以每个月的状态文件都要保存
+    # 上面那个只保留整个下载周期的状态文件,即只在完全下载完成后保存一次
     参数:
         base_dir: 下载数据的基础目录
         month: 月份（格式：YYYYMM）
@@ -538,10 +649,26 @@ def process_factor_for_month(
         and (not os.path.exists(not_finish_flag_file))
         and os.path.exists(factor_state_file)
     ):
-        logger.info(
-            f"Factor file already exists: {factor_state_file}, skipping computation."
-        )
-        return
+        # 检查一天的结果是否匹配
+        if not CheckStateForOneDay(
+            base_dir=base_dir,
+            month=month,
+            symbols=symbols,
+            frequency=frequency,
+            factor_idx=factor_idx,
+            factor_tree=factor_tree,
+            data_format=data_format,
+        ):
+            logger.warning(
+                f"因子 {factor_idx} 的数据文件{factor_file}不匹配，重新计算..."
+            )
+            # 重新计算
+            os.remove(factor_state_file)
+        else:
+            logger.info(f"因子 {factor_idx} 的状态文件匹配，跳过计算")
+            # 加载状态文件
+            factor_tree.load_checkpoint(factor_state_file)
+            return
 
     # 创建标记文件，表示正在计算
     with open(not_finish_flag_file, "w") as f:
@@ -569,7 +696,7 @@ def process_factor_for_month(
         os.remove(not_finish_flag_file)
         return
 
-    # 合并所有 symbols 的数据
+    # 合并所有 symbols 的数据,并按照时间戳和品种排序
     combined_df = (
         pd.concat(data_frames).sort_values(by=["timestamp", "symbol"]).reset_index()
     )
@@ -1003,7 +1130,7 @@ def sync_factors_by_month(
 if __name__ == "__main__":
     # 按月份调用 sync_factors
     sync_factors_by_month(
-        csv_file=config.normalized_features_file_path,
+        csv_file=config.gen_normalized_features_file_path,
         symbols=config.symbols,  # 从配置中读取 symbols
         start_month=config.factor_start_month,
         end_month=config.factor_end_month,
