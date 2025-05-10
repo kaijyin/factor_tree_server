@@ -394,6 +394,22 @@ def evaluate_classification_trading_strategy(
             else 0
         )
 
+        daily_returns = df.groupby(df["timestamp"].dt.date)["strategy_return"].sum()
+
+        # 计算年化Sharpe比率
+        mean_daily_return = daily_returns.mean()
+        std_daily_return = daily_returns.std()
+
+        # 根据回测天数确定合适的年化因子
+        trading_days_per_year = 365  # 加密货币全年交易
+        days_in_test = len(daily_returns)
+
+        sharpe_ratio = (
+            mean_daily_return / std_daily_return * np.sqrt(trading_days_per_year)
+            if std_daily_return > 0
+            else 0
+        )
+
         # 计算最大回撤
         def calculate_max_drawdown(returns):
             cum_returns = (1 + returns).cumprod()
@@ -409,9 +425,18 @@ def evaluate_classification_trading_strategy(
         max_equity = equity_curve.max()
         min_equity = equity_curve.min()
         max_capital_loss = (min_equity - initial_capital) / initial_capital
+        max_capital_gain = (max_equity - initial_capital) / initial_capital
 
-        # 计算年化收益率
-        annualized_return = ((1 + df["strategy_return"].mean()) ** annual_factor) - 1
+        # 获取回测的开始和结束时间
+        start_time = df["timestamp"].min()
+        end_time = df["timestamp"].max()
+
+        # 计算回测的年数
+        years = (end_time - start_time).days / 365.0
+
+        # 使用累计收益计算年化
+        total_return = df["cum_strategy"].iloc[-1]  # 最终累计收益率
+        annualized_return = (1 + total_return) ** (1 / years) - 1
     else:
         win_ratio = 0
         avg_win = 0
@@ -420,6 +445,8 @@ def evaluate_classification_trading_strategy(
         sharpe_ratio = 0
         max_drawdown = 0
         max_capital_loss = 0
+        max_capital_gain = 0
+        total_return = 0
         annualized_return = 0
         df["cum_strategy"] = 0
         df["cum_actual"] = (1 + df["actual_return"]).cumprod() - 1
@@ -434,6 +461,8 @@ def evaluate_classification_trading_strategy(
     logger.info(f"夏普比率: {sharpe_ratio:.4f}")
     logger.info(f"最大回撤: {max_drawdown:.4f}")
     logger.info(f"实际最大资金亏损: {max_capital_loss:.4f}")
+    logger.info(f"实际最大资金收益率: {max_capital_gain:.4f}")
+    logger.info(f"实际最终收益率: {total_return:.4f}")
 
     # 按平仓原因统计
     if total_trades > 0:
@@ -455,7 +484,7 @@ def evaluate_classification_trading_strategy(
 
     plt.xlabel("Date/Time")
     plt.ylabel("Cumulative Return")
-    plt.title("Classification Trading Strategy Performance")
+    plt.title("Trading Strategy Performance")
     plt.legend()
     plt.grid(True)
     plt.tight_layout()
@@ -490,6 +519,8 @@ def evaluate_classification_trading_strategy(
         "sharpe_ratio": sharpe_ratio,
         "max_drawdown": max_drawdown,
         "max_capital_loss": max_capital_loss,  # 添加实际最大资金亏损到返回值
+        "max_capital_gain": max_capital_gain,
+        "total_return": total_return,
         "results_df": df,
     }
 

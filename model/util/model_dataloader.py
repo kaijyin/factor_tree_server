@@ -106,7 +106,6 @@ class FactorDataLoader:
         def compute_features(col):
             features = {}
 
-            expression = "ts_mean(@alpha, 30)"
             for window in windows:
                 # 移动平均
                 # ts_mean(alpha,window)
@@ -131,95 +130,7 @@ class FactorDataLoader:
                 features[f"{col}_rs_{window}"] = (
                     df[col] / features[f"{col}_ma_{window}"]
                 )
-
-        # # 定义计算单个因子的特征函数
-        # def compute_features(col):
-        #     features = {}
-        #     # 获取原始因子数据
-        #     alpha_series = df[col].values
-
-        #     # 初始化factor_tree
-        #     init_args = ft.InitArgs(1)  # 单个因子，stock_count=1
-
-        #     for window in windows:
-        #         # 移动平均
-        #         # ts_mean(@alpha,window)
-        #         ma_tree = ft.FactorTree(init_args)
-        #         ma_tree.create_tree(f"ts_mean(@alpha,{window})")
-        #         ma_values = []
-
-        #         # 标准差
-        #         # ts_std(@alpha,window)
-        #         std_tree = ft.FactorTree(init_args)
-        #         std_tree.create_tree(f"ts_std(@alpha,{window})")
-        #         std_values = []
-
-        #         # Z-Score
-        #         # ts_zscore(@alpha,window)
-        #         zscore_tree = ft.FactorTree(init_args)
-        #         zscore_tree.create_tree(f"ts_zscore(@alpha,{window})")
-        #         zscore_values = []
-
-        #         # 动量（变化率）
-        #         # subtract(divide(@alpha,ts_delay(@alpha,window)),#1)
-        #         mom_tree = ft.FactorTree(init_args)
-        #         mom_tree.create_tree(
-        #             f"subtract(divide(@alpha,ts_delay(@alpha,{window})),#1)"
-        #         )
-        #         mom_values = []
-
-        #         # 相对强度
-        #         # divide(@alpha,ts_mean(@alpha,window))
-        #         rs_tree = ft.FactorTree(init_args)
-        #         rs_tree.create_tree(f"divide(@alpha,ts_mean(@alpha,{window}))")
-        #         rs_values = []
-
-        #         # 逐行更新factor_tree
-        #         for i in range(len(alpha_series)):
-        #             # 准备数据字典
-        #             data = {
-        #                 "alpha": np.array([alpha_series[i]], dtype=np.float64),
-        #             }
-
-        #             # 更新各个factor_tree并获取计算结果
-        #             ma_values.append(ma_tree.update(data)[0])
-        #             std_values.append(std_tree.update(data)[0])
-        #             zscore_values.append(zscore_tree.update(data)[0])
-        #             mom_values.append(mom_tree.update(data)[0])
-        #             rs_values.append(rs_tree.update(data)[0])
-
-        #         # 将结果存入features字典
-        #         features[f"{col}_ma_{window}"] = np.array(ma_values)
-        #         features[f"{col}_std_{window}"] = np.array(std_values)
-        #         features[f"{col}_zscore_{window}"] = np.array(zscore_values)
-        #         features[f"{col}_mom_{window}"] = np.array(mom_values)
-        #         features[f"{col}_rs_{window}"] = np.array(rs_values)
-
-        #     return features
-
-        # if col == "727_doge_usdt":
-        #     print(f"\n===== 第一个因子 {col} 的特征示例 =====")
-
-        #     # 创建临时DataFrame来显示特征数据（修复部分）
-        #     temp_df = pd.DataFrame(
-        #         {
-        #             "timestamp": (
-        #                 df.index
-        #                 if df.index.name == "timestamp"
-        #                 else df["timestamp"]
-        #             ),
-        #             f"{col}": df[col],  # 原始因子值
-        #         }
-        #     )
-
-        #     # 添加衍生特征列
-        #     for feat_name, feat_values in features.items():
-        #         temp_df[feat_name] = feat_values
-
-        #     # 显示前200行数据
-        #     temp_df.head(200).to_csv(
-        #         f"{config.logdir}/first_factor_features.csv", index=False
-        #     )
+            return features
 
         # 并行计算所有因子的特征
         new_features = {}
@@ -242,9 +153,9 @@ class FactorDataLoader:
 
         if config.replace_nan_feature:
             # 填充NaN值
-            result_df = result_df.bfill().ffill().fillna(0)
-        # 移除无穷大值
-        result_df = result_df.replace([np.inf, -np.inf], 0)
+            result_df = result_df.fillna(0)
+            # 移除无穷大值
+            result_df = result_df.replace([np.inf, -np.inf], 0)
 
         logger.info(
             f"特征生成完成，从 {len(factor_columns)} 个原始特征生成 {len(new_features)} 个衍生特征"
@@ -868,8 +779,8 @@ class FactorDataLoader:
         cache_params = {
             "target": target_symbol,
             "gen_features": generate_features,
-            "start": config.train_start_date,
-            "end": config.train_end_date,
+            "start": config.train_start_month,
+            "end": config.eval_end_month,
             "ret_freq": config.ret_frequency,
             "prediction_type": prediction_type,
             "threshold": classification_threshold,

@@ -283,9 +283,9 @@ def get_factor_data_by_month(
             # 确保时间戳是datetime类型
             if "timestamp" in df.columns:
                 df["timestamp"] = pd.to_datetime(df["timestamp"])
-                return df
 
-            return None
+            logger.info(f"因子{idx} 加载月份 {month} 的因子数据成功")
+            return df
 
         except Exception as e:
             logger.error(f"读取因子文件失败: {factor_path}, 错误: {e}")
@@ -314,7 +314,7 @@ def get_factor_data_by_month(
         month_df = month_dfs[0]
         for i in range(1, len(month_dfs)):
             month_df = pd.merge(month_df, month_dfs[i], on="timestamp", how="outer")
-
+        logger.info(f"加载月份 {month} 的因子数据成功")
         return month_df
 
     # 并行加载所有月份的数据

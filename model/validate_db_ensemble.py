@@ -83,7 +83,7 @@ def load_model_and_metadata():
 
     # 加载使用的因子列表
     try:
-        factors_df = pd.read_csv(config.normalized_features_file_path)
+        factors_df = pd.read_csv(config.gen_normalized_features_file_path)
         # 过滤掉标记为删除的因子
         if config.filter_deleted and "delete" in factors_df.columns:
             used_factors = factors_df[factors_df["delete"] == False][
@@ -117,8 +117,10 @@ def evaluate_model_trading():
 
     # 加载评估数据
     data_loader = FactorDataLoader(
-        start_date=config.eval_start_date,
-        end_date=config.eval_end_date,
+        # start_date=config.eval_start_date,
+        # end_date=config.eval_end_date,
+        start_month=config.eval_start_month,
+        end_month=config.eval_end_month,
         frequency=config.frequency,
         train_symbols=config.train_symbols,
     )
