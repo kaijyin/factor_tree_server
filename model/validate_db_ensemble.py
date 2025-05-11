@@ -83,7 +83,7 @@ def load_model_and_metadata():
 
     # 加载使用的因子列表
     try:
-        factors_df = pd.read_csv(config.gen_normalized_features_file_path)
+        factors_df = pd.read_csv(config.model_feature_path)
         # 过滤掉标记为删除的因子
         if config.filter_deleted and "delete" in factors_df.columns:
             used_factors = factors_df[factors_df["delete"] == False][
@@ -132,7 +132,6 @@ def evaluate_model_trading():
         prediction_type=prediction_type,
         classification_threshold=config.min_return,
         classification_tolerance=config.max_loss,
-        # generate_features=True,
         # force_recache=True,
     )
 

@@ -1186,7 +1186,7 @@ def main():
 
     # 读取filtered_features.csv获取有效因子
     try:
-        features_file = config.gen_normalized_features_file_path
+        features_file = config.model_feature_path
         df = pd.read_csv(features_file)
         # 过滤掉标记为删除的因子
         if config.filter_deleted and "delete" in df.columns:
@@ -1211,8 +1211,8 @@ def main():
         prediction_type=prediction_type,
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
-        # generate_features=True,
-        force_recache=True,
+        generate_features=True,
+        # force_recache=True,
     )
 
     param = {
@@ -1246,45 +1246,6 @@ def main():
             # num_leaves=100,
             max_depth=8,
             num_leaves=50,
-            # max_depth=6,
-            # min_child_samples=31,
-            # subsample=0.7,
-            # colsample_bytree=0.7,
-            # reg_alpha=0.2,
-            # reg_lambda=0.1,
-            # alpha1=1.0,
-            # alpha2=1.0,
-            # bins_sr=10,
-            # bins_fs=5,
-            # decay=1.0,
-            # sample_ratios=None,
-            # sub_weights=None,
-            # epochs=100,
-            # early_stopping_rounds=50,
-            # random_state=42,
-            # n_estimators=500,
-            # learning_rate=0.1,
-            # num_leaves=31,
-            # max_depth=6,
-            # min_child_samples=20,
-            # subsample=0.8,
-            # colsample_bytree=0.8,
-            # reg_alpha=0.1,
-            # reg_lambda=0.2,
-            # n_estimators=400,
-            # learning_rate=0.03,
-            # num_leaves=31,
-            # max_depth=-1,
-            # random_state=42,
-            # min_child_samples=50,
-            # subsample=0.5,
-            # colsample_bytree=0.7,
-            # reg_alpha=0.3,
-            # reg_lambda=1,
-            # epochs=100,
-            # early_stopping_rounds=30,
-            # verbose=1,
-            # sample_ratios=[0.1, 0.2, 0.3, 0.4, 0.5],
         )
 
     # 获取模型训练所需数据

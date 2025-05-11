@@ -87,7 +87,6 @@ normalize_function = "ts_zscore"  # 标准化函数
 normalize_window = 10000
 auto_normalize = True  # 是否自动标准化因子值
 # generate_feature_windows = [15, 30]  # 生成特征的窗口大小
-generate_feature_windows = [30]  # 生成特征的窗口大小
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
@@ -111,7 +110,7 @@ filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
-force_download = False
+force_download = True
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
 correlation_threshold = 0.7
@@ -154,6 +153,9 @@ bt_interval_days = 60  # compute ic for each interval
 # downloading and reading data
 data_format = "parquet"  # Data format for saving, parquet or csv
 
+generate_feature_windows = []  # 生成特征的窗口大小
+generate_beta = False  # 是否生成beta因子
+
 # ----------------------------------------------------------------------
 # for training
 # 训练数据的起始时间
@@ -173,15 +175,19 @@ train_symbols = [
 train_start_date = "20240101"  # Start date
 # 训练数据的结束时间
 train_end_date = "20250501"  # End date
-
 train_start_month = "202401"  # Start date
 # 训练数据的结束时间
 train_end_month = "202504"  # End date
-
 target_symbol = "DOGE/USDT"  # Target symbol for training
+
+train_size = 0.8  # 训练集占比
+train_and_valid_size = 0.7  # 验证集占比
 
 
 replace_nan_feature = True  # 是否替换nan特征值
+
+# model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
+model_feature_path = f"{repositorydir}/features/gen_normalized_features.csv"
 
 # 模型设计
 # Label特征选取
