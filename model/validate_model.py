@@ -9,7 +9,7 @@ import os
 import json
 import pandas as pd
 import numpy as np
-from lgbm import LGBMFinanceModel, LGBMClassifierModel, LGBMRegressorModel
+from lgbm import LGBMFinanceModel, LGBMFinanceClassifier, LGBMFinanceRegressor
 import matplotlib.pyplot as plt
 import logging
 import sys
@@ -22,8 +22,8 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 # 导入辅助函数
-from model_helper import evaluate_trading_strategy
-from model_dataloader import FactorDataLoader
+from util.model_helper import evaluate_trading_strategy
+from util.model_dataloader import FactorDataLoader
 
 # 忽略警告
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -51,7 +51,7 @@ def load_model_and_metadata():
             - prediction_type: 预测类型 ('classification' 或 'regression')
             - used_factors: 用于训练模型的因子列表
     """
-    model_dir = os.path.join(config.logdir)
+    model_dir = os.path.join(config.modeldir)
     logger.info(f"从 {model_dir} 加载模型...")
 
     # 加载模型元数据文件，确认预测类型
@@ -62,9 +62,9 @@ def load_model_and_metadata():
 
     # 根据预测类型选择正确的模型类
     model_class = (
-        LGBMClassifierModel
+        LGBMFinanceClassifier
         if prediction_type == "classification"
-        else LGBMRegressorModel
+        else LGBMFinanceRegressor
     )
 
     # 使用类方法加载模型
@@ -75,7 +75,7 @@ def load_model_and_metadata():
 
     # 加载使用的因子列表
     try:
-        factors_df = pd.read_csv(config.normalized_features_file_path)
+        factors_df = pd.read_csv(config.model_feature_path)
         # 过滤掉标记为删除的因子
         if "delete" in factors_df.columns:
             used_factors = factors_df[factors_df["delete"] == False][
@@ -109,8 +109,8 @@ def evaluate_model_trading():
 
     # 加载评估数据
     data_loader = FactorDataLoader(
-        start_date=config.eval_start_date,
-        end_date=config.eval_end_date,
+        start_month=config.eval_start_month,
+        end_month=config.eval_end_month,
         frequency=config.frequency,
         train_symbols=config.train_symbols,
     )
@@ -122,7 +122,7 @@ def evaluate_model_trading():
         prediction_type=prediction_type,
         classification_threshold=config.min_return,
         classification_tolerance=config.max_loss,
-        force_recache=True,
+        # force_recache=True,
     )
 
     X_eval = eval_data["X_eval"]

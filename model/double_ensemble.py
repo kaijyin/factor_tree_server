@@ -1222,8 +1222,8 @@ def main():
     if prediction_type == "classification":
         model = DoubleEnsembleClassifier(
             num_models=1,
-            enable_sr=True,
-            enable_fs=False,
+            # enable_sr=True,
+            # enable_fs=True,
             early_stopping_rounds=50,
             # n_estimators=600,
             # learning_rate=0.1,

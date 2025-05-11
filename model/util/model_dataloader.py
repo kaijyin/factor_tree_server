@@ -642,8 +642,6 @@ class FactorDataLoader:
 
         # 根据purpose处理不同的数据返回格式
         if purpose == "model":
-            # 进一步处理为模型训练数据
-            # 使用最后15%的数据作为测试集
             train_val_size = int(len(merged_df) * config.train_and_valid_size)
             train_size = int(train_val_size * config.train_size)
 

@@ -70,5 +70,4 @@
 9.修复因子，使用不同的标准化方法，挖掘更多的因子。
 10.在该模型下重新筛选特征
 11.使用XGBoost模型试试
-12.使用TimesereaseSplit的方式训练，现在这样直接暴力拆分训练集和测试集，感觉有点垃圾，
-正常应该用timesereaseSplit
+12.是否使用TimesereaseSplit的方式训练，现在这样直接暴力拆分训练集和测试集，用timesereaseSplit

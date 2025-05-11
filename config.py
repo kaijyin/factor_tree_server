@@ -153,8 +153,8 @@ bt_interval_days = 60  # compute ic for each interval
 # downloading and reading data
 data_format = "parquet"  # Data format for saving, parquet or csv
 
-generate_feature_windows = []  # 生成特征的窗口大小
-generate_beta = False  # 是否生成beta因子
+generate_feature_windows = [30]  # 生成特征的窗口大小
+generate_beta = True  # 是否生成beta因子
 
 # ----------------------------------------------------------------------
 # for training
@@ -181,13 +181,13 @@ train_end_month = "202504"  # End date
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
 train_size = 0.8  # 训练集占比
-train_and_valid_size = 0.7  # 验证集占比
+train_and_valid_size = 0.75  # 验证集占比
 
 
 replace_nan_feature = True  # 是否替换nan特征值
 
-# model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
-model_feature_path = f"{repositorydir}/features/gen_normalized_features.csv"
+model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
+# model_feature_path = f"{repositorydir}/features/gen_normalized_features.csv"
 
 # 模型设计
 # Label特征选取
@@ -201,7 +201,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.7
+min_probability = 0.75
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓时间间隔
