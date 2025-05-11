@@ -423,23 +423,7 @@ class DoubleEnsembleLGBM(BaseEstimator):
         callbacks.append(lgb.log_evaluation(20))
 
         logger.info(f"{params}")
-        # param = {
-        #     "n_estimators": 500,
-        #     "learning_rate": 0.1,
-        #     "num_leaves": 31,
-        #     "max_depth": 6,
-        #     "min_child_samples": 20,
-        #     "subsample": 0.8,
-        #     "colsample_bytree": 0.8,
-        #     "reg_alpha": 0.1,
-        #     "reg_lambda": 0.1,
-        #     "random_state": 42,
-        #     "verbose": -1,
-        #     "objective": "multiclass",
-        #     "num_class": 3,
-        #     "metric": "multi_logloss",
-        #     "is_unbalance": True,
-        # }
+
         # 训练模型
         model = lgb.train(
             params,

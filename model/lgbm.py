@@ -2,54 +2,39 @@
 # -*- coding: utf-8 -*-
 
 """
-多因子LightGBM预测模型
-从mapping文件读取因子信息，使用LightGBM预测未来收益率
-重构为scikit-learn兼容的接口风格
+LGBMFinanceModel - 简化版单模型LightGBM实现
+用于金融预测的轻量级LightGBM封装
 """
 
 import os
-import json
-import pandas as pd
-import numpy as np
-import lightgbm as lgb
-from sklearn.model_selection import TimeSeriesSplit
-from sklearn.metrics import (
-    mean_squared_error,
-    r2_score,
-    accuracy_score,
-    classification_report,
-    confusion_matrix,
-)
-from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
-import logging
 import sys
-import joblib
+import numpy as np
+import pandas as pd
+import lightgbm as lgb
+import json
+import logging
+import matplotlib.pyplot as plt
 from datetime import datetime
-import warnings
-import optuna
-
-from util.model_helper import (
-    analyze_feature_importance,
-    plot_singnal,
-    evaluate_trading_strategy,
-    evaluate_classification_trading_strategy,
-)
-from util.model_dataloader import FactorDataLoader
-
-# 忽略LightGBM的警告
-warnings.filterwarnings("ignore", category=UserWarning)
+from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
+
+from util.model_helper import (
+    analyze_feature_importance,
+    evaluate_trading_strategy,
+    evaluate_classification_trading_strategy,
+    evaluate_daily_classification_trading_strategy,
+    plot_singnal,
+)
 
 # 配置日志
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler(f"{config.logdir}/lgbm_model_training.log"),
-        logging.StreamHandler(),
+        logging.FileHandler(f"{config.logdir}/lgbm_finance_training.log"),
     ],
 )
 logger = logging.getLogger(__name__)
@@ -57,13 +42,16 @@ logger = logging.getLogger(__name__)
 
 class LGBMFinanceModel(BaseEstimator):
     """
-    LightGBM金融预测模型基类，兼容scikit-learn接口
+    LGBMFinanceModel - 简化版金融预测LightGBM模型
+
+    针对金融市场的LightGBM模型封装，提供适合金融预测的接口和工具
     """
 
     def __init__(
         self,
         prediction_type="classification",
-        optimization_trials=20,
+        epochs=100,
+        early_stopping_rounds=50,
         random_state=42,
         n_estimators=500,
         learning_rate=0.1,
@@ -74,15 +62,16 @@ class LGBMFinanceModel(BaseEstimator):
         colsample_bytree=0.8,
         reg_alpha=0.1,
         reg_lambda=0.1,
-        early_stopping_rounds=50,
-        verbose=100,
+        verbose=1,
+        **kwargs,
     ):
         """
-        初始化LightGBM金融预测模型
+        初始化LGBMFinanceModel模型
 
         Args:
             prediction_type: 预测类型，'classification'或'regression'
-            optimization_trials: 超参数优化的尝试次数
+            epochs: 训练轮数
+            early_stopping_rounds: 早停轮数
             random_state: 随机数种子
             n_estimators: 树的数量
             learning_rate: 学习率
@@ -93,11 +82,13 @@ class LGBMFinanceModel(BaseEstimator):
             colsample_bytree: 特征采样比例
             reg_alpha: L1正则化
             reg_lambda: L2正则化
-            early_stopping_rounds: 早停轮数
             verbose: 详细输出频率
         """
         self.prediction_type = prediction_type
-        self.optimization_trials = optimization_trials
+
+        # LightGBM相关参数
+        self.epochs = epochs
+        self.early_stopping_rounds = early_stopping_rounds
         self.random_state = random_state
         self.n_estimators = n_estimators
         self.learning_rate = learning_rate
@@ -108,157 +99,91 @@ class LGBMFinanceModel(BaseEstimator):
         self.colsample_bytree = colsample_bytree
         self.reg_alpha = reg_alpha
         self.reg_lambda = reg_lambda
-        self.early_stopping_rounds = early_stopping_rounds
         self.verbose = verbose
+
+        # 其他关键参数
+        self.kwargs = kwargs
 
         # 模型相关属性
         self.model = None
         self.feature_names = None
-        self.best_params = None
         self.feature_importance_ = None
 
-    def optimize_hyperparams(self, X, y, sample_weight=None):
-        """
-        使用Optuna优化LightGBM超参数
-
-        Args:
-            X: 特征数据
-            y: 目标变量
-            sample_weight: 样本权重
-
-        Returns:
-            最优超参数字典
-        """
+    def _get_lgbm_params(self):
+        """获取LightGBM模型参数"""
         is_classification = self.prediction_type == "classification"
-        logger.info(f"开始超参数优化... (预测类型: {self.prediction_type})")
-        # 检查X的类型并进行适当的转换
-        is_dataframe = isinstance(X, pd.DataFrame)
 
-        def objective(trial):
-            # 共享的超参数搜索空间
-            param = {
-                "n_estimators": trial.suggest_int("n_estimators", 100, 1000),
-                "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.3),
-                "num_leaves": trial.suggest_int("num_leaves", 20, 150),
-                "max_depth": trial.suggest_int("max_depth", 3, 12),
-                "min_child_samples": trial.suggest_int("min_child_samples", 10, 100),
-                "subsample": trial.suggest_float("subsample", 0.5, 0.9),
-                "colsample_bytree": trial.suggest_float("colsample_bytree", 0.5, 0.9),
-                "reg_alpha": trial.suggest_float("reg_alpha", 0.01, 10.0, log=True),
-                "reg_lambda": trial.suggest_float("reg_lambda", 0.01, 10.0, log=True),
-                "random_state": self.random_state,
-                "is_unbalance": True,
-                "verbose": -1,
-            }
+        # 基础参数
+        params = {
+            "n_estimators": self.n_estimators,
+            "learning_rate": self.learning_rate,
+            "num_leaves": self.num_leaves,
+            "max_depth": self.max_depth,
+            "min_child_samples": self.min_child_samples,
+            "subsample": self.subsample,
+            "colsample_bytree": self.colsample_bytree,
+            "reg_alpha": self.reg_alpha,
+            "reg_lambda": self.reg_lambda,
+            "random_state": self.random_state,
+            "verbose": self.verbose,
+        }
 
-            # 任务特定的参数
-            if is_classification:
-                param.update(
-                    {
-                        "objective": "multiclass",
-                        "num_class": 3,  # -1, 0, 1 三个类别
-                        "metric": "multi_logloss",
-                    }
-                )
-            else:
-                param.update({"objective": "regression", "metric": "rmse"})
-
-            tscv = TimeSeriesSplit(n_splits=3)
-            cv_scores = []
-
-            # 对分类标签进行处理 (-1,0,1) -> (0,1,2)
-            y_mapped = y + 1 if is_classification else y
-
-            for train_idx, val_idx in tscv.split(X):
-
-                # 获取CV划分的数据 - 正确处理DataFrame和NumPy数组
-                if is_dataframe:
-                    X_train_cv = X.iloc[train_idx].values
-                    X_val_cv = X.iloc[val_idx].values
-                else:
-                    X_train_cv = X[train_idx]
-                    X_val_cv = X[val_idx]
-                y_train_cv = y_mapped[train_idx]
-                y_val_cv = y_mapped[val_idx]
-
-                # 获取样本权重(如果有)
-                sw_train_cv = None
-                if sample_weight is not None:
-                    sw_train_cv = sample_weight[train_idx]
-
-                # 创建模型
-                model = (
-                    lgb.LGBMRegressor(**param)
-                    if not is_classification
-                    else lgb.LGBMClassifier(**param)
-                )
-
-                # 训练模型
-                model.fit(
-                    X_train_cv,
-                    y_train_cv,
-                    sample_weight=sw_train_cv,
-                    eval_set=[(X_val_cv, y_val_cv)],
-                    eval_metric="rmse" if not is_classification else "multi_logloss",
-                    callbacks=[lgb.early_stopping(50)],
-                )
-
-                # 计算验证集得分
-                if is_classification:
-                    # 分类任务使用对数损失
-                    y_pred_proba = model.predict_proba(X_val_cv)
-                    from sklearn.metrics import log_loss
-
-                    score = -log_loss(
-                        y_val_cv, y_pred_proba
-                    )  # 取负值，因为optuna最大化目标
-                else:
-                    # 回归任务使用RMSE
-                    y_pred = model.predict(X_val_cv)
-                    score = -np.sqrt(
-                        mean_squared_error(y_val_cv, y_pred)
-                    )  # 取负值，因为optuna最大化目标
-
-                cv_scores.append(score)
-
-            return np.mean(cv_scores)
-
-        # 创建学习任务
-        study = optuna.create_study(direction="maximize")
-        study.optimize(objective, n_trials=self.optimization_trials)
-
-        best_params = study.best_params
-
-        # 添加任务特定的最佳参数
+        # 根据任务类型添加参数
         if is_classification:
-            best_params.update(
-                {"objective": "multiclass", "num_class": 3, "metric": "multi_logloss"}
+            params.update(
+                {
+                    "objective": "multiclass",
+                    "num_class": 3,  # 对应 -1, 0, 1
+                    "metric": "multi_logloss",
+                    "is_unbalance": True,  # 不平衡数据集
+                }
             )
         else:
-            best_params.update({"objective": "regression", "metric": "rmse"})
+            params.update({"objective": "regression", "metric": "rmse"})
 
-        best_params["boosting_type"] = "gbdt"
-        best_params["random_state"] = self.random_state
+        # 添加自定义参数
+        params.update(self.kwargs)
 
-        logger.info(f"最佳超参数: {best_params}")
-        if is_classification:
-            logger.info(f"最佳分类对数损失: {-study.best_value:.6f}")
-        else:
-            logger.info(f"最佳RMSE: {-study.best_value:.6f}")
+        return params
 
-        self.best_params = best_params
-        return best_params
+    @staticmethod
+    def focal_loss_lgbm(y_pred, dtrain, gamma=2.0, alpha=0.25):
+        """针对不平衡分类的Focal Loss实现"""
+        from scipy import special
 
-    def fit(self, X, y, sample_weight=None, eval_set=None, optimize_hyperparams=True):
+        # 从Dataset对象中获取标签
+        y_true = dtrain.get_label().astype(int) + 1  # 转换为[0,1,2]
+
+        # 转换预测结果为概率
+        y_pred = y_pred.reshape(-1, 3)
+        softmax_preds = special.softmax(y_pred, axis=1)
+
+        # 创建one-hot编码
+        y_true_one_hot = np.zeros_like(softmax_preds)
+        for i in range(len(y_true)):
+            y_true_one_hot[i, int(y_true[i])] = 1  # 确保是整数索引
+
+        # 计算focal loss
+        pt = np.sum(y_true_one_hot * softmax_preds, axis=1)
+        focal_weights = alpha * np.power(1 - pt, gamma)
+
+        # 计算梯度和Hessian矩阵
+        grad = softmax_preds - y_true_one_hot
+        grad = grad * focal_weights[:, np.newaxis]
+        hess = softmax_preds * (1 - softmax_preds)
+        hess = hess * focal_weights[:, np.newaxis]
+
+        return grad.flatten(), hess.flatten()
+
+    def fit(self, X, y, sample_weight=None, eval_set=None):
         """
-        训练LightGBM模型，支持超参数优化
+        训练LGBMFinance模型
 
         Args:
             X: 特征数据
             y: 目标变量
             sample_weight: 样本权重
             eval_set: 评估集
-            optimize_hyperparams: 是否进行超参数优化
 
         Returns:
             self: 训练好的模型实例
@@ -268,98 +193,71 @@ class LGBMFinanceModel(BaseEstimator):
         # 保存特征名称
         if isinstance(X, pd.DataFrame):
             self.feature_names = X.columns.tolist()
-
-        # 优化超参数
-        if optimize_hyperparams:
-            # self.best_params = self.optimize_hyperparams(X, y, sample_weight)
-            # params = self.best_params
-            params = {
-                "n_estimators": 422,
-                "learning_rate": 0.22361986995256222,
-                "num_leaves": 113,
-                "max_depth": 3,
-                "min_child_samples": 31,
-                "subsample": 0.7174357634947264,
-                "colsample_bytree": 0.7594905073237828,
-                "reg_alpha": 0.20646170239675676,
-                "reg_lambda": 0.011276068984552856,
-            }
-            self.best_params = params
         else:
-            # 使用初始化时提供的参数
-            params = {
-                "n_estimators": self.n_estimators,
-                "learning_rate": self.learning_rate,
-                "num_leaves": self.num_leaves,
-                "max_depth": self.max_depth,
-                "min_child_samples": self.min_child_samples,
-                "subsample": self.subsample,
-                "colsample_bytree": self.colsample_bytree,
-                "reg_alpha": self.reg_alpha,
-                "reg_lambda": self.reg_lambda,
-                "random_state": self.random_state,
-                "verbose": -1,
-            }
+            self.feature_names = [f"feature_{i}" for i in range(X.shape[1])]
+            X = pd.DataFrame(X, columns=self.feature_names)
 
-            # 添加任务特定参数
-            if is_classification:
-                params.update(
-                    {
-                        "objective": "multiclass",
-                        "num_class": 3,
-                        "metric": "multi_logloss",
-                    }
-                )
-            else:
-                params.update({"objective": "regression", "metric": "rmse"})
+        # 确保y是pandas Series
+        if not isinstance(y, pd.Series):
+            if len(y.shape) > 1 and y.shape[1] == 1:
+                y = y.flatten()
+            y = pd.Series(y, index=X.index)
 
-        logger.info(f"开始训练LightGBM模型... (类型: {self.prediction_type})")
+        # 对分类问题，调整标签 (-1,0,1) -> (0,1,2)
+        if is_classification:
+            y_mapped = y + 1
+        else:
+            y_mapped = y.copy()
 
-        # 对分类标签进行处理 (-1,0,1) -> (0,1,2)
-        y_mapped = y + 1 if is_classification else y
+        # 获取LGBM参数
+        params = self._get_lgbm_params()
 
-        # TODO:使用f1_score作为评估指标
-        # 如果没有提供权重，可以基于类别不平衡生成权重
-        if sample_weight is None and is_classification:
-            class_counts = np.bincount(y_mapped)
-            class_weights = {
-                i: len(y_mapped) / (3 * count) for i, count in enumerate(class_counts)
-            }
-            sample_weight = np.ones(len(y_mapped))
-            for class_idx, weight in class_weights.items():
-                sample_weight[y_mapped == class_idx] = weight
+        logger.info(f"开始训练LGBMFinance模型...")
 
-        # 创建数据集
-        train_data = lgb.Dataset(
-            X,
-            label=y_mapped,
-            weight=sample_weight,
-            feature_name=self.feature_names if self.feature_names else None,
-        )
+        # 创建LightGBM数据集
+        dtrain = lgb.Dataset(X, label=y_mapped, weight=sample_weight)
 
-        # 准备评估集
-        valid_data = None
+        valid_sets = []
+        valid_names = []
         if eval_set is not None:
-            X_val, y_val = eval_set[0]  # 假设只有一个评估集
-            y_val_mapped = y_val + 1 if is_classification else y_val
-            valid_data = lgb.Dataset(X_val, label=y_val_mapped, reference=train_data)
+            X_val, y_val = eval_set[0]
+            if is_classification:
+                y_val_mapped = y_val + 1
+            else:
+                y_val_mapped = y_val
+
+            # 确保验证集是DataFrame
+            if not isinstance(X_val, pd.DataFrame):
+                X_val = pd.DataFrame(X_val, columns=self.feature_names)
+
+            dvalid = lgb.Dataset(X_val, label=y_val_mapped, reference=dtrain)
+            valid_sets = [dtrain, dvalid]
+            valid_names = ["train", "valid"]
+        else:
+            valid_sets = [dtrain]
+            valid_names = ["train"]
+
+        # 设置回调
+        callbacks = []
+        if self.early_stopping_rounds:
+            callbacks.append(lgb.early_stopping(self.early_stopping_rounds))
+        callbacks.append(lgb.log_evaluation(20))
 
         # 训练模型
-        callbacks = [
-            lgb.early_stopping(self.early_stopping_rounds),
-            lgb.log_evaluation(self.verbose),
-        ]
-
         self.model = lgb.train(
             params,
-            train_data,
-            num_boost_round=params.get("n_estimators", 1000),
-            valid_sets=[valid_data] if valid_data else None,
+            dtrain,
+            num_boost_round=self.epochs,
+            valid_sets=valid_sets,
+            valid_names=valid_names,
             callbacks=callbacks,
         )
 
-        # 记录特征重要性
-        self.feature_importance_ = self.model.feature_importance(importance_type="gain")
+        # 计算特征重要性
+        self.feature_importance_ = pd.Series(
+            self.model.feature_importance(importance_type="gain"),
+            index=self.feature_names,
+        )
 
         return self
 
@@ -374,20 +272,30 @@ class LGBMFinanceModel(BaseEstimator):
             预测结果
         """
         if self.model is None:
-            raise RuntimeError("模型尚未训练，请先调用fit()方法")
+            raise ValueError("模型尚未训练，请先调用fit()方法")
 
-        is_classification = self.prediction_type == "classification"
+        # 确保X是DataFrame
+        if not isinstance(X, pd.DataFrame):
+            X = pd.DataFrame(X, columns=self.feature_names)
 
-        if is_classification:
-            # 分类任务：预测类别概率
-            raw_probs = self.model.predict(X, num_iteration=self.model.best_iteration)
-            # 获取预测类别（0,1,2）
-            pred_class = np.argmax(raw_probs, axis=1)
-            # 映射回原始信号（-1,0,1）
-            return pred_class - 1
+        # 预测
+        if self.prediction_type == "classification":
+            # 对于分类，获取类别概率并选择最可能的类别
+            raw_probs = self.model.predict(X)
+
+            # 如果返回的是原始概率数组(样本数×类别数)
+            if len(raw_probs.shape) > 1 and raw_probs.shape[1] > 1:
+                pred_class = np.argmax(raw_probs, axis=1)
+                # 映射回原始值(-1, 0, 1)
+                pred = pred_class - 1
+            else:
+                # 直接映射回原始值
+                pred = raw_probs - 1
         else:
-            # 回归任务：预测数值
-            return self.model.predict(X, num_iteration=self.model.best_iteration)
+            # 回归任务直接预测值
+            pred = self.model.predict(X)
+
+        return pred
 
     def predict_proba(self, X):
         """
@@ -405,19 +313,45 @@ class LGBMFinanceModel(BaseEstimator):
         if self.model is None:
             raise RuntimeError("模型尚未训练，请先调用fit()方法")
 
-        return self.model.predict(X, num_iteration=self.model.best_iteration)
+        # 确保X是DataFrame
+        if not isinstance(X, pd.DataFrame):
+            X = pd.DataFrame(X, columns=self.feature_names)
 
-    def evaluate(self, X, y):
+        # 预测概率
+        probs = self.model.predict(X)
+
+        # 确保返回的是概率矩阵
+        if len(probs.shape) == 1:
+            raise ValueError("模型没有返回完整的概率矩阵")
+
+        # 确保概率合法(非负且和为1)
+        probs = np.maximum(probs, 0)  # 确保非负
+        probs = probs / np.sum(probs, axis=1, keepdims=True)  # 归一化
+
+        return probs
+
+    def evaluate(self, X, y, actual_return=None, actual_close=None, timestamp=None):
         """
         评估模型性能
 
         Args:
             X: 特征数据
             y: 真实标签
+            actual_return: 实际收益率
+            actual_close: 实际收盘价
+            timestamp: 时间戳
 
         Returns:
             评估结果字典
         """
+        from sklearn.metrics import (
+            accuracy_score,
+            classification_report,
+            confusion_matrix,
+            mean_squared_error,
+            r2_score,
+        )
+
         if self.model is None:
             raise RuntimeError("模型尚未训练，请先调用fit()方法")
 
@@ -462,10 +396,21 @@ class LGBMFinanceModel(BaseEstimator):
 
         # 添加概率列(如果是分类任务)
         if is_classification:
-            probs = self.predict_proba(X)
-            test_predictions["prob_class_0"] = probs[:, 0]  # 对应原始标签-1
-            test_predictions["prob_class_1"] = probs[:, 1]  # 对应原始标签0
-            test_predictions["prob_class_2"] = probs[:, 2]  # 对应原始标签1
+            try:
+                probs = self.predict_proba(X)
+                test_predictions["prob_class_0"] = probs[:, 0]  # 对应原始标签-1
+                test_predictions["prob_class_1"] = probs[:, 1]  # 对应原始标签0
+                test_predictions["prob_class_2"] = probs[:, 2]  # 对应原始标签1
+            except Exception as e:
+                logger.warning(f"无法添加概率列: {e}")
+
+        # 添加实际回报和价格(如果提供)
+        if actual_return is not None:
+            test_predictions["actual_return"] = actual_return
+        if actual_close is not None:
+            test_predictions["actual_close"] = actual_close
+        if timestamp is not None:
+            test_predictions["timestamp"] = timestamp
 
         results["test_predictions"] = test_predictions
         return results
@@ -485,7 +430,8 @@ class LGBMFinanceModel(BaseEstimator):
         Args:
             pred_df: 预测结果DataFrame
             actual_returns: 实际收益率
-            timestamps: 时间戳
+            actual_close: 实际收盘价
+            timestamp: 时间戳
             threshold: 交易信号阈值
             transaction_cost: 交易成本
 
@@ -495,23 +441,33 @@ class LGBMFinanceModel(BaseEstimator):
         if self.model is None:
             raise RuntimeError("模型尚未训练，请先调用fit()方法")
 
-        pred_df["actual_return"] = actual_return
-        pred_df["actual_close"] = actual_close
-        pred_df["timestamp"] = timestamp
+        # 确保预测数据框包含必要的列
+        if actual_return is not None and "actual_return" not in pred_df:
+            pred_df["actual_return"] = actual_return
+        if actual_close is not None and "actual_close" not in pred_df:
+            pred_df["actual_close"] = actual_close
+        if timestamp is not None and "timestamp" not in pred_df:
+            pred_df["timestamp"] = timestamp
 
-        # 评估交易策略
-        # trading_results = evaluate_trading_strategy(
-        #     prediction_df=pred_df,
-        #     threshold=threshold,
-        #     transaction_cost=transaction_cost,
-        #     prediction_type=self.prediction_type,
-        # )
-        trading_results = evaluate_classification_trading_strategy(
-            prediction_df=pred_df,
-            transaction_cost=transaction_cost,
-        )
+        # 根据预测类型选择评估方法
+        if self.prediction_type == "classification":
+            trading_results = evaluate_daily_classification_trading_strategy(
+                prediction_df=pred_df,
+                transaction_cost=transaction_cost,
+            )
+        else:
+            trading_results = evaluate_trading_strategy(
+                prediction_df=pred_df,
+                threshold=threshold,
+                transaction_cost=transaction_cost,
+                prediction_type=self.prediction_type,
+            )
 
-        plot_singnal(prediction_df=pred_df)
+        # 绘制信号图
+        try:
+            plot_singnal(prediction_df=pred_df)
+        except Exception as e:
+            logger.warning(f"绘制信号图失败: {e}")
 
         return trading_results
 
@@ -534,7 +490,16 @@ class LGBMFinanceModel(BaseEstimator):
         # 保存模型元数据
         meta = {
             "prediction_type": self.prediction_type,
-            "params": self.best_params if self.best_params else self.get_params(),
+            "epochs": self.epochs,
+            "n_estimators": self.n_estimators,
+            "learning_rate": self.learning_rate,
+            "num_leaves": self.num_leaves,
+            "max_depth": self.max_depth,
+            "min_child_samples": self.min_child_samples,
+            "subsample": self.subsample,
+            "colsample_bytree": self.colsample_bytree,
+            "reg_alpha": self.reg_alpha,
+            "reg_lambda": self.reg_lambda,
             "feature_names": self.feature_names,
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }
@@ -542,19 +507,10 @@ class LGBMFinanceModel(BaseEstimator):
         with open(os.path.join(model_dir, "model_metadata.json"), "w") as f:
             json.dump(meta, f, indent=4)
 
-        # 如果有特征重要性，保存它
-        if self.feature_importance_ is not None and self.feature_names is not None:
-            importance_df = pd.DataFrame(
-                {"Feature": self.feature_names, "Importance": self.feature_importance_}
-            )
-            importance_df.to_csv(
-                os.path.join(model_dir, "feature_importance.csv"), index=False
-            )
-
-        # 保存特征名称和缩放器(如果有)
-        if self.feature_names:
-            joblib.dump(
-                self.feature_names, os.path.join(model_dir, "feature_names.pkl")
+        # 保存特征重要性
+        if self.feature_importance_ is not None:
+            self.feature_importance_.to_csv(
+                os.path.join(model_dir, "feature_importance.csv")
             )
 
         logger.info(f"模型和相关信息已保存到: {model_dir}")
@@ -575,31 +531,52 @@ class LGBMFinanceModel(BaseEstimator):
             meta = json.load(f)
 
         # 创建模型实例
-        model_instance = cls(prediction_type=meta["prediction_type"])
-
-        # 加载LightGBM模型
-        model_instance.model = lgb.Booster(
-            model_file=os.path.join(model_dir, "lgbm_model.txt")
+        model_instance = cls(
+            prediction_type=meta["prediction_type"],
+            epochs=meta["epochs"],
+            n_estimators=meta["n_estimators"],
+            learning_rate=meta["learning_rate"],
+            num_leaves=meta["num_leaves"],
+            max_depth=meta["max_depth"],
+            min_child_samples=meta["min_child_samples"],
+            subsample=meta["subsample"],
+            colsample_bytree=meta["colsample_bytree"],
+            reg_alpha=meta["reg_alpha"],
+            reg_lambda=meta["reg_lambda"],
         )
 
-        # 恢复参数和特征名称
-        model_instance.best_params = meta.get("params")
-        model_instance.feature_names = meta.get("feature_names")
+        # 恢复特征名称
+        model_instance.feature_names = meta["feature_names"]
+
+        # 加载模型
+        model_path = os.path.join(model_dir, "lgbm_model.txt")
+        if os.path.exists(model_path):
+            model_instance.model = lgb.Booster(model_file=model_path)
+        else:
+            raise FileNotFoundError(f"模型文件不存在: {model_path}")
+
+        # 加载特征重要性
+        importance_path = os.path.join(model_dir, "feature_importance.csv")
+        if os.path.exists(importance_path):
+            model_instance.feature_importance_ = pd.read_csv(
+                importance_path,
+                index_col=0,
+            ).iloc[:, 0]
 
         logger.info(f"从 {model_dir} 加载模型成功")
         return model_instance
 
 
-class LGBMRegressorModel(LGBMFinanceModel, RegressorMixin):
-    """LightGBM回归模型，用于金融时间序列预测"""
+class LGBMFinanceRegressor(LGBMFinanceModel):
+    """LGBM金融回归模型"""
 
     def __init__(self, **kwargs):
         kwargs["prediction_type"] = "regression"
         super().__init__(**kwargs)
 
 
-class LGBMClassifierModel(LGBMFinanceModel, ClassifierMixin):
-    """LightGBM分类模型，用于金融时间序列预测"""
+class LGBMFinanceClassifier(LGBMFinanceModel):
+    """LGBM金融分类模型"""
 
     def __init__(self, **kwargs):
         kwargs["prediction_type"] = "classification"
@@ -611,20 +588,23 @@ def main():
     # 设置随机种子
     np.random.seed(42)
 
+    # 导入所需模块
+    from util.model_dataloader import FactorDataLoader
+
     # 加载数据
     data_loader = FactorDataLoader(
-        start_date=config.train_start_date,
-        end_date=config.train_end_date,
+        start_month=config.train_start_month,
+        end_month=config.train_end_month,
         frequency=config.frequency,
         train_symbols=config.train_symbols,
     )
 
     # 读取filtered_features.csv获取有效因子
     try:
-        features_file = config.normalized_features_file_path
+        features_file = config.model_feature_path
         df = pd.read_csv(features_file)
         # 过滤掉标记为删除的因子
-        if "delete" in df.columns:
+        if config.filter_deleted and "delete" in df.columns:
             factors_to_use = df[df["delete"] == False]["expression"].tolist()
         else:
             factors_to_use = df["expression"].tolist()
@@ -644,7 +624,6 @@ def main():
         factors_to_use=factors_to_use,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,
-        force_recache=True,
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
         generate_features=True,
@@ -652,54 +631,64 @@ def main():
 
     # 创建对应类型的模型
     if prediction_type == "classification":
-        model = LGBMClassifierModel(optimization_trials=10)
-    else:
-        model = LGBMRegressorModel(optimization_trials=15)
+        model = LGBMFinanceClassifier(
+            early_stopping_rounds=50,
+            max_depth=8,
+            num_leaves=50,
+        )
 
     # 获取模型训练所需数据
-    X_train, y_train = data["X_train"], data[f"y_train_{prediction_type}"]
-    X_val, y_val = data["X_val"], data[f"y_val_{prediction_type}"]
-    X_test, y_test = data["X_test"], data[f"y_test_{prediction_type}"]
+    X_train, y_train = data["X_train"], data["y_train"]
+    X_val, y_val = data["X_val"], data["y_val"]
+    X_test, y_test = data["X_test"], data["y_test"]
 
-    # 保存特征名和缩放器
-    model.feature_names = data["feature_names"]
-
-    # 训练模型（包含超参数优化）
-    model.fit(X_train, y_train, eval_set=[(X_val, y_val)], optimize_hyperparams=True)
+    # 训练模型
+    logger.info("开始训练LGBMFinance模型...")
+    model.fit(X_train, y_train, eval_set=[(X_val, y_val)])
 
     # 评估模型
     evaluation_results = model.evaluate(
         X_test,
         y_test,
-    )
-
-    # 分析特征重要性
-    feature_importance, _ = analyze_feature_importance(
-        model.model, data["feature_names"]
+        actual_return=data["actual_return"],
+        actual_close=data["actual_close"],
+        timestamp=data["timestamp"],
     )
 
     # 评估交易策略
     trading_results = model.evaluate_trading(
         pred_df=evaluation_results["test_predictions"],
-        actual_return=data["actual_return"],
-        actual_close=data["actual_close"],
-        timestamp=data["timestamp"],
         threshold=0.0005,
         transaction_cost=0.0005,
     )
 
+    modeldir = config.modeldir
     # 保存模型和结果
-    model.save(config.logdir)
+    model.save(model_dir=modeldir)
 
-    # 保存模型配置和结果
+    # 分析特征重要性
+    if model.feature_importance_ is not None:
+        # 获取因子表达式映射
+        feature_expressions = data_loader.get_feature_expressions(
+            model.feature_importance_.index
+        )
+        # 使用通用分析函数
+        analyze_feature_importance(
+            model=model,
+            feature_expressions=feature_expressions,
+            output_dir=modeldir,
+            model_name="lgbm_finance",
+        )
+
+    # 保存模型配置和结果摘要
     model_summary = {
-        "model_config": model.best_params,
+        "model_type": "LGBMFinance",
+        "prediction_type": prediction_type,
         "trading_results": {
             "total_trades": trading_results["total_trades"],
             "win_ratio": float(trading_results["win_ratio"]),
             "max_drawdown": float(trading_results["max_drawdown"]),
         },
-        "top_factors": feature_importance["Feature"].tolist()[:20],
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
 
@@ -717,7 +706,7 @@ def main():
         }
 
     # 保存结果摘要
-    with open(os.path.join(config.logdir, "lgbm_results_summary.json"), "w") as f:
+    with open(os.path.join(modeldir, "lgbm_finance_summary.json"), "w") as f:
         # 使用自定义默认转换器处理NumPy类型
         json.dump(
             model_summary,
@@ -729,11 +718,12 @@ def main():
                 else (
                     float(x)
                     if isinstance(x, np.floating)
-                    else x.tolist() if isinstance(x, np.ndarray) else x
+                    else x.tolist() if isinstance(x, np.ndarray) else str(x)
                 )
             ),
         )
-    logger.info("LightGBM模型训练和评估完成!")
+
+    logger.info("LGBMFinance模型训练和评估完成!")
 
     return model, evaluation_results, trading_results
 
