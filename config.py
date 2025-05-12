@@ -154,7 +154,7 @@ bt_interval_days = 60  # compute ic for each interval
 data_format = "parquet"  # Data format for saving, parquet or csv
 
 generate_feature_windows = [30]  # 生成特征的窗口大小
-generate_beta = True  # 是否生成beta因子
+generate_beta = False  # 是否生成beta因子
 
 # ----------------------------------------------------------------------
 # for training
@@ -183,6 +183,8 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 train_size = 0.8  # 训练集占比
 train_and_valid_size = 0.75  # 验证集占比
 
+meta_threshold = 0.7  # meta模型的阈值
+
 
 replace_nan_feature = True  # 是否替换nan特征值
 
@@ -194,24 +196,24 @@ model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv
 # Label信号的最低收益率限制
 min_return = 0.005
 # Label信号发出到最大收益期间，允许的最大亏损限制
-max_loss = 1
+max_loss = 0.005
 
 # 交易策略
 transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.75
+min_probability = 0
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓时间间隔
-min_signal_interval = 0
+min_signal_interval = 10
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.01
+max_drawdown = 0.005
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
-take_profit = 0.01
+take_profit = 0.005
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
 eval_start_date = "20250217"  # Start date

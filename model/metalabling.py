@@ -251,7 +251,7 @@ class MetaLabelingModel(BaseEstimator):
             f"分割训练数据: {1-meta_train_size:.1%} 用于基础模型，{meta_train_size:.1%} 用于元模型"
         )
         X_primary, X_meta, y_primary, y_meta = train_test_split(
-            X, y, test_size=meta_train_size, random_state=42
+            X, y, test_size=meta_train_size, shuffle=False
         )
 
         # 为基础模型准备验证集
@@ -667,6 +667,8 @@ class MetaLabelingModel(BaseEstimator):
         # 同时评估基础模型
         primary_preds = self.primary_model.predict(X)
         primary_accuracy = accuracy_score(y, primary_preds)
+        primary_report = classification_report(y, primary_preds)
+        primary_conf_matrix = confusion_matrix(y, primary_preds)
 
         results["primary_accuracy"] = primary_accuracy
 
@@ -675,6 +677,9 @@ class MetaLabelingModel(BaseEstimator):
         results["meta_improvement"] = improvement
 
         logger.info(f"基础模型准确率: {primary_accuracy:.6f}")
+        logger.info(f"基础模型分类报告:\n{primary_report}")
+        logger.info(f"基础模型混淆矩阵:\n{primary_conf_matrix}")
+
         logger.info(
             f"元模型相对改进: {improvement:.6f} ({improvement/primary_accuracy*100:.2f}%)"
         )
@@ -743,36 +748,36 @@ class MetaLabelingModel(BaseEstimator):
         )
 
         # 如果预测数据框包含基础模型的预测，也评估基础模型的交易策略
-        if "primary_predicted" in pred_df.columns:
-            primary_df = pred_df.copy()
-            primary_df["predicted"] = primary_df["primary_predicted"]
+        # if "primary_predicted" in pred_df.columns:
+        #     primary_df = pred_df.copy()
+        #     primary_df["predicted"] = primary_df["primary_predicted"]
 
-            primary_results = evaluate_daily_classification_trading_strategy(
-                prediction_df=primary_df,
-                transaction_cost=transaction_cost,
-            )
+        #     primary_results = evaluate_daily_classification_trading_strategy(
+        #         prediction_df=primary_df,
+        #         transaction_cost=transaction_cost,
+        #     )
 
-            # 添加基础模型结果供比较
-            trading_results["primary_model_results"] = primary_results
+        #     # 添加基础模型结果供比较
+        #     trading_results["primary_model_results"] = primary_results
 
-            # 比较元模型和基础模型
-            trading_results["meta_vs_primary"] = {
-                "cumulative_return_diff": trading_results["cumulative_return"]
-                - primary_results["cumulative_return"],
-                "win_ratio_diff": trading_results["win_ratio"]
-                - primary_results["win_ratio"],
-                "max_drawdown_diff": trading_results["max_drawdown"]
-                - primary_results["max_drawdown"],
-                "sharpe_ratio_diff": trading_results["sharpe_ratio"]
-                - primary_results["sharpe_ratio"],
-            }
+        #     # 比较元模型和基础模型
+        #     trading_results["meta_vs_primary"] = {
+        #         "cumulative_return_diff": trading_results["cumulative_return"]
+        #         - primary_results["cumulative_return"],
+        #         "win_ratio_diff": trading_results["win_ratio"]
+        #         - primary_results["win_ratio"],
+        #         "max_drawdown_diff": trading_results["max_drawdown"]
+        #         - primary_results["max_drawdown"],
+        #         "sharpe_ratio_diff": trading_results["sharpe_ratio"]
+        #         - primary_results["sharpe_ratio"],
+        #     }
 
-            logger.info(
-                f"元模型累计收益: {trading_results['cumulative_return']:.4f} vs 基础模型: {primary_results['cumulative_return']:.4f}"
-            )
-            logger.info(
-                f"元模型Sharpe比率: {trading_results['sharpe_ratio']:.4f} vs 基础模型: {primary_results['sharpe_ratio']:.4f}"
-            )
+        #     logger.info(
+        #         f"元模型累计收益: {trading_results['cumulative_return']:.4f} vs 基础模型: {primary_results['cumulative_return']:.4f}"
+        #     )
+        #     logger.info(
+        #         f"元模型Sharpe比率: {trading_results['sharpe_ratio']:.4f} vs 基础模型: {primary_results['sharpe_ratio']:.4f}"
+        #     )
 
         # 绘制信号图
         try:
@@ -961,7 +966,7 @@ def main():
     model = MetaLabelingModel(
         primary_model_params=primary_model_params,
         meta_model_params=meta_model_params,
-        meta_threshold=0.7,
+        meta_threshold=config.meta_threshold,
         meta_training_method="binary",  # 针对做多做空分别训练元模型
     )
 

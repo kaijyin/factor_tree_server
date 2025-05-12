@@ -168,6 +168,7 @@ def analyze_feature_importance(
 def process_single_day(day_df, transaction_cost=0.0005):
     """
     处理单天的交易数据，只在当天开仓和平仓，不跨天持仓
+    实现加仓和全仓位平仓的交易策略
 
     Args:
         day_df: 单天的DataFrame数据
@@ -181,17 +182,19 @@ def process_single_day(day_df, transaction_cost=0.0005):
     df["timestamp"] = pd.to_datetime(df["timestamp"])
     # 重置索引,从0开始
     df = df.reset_index(drop=True)
-    # print(f"head: {df.head()}, tail: {df.tail()}")
 
     # 初始化列
     df["position"] = 0  # 当前持仓：1=多头，-1=空头，0=不持仓
-    df["entry_price"] = 0.0  # 开仓价格
-    df["entry_time"] = pd.NaT  # 开仓时间
+    df["position_count"] = 0  # 当前持仓次数
+    df["entry_price"] = 0.0  # 开仓价格(加权平均)
+    df["entry_time"] = pd.NaT  # 首次开仓时间
+    df["last_entry_time"] = pd.NaT  # 最后一次加仓时间
     df["exit_price"] = 0.0  # 平仓价格
     df["exit_time"] = pd.NaT  # 平仓时间
     df["trade_return"] = 0.0  # 交易收益率
     df["trade_cost"] = 0.0  # 交易成本
     df["reason"] = ""  # 平仓原因
+    df["signal_confidence"] = 0.0  # 添加信号置信度列
 
     # 添加连续信号计数
     df["signal_same"] = (df["predicted"] == df["predicted"].shift(1)).astype(int)
@@ -199,10 +202,20 @@ def process_single_day(day_df, transaction_cost=0.0005):
     df["signal_streak"] = df.groupby("signal_group")["signal_same"].cumsum() + 1
 
     # 当前持仓信息
-    position = 0
-    entry_price = 0.0
-    entry_time = None
-    last_trade_time = None
+    position = 0  # 持仓方向
+    position_count = 0  # 持仓次数
+    entries = []  # 记录每次开仓/加仓的[价格, 时间]
+    entry_time = None  # 首次开仓时间
+    last_entry_time = None  # 最后一次加仓时间
+    last_trade_time = None  # 用于交易间隔控制
+    signal_0 = 0
+    signal_1 = 0
+    signal_2 = 0
+
+    # 用于跟踪预测正确的开仓信号置信度
+    correct_signals_confidence = []
+    trade_confidences = []  # 记录每笔交易的置信度
+    trade_results = []  # 记录每笔交易的结果
 
     # 遍历时间点模拟交易
     for i in range(len(df)):
@@ -210,9 +223,16 @@ def process_single_day(day_df, transaction_cost=0.0005):
         current_price = df.iloc[i]["actual_close"]
         signal = df.iloc[i]["predicted"]
         signal_streak = df.iloc[i]["signal_streak"]
+        if signal == -1:
+            signal_0 += 1
+        elif signal == 0:
+            signal_1 += 1
+        elif signal == 1:
+            signal_2 += 1
 
         # 检查是否有足够的置信度
         has_confidence = True
+        current_confidence = 0.0
         if (
             "prob_class_0" in df.columns
             and "prob_class_1" in df.columns
@@ -225,6 +245,14 @@ def process_single_day(day_df, transaction_cost=0.0005):
                 has_confidence = False
             elif signal == 1 and prob_long < config.min_probability:
                 has_confidence = False
+
+            # 记录当前信号的置信度
+            current_confidence = (
+                prob_short
+                if signal == -1
+                else prob_long if signal == 1 else df.iloc[i]["prob_class_1"]
+            )
+            df.loc[i, "signal_confidence"] = current_confidence
 
         # 未持仓时考虑开仓
         if position == 0:
@@ -242,87 +270,142 @@ def process_single_day(day_df, transaction_cost=0.0005):
                 ):
                     # 开仓
                     position = signal
-                    entry_price = current_price
+                    position_count = 1
+                    entries = [
+                        [current_price, current_time, current_confidence]
+                    ]  # 添加置信度到记录
                     entry_time = current_time
+                    last_entry_time = current_time
 
                     # 记录开仓信息
                     df.loc[i, "position"] = position
-                    df.loc[i, "entry_price"] = entry_price
+                    df.loc[i, "position_count"] = position_count
+                    df.loc[i, "entry_price"] = current_price
                     df.loc[i, "entry_time"] = entry_time
+                    df.loc[i, "last_entry_time"] = last_entry_time
                     df.loc[i, "trade_cost"] = transaction_cost
 
-        # 已持仓时考虑平仓
+        # 已持仓时考虑加仓或平仓
         elif position != 0:
-            # 计算当前持仓时间（分钟）
-            holding_time = (current_time - entry_time).total_seconds() / 60
-
-            # 计算当前收益率（考虑做多和做空）
+            # 计算当前持仓时间（分钟）- 从最后一次加仓开始计算
+            holding_time = (current_time - last_entry_time).total_seconds() / 60
+            # 2. 计算当前总体收益率（考虑做多和做空）
+            avg_entry_price = sum(entry[0] for entry in entries) / len(entries)
             if position == 1:  # 多头
-                current_return = (current_price / entry_price) - 1
+                current_return = (current_price / avg_entry_price) - 1
             else:  # 空头
-                current_return = 1 - (current_price / entry_price)
+                current_return = 1 - (current_price / avg_entry_price)
 
-            # 检查平仓条件
-            close_position = False
-            reason = ""
-
-            # 1. 止盈
-            if current_return >= config.take_profit:
-                close_position = True
-                reason = "止盈"
-
-            # 2. 止损
-            elif current_return <= -config.max_drawdown:
-                close_position = True
-                reason = "止损"
-
-            # 3. 最大持仓时间
-            elif holding_time >= config.max_hold_time:
-                close_position = True
-                reason = "到期平仓"
-
-            # 4. 反向信号（如果信号与当前持仓方向相反且满足条件）
-            elif (
-                signal == -position
-                and signal_streak >= config.min_signal_count
-                and has_confidence
+            # 1. 检查是否为相同方向的信号(加仓条件)
+            if (
+                signal == position  # 信号方向与持仓方向一致
+                and current_return > 0  # 当前收益率大于0
+                and signal_streak >= config.min_signal_count  # 连续信号次数满足要求
+                and has_confidence  # 置信度足够
+                and (current_time - last_entry_time).total_seconds() / 60
+                >= config.min_signal_interval  # 距离上次加仓时间足够
             ):
-                close_position = True
-                reason = "反向信号"
+                # 执行加仓
+                position_count += 1
+                entries.append(
+                    [current_price, current_time, current_confidence]
+                )  # 添加置信度到记录
+                last_entry_time = current_time
 
-            # 5. 强制日内平仓 - 当前时点是当天最后一个时间点
-            elif i == len(df) - 1:
-                close_position = True
-                reason = "日内强制平仓"
+                # 计算加权平均持仓价格
+                avg_entry_price = sum(entry[0] for entry in entries) / len(entries)
 
-            # 执行平仓
-            if close_position:
-                # 记录平仓信息
-                df.loc[i, "position"] = 0
-                df.loc[i, "exit_price"] = current_price
-                df.loc[i, "exit_time"] = current_time
-                df.loc[i, "trade_cost"] += transaction_cost  # 加上平仓成本
-                df.loc[i, "reason"] = reason
-
-                # 计算交易收益
-                if position == 1:  # 多头平仓
-                    df.loc[i, "trade_return"] = (
-                        (current_price / entry_price) - 1 - df.loc[i, "trade_cost"]
-                    )
-                else:  # 空头平仓
-                    df.loc[i, "trade_return"] = (
-                        1 - (current_price / entry_price) - df.loc[i, "trade_cost"]
-                    )
-
-                # 更新交易状态
-                position = 0
-                last_trade_time = current_time
-                # logger.info(
-                #     f"平仓时间: {current_time}, 平仓价格: {current_price}, 平仓收益: {df.loc[i, 'trade_return']:.4f}, 原因: {reason}"
-                # )
-            else:
-                # 如果不平仓，则继续持有
+                # 更新记录
                 df.loc[i, "position"] = position
+                df.loc[i, "position_count"] = position_count
+                df.loc[i, "entry_price"] = avg_entry_price
+                df.loc[i, "last_entry_time"] = last_entry_time
+                df.loc[i, "trade_cost"] += transaction_cost  # 加仓也产生交易成本
+
+            else:
+                # 3. 检查平仓条件
+                close_position = False
+                reason = ""
+
+                # a. 止盈
+                if current_return >= config.take_profit:
+                    close_position = True
+                    reason = "止盈"
+
+                # b. 止损
+                elif current_return <= -config.max_drawdown:
+                    close_position = True
+                    reason = "止损"
+
+                # c. 最大持仓时间 - 从最后一次加仓开始计算
+                elif holding_time >= config.max_hold_time:
+                    close_position = True
+                    reason = "到期平仓"
+
+                # d. 反向信号（如果信号与当前持仓方向相反且满足条件）
+                elif (
+                    signal == -position
+                    and signal_streak >= config.min_signal_count
+                    and has_confidence
+                ):
+                    close_position = True
+                    reason = "反向信号"
+
+                # e. 强制日内平仓 - 当前时点是当天最后一个时间点
+                elif i == len(df) - 1:
+                    close_position = True
+                    reason = "日内强制平仓"
+
+                # 执行平仓
+                if close_position:
+                    # 记录平仓信息
+                    df.loc[i, "position"] = 0
+                    df.loc[i, "position_count"] = 0
+                    df.loc[i, "exit_price"] = current_price
+                    df.loc[i, "exit_time"] = current_time
+                    df.loc[i, "trade_cost"] += (
+                        transaction_cost * position_count
+                    )  # 每个仓位都产生平仓成本
+                    df.loc[i, "reason"] = reason
+
+                    # 计算总交易收益 - 考虑所有仓位
+                    trade_return = 0
+                    if position == 1:  # 多头平仓
+                        trade_return = (
+                            (current_price / avg_entry_price)
+                            - 1
+                            - df.loc[i, "trade_cost"]
+                        ) * position_count  # 按仓位数量缩放收益
+                    else:  # 空头平仓
+                        trade_return = (
+                            1
+                            - (current_price / avg_entry_price)
+                            - df.loc[i, "trade_cost"]
+                        ) * position_count  # 按仓位数量缩放收益
+
+                    df.loc[i, "trade_return"] = trade_return
+
+                    # 记录交易置信度和结果，用于计算平均正确预测置信度
+                    avg_confidence = sum(entry[2] for entry in entries) / len(entries)
+                    trade_confidences.append(avg_confidence)
+                    trade_results.append(trade_return > 0)
+
+                    # 如果交易有盈利，则记录开仓信号的置信度
+                    if trade_return > 0:
+                        # 添加所有参与交易的信号置信度
+                        correct_signals_confidence.extend(
+                            [entry[2] for entry in entries]
+                        )
+
+                    # 更新交易状态
+                    position = 0
+                    position_count = 0
+                    entries = []
+                    last_trade_time = current_time
+                else:
+                    # 如果不平仓，则继续持有
+                    df.loc[i, "position"] = position
+                    df.loc[i, "position_count"] = position_count
 
     # 计算当天交易统计
     trades = df[df["trade_return"] != 0].copy()
@@ -337,12 +420,23 @@ def process_single_day(day_df, transaction_cost=0.0005):
     df["period_return"] = df["actual_close"].pct_change(fill_method=None).fillna(0)
     df["cum_actual"] = (1 + df["period_return"]).cumprod() - 1
 
-    # logger.info(
-    #     f"日期 {df['timestamp'].dt.date.iloc[0]} 处理完成，交易次数: {total_trades}，收益率: {df['cum_strategy'].iloc[-1]:.4f}"
-    # )
+    # 计算预测正确的开仓信号的平均置信度
+    avg_correct_signal_confidence = 0.0
+    if correct_signals_confidence:
+        avg_correct_signal_confidence = sum(correct_signals_confidence) / len(
+            correct_signals_confidence
+        )
+
+    # 计算所有信号的平均置信度，用于比较
+    avg_signal_confidence = 0.0
+    if trade_confidences:
+        avg_signal_confidence = sum(trade_confidences) / len(trade_confidences)
 
     # 计算当天交易统计
     stats = {
+        "signal_0": signal_0,
+        "signal_1": signal_1,
+        "signal_2": signal_2,
         "date": df["timestamp"].dt.date.iloc[0],
         "total_trades": total_trades,
         "win_trades": (
@@ -363,6 +457,13 @@ def process_single_day(day_df, transaction_cost=0.0005):
         ),
         "daily_return": df["cum_strategy"].iloc[-1] if len(df) > 0 else 0,
         "benchmark_return": df["cum_actual"].iloc[-1] if len(df) > 0 else 0,
+        "avg_correct_signal_confidence": avg_correct_signal_confidence,  # 新增：正确预测的平均置信度
+        "avg_signal_confidence": avg_signal_confidence,  # 新增：所有信号的平均置信度
+        "correct_confidence_ratio": (
+            len(correct_signals_confidence) / len(trade_confidences)
+            if trade_confidences
+            else 0
+        ),  # 新增：正确预测的信号比例
     }
 
     # 添加平仓原因统计
@@ -370,6 +471,264 @@ def process_single_day(day_df, transaction_cost=0.0005):
         reason_counts = trades["reason"].value_counts()
         for reason, count in reason_counts.items():
             stats[f"reason_{reason}"] = count
+
+    return df, stats
+
+
+def process_single_day(day_df, transaction_cost=0.0005):
+    """
+    处理单天的交易数据，只在当天开仓和平仓，不跨天持仓
+    实现独立仓位管理，每个仓位有自己的止盈止损条件
+
+    Args:
+        day_df: 单天的DataFrame数据
+        transaction_cost: 交易成本（单边）
+
+    Returns:
+        处理后的当天结果DataFrame和交易统计信息
+    """
+    # 复制DataFrame以避免修改原始数据
+    df = day_df.copy()
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    # 重置索引,从0开始
+    df = df.reset_index(drop=True)
+
+    # 初始化列
+    df["position_count"] = 0  # 活跃仓位数量
+    df["long_positions"] = 0  # 多头仓位数量
+    df["short_positions"] = 0  # 空头仓位数量
+    df["trade_return"] = 0.0  # 该时间点的交易收益率
+    df["trade_cost"] = 0.0  # 该时间点的交易成本
+    df["close_count"] = 0  # 该时间点平仓的仓位数量
+    df["reason"] = ""  # 平仓原因(多个原因用逗号分隔)
+
+    # 活跃仓位列表，每个仓位是一个字典
+    active_positions = []
+
+    # 用于统计的变量
+    signal_0 = 0
+    signal_1 = 0
+    signal_2 = 0
+    total_closed_positions = 0
+    total_winning_trades = 0
+    total_losing_trades = 0
+    winning_returns = []
+    losing_returns = []
+    reasons = {}
+
+    # 用于跟踪预测正确的开仓信号置信度
+    correct_signals_confidence = []
+    trade_confidences = []  # 记录每笔交易的置信度
+    trade_results = []  # 记录每笔交易的结果
+
+    # 遍历时间点模拟交易
+    for i in range(len(df)):
+        current_time = df.iloc[i]["timestamp"]
+        current_price = df.iloc[i]["actual_close"]
+        signal = df.iloc[i]["predicted"]
+
+        # 统计信号
+        if signal == -1:
+            signal_0 += 1
+        elif signal == 0:
+            signal_1 += 1
+        elif signal == 1:
+            signal_2 += 1
+
+        # 检查是否有足够的置信度
+        has_confidence = True
+        current_confidence = 0.0
+        if (
+            "prob_class_0" in df.columns
+            and "prob_class_1" in df.columns
+            and "prob_class_2" in df.columns
+        ):
+            prob_short = df.iloc[i]["prob_class_0"]  # 做空概率
+            prob_long = df.iloc[i]["prob_class_2"]  # 做多概率
+
+            if signal == -1 and prob_short < config.min_probability:
+                has_confidence = False
+            elif signal == 1 and prob_long < config.min_probability:
+                has_confidence = False
+
+            # 记录当前信号的置信度
+            current_confidence = (
+                prob_short
+                if signal == -1
+                else prob_long if signal == 1 else df.iloc[i]["prob_class_1"]
+            )
+
+        # 1. 检查信号是否可以开仓
+        if signal != 0 and has_confidence:
+            # 开仓
+            new_position = {
+                "direction": signal,  # 1=多头, -1=空头
+                "entry_price": current_price,
+                "entry_time": current_time,
+                "confidence": current_confidence,
+                "position_id": len(active_positions),  # 唯一标识符
+            }
+            active_positions.append(new_position)
+
+            # 记录交易成本
+            df.loc[i, "trade_cost"] += transaction_cost
+
+        # 2. 更新仓位计数
+        long_count = sum(1 for pos in active_positions if pos["direction"] == 1)
+        short_count = sum(1 for pos in active_positions if pos["direction"] == -1)
+        df.loc[i, "position_count"] = len(active_positions)
+        df.loc[i, "long_positions"] = long_count
+        df.loc[i, "short_positions"] = short_count
+
+        # 3. 检查每个活跃仓位是否需要平仓
+        closed_positions = []
+        time_closed = []
+        profit_closed = []
+        loss_closed = []
+        reasons_list = []
+
+        for pos_idx, position in enumerate(active_positions):
+            # 计算持仓时间（分钟）
+            holding_time = (current_time - position["entry_time"]).total_seconds() / 60
+
+            # 计算当前收益率
+            if position["direction"] == 1:  # 多头
+                current_return = (current_price / position["entry_price"]) - 1
+            else:  # 空头
+                current_return = 1 - (current_price / position["entry_price"])
+
+            # 检查平仓条件
+            close_position = False
+            reason = ""
+
+            # a. 止盈
+            if current_return >= config.take_profit:
+                close_position = True
+                reason = "止盈"
+
+            # b. 止损
+            elif current_return <= -config.max_drawdown:
+                close_position = True
+                reason = "止损"
+
+            # c. 最大持仓时间
+            elif holding_time >= config.max_hold_time:
+                close_position = True
+                reason = "到期平仓"
+
+            # d. 强制日内平仓 - 当前时点是当天最后一个时间点
+            elif i == len(df) - 1:
+                close_position = True
+                reason = "日内强制平仓"
+
+            # 执行平仓
+            if close_position:
+                # 计算交易收益和成本
+                trade_return = current_return - transaction_cost
+
+                # 记录交易结果
+                position["exit_price"] = current_price
+                position["exit_time"] = current_time
+                position["return"] = trade_return
+                position["reason"] = reason
+
+                # 更新统计数据
+                total_closed_positions += 1
+                if trade_return > 0:
+                    total_winning_trades += 1
+                    winning_returns.append(trade_return)
+                else:
+                    total_losing_trades += 1
+                    losing_returns.append(trade_return)
+
+                # 更新原因统计
+                if reason in reasons:
+                    reasons[reason] += 1
+                else:
+                    reasons[reason] = 1
+
+                # 记录平仓信息
+                df.loc[i, "trade_return"] += trade_return
+                df.loc[i, "trade_cost"] += transaction_cost
+
+                # 记录交易置信度和结果
+                trade_confidences.append(position["confidence"])
+                trade_results.append(trade_return > 0)
+
+                # 如果交易有盈利，则记录开仓信号的置信度
+                if trade_return > 0:
+                    correct_signals_confidence.append(position["confidence"])
+
+                # 标记要删除的位置
+                closed_positions.append(pos_idx)
+                time_closed.append(holding_time)
+                if trade_return > 0:
+                    profit_closed.append(trade_return)
+                else:
+                    loss_closed.append(trade_return)
+                reasons_list.append(reason)
+
+        # 从活跃仓位中移除已平仓的位置（从大到小排序，避免索引问题）
+        for idx in sorted(closed_positions, reverse=True):
+            del active_positions[idx]
+
+        # 更新平仓统计
+        if closed_positions:
+            df.loc[i, "close_count"] = len(closed_positions)
+            df.loc[i, "reason"] = ", ".join(reasons_list)
+
+    # 计算当天交易统计
+    trades = df[df["trade_return"] != 0].copy()
+    total_trades = total_closed_positions
+
+    # 计算当天累积收益
+    df["strategy_return"] = df["trade_return"]
+    df["cum_strategy"] = (1 + df["strategy_return"]).cumprod() - 1
+
+    # 计算基准收益（买入持有）
+    df["period_return"] = df["actual_close"].pct_change(fill_method=None).fillna(0)
+    df["cum_actual"] = (1 + df["period_return"]).cumprod() - 1
+
+    # 计算预测正确的开仓信号的平均置信度
+    avg_correct_signal_confidence = 0.0
+    if correct_signals_confidence:
+        avg_correct_signal_confidence = sum(correct_signals_confidence) / len(
+            correct_signals_confidence
+        )
+
+    # 计算所有信号的平均置信度，用于比较
+    avg_signal_confidence = 0.0
+    if trade_confidences:
+        avg_signal_confidence = sum(trade_confidences) / len(trade_confidences)
+
+    # 计算当天交易统计
+    stats = {
+        "signal_0": signal_0,
+        "signal_1": signal_1,
+        "signal_2": signal_2,
+        "date": df["timestamp"].dt.date.iloc[0],
+        "total_trades": total_trades,
+        "win_trades": total_winning_trades,
+        "loss_trades": total_losing_trades,
+        "avg_win": np.mean(winning_returns) if winning_returns else 0,
+        "avg_loss": np.mean(losing_returns) if losing_returns else 0,
+        "daily_return": df["cum_strategy"].iloc[-1] if len(df) > 0 else 0,
+        "benchmark_return": df["cum_actual"].iloc[-1] if len(df) > 0 else 0,
+        "avg_correct_signal_confidence": avg_correct_signal_confidence,
+        "avg_signal_confidence": avg_signal_confidence,
+        "correct_confidence_ratio": (
+            len(correct_signals_confidence) / len(trade_confidences)
+            if trade_confidences
+            else 0
+        ),
+        "max_positions": df["position_count"].max(),
+        "max_long_positions": df["long_positions"].max(),
+        "max_short_positions": df["short_positions"].max(),
+    }
+
+    # 添加平仓原因统计
+    for reason, count in reasons.items():
+        stats[f"reason_{reason}"] = count
 
     return df, stats
 
@@ -441,6 +800,30 @@ def evaluate_daily_classification_trading_strategy(
 
     # 创建每日统计数据框
     stats_df = pd.DataFrame(all_stats)
+    singnal_0 = stats_df["signal_0"].sum()
+    singnal_1 = stats_df["signal_1"].sum()
+    singnal_2 = stats_df["signal_2"].sum()
+    logger.info(f"信号统计: 0: {singnal_0}, 1: {singnal_1}, 2: {singnal_2}")
+    #     "avg_correct_signal_confidence": avg_correct_signal_confidence,
+    # "avg_signal_confidence": avg_signal_confidence,
+    # "correct_confidence_ratio": (
+    #     len(correct_signals_confidence) / len(trade_confidences)
+    #     if trade_confidences
+    #     else 0
+    # ),
+    avg_correct_signal_confidence = (stats_df["avg_correct_signal_confidence"]).mean()
+    avg_signal_confidence = (stats_df["avg_signal_confidence"]).mean()
+    correct_confidence_ratio = (
+        (stats_df["correct_confidence_ratio"] * stats_df["total_trades"]).sum()
+        / stats_df["total_trades"].sum()
+        if stats_df["total_trades"].sum() > 0
+        else 0
+    )
+    logger.info(
+        f"平均正确信号置信度: {avg_correct_signal_confidence:.4f}, "
+        f"平均信号置信度: {avg_signal_confidence:.4f}, "
+        f"正确置信度比例: {correct_confidence_ratio:.4f}"
+    )
 
     # 计算整体策略统计
     total_trades = stats_df["total_trades"].sum()
@@ -634,7 +1017,7 @@ def evaluate_daily_classification_trading_strategy(
         "max_drawdown": max_drawdown,
         "max_capital_loss": max_capital_loss,
         "max_capital_gain": max_capital_gain,
-        "total_return": cumulative_return,
+        "cumulative_return": cumulative_return,
         "results_df": result_df,
         "stats_df": stats_df,
     }

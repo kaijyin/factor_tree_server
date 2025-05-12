@@ -206,6 +206,23 @@ class LGBMFinanceModel(BaseEstimator):
         # 对分类问题，调整标签 (-1,0,1) -> (0,1,2)
         if is_classification:
             y_mapped = y + 1
+
+            # 如果没有提供样本权重，根据类别比例计算权重
+            if sample_weight is None:
+                # 计算每个类别的样本数量
+                class_counts = np.bincount(y_mapped.astype(int))
+                total_samples = len(y_mapped)
+
+                # 计算每个类别的权重 (反比于样本数量)
+                # 使用总样本数/（类别数*该类别样本数）作为权重
+                n_classes = len(class_counts)
+                class_weights = total_samples / (n_classes * class_counts)
+
+                # 为每个样本分配权重
+                sample_weight = np.array([class_weights[int(cls)] for cls in y_mapped])
+
+                logger.info(f"类别分布: {dict(zip(range(-1, 2), class_counts))}")
+                logger.info(f"计算的类别权重: {dict(zip(range(-1, 2), class_weights))}")
         else:
             y_mapped = y.copy()
 
