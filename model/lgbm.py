@@ -126,6 +126,8 @@ class LGBMFinanceModel(BaseEstimator):
             "reg_lambda": self.reg_lambda,
             "random_state": self.random_state,
             "verbose": self.verbose,
+            "deterministic": True,  # 强制使用确定性算法
+            "force_col_wise": True,  # 避免特征并行导致的不确定性
         }
 
         # 根据任务类型添加参数
@@ -816,6 +818,7 @@ def main():
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
         generate_features=True,
+        force_recache=True,
     )
 
     # 创建对应类型的模型
@@ -831,7 +834,7 @@ def main():
     # 用训练数据拆分出验证集
     X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
     y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
-    X_test, y_test = data["X_test"], data["y_test"]
+    X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
 
     # 训练模型
     logger.info("开始训练LGBMFinance模型...")
@@ -842,9 +845,9 @@ def main():
     evaluation_results = model.evaluate(
         X_test,
         y_test,
-        actual_return=data["actual_return"],
-        actual_close=data["actual_close"],
-        timestamp=data["timestamp"],
+        actual_return=data["test_data"]["actual_return"],
+        actual_close=data["test_data"]["actual_close"],
+        timestamp=data["test_data"]["timestamp"],
     )
 
     # 评估交易策略

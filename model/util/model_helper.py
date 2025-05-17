@@ -25,6 +25,204 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def analyze_confidence_accuracy(df, output_dir=None):
+    """
+    分析模型在不同置信度区间的信号(-1 or 1)的平均正确率
+
+    Args:
+        df: 预测结果DataFrame，需包含predicted、actual、prob_class_0、prob_class_2列
+        output_dir: 输出目录，如果指定则保存结果和图表
+
+    Returns:
+        DataFrame: 包含各置信度区间分析数据
+    """
+    import numpy as np
+    import pandas as pd
+    import matplotlib.pyplot as plt
+    import os
+
+    # 检查必要的列是否存在
+    required_cols = ["predicted", "actual", "prob_class_0", "prob_class_2"]
+    if not all(col in df.columns for col in required_cols):
+        logger.error(f"数据缺少必要列: {required_cols}")
+        return None
+
+    # 只选择有信号(-1或1)的行
+    signal_df = df[df["predicted"].isin([-1, 1])].copy()
+
+    # 添加置信度列 - 根据预测信号选择对应的置信度
+    signal_df["confidence"] = signal_df.apply(
+        lambda row: (
+            row["prob_class_0"] if row["predicted"] == -1 else row["prob_class_2"]
+        ),
+        axis=1,
+    )
+
+    # 添加是否预测正确的列
+    signal_df["is_correct"] = signal_df["predicted"] == signal_df["actual"]
+
+    # 定义20个置信度区间，每个区间5%
+    bins = np.linspace(0, 1, 21)  # [0, 0.05, 0.1, ..., 1.0]
+    labels = [
+        f"{int(100*low)}-{int(100*high)}%" for low, high in zip(bins[:-1], bins[1:])
+    ]
+
+    # 给每行数据分配置信度区间
+    signal_df["conf_bin"] = pd.cut(
+        signal_df["confidence"], bins=bins, labels=labels, include_lowest=True
+    )
+
+    # 按区间统计结果
+    stats = []
+
+    # 遍历每个置信度区间
+    for conf_bin in labels:
+        bin_df = signal_df[signal_df["conf_bin"] == conf_bin]
+        total_count = len(bin_df)
+
+        if total_count == 0:
+            stats.append(
+                {
+                    "置信度区间": conf_bin,
+                    "信号总数": 0,
+                    "正确率": float("nan"),
+                    "多头信号数": 0,
+                    "多头正确率": float("nan"),
+                    "空头信号数": 0,
+                    "空头正确率": float("nan"),
+                }
+            )
+            continue
+
+        # 总体统计
+        correct_count = bin_df["is_correct"].sum()
+        accuracy = correct_count / total_count
+
+        # 多头信号统计
+        long_df = bin_df[bin_df["predicted"] == 1]
+        long_count = len(long_df)
+        long_accuracy = long_df["is_correct"].mean() if long_count > 0 else float("nan")
+
+        # 空头信号统计
+        short_df = bin_df[bin_df["predicted"] == -1]
+        short_count = len(short_df)
+        short_accuracy = (
+            short_df["is_correct"].mean() if short_count > 0 else float("nan")
+        )
+
+        stats.append(
+            {
+                "置信度区间": conf_bin,
+                "信号总数": total_count,
+                "正确率": accuracy,
+                "多头信号数": long_count,
+                "多头正确率": long_accuracy,
+                "空头信号数": short_count,
+                "空头正确率": short_accuracy,
+            }
+        )
+
+    # 创建结果数据框
+    result_df = pd.DataFrame(stats)
+    result_df = result_df.set_index("置信度区间")
+
+    # 打印表格结果
+    logger.info("\n不同置信度区间的信号准确率分析:")
+    for idx, row in result_df.iterrows():
+        if np.isnan(row["正确率"]):
+            logger.info(f"{idx}: 无信号")
+            continue
+
+        logger.info(
+            f"{idx}: 总数={row['信号总数']}, 正确率={row['正确率']:.2%} "
+            f"(多头={row['多头信号数']}个, 正确率={row['多头正确率']:.2%}; "
+            f"空头={row['空头信号数']}个, 正确率={row['空头正确率']:.2%})"
+        )
+
+    # 如果指定了输出目录，绘制图表
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+
+        # 保存CSV结果
+        csv_path = os.path.join(output_dir, "confidence_accuracy.csv")
+        result_df.to_csv(csv_path)
+
+        # 创建可视化图表
+        from matplotlib import rcParams
+
+        rcParams["font.family"] = "sans-serif"
+        rcParams["font.sans-serif"] = [
+            "Noto Sans CJK SC",
+            "WenQuanYi Micro Hei",
+            "Microsoft YaHei",
+        ]
+
+        plt.figure(figsize=(14, 8))
+
+        # 绘制柱状图
+        ax = plt.subplot(111)
+        bars = ax.bar(
+            result_df.index,
+            result_df["正确率"],
+            alpha=0.7,
+            color="#1f77b4",
+            label="总体正确率",
+        )
+
+        # 添加多空信号正确率曲线
+        ax.plot(
+            result_df.index,
+            result_df["多头正确率"],
+            "go-",
+            linewidth=2,
+            label="多头信号正确率",
+        )
+        ax.plot(
+            result_df.index,
+            result_df["空头正确率"],
+            "ro-",
+            linewidth=2,
+            label="空头信号正确率",
+        )
+
+        # 添加随机基准线
+        ax.axhline(
+            y=0.5, color="gray", linestyle="--", alpha=0.7, label="随机基准(50%)"
+        )
+
+        # 添加数据标签
+        for i, bar in enumerate(bars):
+            height = bar.get_height()
+            if not np.isnan(height):
+                count = result_df["信号总数"].iloc[i]
+                ax.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    height + 0.02,
+                    f"{height:.2f}\n({count}个)",
+                    ha="center",
+                    va="bottom",
+                    fontsize=9,
+                )
+
+        # 设置图表样式
+        plt.title("不同置信度区间的信号预测准确率", fontsize=15)
+        plt.xlabel("置信度区间", fontsize=12)
+        plt.ylabel("正确率", fontsize=12)
+        plt.xticks(rotation=45)
+        plt.ylim(0, 1.05)
+        plt.grid(True, linestyle="--", alpha=0.6)
+        plt.legend(loc="best")
+        plt.tight_layout()
+
+        # 保存图表
+        plt.savefig(os.path.join(output_dir, "confidence_accuracy.png"), dpi=300)
+        plt.close()
+
+        logger.info(f"置信度区间分析结果已保存到: {output_dir}")
+
+    return result_df
+
+
 def analyze_feature_importance(
     model,
     feature_names=None,
@@ -217,6 +415,9 @@ def process_single_day(day_df, transaction_cost=0.0005):
     trade_confidences = []  # 记录每笔交易的置信度
     trade_results = []  # 记录每笔交易的结果
 
+    only_long = config.only_direct == "long"
+    only_short = config.only_direct != "long"
+
     # 遍历时间点模拟交易
     for i in range(len(df)):
         current_time = df.iloc[i]["timestamp"]
@@ -241,9 +442,17 @@ def process_single_day(day_df, transaction_cost=0.0005):
             prob_short = df.iloc[i]["prob_class_0"]  # 做空概率
             prob_long = df.iloc[i]["prob_class_2"]  # 做多概率
 
-            if signal == -1 and prob_short < config.min_probability:
+            if signal == -1 and (
+                prob_short < config.min_probability
+                or prob_short > config.max_probability
+                or only_long
+            ):
                 has_confidence = False
-            elif signal == 1 and prob_long < config.min_probability:
+            elif signal == 1 and (
+                prob_long < config.min_probability
+                or prob_long > config.max_probability
+                or only_short
+            ):
                 has_confidence = False
 
             # 记录当前信号的置信度
@@ -524,6 +733,9 @@ def process_single_day2(day_df, transaction_cost=0.0005):
     trade_confidences = []  # 记录每笔交易的置信度
     trade_results = []  # 记录每笔交易的结果
 
+    only_long = config.only_direct == "long"
+    only_short = config.only_direct != "long"
+
     # 遍历时间点模拟交易
     for i in range(len(df)):
         current_time = df.iloc[i]["timestamp"]
@@ -549,9 +761,17 @@ def process_single_day2(day_df, transaction_cost=0.0005):
             prob_short = df.iloc[i]["prob_class_0"]  # 做空概率
             prob_long = df.iloc[i]["prob_class_2"]  # 做多概率
 
-            if signal == -1 and prob_short < config.min_probability:
+            if signal == -1 and (
+                prob_short < config.min_probability
+                or prob_short > config.max_probability
+                or only_long
+            ):
                 has_confidence = False
-            elif signal == 1 and prob_long < config.min_probability:
+            elif signal == 1 and (
+                prob_long < config.min_probability
+                or prob_long > config.max_probability
+                or only_short
+            ):
                 has_confidence = False
 
             # 记录当前信号的置信度
@@ -882,12 +1102,15 @@ def evaluate_daily_classification_trading_strategy(
     all_results = []
     all_stats = []
 
+    if config.use_strategy == "all":
+        func = process_single_day2
+    else:
+        func = process_single_day
+
     with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
         # 提交所有日期的计算任务
         future_to_date = {
-            executor.submit(
-                process_single_day, df[df["date"] == date], transaction_cost
-            ): date
+            executor.submit(func, df[df["date"] == date], transaction_cost): date
             for date in all_dates
         }
 
@@ -1112,7 +1335,10 @@ def evaluate_daily_classification_trading_strategy(
     )
 
     plot_daily_signals(df, output_dir=os.path.join(config.modeldir, "signal_days"))
-
+    #  在模型评估后调用
+    analyze_confidence_accuracy(
+        df, output_dir=os.path.join(config.modeldir, "confidence_analysis")
+    )
     # 返回结果
     return {
         "total_trades": total_trades,

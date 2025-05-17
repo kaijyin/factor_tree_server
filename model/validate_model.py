@@ -103,10 +103,6 @@ def evaluate_model_trading():
     # 加载模型和元数据
     model, feature_names, prediction_type, used_factors = load_model_and_metadata()
 
-    logger.info(
-        f"开始在新时间段评估模型交易表现... ({config.eval_start_date} 到 {config.eval_end_date})"
-    )
-
     # 加载评估数据
     data_loader = FactorDataLoader(
         start_month=config.eval_start_month,
@@ -141,10 +137,10 @@ def evaluate_model_trading():
 
     # 保存评估结果摘要
     evaluation_summary = {
-        "evaluation_period": {
-            "start_date": config.eval_start_date,
-            "end_date": config.eval_end_date,
-        },
+        # "evaluation_period": {
+        #     "start_date": config.eval_start_date,
+        #     "end_date": config.eval_end_date,
+        # },
         "trading_results": {
             "total_trades": trading_results["total_trades"],
             "win_ratio": float(trading_results["win_ratio"]),

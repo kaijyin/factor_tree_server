@@ -88,7 +88,6 @@ class FactorDataLoader:
 
         logger.info(f"总共 {len(self.expression_mapping)} 个因子表达式")
 
-
     def split_train_val(self, data, val_size=0.2):
         """
         将时间序列数据拆分为训练集和验证集
@@ -707,11 +706,13 @@ class FactorDataLoader:
             data = {
                 "X_all": train_features,
                 "y_all": train_df["target"].values,
-                "X_test": test_features,
-                "y_test": test_df["target"].values,
-                "actual_return": test_df["actual_return"].values,
-                "actual_close": test_df["actual_close"].values,
-                "timestamp": test_df["timestamp"].values,
+                "test_data": {
+                    "X_test": test_features,
+                    "y_test": test_df["target"].values,
+                    "actual_return": test_df["actual_return"].values,
+                    "actual_close": test_df["actual_close"].values,
+                    "timestamp": test_df["timestamp"].values,
+                },
                 "feature_names": feature_columns,
                 "prediction_type": prediction_type,
             }

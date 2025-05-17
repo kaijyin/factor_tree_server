@@ -1233,9 +1233,11 @@ def main():
         )
 
     # 获取模型训练所需数据
-    X_train, y_train = data["X_train"], data["y_train"]
-    X_val, y_val = data["X_val"], data["y_val"]
-    X_test, y_test = data["X_test"], data["y_test"]
+    X_all, y_all = data["X_all"], data["y_all"]
+    # 用训练数据拆分出验证集
+    X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
+    y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
+    X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
 
     # 训练模型
     logger.info("开始训练Double Ensemble模型...")
@@ -1245,9 +1247,9 @@ def main():
     evaluation_results = model.evaluate(
         X_test,
         y_test,
-        actual_return=data["actual_return"],
-        actual_close=data["actual_close"],
-        timestamp=data["timestamp"],
+        actual_return=data["test_data"]["actual_return"],
+        actual_close=data["test_data"]["actual_close"],
+        timestamp=data["test_data"]["timestamp"],
     )
 
     # 评估交易策略
