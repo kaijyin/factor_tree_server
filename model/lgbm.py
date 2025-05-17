@@ -175,7 +175,7 @@ class LGBMFinanceModel(BaseEstimator):
 
         return grad.flatten(), hess.flatten()
 
-    def fit(self, X, y, sample_weight=None, eval_set=None):
+    def fit(self, X, y, eval_set, sample_weight=None):
         """
         训练LGBMFinance模型
 
@@ -264,6 +264,178 @@ class LGBMFinanceModel(BaseEstimator):
         self.model = lgb.train(
             params,
             dtrain,
+            num_boost_round=self.epochs,
+            valid_sets=valid_sets,
+            valid_names=valid_names,
+            callbacks=callbacks,
+        )
+
+        # 计算特征重要性
+        self.feature_importance_ = pd.Series(
+            self.model.feature_importance(importance_type="gain"),
+            index=self.feature_names,
+        )
+
+        return self
+
+    def fit2(self, X, y, sample_weight=None):
+        """
+        训练LGBMFinance模型，支持自动超参数优化
+
+        Args:
+            X: 特征数据
+            y: 目标变量
+            sample_weight: 样本权重
+            eval_set: 评估集 (不使用，改用内部时间序列分割)
+
+        Returns:
+            self: 训练好的模型实例
+        """
+        import optuna
+        from sklearn.model_selection import TimeSeriesSplit
+
+        is_classification = self.prediction_type == "classification"
+
+        self.feature_names = X.columns.tolist()
+
+        # 确保y是pandas Series
+        if not isinstance(y, pd.Series):
+            if len(y.shape) > 1 and y.shape[1] == 1:
+                y = y.flatten()
+            y = pd.Series(y, index=X.index)
+
+        # 对分类问题，调整标签 (-1,0,1) -> (0,1,2)
+        if is_classification:
+            y_mapped = y + 1
+            # 样本权重逻辑保持不变...
+        else:
+            y_mapped = y.copy()
+
+        # 执行时间序列贝叶斯超参数优化
+        logger.info("开始执行时间序列交叉验证和贝叶斯超参数优化...")
+
+        # 定义超参数搜索空间
+        def objective(trial):
+            # 定义参数搜索空间
+            param = {
+                "learning_rate": trial.suggest_float(
+                    "learning_rate", 0.01, 0.3, log=True
+                ),
+                "num_leaves": trial.suggest_int("num_leaves", 20, 150),
+                "max_depth": trial.suggest_int("max_depth", 3, 12),
+                "min_child_samples": trial.suggest_int("min_child_samples", 10, 100),
+                "subsample": trial.suggest_float("subsample", 0.5, 1.0),
+                "colsample_bytree": trial.suggest_float("colsample_bytree", 0.5, 1.0),
+                "reg_alpha": trial.suggest_float("reg_alpha", 0.01, 10.0, log=True),
+                "reg_lambda": trial.suggest_float("reg_lambda", 0.01, 10.0, log=True),
+            }
+
+            # 添加任务特定参数
+            if is_classification:
+                param.update(
+                    {
+                        "objective": "multiclass",
+                        "num_class": 3,
+                        "metric": "multi_logloss",
+                        "is_unbalance": True,
+                    }
+                )
+            else:
+                param.update({"objective": "regression", "metric": "rmse"})
+
+            # 设置其他固定参数
+            param.update(
+                {
+                    "random_state": self.random_state,
+                    "verbose": -1,  # 静默模式
+                }
+            )
+
+            # 时间序列交叉验证
+            tscv = TimeSeriesSplit(n_splits=5)
+            scores = []
+
+            for train_idx, val_idx in tscv.split(X):
+                X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
+                y_train, y_val = y_mapped.iloc[train_idx], y_mapped.iloc[val_idx]
+
+                # 为每个分割计算样本权重
+                train_weights = None
+                if is_classification:
+                    # 计算该分割的类别分布
+                    train_class_counts = np.bincount(y_train.astype(int))
+                    total_samples = len(y_train)
+                    n_classes = len(train_class_counts)
+                    # 计算逆频率权重
+                    class_weights = total_samples / (n_classes * train_class_counts)
+                    train_weights = np.array(
+                        [class_weights[int(cls)] for cls in y_train]
+                    )
+
+                # 创建带权重的LightGBM数据集
+                train_data = lgb.Dataset(X_train, label=y_train, weight=train_weights)
+                val_data = lgb.Dataset(X_val, label=y_val, reference=train_data)
+
+                # 训练模型
+                callbacks = [lgb.early_stopping(20)]
+                model = lgb.train(
+                    param,
+                    train_data,
+                    num_boost_round=200,
+                    valid_sets=[val_data],
+                    callbacks=callbacks,
+                )
+
+                # 获取最佳迭代的验证分数
+                scores.append(model.best_score["valid_0"][param["metric"]])
+
+            # 返回平均验证分数
+            return sum(scores) / len(scores)
+
+        # 创建和运行优化研究
+        study = optuna.create_study(
+            direction="minimize", study_name="lgbm_optimization"
+        )
+        study.optimize(objective, n_trials=20)  # 可以调整trials数量
+
+        # 获取最佳参数
+        best_params = study.best_params
+        logger.info(f"贝叶斯优化找到的最佳参数: {best_params}")
+
+        # 更新模型参数
+        for param, value in best_params.items():
+            setattr(self, param, value)
+
+        # 使用优化后的参数获取最终配置
+        params = self._get_lgbm_params()
+        logger.info(f"开始使用优化参数训练LGBMFinance模型...")
+
+        # 创建最终的时间序列验证集
+        tscv = TimeSeriesSplit(n_splits=5)
+        train_idx, valid_idx = list(tscv.split(X))[-1]  # 使用最后一个分割
+        X_train, X_valid = X.iloc[train_idx], X.iloc[valid_idx]
+        y_train, y_valid = y_mapped.iloc[train_idx], y_mapped.iloc[valid_idx]
+
+        dtrain_final = lgb.Dataset(
+            X_train,
+            label=y_train,
+            weight=sample_weight[train_idx] if sample_weight is not None else None,
+        )
+        dvalid = lgb.Dataset(X_valid, label=y_valid, reference=dtrain_final)
+
+        valid_sets = [dtrain_final, dvalid]
+        valid_names = ["train", "valid"]
+
+        # 设置回调
+        callbacks = []
+        if self.early_stopping_rounds:
+            callbacks.append(lgb.early_stopping(self.early_stopping_rounds))
+        callbacks.append(lgb.log_evaluation(20))
+
+        # 训练最终模型
+        self.model = lgb.train(
+            params,
+            dtrain_final,
             num_boost_round=self.epochs,
             valid_sets=valid_sets,
             valid_names=valid_names,
@@ -655,13 +827,16 @@ def main():
         )
 
     # 获取模型训练所需数据
-    X_train, y_train = data["X_train"], data["y_train"]
-    X_val, y_val = data["X_val"], data["y_val"]
+    X_all, y_all = data["X_all"], data["y_all"]
+    # 用训练数据拆分出验证集
+    X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
+    y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
     X_test, y_test = data["X_test"], data["y_test"]
 
     # 训练模型
     logger.info("开始训练LGBMFinance模型...")
     model.fit(X_train, y_train, eval_set=[(X_val, y_val)])
+    # model.fit2(X_all, y_all)
 
     # 评估模型
     evaluation_results = model.evaluate(

@@ -42,11 +42,11 @@ def factor_performance(expression: str, reason: str):
         symbols=config.symbols,
         expression=expression,
         reason=reason,
-        start_date=config.start_date,
-        end_date=config.end_date,
+        start_month=config.start_month,
+        end_month=config.end_month,
         frequency=config.frequency,
         ret_frequency=config.ret_frequency,
-        interval_days=config.bt_interval_days,
+        interval_months=config.bt_interval_months,
     )
     return {
         "ic": ic,
@@ -88,11 +88,11 @@ def factors_performance(
                 symbols=config.symbols,
                 expression=expression,
                 reason=reason,
-                start_date=config.start_date,
-                end_date=config.end_date,
+                start_month=config.start_month,
+                end_month=config.end_month,
                 frequency=config.frequency,
                 ret_frequency=config.ret_frequency,
-                interval_days=config.bt_interval_days,
+                interval_months=config.bt_interval_months,
             )
 
             results.append(
@@ -133,4 +133,4 @@ def factors_performance(
 
 if __name__ == "__main__":
     # Initialize and run the server
-    mcp.run(transport="stdio")
+    mcp.run(transport="stdio", timeout_ms=30000)  # 设置30秒超时

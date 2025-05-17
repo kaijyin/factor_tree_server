@@ -463,29 +463,29 @@ if __name__ == "__main__":
     base_path = os.path.join(config.datadir, config.market_type, "kline")  # 保存路径
 
     # # 按天并行获取并保存数据
-    download_by_day(
-        base_path,
-        config.start_date,
-        config.end_date,
-        config.symbols,
-        config.frequency,
-        config.data_format,
-        config.force_download,
-    )
-    logger.info(
-        f"k线下载完成 base_path:{base_path} start_date:{config.start_date}, end_date:{config.end_date},symbols:{config.symbols}, frequency:{config.frequency}"
-    )
-    # 按月并行获取并保存数据
-    # download_by_month(
+    # download_by_day(
     #     base_path,
-    #     config.start_month,
-    #     config.end_month,
+    #     config.start_date,
+    #     config.end_date,
     #     config.symbols,
     #     config.frequency,
     #     config.data_format,
     #     config.force_download,
     # )
-    # # 下载完成后，输出本轮下载的所有参数信息
     # logger.info(
-    #     f"k线下载完成 base_path:{base_path} start_month:{config.start_month}, end_month:{config.end_month},symbols:{config.symbols}, frequency:{config.frequency}"
+    #     f"k线下载完成 base_path:{base_path} start_date:{config.start_date}, end_date:{config.end_date},symbols:{config.symbols}, frequency:{config.frequency}"
     # )
+    # 按月并行获取并保存数据
+    download_by_month(
+        base_path,
+        config.start_month,
+        config.end_month,
+        config.symbols,
+        config.frequency,
+        config.data_format,
+        config.force_download,
+    )
+    # 下载完成后，输出本轮下载的所有参数信息
+    logger.info(
+        f"k线下载完成 base_path:{base_path} start_month:{config.start_month}, end_month:{config.end_month},symbols:{config.symbols}, frequency:{config.frequency}"
+    )

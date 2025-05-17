@@ -2,7 +2,7 @@ import os
 import config
 import pandas as pd
 from factor_helper import calculate_new_factor_corr, calculate_factors_corr
-from dump_data.factors import sync_factors
+from dump_data.factors import sync_factors_by_month
 import logging
 
 # 配置日志
@@ -39,8 +39,8 @@ def filter_new_feature(
 
     # 配置参数
     symbols = config.symbols
-    start_date = config.factor_start_date
-    end_date = config.factor_end_date
+    start_date = config.factor_start_month
+    end_date = config.factor_end_month
     frequency = config.frequency
     base_path = os.path.join(
         config.datadir, config.market_type, "kline"

@@ -939,12 +939,13 @@ def main():
         classification_threshold=classification_threshold,
         classification_tolerance=classification_tolerance,
         generate_features=True,
-        # force_recache=True,
+        force_recache=True,
     )
 
     # 获取模型训练所需数据
-    X_train, y_train = data["X_train"], data["y_train"]
-    X_val, y_val = data["X_val"], data["y_val"]
+    X_all, y_all = data["X_all"], data["y_all"]
+    X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
+    y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
     X_test, y_test = data["X_test"], data["y_test"]
 
     # 设置模型参数

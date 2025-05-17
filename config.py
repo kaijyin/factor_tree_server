@@ -48,30 +48,29 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
-# symbols = [
-#     "BTC/USDT",
-#     "ETH/USDT",
-#     "BNB/USDT",
-#     "XRP/USDT",
-#     "ADA/USDT",
-#     "DOGE/USDT",
-#     "SOL/USDT",
-#     "TRX/USDT",
-#     "DOT/USDT",
-#     "LTC/USDT",
-#     "SHIB/USDT",
-#     "AVAX/USDT",
-#     "UNI/USDT",
-#     "LINK/USDT",
-#     "ATOM/USDT",
-#     "ETC/USDT",
-#     "FIL/USDT",
-#     "APT/USDT",
-# ]
 symbols = [
     "BTC/USDT",
+    "ETH/USDT",
+    "BNB/USDT",
+    "XRP/USDT",
     "DOGE/USDT",
+    "SOL/USDT",
+    "ADA/USDT",
+    "TRX/USDT",
+    "DOT/USDT",
+    "LTC/USDT",
+    "AVAX/USDT",
+    "UNI/USDT",
+    "LINK/USDT",
+    "ATOM/USDT",
+    "ETC/USDT",
+    "FIL/USDT",
+    "APT/USDT",
 ]
+# symbols = [
+#     "BTC/USDT",
+#     # "DOGE/USDT",
+# ]
 
 market = "binance"  # 交易所
 market_type = "futures"  # 交易类型,futures或者spot
@@ -128,8 +127,8 @@ correlation_threshold = 0.7
 # factor_start_date = "20231220"  # Start date
 # factor_start_date = "20250501"  # Start date
 # 出问题,241220-250101的因子数据需要重新下载
-factor_start_date = "20231201"  # Start date
-factor_end_date = "20250501"  # End date
+# factor_start_date = "20231201"  # Start date
+# factor_end_date = "20250501"  # End date
 
 factor_start_month = "202312"  # Start date
 factor_end_month = "202504"  # End date
@@ -148,7 +147,8 @@ segregate_num = 10
 
 # backtest
 # 每次计算因子IC的时间间隔
-bt_interval_days = 60  # compute ic for each interval
+# bt_interval_days = 60  # compute ic for each interval
+bt_interval_months = 3
 
 # downloading and reading data
 data_format = "parquet"  # Data format for saving, parquet or csv
@@ -172,9 +172,9 @@ train_symbols = [
 # train_start_date = "20240101"  # Start date
 # # 训练数据的结束时间
 # train_end_date = "20240601"  # End date
-train_start_date = "20240101"  # Start date
-# 训练数据的结束时间
-train_end_date = "20250501"  # End date
+# train_start_date = "20240101"  # Start date
+# # 训练数据的结束时间
+# train_end_date = "20250501"  # End date
 train_start_month = "202401"  # Start date
 # 训练数据的结束时间
 train_end_month = "202504"  # End date
@@ -206,8 +206,10 @@ transaction_cost = 0.0005  # Transaction cost
 min_probability = 0
 # 最少连续信号出现的次数
 min_signal_count = 1
-# 最小开仓时间间隔
+# 最小开仓和加仓时间间隔
 min_signal_interval = 10
+
+min_additional_return = 0.01
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
 max_drawdown = 0.005
@@ -216,8 +218,8 @@ max_drawdown = 0.005
 take_profit = 0.005
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
-eval_start_date = "20250217"  # Start date
-eval_end_date = "20250430"  # End date
+# eval_start_date = "20250217"  # Start date
+# eval_end_date = "20250430"  # End date
 eval_start_month = "202501"  # Start date
 eval_end_month = "202504"  # End date
 

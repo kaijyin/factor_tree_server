@@ -88,6 +88,45 @@ class FactorDataLoader:
 
         logger.info(f"总共 {len(self.expression_mapping)} 个因子表达式")
 
+
+    def split_train_val(self, data, val_size=0.2):
+        """
+        将时间序列数据拆分为训练集和验证集
+
+        Args:
+            data: 要拆分的数据，可以是DataFrame或numpy数组
+            val_size: 验证集占比，默认0.2
+
+        Returns:
+            tuple: (train_data, val_data) 训练集和验证集
+        """
+        if val_size <= 0 or val_size >= 1:
+            raise ValueError("验证集占比必须在区间 (0, 1) 内")
+
+        # 确保是按时间排序的
+        if isinstance(data, pd.DataFrame) and not data.index.is_monotonic_increasing:
+            logger.warning("数据可能未按时间排序，时间序列拆分可能不正确")
+
+        # 计算拆分点
+        n_samples = len(data)
+        split_idx = int(n_samples * (1 - val_size))
+
+        # 拆分数据
+        if isinstance(data, pd.DataFrame):
+            train_data = data.iloc[:split_idx]
+            val_data = data.iloc[split_idx:]
+        elif isinstance(data, pd.Series):
+            train_data = data.iloc[:split_idx]
+            val_data = data.iloc[split_idx:]
+        elif isinstance(data, np.ndarray):
+            train_data = data[:split_idx]
+            val_data = data[split_idx:]
+        else:
+            raise TypeError("不支持的数据类型，必须是DataFrame、Series或numpy数组")
+
+        logger.info(f"训练集样本数: {len(train_data)}, 验证集样本数: {len(val_data)}")
+        return train_data, val_data
+
     def generate_features(
         self, factor_df, windows=config.generate_feature_windows, inplace=False
     ):
@@ -115,6 +154,7 @@ class FactorDataLoader:
                 # 移动平均
                 # ts_mean(alpha,window)
                 features[f"{col}_ma_{window}"] = df[col].rolling(window=window).mean()
+                # features[f"{col}_lag_{window}"] = df[col].shift(window)
 
                 # 标准差
                 # ts_std(alpha,window)
@@ -460,7 +500,6 @@ class FactorDataLoader:
             "threshold": classification_threshold,
             "tolerance": classification_tolerance,
             "train_symbols": self.train_symbols,
-            "trian_size": config.train_size,
             "train_and_valid_size": config.train_and_valid_size,
             "freq": self.frequency,
             "min_return": config.min_return,
@@ -643,21 +682,14 @@ class FactorDataLoader:
         # 根据purpose处理不同的数据返回格式
         if purpose == "model":
             train_val_size = int(len(merged_df) * config.train_and_valid_size)
-            train_size = int(train_val_size * config.train_size)
 
             # 划分数据集
-            train_df = merged_df.iloc[:train_size]
-            val_df = merged_df.iloc[train_size:train_val_size]
+            train_df = merged_df.iloc[:train_val_size]
             test_df = merged_df.iloc[train_val_size:]
 
-            logger.info(
-                f"训练集: {len(train_df)} 行, 验证集: {len(val_df)} 行, 测试集: {len(test_df)} 行"
-            )
+            logger.info(f"训练集: {len(train_df)} 行,  测试集: {len(test_df)} 行")
             logger.info(
                 f"训练集时间范围: {train_df['timestamp'].min()} - {train_df['timestamp'].max()}"
-            )
-            logger.info(
-                f"验证集时间范围: {val_df['timestamp'].min()} - {val_df['timestamp'].max()}"
             )
             logger.info(
                 f"测试集时间范围: {test_df['timestamp'].min()} - {test_df['timestamp'].max()}"
@@ -665,21 +697,16 @@ class FactorDataLoader:
 
             # 准备特征和目标变量
             train_features = train_df[feature_columns]
-            val_features = val_df[feature_columns]
             test_features = test_df[feature_columns]
             # 在模型训练前检查并确保排除index
             if "index" in train_features.columns:
                 train_features = train_features.drop(columns=["index"])
-            if "index" in val_features.columns:
-                val_features = val_features.drop(columns=["index"])
             if "index" in test_features.columns:
                 test_features = test_features.drop(columns=["index"])
 
             data = {
-                "X_train": train_features,
-                "y_train": train_df["target"].values,
-                "X_val": val_features,
-                "y_val": val_df["target"].values,
+                "X_all": train_features,
+                "y_all": train_df["target"].values,
                 "X_test": test_features,
                 "y_test": test_df["target"].values,
                 "actual_return": test_df["actual_return"].values,

@@ -1,4 +1,4 @@
-from load_data.kline_loader import get_kline
+from load_data.kline_loader import get_kline_by_month
 from datetime import datetime
 from math_helper import (
     calculate_ic,
@@ -6,7 +6,7 @@ from math_helper import (
     calculate_seg_sharpe,
 )
 from typing import Tuple, List
-from dump_data.factors import dump_factors_by_month, remove_factors
+from dump_data.factors import dump_factors_by_month
 from filter_corr_features import (
     filter_new_feature,
     add_new_feature,
@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 def calculate_metrics_for_interval(
     df: pd.DataFrame, expression: str
-) -> Tuple[float, float, list, float]:
+) -> Tuple[list, list, float]:
     """
     计算单个时间区间的 IC 值、IR 和 Sharpe 比率。
 
@@ -93,21 +93,21 @@ def caculate_ic_ir_sharpe(
     symbols: List[str],
     expression: str,
     reason: str,
-    start_date: str,
-    end_date: str,
+    start_month: str,
+    end_month: str,
     frequency: str,
     ret_frequency: str,
-    interval_days: int,
+    interval_months: int = 1,
     force_bt: bool = False,
-) -> Tuple[float, float, float, float, float, str]:
+) -> Tuple[float, float, float, float, str]:
     """
     按照 interval_days 分段回测，计算 IC、IR 和 Sharpe 比率。
 
     参数:
         symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
         expression: 因子表达式，例如 "ts_mean(@close, 5)"
-        start_date: 起始日期（格式：YYYYMMDD）
-        end_date: 截止日期（格式：YYYYMMDD）
+        start_month: 回测开始日期，例如 "202301"
+        end_month: 回测结束日期，例如 "202312"
         frequency: 时间频率，例如 "5m"
 
     返回:
@@ -117,7 +117,7 @@ def caculate_ic_ir_sharpe(
     logger.info(f"Testing performance of expression: {expression}")
     logger.info(f"Reason: {reason}")
     logger.info(
-        f"Start date: {start_date}, End date: {end_date}, frequency: {frequency}, ret_frequency: {ret_frequency}, interval_days: {interval_days}"
+        f"Start month: {start_month}, End month: {end_month}, frequency: {frequency}, ret_frequency: {ret_frequency}, interval_months: {interval_months}"
     )
     logger.info(f"Backtesting symbols: {symbols}")
 
@@ -180,8 +180,8 @@ def caculate_ic_ir_sharpe(
     all_seg_sharpe_values = []
 
     # 按 interval_days 分段
-    start_time = pd.to_datetime(start_date, format="%Y%m%d")
-    end_time = pd.to_datetime(end_date, format="%Y%m%d")
+    start_time = pd.to_datetime(start_month, format="%Y%m")
+    end_time = pd.to_datetime(end_month, format="%Y%m")
     # 计算收益率的时间步长
     ret_step = int(
         pd.Timedelta(ret_frequency).total_seconds()
@@ -189,49 +189,62 @@ def caculate_ic_ir_sharpe(
     )
     with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
         futures = []
-        while start_time + pd.Timedelta(days=interval_days) <= end_time:
-            interval_start = start_time
-            interval_end = start_time + pd.Timedelta(days=interval_days)
+        current_time = start_time
+
+        while current_time <= end_time:
+            interval_start = current_time
+            # 计算区间结束时间（当前时间加上指定的月数）
+            interval_end = current_time + pd.DateOffset(months=interval_months)
+
+            if interval_end > end_time:
+                interval_end = end_time
 
             # 单独读取每个 interval 的数据
             data_frames = []
             for symbol in symbols:
-                df = get_kline(
+                df = get_kline_by_month(
                     symbol,
-                    interval_start.strftime("%Y%m%d"),
-                    interval_end.strftime("%Y%m%d"),
+                    interval_start.strftime("%Y%m"),
+                    interval_end.strftime("%Y%m"),
                     frequency,
                 )
-                df["symbol"] = symbol  # 添加品种标识
-                df["next_return"] = (
-                    df["close"].pct_change(ret_step).shift(-ret_step)
-                )  # 计算下一步收益率
-                data_frames.append(df)
 
-            # 合并所有 symbols 的数据
-            interval_df = (
-                pd.concat(data_frames)
-                .sort_values(by=["timestamp", "symbol"])
-                .reset_index()
-            )
+                if not df.empty:
+                    df["symbol"] = symbol
+                    df["next_return"] = (
+                        df["close"].pct_change(ret_step).shift(-ret_step)
+                    )
+                    data_frames.append(df)
 
-            # 提交任务到线程池
-            futures.append(
-                executor.submit(calculate_metrics_for_interval, interval_df, expression)
-            )
+            # 只有当有数据时才处理
+            if data_frames:
+                # 合并所有 symbols 的数据
+                interval_df = (
+                    pd.concat(data_frames)
+                    .sort_values(by=["timestamp", "symbol"])
+                    .reset_index()
+                )
 
-            # 将 interval 的起止时间与 future 绑定
-            futures[-1].interval_start = interval_start
-            futures[-1].interval_end = interval_end
+                # 提交任务到线程池
+                futures.append(
+                    executor.submit(
+                        calculate_metrics_for_interval, interval_df, expression
+                    )
+                )
 
-            start_time += pd.Timedelta(days=interval_days)
+                # 将 interval 的起止时间与 future 绑定
+                futures[-1].interval_start = interval_start
+                futures[-1].interval_end = interval_end
+
+            # 更新为下一个时间段的开始（前进指定的月数）
+            current_time = interval_end + pd.DateOffset(days=1)
 
         # 收集结果
         for future in as_completed(futures):
             try:
                 ic_values, seg_sharpe, nan_ratio = future.result()
-                interval_start = future.interval_start
-                interval_end = future.interval_end
+                interval_start = future.interval_start  # type: ignore
+                interval_end = future.interval_end  # type: ignore
                 bot_sharpe = seg_sharpe[0]
                 top_sharpe = seg_sharpe[-1]
                 logger.info(
@@ -241,7 +254,7 @@ def caculate_ic_ir_sharpe(
                 all_nan_ratio_values.append(nan_ratio)
                 all_seg_sharpe_values.append(seg_sharpe)  # 添加这行
             except Exception as e:
-                msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"
+                msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"  # type: ignore
                 logger.error(f"{msg}")
                 ret_msg += f"{msg}."
                 return 0, 0, 0, 0, ret_msg
@@ -254,11 +267,11 @@ def caculate_ic_ir_sharpe(
 
         # 同理计算标准差
         ic_stds = [np.nanstd(ic) if len(ic) > 1 else 0 for ic in all_ic_values]
-        ic_std = np.nanmean(ic_stds)
+        ic_std = np.nanmean(np.array(ic_stds, dtype=np.float64))
 
         nan_ratio = np.nanmean(all_nan_ratio_values)
 
-        ir = calculate_ir(ic_mean=ic_mean, ic_std=ic_std)
+        ir = calculate_ir(ic_mean=float(ic_mean), ic_std=float(ic_std))
         # 注意：seg_sharpe 是一个二维数组，第一维是时间区间，第二维是分层
         seg_sharpe = np.nanmean(all_seg_sharpe_values, axis=0)
         top_sharpe = seg_sharpe[-1]
@@ -272,15 +285,15 @@ def caculate_ic_ir_sharpe(
             new_expression=expression,
             input_csv_path=config.feature_file_path,
             reason=reason,
-            ic=ic_mean,
+            ic=float(ic_mean),
             ir=ir,
             seg_sharpe=seg_sharpe,
-            nan_ratio=nan_ratio,
-            start_date=start_date,
-            end_date=end_date,
+            nan_ratio=float(nan_ratio),
+            start_date=start_month + "01",
+            end_date=end_month + "01",
+            interval_days=interval_months * 30,
             frequency=frequency,
             ret_frequency=ret_frequency,
-            interval_days=interval_days,
             delete=False,
             timestamp=current_timestamp,
         )
@@ -291,8 +304,7 @@ def caculate_ic_ir_sharpe(
             input_csv_path=config.feature_seg_file_path,
         )
 
-        # if abs(ir) > 1 and (abs(top_sharpe) > 0.5 or abs(bot_sharpe) > 0.5):
-        if True:
+        if abs(top_sharpe) > 0.5 or abs(bot_sharpe) > 0.5:
             msg = ""
             valid = False
             input_file = (
@@ -304,8 +316,8 @@ def caculate_ic_ir_sharpe(
                 dump_factors_by_month(
                     symbols=symbols,
                     expressions=[expression],
-                    start_date=config.factor_start_date,
-                    end_date=config.factor_end_date,
+                    start_month=config.factor_start_month,
+                    end_month=config.factor_end_month,
                     frequency=frequency,
                 )
                 msg = filter_new_feature(
@@ -325,11 +337,11 @@ def caculate_ic_ir_sharpe(
                 ir=ir,
                 seg_sharpe=seg_sharpe,
                 nan_ratio=nan_ratio,
-                start_date=start_date,
-                end_date=end_date,
+                start_date=start_month + "01",
+                end_date=end_month + "01",
+                interval_days=interval_months * 30,
                 frequency=frequency,
                 ret_frequency=ret_frequency,
-                interval_days=interval_days,
                 delete=not valid,
                 timestamp=current_timestamp,
             )
@@ -349,41 +361,41 @@ def caculate_ic_ir_sharpe(
 
 if __name__ == "__main__":
 
-    df = pd.read_csv(f"{config.normalized_features_file_path}")
+    # df = pd.read_csv(f"{config.normalized_features_file_path}")
 
-    expressions = [
-        "ts_wmean(@close,@volume,5)",
-        "ts_wmean(@close,@volume,15)",
-        "ts_wmean(@close,@volume,30)",
-        "ts_wmean(@close,@volume,60)",
-        "ts_wmean(@close,@volume,120)",
-    ]
-    for expression in expressions:
-        result = caculate_ic_ir_sharpe(
-            symbols=config.symbols,
-            expression=expression,
-            reason="成交量的指数移动平均线",
-            start_date=config.start_date,
-            end_date=config.end_date,
-            frequency=config.frequency,
-            ret_frequency=config.ret_frequency,
-            interval_days=config.bt_interval_days,
-            force_bt=True,
-        )
-        logger.info(
-            f"测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
-        )
-    # result = caculate_ic_ir_sharpe(
-    #     symbols=config.symbols,
-    #     expression="ts_std(@close,5)",
-    #     reason=config.reason,
-    #     start_date=config.start_date,
-    #     end_date=config.end_date,
-    #     frequency=config.frequency,
-    #     ret_frequency=config.ret_frequency,
-    #     interval_days=config.bt_interval_days,
-    #     force_bt=True,
-    # )
-    # logger.info(
-    #     f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
-    # )
+    # expressions = [
+    #     "ts_wmean(@close,@volume,5)",
+    #     "ts_wmean(@close,@volume,15)",
+    #     "ts_wmean(@close,@volume,30)",
+    #     "ts_wmean(@close,@volume,60)",
+    #     "ts_wmean(@close,@volume,120)",
+    # ]
+    # for expression in expressions:
+    #     result = caculate_ic_ir_sharpe(
+    #         symbols=config.symbols,
+    #         expression=expression,
+    #         reason="成交量的指数移动平均线",
+    #         start_date=config.start_date,
+    #         end_date=config.end_date,
+    #         frequency=config.frequency,
+    #         ret_frequency=config.ret_frequency,
+    #         interval_days=config.bt_interval_days,
+    #         force_bt=True,
+    #     )
+    #     logger.info(
+    #         f"测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
+    #     )
+    result = caculate_ic_ir_sharpe(
+        symbols=config.symbols,
+        expression=config.expression,
+        reason=config.reason,
+        start_month=config.start_month,
+        end_month=config.end_month,
+        frequency=config.frequency,
+        ret_frequency=config.ret_frequency,
+        interval_months=config.bt_interval_months,
+        force_bt=True,
+    )
+    logger.info(
+        f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
+    )

@@ -293,13 +293,16 @@ def process_single_day(day_df, transaction_cost=0.0005):
             avg_entry_price = sum(entry[0] for entry in entries) / len(entries)
             if position == 1:  # 多头
                 current_return = (current_price / avg_entry_price) - 1
+                current_loss = current_return * position_count
             else:  # 空头
                 current_return = 1 - (current_price / avg_entry_price)
+                current_loss = current_return * position_count
 
             # 1. 检查是否为相同方向的信号(加仓条件)
             if (
                 signal == position  # 信号方向与持仓方向一致
-                and current_return > 0  # 当前收益率大于0
+                and current_return
+                > config.min_additional_return  # 当前收益率大于最小额外收益
                 and signal_streak >= config.min_signal_count  # 连续信号次数满足要求
                 and has_confidence  # 置信度足够
                 and (current_time - last_entry_time).total_seconds() / 60
@@ -333,7 +336,7 @@ def process_single_day(day_df, transaction_cost=0.0005):
                     reason = "止盈"
 
                 # b. 止损
-                elif current_return <= -config.max_drawdown:
+                elif current_loss <= -config.max_drawdown:
                     close_position = True
                     reason = "止损"
 
@@ -475,7 +478,7 @@ def process_single_day(day_df, transaction_cost=0.0005):
     return df, stats
 
 
-def process_single_day(day_df, transaction_cost=0.0005):
+def process_single_day2(day_df, transaction_cost=0.0005):
     """
     处理单天的交易数据，只在当天开仓和平仓，不跨天持仓
     实现独立仓位管理，每个仓位有自己的止盈止损条件
@@ -733,6 +736,120 @@ def process_single_day(day_df, transaction_cost=0.0005):
     return df, stats
 
 
+def plot_daily_signals(df, output_dir="signal_days"):
+    """
+    为每一天绘制模型发出的信号图表，只处理有信号的日期
+
+    Args:
+        df: 包含预测结果的DataFrame，需包含timestamp, predicted, actual_close列
+        output_dir: 保存图表的目录
+    """
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+    import glob
+
+    from matplotlib import rcParams
+
+    rcParams["font.family"] = "sans-serif"
+    rcParams["font.sans-serif"] = [
+        "Noto Sans CJK JP",
+        "Noto Sans CJK TC",
+        "Noto Sans CJK SC",
+        "WenQuanYi Micro Hei",
+        "Microsoft YaHei",
+        "SimHei",
+        "Arial Unicode MS",
+    ]
+
+    # 确保时间戳是datetime类型
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
+
+    # 只保留信号为-1或1的行
+    signal_df = df[df["predicted"].isin([-1, 1])].copy()
+    signal_df["date"] = signal_df["timestamp"].dt.date
+
+    # 如果没有信号，直接返回
+    if signal_df.empty:
+        logger.warning("没有找到任何-1或1的预测信号")
+        return
+
+    # 获取有信号的日期列表
+    signal_dates = signal_df["date"].unique()
+    logger.info(f"找到{len(signal_dates)}天有非零信号")
+
+    # 创建保存图片的目录
+    os.makedirs(output_dir, exist_ok=True)
+    old_files = glob.glob(f"{output_dir}/signal_*.png")
+    for file in old_files:
+        os.remove(file)
+    # 按天分组处理
+    for date in signal_dates:
+        # 获取当天所有数据(包括无信号的时间点)
+        day_df = df[df["timestamp"].dt.date == date].copy()
+
+        # 获取当天的信号数据
+        day_signals = signal_df[signal_df["date"] == date]
+
+        # 统计当天信号
+        signal_count = day_signals["predicted"].value_counts()
+        neg_signals = signal_count.get(-1, 0)
+        pos_signals = signal_count.get(1, 0)
+
+        # 创建图表
+        plt.figure(figsize=(14, 6))
+
+        # 绘制价格线
+        plt.plot(
+            day_df["timestamp"],
+            day_df["actual_close"],
+            color="gray",
+            alpha=0.7,
+            linewidth=1.5,
+            label="价格",
+        )
+
+        # 绘制信号点
+        for sig_val, color, marker in [(-1, "red", "v"), (1, "green", "^")]:
+            sig_points = day_signals[day_signals["predicted"] == sig_val]
+            if not sig_points.empty:
+                plt.scatter(
+                    sig_points["timestamp"],
+                    sig_points["actual_close"],
+                    color=color,
+                    s=80,
+                    marker=marker,
+                    label=f"信号 {sig_val}",
+                    alpha=0.8,
+                    edgecolors="black",
+                )
+
+        # 设置标题和标签
+        date_str = date.strftime("%Y-%m-%d")
+        plt.title(
+            f"信号分布 ({date_str}): 做多信号={pos_signals}, 做空信号={neg_signals}",
+            fontsize=14,
+        )
+        plt.xlabel("时间", fontsize=12)
+        plt.ylabel("价格", fontsize=12)
+
+        # 设置x轴时间格式
+        plt.gca().xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+        plt.gca().xaxis.set_major_locator(mdates.HourLocator(interval=2))
+
+        # 添加网格和图例
+        plt.grid(True, linestyle="--", alpha=0.6)
+        plt.legend(loc="best")
+
+        # 优化布局
+        plt.tight_layout()
+
+        # 保存图表
+        plt.savefig(f"{output_dir}/signal_{date_str}.png", dpi=300)
+        plt.close()
+
+    logger.info(f"已生成{len(signal_dates)}张信号分布图，保存在{output_dir}目录")
+
+
 def evaluate_daily_classification_trading_strategy(
     prediction_df, transaction_cost=0.0005
 ):
@@ -765,8 +882,6 @@ def evaluate_daily_classification_trading_strategy(
     all_results = []
     all_stats = []
 
-    # date = pd.Timestamp("2025-04-12").date()
-
     with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
         # 提交所有日期的计算任务
         future_to_date = {
@@ -785,9 +900,6 @@ def evaluate_daily_classification_trading_strategy(
                 day_result, day_stats = future.result()
                 all_results.append(day_result)
                 all_stats.append(day_stats)
-                # logger.info(
-                #     f"日期 {date} 处理完成，交易次数: {day_stats['total_trades']}，收益率: {day_stats['daily_return']:.4f}"
-                # )
             except Exception as exc:
                 logger.error(f"日期 {date} 处理出错: {exc}")
 
@@ -804,13 +916,7 @@ def evaluate_daily_classification_trading_strategy(
     singnal_1 = stats_df["signal_1"].sum()
     singnal_2 = stats_df["signal_2"].sum()
     logger.info(f"信号统计: 0: {singnal_0}, 1: {singnal_1}, 2: {singnal_2}")
-    #     "avg_correct_signal_confidence": avg_correct_signal_confidence,
-    # "avg_signal_confidence": avg_signal_confidence,
-    # "correct_confidence_ratio": (
-    #     len(correct_signals_confidence) / len(trade_confidences)
-    #     if trade_confidences
-    #     else 0
-    # ),
+
     avg_correct_signal_confidence = (stats_df["avg_correct_signal_confidence"]).mean()
     avg_signal_confidence = (stats_df["avg_signal_confidence"]).mean()
     correct_confidence_ratio = (
@@ -1004,6 +1110,8 @@ def evaluate_daily_classification_trading_strategy(
     stats_df.to_csv(
         os.path.join(config.modeldir, "daily_classification_stats.csv"), index=False
     )
+
+    plot_daily_signals(df, output_dir=os.path.join(config.modeldir, "signal_days"))
 
     # 返回结果
     return {
