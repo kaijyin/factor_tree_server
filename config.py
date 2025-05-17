@@ -162,7 +162,6 @@ generate_beta = False  # 是否生成beta因子
 
 train_symbols = [
     "DOGE/USDT",
-    "BTC/USDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date
@@ -203,7 +202,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.85
+min_probability = 0.9
 max_probability = 1
 
 use_strategy = "all"  # 策略名称

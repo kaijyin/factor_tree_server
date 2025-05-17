@@ -1,0 +1,14 @@
+{
+    "model_type": "XGBFinance",
+    "prediction_type": "classification",
+    "trading_results": {
+        "total_trades": 574,
+        "win_ratio": 52.613240418118465,
+        "max_drawdown": -0.35696443424828306
+    },
+    "timestamp": "2025-05-11 16:12:14",
+    "performance": {
+        "accuracy": 0.47645086308729945,
+        "confusion_matrix": "[[36966 22145 12687]\n [17276 52371  9289]\n [27970 20549 10691]]"
+    }
+}

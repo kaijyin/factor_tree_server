@@ -1,0 +1,20 @@
+{
+    "model_type": "MetaLabelingModel",
+    "meta_training_method": "binary",
+    "meta_threshold": 0.7,
+    "primary_model_type": "LGBMFinanceClassifier",
+    "meta_model_type": "XGBFinanceClassifier",
+    "trading_results": {
+        "total_trades": 26,
+        "win_ratio": 38.46153846153847,
+        "max_drawdown": -0.05213018037273276,
+        "sharpe_ratio": -3.5146822470318786,
+        "cumulative_return": -0.05213018037273276
+    },
+    "performance": {
+        "accuracy": 0.44570933201234614,
+        "primary_accuracy": 0.4344777654993713,
+        "meta_improvement": 0.011231566512974855
+    },
+    "timestamp": "2025-05-17 17:59:09"
+}
