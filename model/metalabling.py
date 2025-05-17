@@ -946,7 +946,7 @@ def main():
     X_all, y_all = data["X_all"], data["y_all"]
     X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
     y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
-    X_test, y_test = data["X_test"], data["y_test"]
+    X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
 
     # 设置模型参数
     primary_model_params = {
@@ -968,7 +968,7 @@ def main():
         primary_model_params=primary_model_params,
         meta_model_params=meta_model_params,
         meta_threshold=config.meta_threshold,
-        meta_training_method="binary",  # 针对做多做空分别训练元模型
+        meta_training_method="side_specific",  # 针对做多做空分别训练元模型
     )
 
     logger.info("训练元标签模型...")
@@ -979,9 +979,9 @@ def main():
     evaluation_results = model.evaluate(
         X_test,
         y_test,
-        actual_return=data["actual_return"],
-        actual_close=data["actual_close"],
-        timestamp=data["timestamp"],
+        actual_return=data["test_data"]["actual_return"],
+        actual_close=data["test_data"]["actual_close"],
+        timestamp=data["test_data"]["timestamp"],
     )
 
     # 评估交易策略

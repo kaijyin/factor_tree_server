@@ -62,7 +62,7 @@ def analyze_confidence_accuracy(df, output_dir=None):
     signal_df["is_correct"] = signal_df["predicted"] == signal_df["actual"]
 
     # 定义20个置信度区间，每个区间5%
-    bins = np.linspace(0, 1, 21)  # [0, 0.05, 0.1, ..., 1.0]
+    bins = np.linspace(0, 1, 41)  # [0, 0.05, 0.1, ..., 1.0]
     labels = [
         f"{int(100*low)}-{int(100*high)}%" for low, high in zip(bins[:-1], bins[1:])
     ]

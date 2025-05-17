@@ -182,7 +182,7 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 train_size = 0.8  # 训练集占比
 train_and_valid_size = 0.75  # 验证集占比
 
-meta_threshold = 0.7  # meta模型的阈值
+meta_threshold = 0.6  # meta模型的阈值
 
 
 replace_nan_feature = True  # 是否替换nan特征值
@@ -202,7 +202,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.9
+min_probability = 0.6
 max_probability = 1
 
 use_strategy = "all"  # 策略名称
