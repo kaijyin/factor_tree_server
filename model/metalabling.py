@@ -27,10 +27,7 @@ from lgbm import LGBMFinanceModel, LGBMFinanceClassifier
 from metaxgb import XGBMetaClassifier
 from util.model_helper import (
     analyze_feature_importance,
-    evaluate_trading_strategy,
-    evaluate_classification_trading_strategy,
     evaluate_daily_classification_trading_strategy,
-    plot_singnal,
 )
 
 # 配置日志
@@ -747,44 +744,6 @@ class MetaLabelingModel(BaseEstimator):
             transaction_cost=transaction_cost,
         )
 
-        # 如果预测数据框包含基础模型的预测，也评估基础模型的交易策略
-        # if "primary_predicted" in pred_df.columns:
-        #     primary_df = pred_df.copy()
-        #     primary_df["predicted"] = primary_df["primary_predicted"]
-
-        #     primary_results = evaluate_daily_classification_trading_strategy(
-        #         prediction_df=primary_df,
-        #         transaction_cost=transaction_cost,
-        #     )
-
-        #     # 添加基础模型结果供比较
-        #     trading_results["primary_model_results"] = primary_results
-
-        #     # 比较元模型和基础模型
-        #     trading_results["meta_vs_primary"] = {
-        #         "cumulative_return_diff": trading_results["cumulative_return"]
-        #         - primary_results["cumulative_return"],
-        #         "win_ratio_diff": trading_results["win_ratio"]
-        #         - primary_results["win_ratio"],
-        #         "max_drawdown_diff": trading_results["max_drawdown"]
-        #         - primary_results["max_drawdown"],
-        #         "sharpe_ratio_diff": trading_results["sharpe_ratio"]
-        #         - primary_results["sharpe_ratio"],
-        #     }
-
-        #     logger.info(
-        #         f"元模型累计收益: {trading_results['cumulative_return']:.4f} vs 基础模型: {primary_results['cumulative_return']:.4f}"
-        #     )
-        #     logger.info(
-        #         f"元模型Sharpe比率: {trading_results['sharpe_ratio']:.4f} vs 基础模型: {primary_results['sharpe_ratio']:.4f}"
-        #     )
-
-        # 绘制信号图
-        try:
-            plot_singnal(prediction_df=pred_df)
-        except Exception as e:
-            logger.warning(f"绘制信号图失败: {e}")
-
         return trading_results
 
     def save(self, model_dir):
@@ -901,7 +860,15 @@ def main():
     np.random.seed(42)
 
     # 导入所需模块
+    import shutil
     from util.model_dataloader import FactorDataLoader
+
+    # 保存模型和结果
+    modeldir = config.modeldir
+    # 删除并重新创建目录
+    if os.path.exists(modeldir):
+        shutil.rmtree(modeldir)  # 递归删除目录及其所有内容
+    os.makedirs(modeldir)
 
     # 加载数据
     data_loader = FactorDataLoader(
@@ -991,9 +958,6 @@ def main():
         transaction_cost=0.0005,
     )
 
-    # 保存模型和结果
-    modeldir = os.path.join(config.modeldir, "meta_labeling")
-    os.makedirs(modeldir, exist_ok=True)
     model.save(model_dir=modeldir)
 
     # 保存模型配置和结果摘要

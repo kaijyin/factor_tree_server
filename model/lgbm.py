@@ -23,10 +23,7 @@ import config
 
 from util.model_helper import (
     analyze_feature_importance,
-    evaluate_trading_strategy,
-    evaluate_classification_trading_strategy,
     evaluate_daily_classification_trading_strategy,
-    plot_singnal,
 )
 
 # 配置日志
@@ -640,25 +637,10 @@ class LGBMFinanceModel(BaseEstimator):
         if timestamp is not None and "timestamp" not in pred_df:
             pred_df["timestamp"] = timestamp
 
-        # 根据预测类型选择评估方法
-        if self.prediction_type == "classification":
-            trading_results = evaluate_daily_classification_trading_strategy(
-                prediction_df=pred_df,
-                transaction_cost=transaction_cost,
-            )
-        else:
-            trading_results = evaluate_trading_strategy(
-                prediction_df=pred_df,
-                threshold=threshold,
-                transaction_cost=transaction_cost,
-                prediction_type=self.prediction_type,
-            )
-
-        # 绘制信号图
-        try:
-            plot_singnal(prediction_df=pred_df)
-        except Exception as e:
-            logger.warning(f"绘制信号图失败: {e}")
+        trading_results = evaluate_daily_classification_trading_strategy(
+            prediction_df=pred_df,
+            transaction_cost=transaction_cost,
+        )
 
         return trading_results
 
@@ -780,7 +762,15 @@ def main():
     np.random.seed(42)
 
     # 导入所需模块
+    import shutil
     from util.model_dataloader import FactorDataLoader
+
+    # 保存模型和结果
+    modeldir = config.modeldir
+    # 删除并重新创建目录
+    if os.path.exists(modeldir):
+        shutil.rmtree(modeldir)  # 递归删除目录及其所有内容
+    os.makedirs(modeldir)
 
     # 加载数据
     data_loader = FactorDataLoader(
@@ -857,7 +847,6 @@ def main():
         transaction_cost=0.0005,
     )
 
-    modeldir = config.modeldir
     # 保存模型和结果
     model.save(model_dir=modeldir)
 
