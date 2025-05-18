@@ -9,8 +9,8 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 # 导入K线下载和因子生成功能
-from kline import download_by_day
-from factors import sync_factors
+from kline import download_by_month
+from factors import sync_factors_by_month
 
 # 配置日志
 logging.basicConfig(
@@ -26,10 +26,10 @@ logger = logging.getLogger(__name__)
 
 def sync_all(
     sync_factor_file,
-    start_date,
-    end_date,
-    factor_start_date,
-    factor_end_date,
+    start_month,
+    end_month,
+    factor_start_month,
+    factor_end_month,
     symbols,
     frequency,
     data_format: str = "parquet",
@@ -40,8 +40,9 @@ def sync_all(
     同步下载K线数据并生成因子数据
 
     Args:
-        start_date: 开始日期 (YYYYMMDD格式)
-        end_date: 结束日期 (YYYYMMDD格式)
+        sync_factor_file: 因子数据文件路径
+        start_month: K线数据起始日期
+        end_month: K线数据结束日期
         symbols: 交易对列表
         frequency: 数据频率
         data_format: 数据格式 (parquet或csv)
@@ -49,12 +50,12 @@ def sync_all(
         force_download: 是否强制重新下载
     """
 
-    logger.info(f"开始同步K线数据 ({start_date} 到 {end_date})...")
+    logger.info(f"开始同步K线数据 ({start_month} 到 {end_month})...")
     base_path = os.path.join(config.datadir, config.market_type, "kline")
-    download_by_day(
+    download_by_month(
         base_path=base_path,
-        start_date=start_date,
-        end_date=end_date,
+        start_month=start_month,
+        end_month=end_month,
         symbols=symbols,
         timeframe=frequency,
         data_format=data_format,
@@ -64,11 +65,11 @@ def sync_all(
 
     # 步骤2：生成因子数据
     logger.info("开始生成因子数据...")
-    sync_factors(
+    sync_factors_by_month(
         csv_file=sync_factor_file,
         symbols=symbols,
-        start_date=factor_start_date,
-        end_date=factor_end_date,
+        start_month=factor_start_month,
+        end_month=factor_end_month,
         frequency=frequency,
         data_format=data_format,
         filter_deleted=filter_deleted,
@@ -88,10 +89,10 @@ def main():
     try:
         sync_all(
             sync_factor_file=config.normalized_features_file_path,
-            start_date=config.start_date,
-            end_date=config.end_date,
-            factor_start_date=config.factor_start_date,
-            factor_end_date=config.factor_end_date,
+            start_month=config.start_month,
+            end_month=config.end_month,
+            factor_start_month=config.factor_start_month,
+            factor_end_month=config.factor_end_month,
             symbols=config.symbols,
             frequency=config.frequency,
             data_format=config.data_format,

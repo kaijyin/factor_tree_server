@@ -21,6 +21,20 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 
+def load_factor_mapping():
+    """加载因子表达式与ID的映射关系"""
+    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    mapping_file = os.path.join(base_dir, "expression_mapping.json")
+
+    if not os.path.exists(mapping_file):
+        return {}
+
+    with open(mapping_file, "r", encoding="utf-8") as f:
+        expression_mapping = json.load(f)
+
+    return expression_mapping
+
+
 def get_factor_data_by_day(
     factors_to_use: List[str],
     symbols: List[str],
@@ -44,15 +58,8 @@ def get_factor_data_by_day(
         合并后的因子数据框
     """
     base_dir = os.path.join(config.datadir, config.market_type, "kline")
-    mapping_file = os.path.join(base_dir, "expression_mapping.json")
-    if os.path.exists(mapping_file):
-        with open(mapping_file, "r", encoding="utf-8") as f:
-            expression_mapping = json.load(f)
-    else:
-        logger.error(f"表达式映射文件不存在: {mapping_file}")
-        raise FileNotFoundError(
-            f"表达式映射文件不存在: {mapping_file}. 请检查数据目录和文件名."
-        )
+
+    expression_mapping = load_factor_mapping()
 
     # 获取因子索引
     factor_indices = {
@@ -202,15 +209,7 @@ def get_factor_data_by_month(
         合并后的因子数据框
     """
     base_dir = os.path.join(config.datadir, config.market_type, "kline")
-    mapping_file = os.path.join(base_dir, "expression_mapping.json")
-    if os.path.exists(mapping_file):
-        with open(mapping_file, "r", encoding="utf-8") as f:
-            expression_mapping = json.load(f)
-    else:
-        logger.error(f"表达式映射文件不存在: {mapping_file}")
-        raise FileNotFoundError(
-            f"表达式映射文件不存在: {mapping_file}. 请检查数据目录和文件名."
-        )
+    expression_mapping = load_factor_mapping()
 
     # 获取因子索引
     factor_indices = {

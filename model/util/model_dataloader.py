@@ -12,6 +12,7 @@ from typing import List, Tuple, Optional
 from tqdm import tqdm
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from load_data.factor_loader import load_factor_mapping
 import factor_tree_py as ft
 
 # 将上层目录添加到模块搜索路径
@@ -63,23 +64,9 @@ class FactorDataLoader:
         self.train_symbols = train_symbols
         self.data_format = data_format
 
-        # 生成日期范围
-        # self.date_range = (
-        #     pd.date_range(start=start_date, end=end_date, freq="D")
-        #     .strftime("%Y%m%d")
-        #     .tolist()
-        # )
-
         # 加载映射文件
-        self.mapping_file = os.path.join(
-            config.datadir, config.market_type, "kline", "expression_mapping.json"
-        )
 
-        if not os.path.exists(self.mapping_file):
-            raise FileNotFoundError(f"映射文件不存在: {self.mapping_file}")
-
-        with open(self.mapping_file, "r", encoding="utf-8") as f:
-            self.expression_mapping = json.load(f)
+        self.expression_mapping = load_factor_mapping()
 
         # 表达式到索引的反向映射
         self.idx_to_expression = {

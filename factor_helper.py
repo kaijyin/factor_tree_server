@@ -4,6 +4,7 @@ import pandas as pd
 import numpy as np
 from typing import List, Dict
 import logging
+from load_data.factor_loader import load_factor_mapping
 import config
 
 logging.basicConfig(
@@ -43,13 +44,10 @@ def calculate_factors_corr(
     """
 
     # 加载映射文件
-    mapping_file = os.path.join(base_path, "expression_mapping.json")
-    if not os.path.exists(mapping_file):
-        logger.error(f"Mapping file not found: {mapping_file}")
+    expression_mapping = load_factor_mapping()
+    if not expression_mapping:
+        logger.error(f"Mapping file not found")
         return {}
-
-    with open(mapping_file, "r", encoding="utf-8") as f:
-        expression_mapping = json.load(f)
 
     # 检查表达式是否在映射文件中
     missing_expressions = [
@@ -185,15 +183,7 @@ def calculate_new_factor_corr(
         f"Start date: {start_date}, End date: {end_date}, Frequency: {frequency}"
     )
 
-    # 加载表达式映射文件
-    mapping_file = os.path.join(base_path, "expression_mapping.json")
-    if not os.path.exists(mapping_file):
-        logger.error(f"Mapping file not found: {mapping_file}")
-        return {}
-
-    with open(mapping_file, "r", encoding="utf-8") as f:
-        expression_mapping = json.load(f)
-
+    expression_mapping = load_factor_mapping()
     # 检查新表达式和其他表达式是否在映射文件中
     if new_expression not in expression_mapping:
         logger.error(f"New expression not found in mapping file: {new_expression}")

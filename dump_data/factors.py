@@ -14,6 +14,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 from load_data.kline_loader import get_kline_by_day
+from load_data.factor_loader import load_factor_mapping
 
 logging.basicConfig(
     level=logging.INFO,
@@ -365,22 +366,14 @@ def remove_factors_by_day(
 
     # 构建映射文件路径，与dump_factors保持一致
     base_dir = os.path.join(config.datadir, config.market_type, "kline")
-    mapping_file = os.path.join(base_dir, "expression_mapping.json")
-
-    # 读取现有的表达式映射
-    try:
-        with open(mapping_file, "r", encoding="utf-8") as f:
-            expression_mapping = json.load(f)
-    except FileNotFoundError:
-        logger.warning(f"映射文件不存在: {mapping_file}")
-        return
+    expressions_mapping = load_factor_mapping()
 
     # 将需要保留的表达式转换为集合，方便查找
     expressions_set = set(expressions)
 
     # 找出要删除的因子（在映射中但不在expressions列表中）
     factors_to_remove = [
-        factor for factor in expression_mapping.keys() if factor not in expressions_set
+        factor for factor in expressions_mapping.keys() if factor not in expressions_set
     ]
 
     if not factors_to_remove:
@@ -611,6 +604,57 @@ def CheckStateForOneDay(
         return False
 
 
+def check_factor_file_columns(factor_file, symbols, data_format="parquet"):
+    """
+    检查因子文件是否包含所有交易品种的列
+
+    参数:
+        factor_file: 因子文件路径
+        symbols: 所有应包含的交易品种列表
+        data_format: 文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
+
+    返回:
+        bool: 如果所有品种都存在则返回True，否则返回False
+    """
+    try:
+        # 读取文件获取列名
+        if data_format == "parquet":
+            # 只读取列名，不加载数据
+            import pyarrow.parquet as pq
+
+            file_columns = set(pq.read_schema(factor_file).names)
+        elif data_format == "csv":
+            import pandas as pd
+
+            # 只读取第一行来获取列名
+            file_columns = set(pd.read_csv(factor_file, nrows=0).columns)
+        else:
+            raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
+
+        # 去除'timestamp'，因为它通常是索引列
+        if "timestamp" in file_columns:
+            file_columns.remove("timestamp")
+
+        # 构建所需的列集合（将symbol格式转换为与文件中相同的格式）
+        expected_columns = set(symbol.replace("/", "_").lower() for symbol in symbols)
+
+        # 检查是否所有预期的列都存在
+        missing_columns = expected_columns - file_columns
+
+        if missing_columns:
+            logger.warning(
+                f"因子文件 {factor_file} 缺少以下交易品种的数据列: {missing_columns}"
+            )
+            return False
+
+        return True
+
+    except Exception as e:
+        logger.error(f"检查因子文件列时出错: {e}")
+        # 出错时返回False，触发重新计算
+        return False
+
+
 def process_factor_for_month(
     base_dir: str,
     month: str,
@@ -648,27 +692,30 @@ def process_factor_for_month(
         (not force_download)
         and (not os.path.exists(not_finish_flag_file))
         and os.path.exists(factor_state_file)
+        and check_factor_file_columns(
+            factor_file, symbols, data_format
+        )  # 检查是否包含所有symbol的列
     ):
-        # 检查一天的结果是否匹配
-        if not CheckStateForOneDay(
-            base_dir=base_dir,
-            month=month,
-            symbols=symbols,
-            frequency=frequency,
-            factor_idx=factor_idx,
-            factor_tree=factor_tree,
-            data_format=data_format,
-        ):
-            logger.warning(
-                f"因子 {factor_idx} 的数据文件{factor_file}不匹配，重新计算..."
-            )
-            # 重新计算
-            os.remove(factor_state_file)
-        else:
-            logger.info(f"因子 {factor_idx} 的状态文件匹配，跳过计算")
-            # 加载状态文件
-            factor_tree.load_checkpoint(factor_state_file)
-            return
+        # # 检查一天的结果是否匹配
+        # if not CheckStateForOneDay(
+        #     base_dir=base_dir,
+        #     month=month,
+        #     symbols=symbols,
+        #     frequency=frequency,
+        #     factor_idx=factor_idx,
+        #     factor_tree=factor_tree,
+        #     data_format=data_format,
+        # ):
+        #     logger.warning(
+        #         f"因子 {factor_idx} 的数据文件{factor_file}不匹配，重新计算..."
+        #     )
+        #     # 重新计算
+        #     os.remove(factor_state_file)
+        # else:
+        logger.info(f"因子 {factor_idx} 的状态文件匹配，跳过计算")
+        # 加载状态文件
+        factor_tree.load_checkpoint(factor_state_file)
+        return
 
     # 创建标记文件，表示正在计算
     with open(not_finish_flag_file, "w") as f:
@@ -881,8 +928,7 @@ def dump_factors_by_month(
     # 加载或初始化表达式映射
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
     if os.path.exists(mapping_file):
-        with open(mapping_file, "r", encoding="utf-8") as f:
-            expression_mapping = json.load(f)
+        expression_mapping = load_factor_mapping()
     else:
         expression_mapping = {}
 
@@ -1130,7 +1176,7 @@ def sync_factors_by_month(
 if __name__ == "__main__":
     # 按月份调用 sync_factors
     sync_factors_by_month(
-        csv_file=config.gen_normalized_features_file_path,
+        csv_file=config.normalized_features_file_path,
         symbols=config.symbols,  # 从配置中读取 symbols
         start_month=config.factor_start_month,
         end_month=config.factor_end_month,

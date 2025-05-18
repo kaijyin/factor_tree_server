@@ -102,14 +102,14 @@ max_workers = 12
 check_corr_within_bt = False
 
 # limit download rate,to avoid hitting API limits
-limit_download_speed = 0  # sleep 1 seconds
+limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = True
+filter_deleted = False
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
-force_download = True
+force_download = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
 correlation_threshold = 0.7

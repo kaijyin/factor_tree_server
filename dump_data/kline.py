@@ -431,7 +431,7 @@ def download_by_month(
             f"Unsupported market type: {config.market_type}. Supported types are 'futures' and 'spot'."
         )
 
-    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+    with ThreadPoolExecutor(max_workers=4) as executor:
         futures = []
         for month in months:
             for symbol in symbols:
