@@ -13,7 +13,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from load_data.kline_loader import get_kline_by_day
+from load_data.kline_loader import get_kline_by_day, get_kline_by_month
 from load_data.factor_loader import load_factor_mapping
 
 logging.basicConfig(
@@ -269,7 +269,7 @@ def dump_factors_by_day(
     logger.info(
         f"Start date: {start_date}, end date: {end_date}, frequency: {frequency}"
     )
-    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    base_dir = os.path.join(config.datadir, config.market_type, "factors")
 
     # 生成日期范围
     date_range = (
@@ -365,7 +365,7 @@ def remove_factors_by_day(
     logger.info(f"开始删除不在表达式列表中的因子文件...")
 
     # 构建映射文件路径，与dump_factors保持一致
-    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    base_dir = os.path.join(config.datadir, config.market_type, "factors")
     expressions_mapping = load_factor_mapping()
 
     # 将需要保留的表达式转换为集合，方便查找
@@ -725,8 +725,6 @@ def process_factor_for_month(
     start_month = month
     end_month = month
 
-    from load_data.kline_loader import get_kline_by_month
-
     data_frames = []
     for symbol in symbols:
         df = get_kline_by_month(symbol, start_month, end_month, frequency)
@@ -901,7 +899,8 @@ def dump_factors_by_month(
     logger.info(
         f"Start month: {start_month}, end month: {end_month}, frequency: {frequency}"
     )
-    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    base_dir = os.path.join(config.datadir, config.market_type, "factors")
+    os.makedirs(base_dir, exist_ok=True)
 
     # 生成月份范围
     start_year = int(start_month[:4])
@@ -1010,7 +1009,7 @@ def remove_factors_by_month(
     logger.info(f"开始删除不在表达式列表中的因子文件...")
 
     # 构建映射文件路径
-    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    base_dir = os.path.join(config.datadir, config.market_type, "factors")
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
 
     # 读取现有的表达式映射

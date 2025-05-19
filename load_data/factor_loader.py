@@ -23,7 +23,7 @@ import config
 
 def load_factor_mapping():
     """加载因子表达式与ID的映射关系"""
-    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    base_dir = os.path.join(config.datadir, config.market_type, "factors")
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
 
     if not os.path.exists(mapping_file):
@@ -57,7 +57,7 @@ def get_factor_data_by_day(
     Returns:
         合并后的因子数据框
     """
-    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    base_dir = os.path.join(config.datadir, config.market_type, "factors")
 
     expression_mapping = load_factor_mapping()
 
@@ -208,7 +208,7 @@ def get_factor_data_by_month(
     Returns:
         合并后的因子数据框
     """
-    base_dir = os.path.join(config.datadir, config.market_type, "kline")
+    base_dir = os.path.join(config.datadir, config.market_type, "factors")
     expression_mapping = load_factor_mapping()
 
     # 获取因子索引

@@ -1,7 +1,7 @@
 # datadir = "/root/code/data/"
 # datadir = "/home/yin/code/crypto_data"
 diskdir = "/media/yin/20501"
-datadir = f"{diskdir}/crypto_data"
+datadir = f"{diskdir}/pre_crypto_data"
 
 repositorydir = "/home/yin/code/agent/factor_tree_server"
 # repositorydir = "/root/code/factor_tree_server"
@@ -12,7 +12,6 @@ cachedir = f"{diskdir}/.cache"
 
 # ----------------------------------------------------------------------
 # for backtest
-
 # 因子值表达式路径
 normalized_features_file_path = (
     f"{repositorydir}/features/normalized_filtered_features.csv"
@@ -69,8 +68,9 @@ symbols = [
 ]
 # symbols = [
 #     "BTC/USDT",
-#     # "DOGE/USDT",
+#     "DOGE/USDT",
 # ]
+
 
 market = "binance"  # 交易所
 market_type = "futures"  # 交易类型,futures或者spot
@@ -78,7 +78,9 @@ market_type = "futures"  # 交易类型,futures或者spot
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-expression = "multiply(sign(ts_ret(@close, 30)), multiply(divide(subtract(@high,@low),ts_mean(subtract(@high,@low),60)), power2(ts_rsi(@close, 14))))"
+expression = (
+    "ts_zscore(multiply(subtract(ts_rsi(@close,14),#0.5),ts_ret(@close,3)),10000)"
+)
 reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在三者共振时提供更强的预测信号"
 
 # 标准化时回看窗口大小
@@ -105,7 +107,7 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = False
+filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
@@ -182,7 +184,7 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 train_size = 0.8  # 训练集占比
 train_and_valid_size = 0.75  # 验证集占比
 
-meta_threshold = 0.6  # meta模型的阈值
+meta_threshold = 0.7  # meta模型的阈值
 
 
 replace_nan_feature = True  # 是否替换nan特征值
@@ -202,7 +204,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.6
+min_probability = 0.9
 max_probability = 1
 
 use_strategy = "all"  # 策略名称

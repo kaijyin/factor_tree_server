@@ -1,0 +1,14 @@
+{
+    "model_type": "LGBMFinance",
+    "prediction_type": "classification",
+    "trading_results": {
+        "total_trades": 283,
+        "win_ratio": 43.46289752650176,
+        "max_drawdown": -0.3480749414991292
+    },
+    "timestamp": "2025-05-19 10:39:39",
+    "performance": {
+        "accuracy": 0.522740393134156,
+        "confusion_matrix": "[[ 7362  7731  4442]\n [31073 79809 26485]\n [ 6984  6783  4284]]"
+    }
+}

@@ -25,10 +25,7 @@ import config
 
 from util.model_helper import (
     analyze_feature_importance,
-    evaluate_trading_strategy,
-    evaluate_classification_trading_strategy,
     evaluate_daily_classification_trading_strategy,
-    plot_singnal,
 )
 
 # 配置日志
@@ -994,27 +991,10 @@ class DoubleEnsembleLGBM(BaseEstimator):
 
         # 根据预测类型选择评估方法
         if self.prediction_type == "classification":
-            # trading_results = evaluate_classification_trading_strategy(
-            #     prediction_df=pred_df,
-            #     transaction_cost=transaction_cost,
-            # )
             trading_results = evaluate_daily_classification_trading_strategy(
                 prediction_df=pred_df,
                 transaction_cost=transaction_cost,
             )
-        else:
-            trading_results = evaluate_trading_strategy(
-                prediction_df=pred_df,
-                threshold=threshold,
-                transaction_cost=transaction_cost,
-                prediction_type=self.prediction_type,
-            )
-
-        # 绘制信号图
-        try:
-            plot_singnal(prediction_df=pred_df)
-        except Exception as e:
-            logger.warning(f"绘制信号图失败: {e}")
 
         return trading_results
 
