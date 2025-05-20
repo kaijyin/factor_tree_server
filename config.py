@@ -1,7 +1,7 @@
 # datadir = "/root/code/data/"
 # datadir = "/home/yin/code/crypto_data"
 diskdir = "/media/yin/20501"
-datadir = f"{diskdir}/pre_crypto_data"
+datadir = f"{diskdir}/crypto_data"
 
 repositorydir = "/home/yin/code/agent/factor_tree_server"
 # repositorydir = "/root/code/factor_tree_server"
@@ -47,29 +47,29 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
-symbols = [
-    "BTC/USDT",
-    "ETH/USDT",
-    "BNB/USDT",
-    "XRP/USDT",
-    "DOGE/USDT",
-    "SOL/USDT",
-    "ADA/USDT",
-    "TRX/USDT",
-    "DOT/USDT",
-    "LTC/USDT",
-    "AVAX/USDT",
-    "UNI/USDT",
-    "LINK/USDT",
-    "ATOM/USDT",
-    "ETC/USDT",
-    "FIL/USDT",
-    "APT/USDT",
-]
 # symbols = [
 #     "BTC/USDT",
+#     "ETH/USDT",
+#     "BNB/USDT",
+#     "XRP/USDT",
 #     "DOGE/USDT",
+#     "SOL/USDT",
+#     "ADA/USDT",
+#     "TRX/USDT",
+#     "DOT/USDT",
+#     "LTC/USDT",
+#     "AVAX/USDT",
+#     "UNI/USDT",
+#     "LINK/USDT",
+#     "ATOM/USDT",
+#     "ETC/USDT",
+#     "FIL/USDT",
+#     "APT/USDT",
 # ]
+symbols = [
+    "BTC/USDT",
+    "DOGE/USDT",
+]
 
 
 market = "binance"  # 交易所
@@ -78,9 +78,7 @@ market_type = "futures"  # 交易类型,futures或者spot
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-expression = (
-    "ts_zscore(multiply(subtract(ts_rsi(@close,14),#0.5),ts_ret(@close,3)),10000)"
-)
+expression = "ts_zscore(ts_zscore(subtract(ts_max(@high,90),ts_wmean(@close,@volume,60)),90),10000)"
 reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在三者共振时提供更强的预测信号"
 
 # 标准化时回看窗口大小
@@ -204,7 +202,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.9
+min_probability = 0.57
 max_probability = 1
 
 use_strategy = "all"  # 策略名称

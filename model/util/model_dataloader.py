@@ -623,12 +623,6 @@ class FactorDataLoader:
         merged_df["day_of_week_cos"] = np.cos(
             2 * np.pi * merged_df["timestamp"].dt.dayofweek / 7
         )
-        merged_df["month_sin"] = np.sin(
-            2 * np.pi * merged_df["timestamp"].dt.month / 12
-        )
-        merged_df["month_cos"] = np.cos(
-            2 * np.pi * merged_df["timestamp"].dt.month / 12
-        )
         merged_df["day_of_month_sin"] = np.sin(
             2 * np.pi * merged_df["timestamp"].dt.day / 31
         )
@@ -648,10 +642,6 @@ class FactorDataLoader:
             "minute_cos",
             "day_of_week_sin",
             "day_of_week_cos",
-            "day_of_month_sin",
-            "day_of_month_cos",
-            "month_sin",
-            "month_cos",
             "is_weekend",
             "is_night",
         ]

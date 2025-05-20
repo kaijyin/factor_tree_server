@@ -1,7 +1,7 @@
 import os
 import config
 import pandas as pd
-from factor_helper import calculate_new_factor_corr, calculate_factors_corr
+from factor_helper import calculate_new_factor_corr, calculate_factors_corr_by_month
 from dump_data.factors import sync_factors_by_month
 import logging
 
@@ -340,16 +340,17 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
         df = pd.read_csv(input_csv_path)
         expressions = df["expression"].tolist()
         symbols = config.symbols
-        start_date = config.factor_start_date
-        end_date = config.factor_end_date
+        start_month = config.start_month
+        end_month = config.end_month
         frequency = config.frequency
-        base_path = os.path.join(
-            config.datadir, config.market_type, "kline"
-        )  # 保存路径
 
         # 调用 calculate_factors_corr 接口计算相关性
-        symbol_corr_matrices = calculate_factors_corr(
-            symbols, expressions, start_date, end_date, frequency, base_path
+        symbol_corr_matrices = calculate_factors_corr_by_month(
+            symbols=symbols,
+            expressions=expressions,
+            start_month=start_month,
+            end_month=end_month,
+            frequency=frequency,
         )
 
         if not symbol_corr_matrices:
@@ -420,7 +421,7 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
 # 示例调用
 if __name__ == "__main__":
 
-    input_csv_path = config.filtered_features_file_path
+    input_csv_path = config.normalized_features_file_path
     correlation_threshold = config.correlation_threshold  # 相关性阈值
 
     to_remove = filter_corr_features(input_csv_path, correlation_threshold)

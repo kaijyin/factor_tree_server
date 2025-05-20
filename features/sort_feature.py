@@ -100,7 +100,7 @@ def reorder_csv_columns(file_path, backup=False):
         df["delete"] = False
         # 把sharpe小于0.5的行的delete列置为True
         df.loc[
-            (df["bot_sharpe"].abs() < 0.50) & (df["top_sharpe"].abs() < 0.50),
+            (df["bot_sharpe"].abs() < 0.70) & (df["top_sharpe"].abs() < 0.70),
             "delete",
         ] = True
 

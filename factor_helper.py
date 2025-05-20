@@ -4,7 +4,12 @@ import pandas as pd
 import numpy as np
 from typing import List, Dict
 import logging
-from load_data.factor_loader import load_factor_mapping
+from tqdm import tqdm
+from load_data.factor_loader import (
+    load_factor_mapping,
+    get_factor_data_by_month,
+    get_factor_data_by_day,
+)
 import config
 
 logging.basicConfig(
@@ -18,140 +23,273 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def calculate_factors_corr(
+def calculate_factors_corr_by_month(
+    symbols: List[str],
+    expressions: List[str],
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    data_format: str = "parquet",
+    min_valid_ratio: float = 0.3,  # 最小有效数据比例
+    min_valid_pairs: int = 10,  # 计算相关系数的最小有效数据对
+) -> Dict[str, pd.DataFrame]:
+    """
+    按月获取因子数据并计算各因子之间的相关性矩阵
+
+    Args:
+        symbols: 交易标的列表
+        expressions: 因子表达式列表
+        start_month: 开始月份 (格式: YYYYMM)
+        end_month: 结束月份 (格式: YYYYMM)
+        frequency: 数据频率 (如 "1m")
+        base_path: 文件保存基础路径
+        data_format: 数据格式 ("parquet" 或 "csv")
+        min_valid_ratio: 最小有效数据比例，低于此比例的因子会被过滤
+        min_valid_pairs: 计算相关系数的最小有效数据对数量
+
+    Returns:
+        按月份组织的因子相关性矩阵字典
+    """
+    logger.info(f"开始加载因子数据，因子表达式数量: {len(expressions)}")
+
+    # 直接调用加载函数获取数据
+    df = get_factor_data_by_month(
+        expressions, symbols, start_month, end_month, frequency, data_format
+    )
+
+    if df.empty:
+        raise ValueError("没有加载到任何因子数据")
+
+    # 添加月份列以便分组
+    df["month"] = df["timestamp"].dt.strftime("%Y%m")
+
+    # 按月份分组
+    monthly_corr = {}
+    months = sorted(df["month"].unique())
+
+    # 获取所有因子ID
+    factor_ids = set()
+    for col in df.columns:
+        if col != "timestamp" and col != "month":
+            factor_id = col.split("_")[0]
+            factor_ids.add(factor_id)
+
+    logger.info(f"成功加载 {len(factor_ids)} 个因子数据，开始计算相关性")
+
+    for month in tqdm(months, desc="计算月度因子相关性"):
+        month_df = df[df["month"] == month].copy()
+
+        if month_df.empty:
+            logger.warning(f"月份 {month} 没有数据，跳过")
+            continue
+
+        # 为每个交易对提取因子数据
+        factor_data = []
+        for symbol in symbols:
+            symbol_col = symbol.lower().replace("/", "_")
+
+            # 查找此交易对的所有因子列
+            symbol_cols = [
+                col
+                for col in month_df.columns
+                if col != "timestamp" and col != "month" and col.endswith(symbol_col)
+            ]
+
+            if not symbol_cols:
+                continue
+
+            # 提取数据并重命名列（只保留因子ID）
+            symbol_data = month_df[["timestamp"] + symbol_cols].copy()
+            rename_dict = {col: col.split("_")[0] for col in symbol_cols}
+            symbol_data = symbol_data.rename(columns=rename_dict)
+            symbol_data["symbol"] = symbol
+
+            factor_data.append(symbol_data)
+
+        if not factor_data:
+            continue
+
+        month_factor_df = pd.concat(factor_data, ignore_index=True)
+
+        # 获取可用因子列表
+        factors_available = [
+            col
+            for col in month_factor_df.columns
+            if col != "timestamp" and col != "symbol"
+        ]
+
+        if len(factors_available) < 2:
+            logger.warning(f"月份 {month} 可用因子少于2个，无法计算相关性")
+            continue
+
+        # 筛选有效因子
+        total_rows = len(month_factor_df)
+        valid_factors = []
+        for factor in factors_available:
+            valid_count = month_factor_df[factor].notna().sum()
+            valid_ratio = valid_count / total_rows
+
+            if valid_ratio >= min_valid_ratio:
+                valid_factors.append(factor)
+
+        if len(valid_factors) < 2:
+            continue
+
+        # 计算相关性矩阵
+        corr_matrix = pd.DataFrame(index=valid_factors, columns=valid_factors)
+
+        for i, factor1 in enumerate(valid_factors):
+            for j, factor2 in enumerate(valid_factors):
+                if i <= j:  # 只计算上三角矩阵
+                    valid_pairs = month_factor_df[[factor1, factor2]].dropna()
+
+                    if len(valid_pairs) >= min_valid_pairs:
+                        corr = valid_pairs[factor1].corr(valid_pairs[factor2])
+                        corr_matrix.loc[factor1, factor2] = corr
+                        if i != j:
+                            corr_matrix.loc[factor2, factor1] = corr
+                    else:
+                        corr_matrix.loc[factor1, factor2] = np.nan
+                        if i != j:
+                            corr_matrix.loc[factor2, factor1] = np.nan
+
+        monthly_corr[month] = corr_matrix
+
+    return monthly_corr
+
+
+def calculate_factors_corr_by_day(
     symbols: List[str],
     expressions: List[str],
     start_date: str,
     end_date: str,
     frequency: str,
-    base_path: str,
-    min_valid_ratio: float = 0.3,  # 最小有效数据比例
-    min_valid_pairs: int = 10,  # 计算相关系数的最小有效数据对
+    data_format: str = "parquet",
+    min_valid_ratio: float = 0.3,
+    min_valid_pairs: int = 10,
 ) -> Dict[str, pd.DataFrame]:
     """
-    读取因子文件并计算每个 symbol 的因子之间的相关性。
+    按日获取因子数据并计算各因子之间的相关性矩阵
 
-    参数:
-        symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
+    Args:
+        symbols: 交易标的列表
         expressions: 因子表达式列表
-        start_date: 起始日期（格式：YYYYMMDD）
-        end_date: 截止日期（格式：YYYYMMDD）
-        frequency: 时间频率，例如 "5m"
-        base_path: 因子文件的基础路径
+        start_date: 开始日期 (格式: YYYYMMDD)
+        end_date: 结束日期 (格式: YYYYMMDD)
+        frequency: 数据频率 (如 "1m")
+        data_format: 数据格式 ("parquet" 或 "csv")
+        min_valid_ratio: 最小有效数据比例，低于此比例的因子会被过滤
+        min_valid_pairs: 计算相关系数的最小有效数据对数量
 
-    返回:
-        每个 symbol 的因子相关性矩阵的字典，键为 symbol，值为 Pandas DataFrame。
+    Returns:
+        按日期组织的因子相关性矩阵字典
     """
+    logger.info(f"开始加载因子数据，因子表达式数量: {len(expressions)}")
 
-    # 加载映射文件
-    expression_mapping = load_factor_mapping()
-    if not expression_mapping:
-        logger.error(f"Mapping file not found")
-        return {}
-
-    # 检查表达式是否在映射文件中
-    missing_expressions = [
-        expr for expr in expressions if expr not in expression_mapping
-    ]
-    if missing_expressions:
-        logger.error(f"Expressions not found in mapping file: {missing_expressions}")
-        return {}
-
-    # 生成日期范围
-    date_range = (
-        pd.date_range(start=start_date, end=end_date, freq="D")
-        .strftime("%Y%m%d")
-        .tolist()
+    # 直接调用加载函数获取数据
+    df = get_factor_data_by_day(
+        expressions, symbols, start_date, end_date, frequency, data_format
     )
 
-    # 初始化存储因子值的字典
-    symbol_factor_values = {
-        symbol: {expression: [] for expression in expressions} for symbol in symbols
-    }
+    if df.empty:
+        raise ValueError("没有加载到任何因子数据")
 
-    # 遍历日期范围和因子编号，读取因子文件
-    for day in date_range:
-        for expression in expressions:
-            idx = expression_mapping[expression]
-            factor_file = os.path.join(
-                base_path, day, frequency, f"factor_{idx}.parquet"
-            )
-            if not os.path.exists(factor_file):
-                logger.warning(f"Factor file not found: {factor_file}")
+    # 添加日期列以便分组
+    df["date"] = df["timestamp"].dt.strftime("%Y%m%d")
+
+    # 按日期分组
+    daily_corr = {}
+    dates = sorted(df["date"].unique())
+
+    # 获取所有因子ID
+    factor_ids = set()
+    for col in df.columns:
+        if col != "timestamp" and col != "date":
+            factor_id = col.split("_")[0]
+            factor_ids.add(factor_id)
+
+    logger.info(f"成功加载 {len(factor_ids)} 个因子数据，开始计算相关性")
+
+    for date in tqdm(dates, desc="计算每日因子相关性"):
+        date_df = df[df["date"] == date].copy()
+
+        if date_df.empty:
+            logger.warning(f"日期 {date} 没有数据，跳过")
+            continue
+
+        # 为每个交易对提取因子数据
+        factor_data = []
+        for symbol in symbols:
+            symbol_col = symbol.lower().replace("/", "_")
+
+            # 查找此交易对的所有因子列
+            symbol_cols = [
+                col
+                for col in date_df.columns
+                if col != "timestamp" and col != "date" and col.endswith(symbol_col)
+            ]
+
+            if not symbol_cols:
                 continue
 
-            # 读取因子文件
-            try:
-                factor_df = pd.read_parquet(factor_file)
-                for symbol in symbols:
-                    column_name = symbol.replace("/", "_").lower()
-                    if column_name in factor_df.columns:
-                        symbol_factor_values[symbol][expression].append(
-                            factor_df[column_name].values
-                        )
+            # 提取数据并重命名列（只保留因子ID）
+            symbol_data = date_df[["timestamp"] + symbol_cols].copy()
+            rename_dict = {col: col.split("_")[0] for col in symbol_cols}
+            symbol_data = symbol_data.rename(columns=rename_dict)
+            symbol_data["symbol"] = symbol
+
+            factor_data.append(symbol_data)
+
+        if not factor_data:
+            continue
+
+        date_factor_df = pd.concat(factor_data, ignore_index=True)
+
+        # 获取可用因子列表
+        factors_available = [
+            col
+            for col in date_factor_df.columns
+            if col != "timestamp" and col != "symbol"
+        ]
+
+        if len(factors_available) < 2:
+            logger.warning(f"日期 {date} 可用因子少于2个，无法计算相关性")
+            continue
+
+        # 筛选有效因子
+        total_rows = len(date_factor_df)
+        valid_factors = []
+        for factor in factors_available:
+            valid_count = date_factor_df[factor].notna().sum()
+            valid_ratio = valid_count / total_rows
+
+            if valid_ratio >= min_valid_ratio:
+                valid_factors.append(factor)
+
+        if len(valid_factors) < 2:
+            continue
+
+        # 计算相关性矩阵
+        corr_matrix = pd.DataFrame(index=valid_factors, columns=valid_factors)
+
+        for i, factor1 in enumerate(valid_factors):
+            for j, factor2 in enumerate(valid_factors):
+                if i <= j:  # 只计算上三角矩阵
+                    valid_pairs = date_factor_df[[factor1, factor2]].dropna()
+
+                    if len(valid_pairs) >= min_valid_pairs:
+                        corr = valid_pairs[factor1].corr(valid_pairs[factor2])
+                        corr_matrix.loc[factor1, factor2] = corr
+                        if i != j:
+                            corr_matrix.loc[factor2, factor1] = corr
                     else:
-                        logger.warning(
-                            f"Column {column_name} not found in {factor_file}"
-                        )
-            except Exception as e:
-                logger.error(f"Failed to read factor file {factor_file}: {e}")
-                continue
+                        corr_matrix.loc[factor1, factor2] = np.nan
+                        if i != j:
+                            corr_matrix.loc[factor2, factor1] = np.nan
 
-    # 合并所有日期的因子值
-    symbol_combined_factors = {}
-    for symbol, factors in symbol_factor_values.items():
-        combined_factors = {}
-        for expression, values in factors.items():
-            if values:
-                combined_factors[expression] = np.concatenate(values)
-            else:
-                logger.warning(
-                    f"No data available for expression: {expression} and symbol: {symbol}"
-                )
-        symbol_combined_factors[symbol] = pd.DataFrame(combined_factors)
+        daily_corr[date] = corr_matrix
 
-    # 检查是否有足够的数据
-    for symbol, factor_df in symbol_combined_factors.items():
-        if factor_df.empty:
-            logger.warning(f"No factor data available for symbol: {symbol}")
-
-    # 计算每个 symbol 的相关性矩阵
-    symbol_corr_matrices = {}
-    for symbol, factor_df in symbol_combined_factors.items():
-        if factor_df.empty:
-            logger.warning(f"No factor data available for symbol: {symbol}")
-            continue
-
-        # 计算每个因子的有效数据点比例
-        valid_ratio = factor_df.count() / len(factor_df)
-        logger.info(f"Valid data ratio for {symbol}:\n{valid_ratio}")
-
-        # 过滤掉有效数据点比例过低的因子
-        valid_factors = factor_df.loc[:, valid_ratio >= min_valid_ratio]
-        if valid_factors.shape[1] < factor_df.shape[1]:
-            logger.warning(
-                f"Removed {factor_df.shape[1] - valid_factors.shape[1]} factors with insufficient data for {symbol}"
-            )
-
-        if valid_factors.empty:
-            logger.warning(f"No valid factors left after filtering for {symbol}")
-            continue
-
-        # 使用带有最小配对数据点要求的相关系数计算
-        corr_matrix = valid_factors.corr(min_periods=min_valid_pairs)
-
-        # 保存相关矩阵
-        symbol_corr_matrices[symbol] = corr_matrix
-        logger.info(f"Correlation matrix for {symbol}:\n{corr_matrix}")
-
-        # 检查计算后的相关矩阵中是否存在NaN值
-        nan_count = corr_matrix.isna().sum().sum()
-        if nan_count > 0:
-            logger.warning(
-                f"Correlation matrix for {symbol} contains {nan_count} NaN values"
-            )
-
-    return symbol_corr_matrices
+    return daily_corr
 
 
 def calculate_new_factor_corr(

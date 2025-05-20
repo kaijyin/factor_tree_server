@@ -166,9 +166,9 @@ def caculate_ic_ir_sharpe(
             logger.warning(f"Error checking existing backtest: {e}")
             return (0, 0, 0, 0, "Error checking existing backtest")
 
-    is_normalized = expression.startswith("ts_zscore") and expression.endswith(
-        f",{config.normalize_window})"
-    )
+    is_normalized = (
+        expression.startswith("ts_zscore") or expression.startswith("ts_rank")
+    ) and expression.endswith(f",{config.normalize_window})")
     if config.auto_normalize and not is_normalized:
         expression = f"ts_zscore({expression},{config.normalize_window})"
         is_normalized = True
@@ -363,23 +363,16 @@ if __name__ == "__main__":
 
     # df = pd.read_csv(f"{config.normalized_features_file_path}")
 
-    # expressions = [
-    #     "ts_wmean(@close,@volume,5)",
-    #     "ts_wmean(@close,@volume,15)",
-    #     "ts_wmean(@close,@volume,30)",
-    #     "ts_wmean(@close,@volume,60)",
-    #     "ts_wmean(@close,@volume,120)",
-    # ]
-    # for expression in expressions:
+    # for expression in df["expression"].unique():
     #     result = caculate_ic_ir_sharpe(
     #         symbols=config.symbols,
     #         expression=expression,
-    #         reason="成交量的指数移动平均线",
-    #         start_date=config.start_date,
-    #         end_date=config.end_date,
+    #         reason="",
+    #         start_month=config.start_month,
+    #         end_month=config.end_month,
     #         frequency=config.frequency,
     #         ret_frequency=config.ret_frequency,
-    #         interval_days=config.bt_interval_days,
+    #         interval_months=config.bt_interval_months,
     #         force_bt=True,
     #     )
     #     logger.info(
