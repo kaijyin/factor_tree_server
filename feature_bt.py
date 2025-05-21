@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 
 def calculate_metrics_for_interval(
-    df: pd.DataFrame, expression: str
+    df: pd.DataFrame, expression: str, columns: List[str]
 ) -> Tuple[list, list, float]:
     """
     计算单个时间区间的 IC 值、IR 和 Sharpe 比率。
@@ -42,7 +42,6 @@ def calculate_metrics_for_interval(
     参数:
         df: 包含时间区间数据的 DataFrame
         expression: 因子表达式
-        ret_frequency: 收益率计算的周期（如 "15m"）
 
     返回:
         (IC 值, IR 值, Sharpe 比率)
@@ -58,12 +57,12 @@ def calculate_metrics_for_interval(
 
     for timestamp, group in df.groupby("timestamp"):
         # 创建数据字典
+        # 通过columns参数来选择需要的列
+
         data = {
-            "open": group["open"].values.astype(np.float64),
-            "high": group["high"].values.astype(np.float64),
-            "low": group["low"].values.astype(np.float64),
-            "close": group["close"].values.astype(np.float64),
-            "volume": group["volume"].values.astype(np.float64),
+            col: group[col].values.astype(np.float64)
+            for col in columns
+            if col in group.columns
         }
 
         # 更新因子树
@@ -138,7 +137,8 @@ def caculate_ic_ir_sharpe(
         logger.error(msg)
         ret_msg += msg
         return 0, 0, 0, 0, ret_msg
-
+    input_columes = ft.FactorTree.get_input_names(expression)
+    logger.info(f"input_columes: {input_columes}")
     # 检查是否已经回测过
     if not force_bt:
         try:
@@ -203,10 +203,11 @@ def caculate_ic_ir_sharpe(
             data_frames = []
             for symbol in symbols:
                 df = get_kline_by_month(
-                    symbol,
-                    interval_start.strftime("%Y%m"),
-                    interval_end.strftime("%Y%m"),
-                    frequency,
+                    symbol=symbol,
+                    start_month=interval_start.strftime("%Y%m"),
+                    end_month=interval_end.strftime("%Y%m"),
+                    frequency=frequency,
+                    columns=input_columes,
                 )
 
                 if not df.empty:
@@ -228,7 +229,10 @@ def caculate_ic_ir_sharpe(
                 # 提交任务到线程池
                 futures.append(
                     executor.submit(
-                        calculate_metrics_for_interval, interval_df, expression
+                        calculate_metrics_for_interval,
+                        interval_df,
+                        expression,
+                        input_columes,
                     )
                 )
 

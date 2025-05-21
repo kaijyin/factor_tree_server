@@ -2,7 +2,8 @@
     "servers": {
         "factor_tree_server": {
             "type": "stdio",
-            "command": "/home/yin/code/agent/factor_tree_server/start_server.sh",
+            // "command": "/home/yin/code/agent/factor_tree_server/start_server.sh",
+            "command": "/root/code/factor_tree_server/start_server.sh",
             "args": []
         }
     }

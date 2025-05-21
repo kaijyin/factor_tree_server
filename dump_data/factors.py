@@ -31,10 +31,10 @@ def process_factor_for_day(
     base_dir: str,
     day: str,
     symbols: List[str],
-    expression: str,
     frequency: str,
     factor_idx: int,
     factor_tree: ft.FactorTree,
+    columns: List[str] = ["open", "high", "low", "close", "volume"],
     data_format: str = "parquet",
     force_download: bool = False,
 ):
@@ -45,9 +45,9 @@ def process_factor_for_day(
         base_dir: 下载数据的基础目录
         day: 日期（格式：YYYYMMDD）
         symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
-        expression: 因子表达式
         frequency: 时间频率，例如 "5m"
         factor_idx: 因子编号
+        columns: 因子计算所需的列名列表
         factor_tree: 因子树对象
         data_format: 文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
     """
@@ -67,7 +67,7 @@ def process_factor_for_day(
 
     data_frames = []
     for symbol in symbols:
-        df = get_kline_by_day(symbol, start_date, end_date, frequency)
+        df = get_kline_by_day(symbol, start_date, end_date, frequency, columns=columns)
         if df.empty:
             logger.warning(f"No K-line data available for symbol: {symbol} on {day}")
             continue
@@ -90,11 +90,9 @@ def process_factor_for_day(
     for timestamp, group in combined_df.groupby("timestamp"):
         # 创建批处理数据字典
         data = {
-            "open": group["open"].values.astype(np.float64),
-            "high": group["high"].values.astype(np.float64),
-            "low": group["low"].values.astype(np.float64),
-            "close": group["close"].values.astype(np.float64),
-            "volume": group["volume"].values.astype(np.float64),
+            col: group[col].values.astype(np.float64)
+            for col in columns
+            if col in group.columns
         }
 
         # 批量更新因子树
@@ -192,6 +190,7 @@ def process_factor_across_dates(
     init_args = ft.InitArgs(stock_count)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
+    columns = ft.FactorTree.get_input_names(expression)
 
     prev_date_str = (
         datetime.strptime(start_date, "%Y%m%d") - timedelta(days=1)
@@ -216,7 +215,6 @@ def process_factor_across_dates(
     # 按日期顺序处理
     for day in date_range:
         try:
-
             # 处理单日因子
             process_factor_for_day(
                 base_dir=base_dir,
@@ -228,6 +226,7 @@ def process_factor_across_dates(
                 factor_tree=factor_tree,
                 data_format=data_format,
                 force_download=force_download,
+                columns=columns,
             )
 
             processed_days += 1
@@ -411,7 +410,6 @@ def remove_factors_by_day(
     logger.info(
         f"因子清理完成，共删除了 {len(factors_to_remove)} 个因子的 {removed_count} 个文件"
     )
-    logger.info(f"表达式映射已更新并保存到: {mapping_file}")
 
 
 def sync_factors_by_day(
@@ -662,6 +660,7 @@ def process_factor_for_month(
     frequency: str,
     factor_idx: int,
     factor_tree: ft.FactorTree,
+    columns: List[str] = ["open", "high", "low", "close", "volume"],
     data_format: str = "parquet",
     force_download: bool = False,
 ):
@@ -677,6 +676,7 @@ def process_factor_for_month(
         frequency: 时间频率，例如 "5m"
         factor_idx: 因子编号
         factor_tree: 因子树对象
+        columns: 因子计算所需的列名列表
         data_format: 文件格式，支持 "csv" 或 "parquet"（默认 "parquet"）
         force_download: 是否强制重新计算
     """
@@ -727,7 +727,13 @@ def process_factor_for_month(
 
     data_frames = []
     for symbol in symbols:
-        df = get_kline_by_month(symbol, start_month, end_month, frequency)
+        df = get_kline_by_month(
+            symbol=symbol,
+            start_month=start_month,
+            end_month=end_month,
+            frequency=frequency,
+            columns=columns,
+        )
         if df.empty:
             logger.warning(f"No K-line data available for symbol: {symbol} in {month}")
             raise ValueError(
@@ -753,13 +759,10 @@ def process_factor_for_month(
     for timestamp, group in combined_df.groupby("timestamp"):
         # 创建批处理数据字典
         data = {
-            "open": group["open"].values.astype(np.float64),
-            "high": group["high"].values.astype(np.float64),
-            "low": group["low"].values.astype(np.float64),
-            "close": group["close"].values.astype(np.float64),
-            "volume": group["volume"].values.astype(np.float64),
+            col: group[col].values.astype(np.float64)
+            for col in columns
+            if col in group.columns
         }
-
         # 批量更新因子树
         factor_values.append(factor_tree.update(data))
 
@@ -830,6 +833,7 @@ def process_factor_across_months(
     init_args = ft.InitArgs(stock_count)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
+    columns = ft.FactorTree.get_input_names(expression)
 
     # 处理前一个月的状态（如果有）
     if months:
@@ -865,6 +869,7 @@ def process_factor_across_months(
                 factor_tree=factor_tree,
                 data_format=data_format,
                 force_download=force_download,
+                columns=columns,
             )
         except Exception as e:
             logger.error(f"处理因子 {factor_idx} 月份 {month} 时出错: {str(e)}")

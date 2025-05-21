@@ -1,14 +1,13 @@
-# datadir = "/root/code/data/"
-# datadir = "/home/yin/code/crypto_data"
-diskdir = "/media/yin/20501"
-datadir = f"{diskdir}/crypto_data"
+datadir = "/root/code/data/"
+# diskdir = "/media/yin/20501"
+# datadir = f"{diskdir}/crypto_data"
 
-repositorydir = "/home/yin/code/agent/factor_tree_server"
-# repositorydir = "/root/code/factor_tree_server"
+# repositorydir = "/home/yin/code/agent/factor_tree_server"
+repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-cachedir = f"{diskdir}/.cache"
-# cachedir = f"{repositorydir}/.cache"
+# cachedir = f"{diskdir}/.cache"
+cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
 # for backtest
@@ -47,28 +46,24 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
-# symbols = [
-#     "BTC/USDT",
-#     "ETH/USDT",
-#     "BNB/USDT",
-#     "XRP/USDT",
-#     "DOGE/USDT",
-#     "SOL/USDT",
-#     "ADA/USDT",
-#     "TRX/USDT",
-#     "DOT/USDT",
-#     "LTC/USDT",
-#     "AVAX/USDT",
-#     "UNI/USDT",
-#     "LINK/USDT",
-#     "ATOM/USDT",
-#     "ETC/USDT",
-#     "FIL/USDT",
-#     "APT/USDT",
-# ]
 symbols = [
     "BTC/USDT",
+    "ETH/USDT",
+    "BNB/USDT",
+    "XRP/USDT",
     "DOGE/USDT",
+    "SOL/USDT",
+    "ADA/USDT",
+    "TRX/USDT",
+    "DOT/USDT",
+    "LTC/USDT",
+    "AVAX/USDT",
+    "UNI/USDT",
+    "LINK/USDT",
+    "ATOM/USDT",
+    "ETC/USDT",
+    "FIL/USDT",
+    "APT/USDT",
 ]
 
 
@@ -78,7 +73,7 @@ market_type = "futures"  # 交易类型,futures或者spot
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-expression = "ts_zscore(ts_zscore(subtract(ts_max(@high,90),ts_wmean(@close,@volume,60)),90),10000)"
+expression = "ts_zscore(ts_wmean(ts_ret(@close,3),ts_rank(@volume,5),5),10000)"
 reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在三者共振时提供更强的预测信号"
 
 # 标准化时回看窗口大小

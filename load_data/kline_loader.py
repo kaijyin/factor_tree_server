@@ -16,7 +16,11 @@ import config
 
 
 def get_kline_by_day(
-    symbol: str, start_date: str, end_date: str, frequency: str
+    symbol: str,
+    start_date: str,
+    end_date: str,
+    frequency: str,
+    columns: List[str] = ["open", "high", "low", "close", "volume"],
 ) -> pd.DataFrame:
     """
     从本地文件中读取指定时间范围的 K 线数据
@@ -66,7 +70,7 @@ def get_kline_by_day(
                 frequency,
                 f"{symbol.replace('/', '_').lower()}.parquet",
             )
-            df = pd.read_parquet(file_path)
+            df = pd.read_parquet(file_path, columns=columns)
             all_data.append(df)
         if all_data[-1].empty:
             logger.warning(
@@ -181,7 +185,11 @@ def get_target_price_by_day(
 
 
 def get_kline_by_month(
-    symbol: str, start_month: str, end_month: str, frequency: str
+    symbol: str,
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    columns: List[str] = ["open", "high", "low", "close", "volume"],
 ) -> pd.DataFrame:
     """
     从本地文件中读取指定月份范围的 K 线数据
@@ -224,7 +232,7 @@ def get_kline_by_month(
         )
 
         if os.path.exists(file_path):
-            df = pd.read_parquet(file_path)
+            df = pd.read_parquet(file_path, columns=columns)
             all_data.append(df)
         else:
             logger.warning(
