@@ -20,7 +20,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler(f"{config.logdir}/factors.log"),  # 输出到日志文件
+        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
         logging.StreamHandler(),  # 输出到终端
     ],
 )

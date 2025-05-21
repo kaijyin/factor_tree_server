@@ -56,9 +56,6 @@ def calculate_metrics_for_interval(
     returns = []
 
     for timestamp, group in df.groupby("timestamp"):
-        # 创建数据字典
-        # 通过columns参数来选择需要的列
-
         data = {
             col: group[col].values.astype(np.float64)
             for col in columns
@@ -151,7 +148,7 @@ def caculate_ic_ir_sharpe(
                 row = existing_row.iloc[0]
                 logger.info(f"Expression {expression} already backtested. Skipping.")
                 logger.info(
-                    f"IC: {row['ic']}, IR: {row['ir']}, Sharpe: {row['sharpe']} "
+                    f"IC: {row['ic']}, IR: {row['ir']} "
                     f"Bot_sharpe: {row['bot_sharpe']} Top_sharpe: {row['top_sharpe']}"
                 )
                 # 返回已有的回测结果
@@ -355,7 +352,6 @@ def caculate_ic_ir_sharpe(
             ir,
             bot_sharpe,
             top_sharpe,
-            nan_ratio,
             ret_msg + " result:success",
         )
     else:

@@ -7,9 +7,8 @@
 - **ad（聚合数据）**：聚合算子对多天的数据在相同时间索引（tidx）上进行聚合。例如，`ad_mean(@volume, 10)` 返回过去 10 天在相同时间索引上的 `volume` 均值。
 
 ## 注意事项
-- 输入表达式中不能包含 `+`、`-`、`*` 或 `/`，而应使用 `add()`、`subtract()`、`multiply()` 和 `divide()` 算子。
-- 如果需要将常量作为算子值输入，请在常量前加上 # 前缀。示例："add(@open,#-1.5)" 或 subtract(@open,#1)
-  如果算子带有参数（例如窗口参数 window），则不要在参数前加 # 前缀。示例：ts_mean(@open,5)
+- 输入表达式中可以包含 `+`、`-`、`*`、`/`或者负号`-`。
+- 可以将常量作为算子值输入。示例："subtract(@open,10.5)" 或 ts_mean(@close,3) * 100 - @volume / 2
 - 设置双精度浮点数的 `epsilon=1e-9`，如果分母的绝对值小于 `epsilon`，返回 `NaN`。
 
 ---
@@ -119,10 +118,10 @@
 - **ts_entropy(x, window=1)**：（未实现）计算滑动窗口的熵值。
   - **先验知识**：熵值用于衡量数据的不确定性或信息量。
 
-- **ts_rawskew(x, window=1)**：计算滑动窗口的原始偏度：`ts_mean(x**3, window) / ts_std(x, window)**3`，`min_count=window`。
+- **ts_rawskew(x, window=1)**：计算滑动窗口的原始偏度：`ts_mean(power3(x), window) / power3(ts_std(x, window))`，`min_count=window`。
   - **先验知识**：原始偏度用于衡量分布的对称性。
 
-- **ts_rawkurt(x, window=1)**：计算滑动窗口的原始峰度：`ts_mean(x**4, window) / ts_std(x, window)**4`，`min_count=window`。
+- **ts_rawkurt(x, window=1)**：计算滑动窗口的原始峰度：`ts_mean(power4(x), window) / power4(ts_std(x, window))`，`min_count=window`。
   - **先验知识**：原始峰度用于衡量分布的尖峰程度。
 
 - **ts_meanstd(x, window=1)**：计算 `ts_mean(x, window) / ts_std(x, window)`。
@@ -165,7 +164,7 @@
 - **cs_rank(x)**：对横截面数据进行排名，并缩放到 `[-0.5, 0.5]`。
   - **先验知识**：排名操作用于归一化处理，便于比较不同样本的相对位置。
 
-- **cs_position(x)**：对横截面数据进行最小-最大标准化。
+- **cs_minmax(x)**：对横截面数据进行最小-最大标准化。
   - **先验知识**：此操作用于将数据缩放到 `[0, 1]` 范围，便于后续分析。
 
 - **cs_mean(x)**：用横截面数据的均值填充所有非 `NaN` 值。
@@ -280,7 +279,7 @@
 - **cs_group_rank(X, group)**：在组内对 `X` 进行排名，并缩放到 `[-0.5, 0.5]`。
   - **先验知识**：排名操作用于归一化处理，便于比较组内样本的相对位置。
 
-- **cs_group_position(X, group)**：在组内对 `X` 进行最小-最大标准化，结果范围为 `[0, 1]`。
+- **cs_group_minmax(X, group)**：在组内对 `X` 进行最小-最大标准化，结果范围为 `[0, 1]`。
   - **先验知识**：此操作用于将组内数据缩放到统一范围，便于后续分析。
 
 - **cs_group_zscore(X, group)**：计算组内 `X` 的 Z-score 标准化值。

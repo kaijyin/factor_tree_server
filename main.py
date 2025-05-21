@@ -9,7 +9,7 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
-        # logging.StreamHandler(),  # 输出到终端
+        logging.StreamHandler(),  # 输出到终端
     ],
 )
 
@@ -133,4 +133,4 @@ def factors_performance(
 
 if __name__ == "__main__":
     # Initialize and run the server
-    mcp.run(transport="stdio", timeout_ms=30000)  # 设置30秒超时
+    mcp.run(transport="stdio")
