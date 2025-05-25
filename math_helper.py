@@ -509,6 +509,68 @@ def calculate_time_series_seg_sharpe(
     return group_sharpes
 
 
+def calculate_time_series_seg_return(
+    factors: np.ndarray, returns: np.ndarray, segregate_num: int
+) -> list:
+    """
+    计算时序分组收益率
+
+    将每只股票的因子值分成segregate_num组，计算每组的收益率
+
+    Args:
+        factors: 因子值矩阵，形状为 [time_steps, stock_count]
+        returns: 收益率矩阵，形状为 [time_steps, stock_count]
+        segregate_num: 分组数量
+
+    Returns:
+        list: 每个分组的收益率列表
+    """
+    stock_count = factors.shape[1]
+    group_returns = [[] for _ in range(segregate_num)]  # 每个分组的收益率列表
+
+    # 对每只股票单独处理
+    for stock in range(stock_count):
+        # 获取单只股票的因子值和收益率序列
+        factor_values = factors[:, stock]
+        return_values = returns[:, stock]
+
+        # 过滤NaN值
+        # TODO:这里应该过滤无信号时的数据吗?
+        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
+        valid_factors = factor_values[valid_mask]
+        valid_returns = return_values[valid_mask]
+
+        if len(valid_factors) < segregate_num * 2:  # 确保每组至少有2个样本
+            continue
+
+        # 按因子值大小排序
+        sorted_indices = np.argsort(valid_factors)
+        sorted_factors = valid_factors[sorted_indices]
+        sorted_returns = valid_returns[sorted_indices]
+
+        # 计算每组的大小
+        group_size = len(sorted_factors) // segregate_num
+        # 这里是每组平分数据量，比按照因子绝对值区分，避免极端值影响，效果更稳定
+
+        # 为每个分组计算平均收益率
+        for g in range(segregate_num):
+            start_idx = g * group_size
+            end_idx = (
+                (g + 1) * group_size if g < segregate_num - 1 else len(sorted_factors)
+            )
+
+            if start_idx >= len(sorted_factors):
+                continue
+
+            group_return = sorted_returns[start_idx:end_idx]
+
+            # 简单等权平均，不考虑因子值作为权重
+            weighted_return = np.mean(group_return)
+            group_returns[g].append(weighted_return)
+
+    return [np.nanmean(returns) for returns in group_returns]
+
+
 def calculate_cross_sectional_sharpe(factors: np.ndarray, returns: np.ndarray) -> float:
     """
     计算截面 Sharpe 比率（Cross-sectional Sharpe）
@@ -586,6 +648,20 @@ def calculate_seg_sharpe(factors: np.ndarray, returns: np.ndarray, seg: int) -> 
         (time_series_sharpe, cross_sectional_sharpe): 时序 Sharpe 和截面 Sharpe 比率
     """
     return calculate_time_series_seg_sharpe(factors, returns, seg)
+
+
+def calculate_seg_return(factors: np.ndarray, returns: np.ndarray, seg: int) -> list:
+    """
+    计算时序 Sharpe 和截面 Sharpe 比率
+
+    参数:
+        factors: 形状为 [days, stocks] 的因子值数组
+        returns: 形状为 [days, stocks] 的收益率数组
+
+    返回:
+        (time_series_sharpe, cross_sectional_sharpe): 时序 Sharpe 和截面 Sharpe 比率
+    """
+    return calculate_time_series_seg_return(factors, returns, seg)
 
 
 # 结合 t 值和 p 值判断因子质量

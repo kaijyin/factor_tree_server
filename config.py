@@ -1,13 +1,13 @@
-datadir = "/root/code/data/"
-# diskdir = "/media/yin/20501"
-# datadir = f"{diskdir}/crypto_data"
+# datadir = "/root/code/data/"
+diskdir = "/media/yin/20501"
+datadir = f"{diskdir}/crypto_data"
 
-# repositorydir = "/home/yin/code/agent/factor_tree_server"
-repositorydir = "/root/code/factor_tree_server"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-# cachedir = f"{diskdir}/.cache"
-cachedir = f"{repositorydir}/.cache"
+cachedir = f"{diskdir}/.cache"
+# cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
 # for backtest
@@ -73,8 +73,10 @@ market_type = "futures"  # 交易类型,futures或者spot
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-expression = "ts_zscore(ts_wmean(ts_ret(@close,3),ts_rank(@volume,5),5),10000)"
-reason = "结合价格区间扩张、RSI强度（加权）和趋势方向，在三者共振时提供更强的预测信号"
+expression = (
+    "ts_zscore(multiply(ts_corr(@close,@volume,10),ts_diff(ts_max(@high,14),3)),10000)"
+)
+reason = "量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍并增加90分钟波动率<2%条件，根据《市场微观结构》理论，更严格的波动过滤可减少假突破"
 
 # 标准化时回看窗口大小
 normalize_function = "ts_zscore"  # 标准化函数
@@ -84,10 +86,10 @@ auto_normalize = True  # 是否自动标准化因子值
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
-start_date = "20231201"  # Start date
+start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
-start_month = "202312"  # Start date
+start_month = "202212"  # Start date
 end_month = "202504"  # End date
 
 # 最大线程数
@@ -100,7 +102,7 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = True
+filter_deleted = False
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
@@ -125,7 +127,7 @@ correlation_threshold = 0.7
 # factor_start_date = "20231201"  # Start date
 # factor_end_date = "20250501"  # End date
 
-factor_start_month = "202312"  # Start date
+factor_start_month = "202212"  # Start date
 factor_end_month = "202504"  # End date
 
 # 固定每个月的01号 保存上一个月的checkpoint

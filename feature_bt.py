@@ -4,6 +4,7 @@ from math_helper import (
     calculate_ic,
     calculate_ir,
     calculate_seg_sharpe,
+    calculate_seg_return,
 )
 from typing import Tuple, List
 from dump_data.factors import dump_factors_by_month
@@ -35,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 def calculate_metrics_for_interval(
     df: pd.DataFrame, expression: str, columns: List[str]
-) -> Tuple[list, list, float]:
+) -> Tuple[list, list, list, float]:
     """
     计算单个时间区间的 IC 值、IR 和 Sharpe 比率。
 
@@ -81,8 +82,13 @@ def calculate_metrics_for_interval(
         returns,
         config.segregate_num,
     )
+    seg_return = calculate_seg_return(
+        factors,
+        returns,
+        config.segregate_num,
+    )
 
-    return ic_values, seg_sharpe, nan_ratio
+    return ic_values, seg_sharpe, seg_return, nan_ratio
 
 
 def caculate_ic_ir_sharpe(
@@ -128,13 +134,13 @@ def caculate_ic_ir_sharpe(
             logger.warning(msg)
             ret_msg += msg + "."
         expression = parse_expression
+        input_columes = ft.FactorTree.get_input_names(expression)
 
     except Exception as e:
         msg = f"Error in parsing expression: {e}"
         logger.error(msg)
         ret_msg += msg
         return 0, 0, 0, 0, ret_msg
-    input_columes = ft.FactorTree.get_input_names(expression)
     logger.info(f"input_columes: {input_columes}")
     # 检查是否已经回测过
     if not force_bt:
@@ -164,8 +170,10 @@ def caculate_ic_ir_sharpe(
             return (0, 0, 0, 0, "Error checking existing backtest")
 
     is_normalized = (
-        expression.startswith("ts_zscore") or expression.startswith("ts_rank")
-    ) and expression.endswith(f",{config.normalize_window})")
+        expression.startswith("ts_zscore")
+        or expression.startswith("ts_rank")
+        or expression.startswith("ts_minmax")
+    )
     if config.auto_normalize and not is_normalized:
         expression = f"ts_zscore({expression},{config.normalize_window})"
         is_normalized = True
@@ -175,6 +183,7 @@ def caculate_ic_ir_sharpe(
     all_ic_values = []
     all_nan_ratio_values = []
     all_seg_sharpe_values = []
+    all_seg_return_values = []
 
     # 按 interval_days 分段
     start_time = pd.to_datetime(start_month, format="%Y%m")
@@ -204,7 +213,11 @@ def caculate_ic_ir_sharpe(
                     start_month=interval_start.strftime("%Y%m"),
                     end_month=interval_end.strftime("%Y%m"),
                     frequency=frequency,
-                    columns=input_columes,
+                    columns=(
+                        input_columes + ["close"]
+                        if "close" not in input_columes
+                        else input_columes
+                    ),
                 )
 
                 if not df.empty:
@@ -243,7 +256,7 @@ def caculate_ic_ir_sharpe(
         # 收集结果
         for future in as_completed(futures):
             try:
-                ic_values, seg_sharpe, nan_ratio = future.result()
+                ic_values, seg_sharpe, seg_return, nan_ratio = future.result()
                 interval_start = future.interval_start  # type: ignore
                 interval_end = future.interval_end  # type: ignore
                 bot_sharpe = seg_sharpe[0]
@@ -253,7 +266,8 @@ def caculate_ic_ir_sharpe(
                 )
                 all_ic_values.append(ic_values)
                 all_nan_ratio_values.append(nan_ratio)
-                all_seg_sharpe_values.append(seg_sharpe)  # 添加这行
+                all_seg_sharpe_values.append(seg_sharpe)
+                all_seg_return_values.append(seg_return)
             except Exception as e:
                 msg = f"Error in calculating metrics for interval {future.interval_start} to {future.interval_end}: {e}"  # type: ignore
                 logger.error(f"{msg}")
@@ -275,11 +289,13 @@ def caculate_ic_ir_sharpe(
         ir = calculate_ir(ic_mean=float(ic_mean), ic_std=float(ic_std))
         # 注意：seg_sharpe 是一个二维数组，第一维是时间区间，第二维是分层
         seg_sharpe = np.nanmean(all_seg_sharpe_values, axis=0)
+        seg_return = np.nanmean(all_seg_return_values, axis=0)
         top_sharpe = seg_sharpe[-1]
         bot_sharpe = seg_sharpe[0]
         logger.info(
             f"Combined IC: {ic_mean:.4f}, IR: {ir:.4f}, Bot_sharpe: {seg_sharpe[0]:.4f}, Top_sharpe: {seg_sharpe[-1]:.4f}, Nan_ratio: {nan_ratio:.4f}"
         )
+        logger.info(f"seg_return: {[f'{x:.5f}' for x in seg_return]}")
         current_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         add_new_feature(
@@ -299,11 +315,11 @@ def caculate_ic_ir_sharpe(
             timestamp=current_timestamp,
         )
 
-        add_new_feature_seg_sharpe(
-            new_expression=expression,
-            seg_sharpe=seg_sharpe,
-            input_csv_path=config.feature_seg_file_path,
-        )
+        # add_new_feature_seg_sharpe(
+        #     new_expression=expression,
+        #     seg_sharpe=seg_sharpe,
+        #     input_csv_path=config.feature_seg_file_path,
+        # )
 
         if abs(top_sharpe) > 0.5 or abs(bot_sharpe) > 0.5:
             msg = ""
