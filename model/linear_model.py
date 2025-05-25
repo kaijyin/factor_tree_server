@@ -19,6 +19,7 @@ from sklearn.linear_model import Lasso, LogisticRegression, SGDClassifier, SGDRe
 
 from sklearn.preprocessing import StandardScaler
 from sklearn.multiclass import OneVsRestClassifier
+from sklearn.metrics import make_scorer, classification_report, confusion_matrix
 from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
 import pickle
 
@@ -29,6 +30,7 @@ import config
 from util.model_helper import (
     analyze_feature_importance,
     evaluate_daily_classification_trading_strategy,
+    evaluate_daily_regression_trading_strategy,
 )
 
 # 配置日志
@@ -40,6 +42,100 @@ logging.basicConfig(
     ],
 )
 logger = logging.getLogger(__name__)
+
+
+def custom_minority_weighted_score(y_true, y_pred):
+    """
+    自定义评分函数：给少数类更高的权重
+
+    Args:
+        y_true: 真实标签
+        y_pred: 预测标签
+
+    Returns:
+        加权分数，少数类错误惩罚更重
+    """
+    # 计算各类别的样本数
+    unique_classes, class_counts = np.unique(y_true, return_counts=True)
+    total_samples = len(y_true)
+
+    # 计算各类别的权重（逆频率）
+    class_weights = {}
+    for cls, count in zip(unique_classes, class_counts):
+        # 少数类权重更高
+        class_weights[cls] = total_samples / (len(unique_classes) * count)
+
+    # 计算加权准确率
+    correct_predictions = y_true == y_pred
+    weighted_score = 0
+    total_weight = 0
+
+    for cls in unique_classes:
+        cls_mask = y_true == cls
+        cls_accuracy = correct_predictions[cls_mask].mean() if cls_mask.any() else 0
+        weight = class_weights[cls]
+        weighted_score += cls_accuracy * weight
+        total_weight += weight
+
+    return weighted_score / total_weight if total_weight > 0 else 0
+
+
+def custom_minority_f1_score(y_true, y_pred):
+    """
+    自定义F1评分：重点关注少数类的F1分数
+    """
+    from sklearn.metrics import f1_score
+
+    # 计算各类别的F1分数
+    f1_scores = f1_score(y_true, y_pred, average=None, labels=np.unique(y_true))
+
+    # 计算类别频率
+    unique_classes, class_counts = np.unique(y_true, return_counts=True)
+    total_samples = len(y_true)
+
+    # 给少数类更高权重
+    weights = []
+    for count in class_counts:
+        # 频率越低，权重越高
+        weight = np.log(total_samples / count)  # 对数权重
+        weights.append(weight)
+
+    weights = np.array(weights)
+    weights = weights / weights.sum()  # 归一化
+
+    # 加权平均F1分数
+    weighted_f1 = np.average(f1_scores, weights=weights)
+    return weighted_f1
+
+
+def custom_signal_focused_score(y_true, y_pred):
+    """
+    自定义评分：专注于交易信号(-1和1)的准确性，忽略中性(0)
+    """
+    # 只考虑非中性的预测
+    signal_mask = (y_true != 0) | (y_pred != 0)
+
+    if not signal_mask.any():
+        return 0.0
+
+    y_true_signals = y_true[signal_mask]
+    y_pred_signals = y_pred[signal_mask]
+
+    # 计算信号准确率
+    signal_accuracy = (y_true_signals == y_pred_signals).mean()
+
+    # 额外奖励：正确预测到真实信号
+    true_signal_mask = y_true_signals != 0
+    if true_signal_mask.any():
+        true_signal_accuracy = (
+            y_true_signals[true_signal_mask] == y_pred_signals[true_signal_mask]
+        ).mean()
+        # 组合分数：70%整体信号准确率 + 30%真实信号准确率
+        combined_score = 0.7 * signal_accuracy + 0.3 * true_signal_accuracy
+    else:
+        combined_score = signal_accuracy
+
+    return combined_score
 
 
 class LinearFinanceModel(BaseEstimator):
@@ -66,6 +162,7 @@ class LinearFinanceModel(BaseEstimator):
         alpha_grid=None,  # alpha参数搜索网格，auto_tune=True时使用，默认为对数空间[1e-4, 100]
         l1_ratio_grid=None,  # l1_ratio搜索网格，ElasticNet调参时使用，默认[0.1, 0.5, 0.7, 0.9]
         class_weight="balanced",  # 分类任务的类别权重策略：'balanced'自动平衡、None不加权、或自定义字典
+        scoring_method="balanced_accuracy",  # 评分方法：'accuracy'、'f1'、'roc_auc'等，分类任务使用
         **kwargs,  # 其他传递给底层sklearn模型的参数
     ):
         """
@@ -101,6 +198,7 @@ class LinearFinanceModel(BaseEstimator):
         self.alpha_grid = alpha_grid or np.logspace(-4, 2, 50)
         self.l1_ratio_grid = l1_ratio_grid or [0.1, 0.3, 0.5, 0.7, 0.9]
         self.class_weight = class_weight
+        self.scoring_method = scoring_method
         self.kwargs = kwargs
 
         # 模型相关属性
@@ -137,8 +235,8 @@ class LinearFinanceModel(BaseEstimator):
                     l1_ratio if self.penalty == "elasticnet" else 0.15
                 ),  # elasticnet需要l1_ratio
                 random_state=self.random_state,
-                max_iter=min(self.max_iter, 100),  # 减少迭代
-                tol=max(self.tol, 1e-3),  # 放松收敛
+                max_iter=self.max_iter,
+                tol=self.tol,  # 放松收敛
                 fit_intercept=self.fit_intercept,
                 class_weight=logistic_class_weight,
                 learning_rate="optimal",
@@ -153,8 +251,8 @@ class LinearFinanceModel(BaseEstimator):
                 alpha=alpha,
                 l1_ratio=l1_ratio if self.penalty == "elasticnet" else 0.15,
                 random_state=self.random_state,
-                max_iter=min(self.max_iter, 100),
-                tol=max(self.tol, 1e-3),
+                max_iter=self.max_iter,
+                tol=self.tol,
                 fit_intercept=self.fit_intercept,
                 learning_rate="optimal",
                 **self.kwargs,
@@ -191,7 +289,7 @@ class LinearFinanceModel(BaseEstimator):
         else:
             return X
 
-    def _tune_hyperparameters(self, X, y):
+    def _tune_hyperparameters(self, X, y, class_weight):
         """使用时间序列交叉验证调优超参数"""
         logger.info(f"开始超参数调优... 正则化类型: {self.penalty}")
 
@@ -199,7 +297,7 @@ class LinearFinanceModel(BaseEstimator):
         tscv = TimeSeriesSplit(n_splits=self.cv_folds)
 
         # 创建基础模型
-        base_model = self._create_model()
+        base_model = self._create_model(class_weight=class_weight)
 
         # 参数网格
         param_grid = {"alpha": self.alpha_grid}
@@ -208,21 +306,44 @@ class LinearFinanceModel(BaseEstimator):
         if self.penalty == "elasticnet":
             param_grid["l1_ratio"] = self.l1_ratio_grid
 
+        if self.prediction_type == "classification":
+            # 根据指定的评分方法选择
+            if self.scoring_method == "custom_minority":
+                # 使用自定义少数类权重评分
+                scorer = make_scorer(custom_minority_weighted_score)
+            elif self.scoring_method == "custom_minority_f1":
+                # 使用自定义少数类F1评分
+                scorer = make_scorer(custom_minority_f1_score)
+            elif self.scoring_method == "custom_signal":
+                # 使用自定义交易信号评分
+                scorer = make_scorer(custom_signal_focused_score)
+            else:
+                # 使用标准评分方法
+                scorer = self.scoring_method
+
+        else:
+            scorer = "neg_mean_squared_error"
+
         # 网格搜索
         grid_search = GridSearchCV(
             base_model,
             param_grid,
             cv=tscv,
-            scoring=(
-                "accuracy"
-                if self.prediction_type == "classification"
-                else "neg_mean_squared_error"
-            ),
+            scoring=scorer,
             n_jobs=-1,
-            verbose=1,
+            return_train_score=True,
+            verbose=3,
         )
 
+        logger.info("开始网格搜索...")
+        import time
+
+        start_time = time.time()
+
         grid_search.fit(X, y)
+
+        end_time = time.time()
+        logger.info(f"网格搜索完成，耗时: {end_time - start_time:.2f} 秒")
 
         # 获取最佳参数
         self.best_alpha_ = grid_search.best_params_["alpha"]
@@ -275,14 +396,12 @@ class LinearFinanceModel(BaseEstimator):
                     "balanced", classes=classes, y=y_mapped
                 )
                 class_weight_dict = dict(zip(classes, class_weights))
-                logger.info(f"计算的类别权重: {class_weight_dict}")
                 effective_class_weight = class_weight_dict
 
             elif self.class_weight == "inverse_freq":
                 # 使用逆频率作为权重
                 class_weights = total_samples / (len(class_counts) * class_counts)
                 class_weight_dict = dict(zip(range(len(class_counts)), class_weights))
-                logger.info(f"逆频率类别权重: {class_weight_dict}")
                 effective_class_weight = class_weight_dict
 
             elif isinstance(self.class_weight, dict):
@@ -292,7 +411,6 @@ class LinearFinanceModel(BaseEstimator):
                     mapped_class = orig_class + 1  # -1->0, 0->1, 1->2
                     mapped_weights[mapped_class] = weight
                 effective_class_weight = mapped_weights
-                logger.info(f"用户定义类别权重: {effective_class_weight}")
 
             else:
                 # "balanced" 或 None
@@ -302,14 +420,19 @@ class LinearFinanceModel(BaseEstimator):
             y_mapped = y.copy()
             effective_class_weight = None
 
+        logger.info(f"类别权重: {effective_class_weight}")
+
         # 特征预处理
-        X_processed = self._prepare_features(X, fit_scaler=True)
+        # X_processed = self._prepare_features(X, fit_scaler=True)
+        X_processed = X
 
         logger.info("开始训练LassoFinance模型...")
 
         # 超参数调优或使用默认参数
         if self.auto_tune:
-            self.model = self._tune_hyperparameters(X_processed, y_mapped)
+            self.model = self._tune_hyperparameters(
+                X_processed, y_mapped, class_weight=effective_class_weight
+            )
         else:
             self.model = self._create_model(class_weight=effective_class_weight)
             # 训练模型
@@ -526,10 +649,18 @@ class LinearFinanceModel(BaseEstimator):
         if timestamp is not None and "timestamp" not in pred_df:
             pred_df["timestamp"] = timestamp
 
-        trading_results = evaluate_daily_classification_trading_strategy(
-            prediction_df=pred_df,
-            transaction_cost=transaction_cost,
-        )
+        if self.prediction_type == "classification":
+            trading_results = evaluate_daily_classification_trading_strategy(
+                prediction_df=pred_df,
+                transaction_cost=transaction_cost,
+            )
+        elif self.prediction_type == "regression":
+            trading_results = evaluate_daily_regression_trading_strategy(
+                prediction_df=pred_df,
+                transaction_cost=transaction_cost,
+            )
+        else:
+            raise ValueError("不支持的预测类型")
 
         return trading_results
 
@@ -728,18 +859,18 @@ def main():
             penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
             alpha=0.02,  # 较小的正则化强度
             l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
-            auto_tune=False,  # 启用自动调参
+            auto_tune=True,  # 启用自动调参
             normalize_features=False,
-            # class_weight="inverse_freq",
+            max_iter=2000,
             class_weight="computed",  # 自动计算类别权重
         )
     else:
         model = LinearFinanceRegressor(
             penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
-            alpha=0.01,
-            l1_ratio=0.5,  # 均衡L1和L2
+            alpha=0.1,
+            l1_ratio=0.7,  # 均衡L1和L2
             auto_tune=True,
-            normalize_features=True,
+            normalize_features=False,
         )
 
     # 获取模型训练所需数据
