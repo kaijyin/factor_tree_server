@@ -573,9 +573,10 @@ def process_single_day(day_df, transaction_cost=0.0005):
             ):
                 # 检查交易间隔
                 if (
-                    last_trade_time is None
-                    or (current_time - last_trade_time).total_seconds() / 60
-                    >= config.min_signal_interval
+                    # last_trade_time is None
+                    # or (current_time - last_trade_time).total_seconds() / 60
+                    # >= config.min_signal_interval
+                    True
                 ):
                     # 开仓
                     position = signal
@@ -1445,7 +1446,7 @@ def evaluate_daily_classification_trading_strategy(
     all_results = []
     all_stats = []
 
-    if config.use_strategy == "all":
+    if config.use_strategy == "s1":
         func = process_single_day2
     else:
         func = process_single_day

@@ -755,8 +755,7 @@ def main():
     # 评估交易策略
     trading_results = model.evaluate_trading(
         pred_df=evaluation_results["test_predictions"],
-        threshold=0.0005,
-        transaction_cost=0.0005,
+        transaction_cost=config.transaction_cost,
     )
 
     # 保存模型和结果

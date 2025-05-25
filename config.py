@@ -171,13 +171,13 @@ train_symbols = [
 # train_start_date = "20240101"  # Start date
 # # 训练数据的结束时间
 # train_end_date = "20250501"  # End date
-train_start_month = "202401"  # Start date
+train_start_month = "202312"  # Start date
 # 训练数据的结束时间
 train_end_month = "202504"  # End date
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
 train_size = 0.8  # 训练集占比
-train_and_valid_size = 0.75  # 验证集占比
+train_and_valid_size = 0.6  # 验证集占比
 
 meta_threshold = 0.5  # meta模型的阈值
 
@@ -199,19 +199,19 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.43
+min_probability = 0.54
 max_probability = 1
 
-use_strategy = "all"  # 策略名称
+use_strategy = "s1"  # 策略名称
 
 # 最少连续信号出现的次数
 min_signal_count = 1
 # 最小开仓和加仓时间间隔
-min_signal_interval = 1
+min_signal_interval = 10
 
-min_additional_return = 0.002
+min_additional_return = 0.005
 
-only_direct = "short"  # long short all
+only_direct = "all"  # long short all
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓

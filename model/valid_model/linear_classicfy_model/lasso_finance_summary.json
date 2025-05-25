@@ -1,0 +1,15 @@
+{
+    "model_type": "LassoFinance",
+    "prediction_type": "classification",
+    "best_alpha": null,
+    "trading_results": {
+        "total_trades": 78,
+        "win_ratio": 67.94871794871796,
+        "max_drawdown": -0.18766127294848223
+    },
+    "timestamp": "2025-05-25 16:31:38",
+    "performance": {
+        "accuracy": 0.7363892806770099,
+        "confusion_matrix": "[[  2760  36070    606]\n [  3137 215950   1022]\n [  2840  34823    572]]"
+    }
+}
