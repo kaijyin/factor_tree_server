@@ -156,11 +156,20 @@ class LinearFinanceModel(BaseEstimator):
         tol=1e-4,  # 收敛容差，当损失函数变化小于此值时停止训练
         random_state=42,  # 随机数种子，确保结果可重现
         fit_intercept=True,  # 是否拟合截距项（偏置项），通常建议为True
+        learning_rate="optimal",  # 学习率策略，'optimal'为自适应学习率
         normalize_features=True,  # 是否标准化特征，对于金融数据通常有助于模型性能
         auto_tune=False,  # 是否启用自动超参数调优（网格搜索）
         cv_folds=5,  # 交叉验证折数，用于自动调参时的模型评估
-        alpha_grid=None,  # alpha参数搜索网格，auto_tune=True时使用，默认为对数空间[1e-4, 100]
-        l1_ratio_grid=None,  # l1_ratio搜索网格，ElasticNet调参时使用，默认[0.1, 0.5, 0.7, 0.9]
+        alpha_grid=np.logspace(
+            -3, -1, 10
+        ),  # alpha参数搜索网格，auto_tune=True时使用，默认为对数空间[1e-4, 100]
+        l1_ratio_grid=[
+            # 0.1,
+            # 0.3,
+            # 0.5,
+            0.7,
+            # 0.9,
+        ],  # l1_ratio搜索网格，ElasticNet调参时使用，默认[0.1, 0.5, 0.7, 0.9]
         class_weight="balanced",  # 分类任务的类别权重策略：'balanced'自动平衡、None不加权、或自定义字典
         scoring_method="balanced_accuracy",  # 评分方法：'accuracy'、'f1'、'roc_auc'等，分类任务使用
         **kwargs,  # 其他传递给底层sklearn模型的参数
@@ -192,11 +201,12 @@ class LinearFinanceModel(BaseEstimator):
         self.tol = tol
         self.random_state = random_state
         self.fit_intercept = fit_intercept
+        self.learning_rate = learning_rate
         self.normalize_features = normalize_features
         self.auto_tune = auto_tune
         self.cv_folds = cv_folds
-        self.alpha_grid = alpha_grid or np.logspace(-4, 2, 50)
-        self.l1_ratio_grid = l1_ratio_grid or [0.1, 0.3, 0.5, 0.7, 0.9]
+        self.alpha_grid = alpha_grid
+        self.l1_ratio_grid = l1_ratio_grid
         self.class_weight = class_weight
         self.scoring_method = scoring_method
         self.kwargs = kwargs
@@ -209,54 +219,75 @@ class LinearFinanceModel(BaseEstimator):
         self.best_alpha_ = None
         self.best_l1_ratio_ = None
 
+    def _get_model_params(self, alpha=None, l1_ratio=None, class_weight=None):
+        """
+        根据任务类型获取模型参数
+
+        Args:
+            alpha: 正则化强度
+            l1_ratio: ElasticNet混合比例
+            class_weight: 类别权重
+
+        Returns:
+            模型参数字典
+        """
+        # 使用传入的参数或默认值
+        alpha = alpha or self.alpha
+        l1_ratio = l1_ratio or self.l1_ratio
+        class_weight = class_weight or self.class_weight
+
+        # 通用参数
+        base_params = {
+            "penalty": self.penalty,
+            "alpha": alpha,
+            "random_state": self.random_state,
+            "max_iter": self.max_iter,
+            "tol": self.tol,
+            "fit_intercept": self.fit_intercept,
+            "learning_rate": self.learning_rate,
+        }
+
+        # 添加ElasticNet参数
+        if self.penalty == "elasticnet":
+            base_params["l1_ratio"] = l1_ratio
+
+        # 任务特定参数
+        if self.prediction_type == "classification":
+            # 分类任务参数
+            classification_params = {
+                "loss": "log_loss",
+                "n_jobs": -1,  # 分类可以并行
+            }
+
+            # 处理类别权重
+            if isinstance(class_weight, str) and class_weight not in ["balanced"]:
+                # 如果是自定义字符串，在fit方法中处理，这里使用None
+                classification_params["class_weight"] = None
+            else:
+                classification_params["class_weight"] = class_weight
+            base_params.update(classification_params)
+
+        else:
+            # 回归任务参数
+            regression_params = {
+                "loss": "squared_error",
+            }
+
+            base_params.update(regression_params)
+
+        return base_params
+
     def _create_model(self, alpha=None, l1_ratio=None, class_weight=None):
         """创建模型实例"""
         alpha = alpha or self.alpha
         l1_ratio = l1_ratio or self.l1_ratio
-        effective_class_weight = (
-            class_weight if class_weight is not None else self.class_weight
-        )
+
+        model_params = self._get_model_params(alpha, l1_ratio, class_weight)
 
         if self.prediction_type == "classification":
-            # 对于LogisticRegression，只允许特定的class_weight值
-            if isinstance(
-                effective_class_weight, str
-            ) and effective_class_weight not in ["balanced"]:
-                # 如果是自定义字符串，在fit方法中处理，这里使用None
-                logistic_class_weight = None
-            else:
-                logistic_class_weight = effective_class_weight
-
-            model = SGDClassifier(
-                loss="log_loss",
-                penalty=self.penalty,
-                alpha=alpha,
-                l1_ratio=(
-                    l1_ratio if self.penalty == "elasticnet" else 0.15
-                ),  # elasticnet需要l1_ratio
-                random_state=self.random_state,
-                max_iter=self.max_iter,
-                tol=self.tol,  # 放松收敛
-                fit_intercept=self.fit_intercept,
-                class_weight=logistic_class_weight,
-                learning_rate="optimal",
-                n_jobs=-1,
-                **self.kwargs,
-            )
+            model = SGDClassifier(**model_params)
         else:
-            # 回归模型
-            model = SGDRegressor(
-                loss="squared_error",
-                penalty=self.penalty,
-                alpha=alpha,
-                l1_ratio=l1_ratio if self.penalty == "elasticnet" else 0.15,
-                random_state=self.random_state,
-                max_iter=self.max_iter,
-                tol=self.tol,
-                fit_intercept=self.fit_intercept,
-                learning_rate="optimal",
-                **self.kwargs,
-            )
+            model = SGDRegressor(**model_params)
 
         return model
 
@@ -305,6 +336,7 @@ class LinearFinanceModel(BaseEstimator):
         # 如果是ElasticNet，还需要调优l1_ratio
         if self.penalty == "elasticnet":
             param_grid["l1_ratio"] = self.l1_ratio_grid
+        logger.info(f"参数网格: {param_grid}")
 
         if self.prediction_type == "classification":
             # 根据指定的评分方法选择
@@ -358,6 +390,10 @@ class LinearFinanceModel(BaseEstimator):
     def fit(self, X, y, eval_set=None, sample_weight=None):
         """训练LassoFinance模型"""
         is_classification = self.prediction_type == "classification"
+        # 如果有评估集，将评估集与训练集合并
+        if eval_set is not None:
+            X = pd.concat([X, eval_set[0]], axis=0)
+            y = pd.concat([y, eval_set[1]], axis=0)
 
         # 保存特征名称
         if isinstance(X, pd.DataFrame):
@@ -400,6 +436,7 @@ class LinearFinanceModel(BaseEstimator):
 
             elif self.class_weight == "inverse_freq":
                 # 使用逆频率作为权重
+                # NOTE:逆频率和compute是一样的
                 class_weights = total_samples / (len(class_counts) * class_counts)
                 class_weight_dict = dict(zip(range(len(class_counts)), class_weights))
                 effective_class_weight = class_weight_dict
@@ -863,6 +900,7 @@ def main():
             normalize_features=False,
             max_iter=2000,
             class_weight="computed",  # 自动计算类别权重
+            score_method="f1_macro",
         )
     else:
         model = LinearFinanceRegressor(
@@ -875,9 +913,6 @@ def main():
 
     # 获取模型训练所需数据
     X_all, y_all = data["X_all"], data["y_all"]
-    # 用训练数据拆分出验证集
-    # X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
-    # y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
     X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
     logger.info(f"训练集大小: {X_all.shape}, 测试集大小: {X_test.shape}")
     logger.info(
@@ -886,7 +921,6 @@ def main():
 
     # 训练模型
     logger.info("开始训练LassoFinance模型...")
-    # model.fit(X_train, y_train, eval_set=[(X_val, y_val)])
     model.fit(X_all, y_all)
 
     # 评估模型
