@@ -23,6 +23,7 @@ import config
 
 # 导入各模型类
 from lgbm import LGBMFinanceModel, LGBMFinanceClassifier
+from linear_model import LinearFinanceClassifier
 from double_ensemble import DoubleEnsembleClassifier
 from metalabling import MetaLabelingModel
 
@@ -109,6 +110,10 @@ def load_model_and_metadata(model_type, model_dir=None):
         # 加载Double Ensemble模型
         model = DoubleEnsembleClassifier.load(model_dir)
         feature_names = model.feature_names
+    elif model_type == "linear":
+        # 加载线性模型
+        model = LinearFinanceClassifier.load(model_dir)
+        feature_names = model.feature_names
 
     else:
         raise ValueError(f"不支持的模型类型: {model_type}")
@@ -147,26 +152,7 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
         dict: 评估结果
     """
     # 如果没有提供模型，则加载模型
-    if model is None:
-        model, feature_names, used_factors = load_model_and_metadata(
-            model_type, model_dir
-        )
-    else:
-        # 获取模型的特征名称
-        feature_names = model.feature_names
-
-        # 加载使用的因子列表
-        try:
-            factors_df = pd.read_csv(config.model_feature_path)
-            if config.filter_deleted and "delete" in factors_df.columns:
-                used_factors = factors_df[factors_df["delete"] == False][
-                    "expression"
-                ].tolist()
-            else:
-                used_factors = factors_df["expression"].tolist()
-        except Exception as e:
-            logger.warning(f"无法加载因子列表: {e}，将使用所有可用因子")
-            used_factors = None
+    model, feature_names, used_factors = load_model_and_metadata(model_type, model_dir)
 
     logger.info(
         f"开始在测试时间段评估 {model_type} 模型交易表现... ({config.eval_start_month} 到 {config.eval_end_month})"
@@ -268,37 +254,12 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
 
 
 def main():
-    """主函数"""
-    # 解析命令行参数
-    args = parse_arguments()
 
-    try:
-        # 验证模型
-        logger.info(f"开始验证 {args.model_type} 模型...")
-        trading_results, evaluation_results, evaluation_summary = (
-            evaluate_model_trading(
-                model_type=args.model_type,
-                model_dir=args.model_dir,
-                draw_trades=args.draw_trades,
-            )
-        )
-
-        # 输出关键结果
-        logger.info(f"验证结果摘要:")
-        logger.info(f"总交易次数: {trading_results['total_trades']}")
-        logger.info(f"胜率: {trading_results['win_ratio']:.2%}")
-        logger.info(f"最大回撤: {trading_results['max_drawdown']:.2%}")
-        logger.info(f"夏普比率: {trading_results['sharpe_ratio']:.4f}")
-        logger.info(f"累积收益: {trading_results['cumulative_return']:.2%}")
-        logger.info(f"准确率: {evaluation_results['accuracy']:.4f}")
-
-        logger.info(f"{args.model_type} 模型验证完成!")
-
-    except Exception as e:
-        logger.error(f"验证过程中出现错误: {e}")
-        import traceback
-
-        logger.error(traceback.format_exc())
+    trading_results, evaluation_results, evaluation_summary = evaluate_model_trading(
+        model_type="linear",
+        model_dir=config.modeldir,
+        draw_trades=False,
+    )
 
 
 if __name__ == "__main__":

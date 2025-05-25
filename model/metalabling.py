@@ -25,6 +25,7 @@ import config
 
 from lgbm import LGBMFinanceModel, LGBMFinanceClassifier
 from metaxgb import XGBMetaClassifier
+from linear_model import LinearFinanceClassifier
 from util.model_helper import (
     analyze_feature_importance,
     evaluate_daily_classification_trading_strategy,
@@ -93,7 +94,8 @@ class MetaLabelingModel(BaseEstimator):
     def _create_primary_model(self):
         """创建基础模型(LGBM)"""
         # 创建三分类LGBM分类器
-        return LGBMFinanceClassifier(**self.primary_model_params)
+        return LinearFinanceClassifier(**self.primary_model_params)
+        # return LGBMFinanceClassifier(**self.primary_model_params)
 
     def _create_meta_model(self):
         """创建元模型(XGBoost)"""
@@ -917,9 +919,13 @@ def main():
 
     # 设置模型参数
     primary_model_params = {
-        "early_stopping_rounds": 50,
-        "max_depth": 8,
-        "num_leaves": 50,
+        # "early_stopping_rounds": 50,
+        # "max_depth": 8,
+        # "num_leaves": 50,
+        "alpha": 0.01,  # 较小的正则化强度
+        "auto_tune": False,  # 启用自动调参
+        "normalize_features": False,
+        "class_weight": "inverse_freq",
     }
 
     meta_model_params = {

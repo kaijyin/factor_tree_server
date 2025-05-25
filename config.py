@@ -102,7 +102,7 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = False
+filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
@@ -179,7 +179,7 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 train_size = 0.8  # 训练集占比
 train_and_valid_size = 0.75  # 验证集占比
 
-meta_threshold = 0.7  # meta模型的阈值
+meta_threshold = 0.5  # meta模型的阈值
 
 
 replace_nan_feature = True  # 是否替换nan特征值
@@ -199,7 +199,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.57
+min_probability = 0.43
 max_probability = 1
 
 use_strategy = "all"  # 策略名称
@@ -209,9 +209,9 @@ min_signal_count = 1
 # 最小开仓和加仓时间间隔
 min_signal_interval = 1
 
-min_additional_return = 0
+min_additional_return = 0.002
 
-only_direct = "long"  # long short all
+only_direct = "short"  # long short all
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓

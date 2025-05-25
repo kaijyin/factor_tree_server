@@ -1,0 +1,829 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+
+"""
+LassoFinanceModel - Lasso线性模型实现
+用于金融预测的Lasso回归和分类模型封装
+"""
+
+import os
+import sys
+import numpy as np
+import pandas as pd
+import json
+import logging
+import matplotlib.pyplot as plt
+from datetime import datetime
+from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
+from sklearn.linear_model import Lasso, LogisticRegression, SGDClassifier, SGDRegressor
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.multiclass import OneVsRestClassifier
+from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+import pickle
+
+# 将上层目录添加到模块搜索路径
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config
+
+from util.model_helper import (
+    analyze_feature_importance,
+    evaluate_daily_classification_trading_strategy,
+)
+
+# 配置日志
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(f"{config.logdir}/lasso_finance_training.log"),
+    ],
+)
+logger = logging.getLogger(__name__)
+
+
+class LinearFinanceModel(BaseEstimator):
+    """
+    LinearFinanceModel - Lasso线性金融预测模型
+
+    针对金融市场的Lasso模型封装，提供适合金融预测的接口和工具
+    支持回归和三分类任务
+    """
+
+    def __init__(
+        self,
+        prediction_type="classification",
+        alpha=1.0,
+        max_iter=1000,
+        tol=1e-4,
+        random_state=42,
+        fit_intercept=True,
+        normalize_features=True,
+        auto_tune=False,
+        cv_folds=5,
+        alpha_grid=None,
+        class_weight="balanced",
+        **kwargs,
+    ):
+        """
+        初始化LassoFinanceModel模型
+
+        Args:
+            prediction_type: 预测类型，'classification'或'regression'
+            alpha: L1正则化强度，值越大正则化越强
+            max_iter: 最大迭代次数
+            tol: 收敛容差
+            random_state: 随机数种子
+            fit_intercept: 是否拟合截距
+            normalize_features: 是否标准化特征
+            auto_tune: 是否自动调参
+            cv_folds: 交叉验证折数
+            alpha_grid: alpha参数搜索网格
+            class_weight: 分类任务的类别权重，'balanced'或None
+        """
+        self.prediction_type = prediction_type
+        self.alpha = alpha
+        self.max_iter = max_iter
+        self.tol = tol
+        self.random_state = random_state
+        self.fit_intercept = fit_intercept
+        self.normalize_features = normalize_features
+        self.auto_tune = auto_tune
+        self.cv_folds = cv_folds
+        self.alpha_grid = alpha_grid or np.logspace(-4, 2, 50)
+        self.class_weight = class_weight
+        self.kwargs = kwargs
+
+        # 模型相关属性
+        self.model = None
+        self.scaler = None
+        self.feature_names = None
+        self.feature_importance_ = None
+        self.best_alpha_ = None
+
+    def _create_model(self, alpha=None, class_weight=None):
+        """创建模型实例"""
+        alpha = alpha or self.alpha
+        effective_class_weight = (
+            class_weight if class_weight is not None else self.class_weight
+        )
+
+        if self.prediction_type == "classification":
+            # 对于LogisticRegression，只允许特定的class_weight值
+            if isinstance(
+                effective_class_weight, str
+            ) and effective_class_weight not in ["balanced"]:
+                # 如果是自定义字符串，在fit方法中处理，这里使用None
+                logistic_class_weight = None
+            else:
+                logistic_class_weight = effective_class_weight
+            # model = LogisticRegression(
+            #     penalty="l1",
+            #     C=1.0 / alpha,  # sklearn中C = 1/alpha
+            #     solver="saga",  # 支持L1正则化
+            #     random_state=self.random_state,
+            #     max_iter=self.max_iter,
+            #     tol=self.tol,
+            #     fit_intercept=self.fit_intercept,
+            #     class_weight=logistic_class_weight,
+            #     n_jobs=-1,
+            #     # multi_class="ovr",  # 一对多分类
+            #     **self.kwargs,
+            # )
+
+            model = SGDClassifier(
+                loss="log_loss",
+                penalty="l1",
+                alpha=alpha,
+                random_state=self.random_state,
+                max_iter=min(self.max_iter, 100),  # 减少迭代
+                tol=max(self.tol, 1e-3),  # 放松收敛
+                fit_intercept=self.fit_intercept,
+                class_weight=logistic_class_weight,
+                learning_rate="optimal",
+                n_jobs=-1,
+                **self.kwargs,
+            )
+        else:
+            # 使用Lasso进行回归
+            # model = Lasso(
+            #     alpha=alpha,
+            #     max_iter=self.max_iter,
+            #     tol=self.tol,
+            #     random_state=self.random_state,
+            #     fit_intercept=self.fit_intercept,
+            #     **self.kwargs,
+            # )
+            model = SGDRegressor(
+                loss="squared_error",
+                penalty="l1",
+                alpha=alpha,
+                random_state=self.random_state,
+                max_iter=min(self.max_iter, 100),
+                tol=max(self.tol, 1e-3),
+                fit_intercept=self.fit_intercept,
+                learning_rate="optimal",
+                **self.kwargs,
+            )
+
+        return model
+
+    def _prepare_features(self, X, fit_scaler=False):
+        """准备特征数据（标准化等）"""
+        # 确保X是DataFrame
+        if not isinstance(X, pd.DataFrame):
+            X = pd.DataFrame(X, columns=self.feature_names)
+        # 确保特征顺序与训练时一致
+        if (
+            hasattr(self, "feature_names")
+            and self.feature_names is not None
+            and not fit_scaler
+        ):
+            # 只在预测时检查特征顺序，训练时不检查
+            X = X[self.feature_names]
+
+        # 特征标准化
+        if self.normalize_features:
+            if fit_scaler:
+                self.scaler = StandardScaler()
+                X_scaled = self.scaler.fit_transform(X)
+            else:
+                if self.scaler is None:
+                    raise ValueError("标准化器未训练，请先调用fit()方法")
+                X_scaled = self.scaler.transform(X)
+
+            X_scaled = pd.DataFrame(X_scaled, columns=X.columns, index=X.index)
+            return X_scaled
+        else:
+            return X
+
+    def _tune_hyperparameters(self, X, y):
+        """使用时间序列交叉验证调优超参数"""
+        logger.info("开始超参数调优...")
+
+        # 创建时间序列交叉验证器
+        tscv = TimeSeriesSplit(n_splits=self.cv_folds)
+
+        # 创建基础模型
+        base_model = self._create_model()
+
+        # 参数网格
+        if self.prediction_type == "classification":
+            param_grid = {"C": 1.0 / self.alpha_grid}
+        else:
+            param_grid = {"alpha": self.alpha_grid}
+
+        # 网格搜索
+        grid_search = GridSearchCV(
+            base_model,
+            param_grid,
+            cv=tscv,
+            scoring=(
+                "accuracy"
+                if self.prediction_type == "classification"
+                else "neg_mean_squared_error"
+            ),
+            n_jobs=-1,
+            verbose=1,
+        )
+
+        grid_search.fit(X, y)
+
+        # 获取最佳参数
+        if self.prediction_type == "classification":
+            self.best_alpha_ = 1.0 / grid_search.best_params_["C"]
+        else:
+            self.best_alpha_ = grid_search.best_params_["alpha"]
+
+        logger.info(f"最佳alpha参数: {self.best_alpha_}")
+        return grid_search.best_estimator_
+
+    def fit(self, X, y, eval_set=None, sample_weight=None):
+        """训练LassoFinance模型"""
+        is_classification = self.prediction_type == "classification"
+
+        # 保存特征名称
+        if isinstance(X, pd.DataFrame):
+            self.feature_names = X.columns.tolist()
+        else:
+            raise ValueError("X必须是DataFrame格式")
+
+        # 确保y是合适的格式
+        if not isinstance(y, pd.Series):
+            if len(y.shape) > 1 and y.shape[1] == 1:
+                y = y.flatten()
+            y = pd.Series(y, index=X.index)
+
+        # 对分类问题，调整标签 (-1,0,1) -> (0,1,2)
+        if is_classification:
+            y_mapped = y + 1
+
+            # 打印类别分布
+            class_counts = np.bincount(y_mapped.astype(int))
+            total_samples = len(y_mapped)
+            class_distribution = {i - 1: count for i, count in enumerate(class_counts)}
+            logger.info(f"类别分布: {class_distribution}")
+
+            # 计算类别比例
+            class_ratios = {
+                i - 1: count / total_samples for i, count in enumerate(class_counts)
+            }
+            logger.info(f"类别比例: {class_ratios}")
+
+            # 根据class_weight参数处理权重
+            if self.class_weight == "computed":
+                from sklearn.utils.class_weight import compute_class_weight
+
+                classes = np.unique(y_mapped)
+                class_weights = compute_class_weight(
+                    "balanced", classes=classes, y=y_mapped
+                )
+                class_weight_dict = dict(zip(classes, class_weights))
+                logger.info(f"计算的类别权重: {class_weight_dict}")
+                effective_class_weight = class_weight_dict
+
+            elif self.class_weight == "inverse_freq":
+                # 使用逆频率作为权重
+                class_weights = total_samples / (len(class_counts) * class_counts)
+                class_weight_dict = dict(zip(range(len(class_counts)), class_weights))
+                logger.info(f"逆频率类别权重: {class_weight_dict}")
+                effective_class_weight = class_weight_dict
+
+            elif isinstance(self.class_weight, dict):
+                # 用户自定义权重，需要映射到 (0,1,2)
+                mapped_weights = {}
+                for orig_class, weight in self.class_weight.items():
+                    mapped_class = orig_class + 1  # -1->0, 0->1, 1->2
+                    mapped_weights[mapped_class] = weight
+                effective_class_weight = mapped_weights
+                logger.info(f"用户定义类别权重: {effective_class_weight}")
+
+            else:
+                # "balanced" 或 None
+                effective_class_weight = self.class_weight
+
+        else:
+            y_mapped = y.copy()
+            effective_class_weight = None
+
+        # 特征预处理
+        X_processed = self._prepare_features(X, fit_scaler=True)
+
+        logger.info("开始训练LassoFinance模型...")
+
+        # 超参数调优或使用默认参数
+        if self.auto_tune:
+            self.model = self._tune_hyperparameters(X_processed, y_mapped)
+        else:
+            self.model = self._create_model(class_weight=effective_class_weight)
+            # 训练模型
+            if sample_weight is not None:
+                self.model.fit(X_processed, y_mapped, sample_weight=sample_weight)
+            else:
+                self.model.fit(X_processed, y_mapped)
+
+        # 计算特征重要性
+        self._compute_feature_importance()
+
+        logger.info("LassoFinance模型训练完成")
+        return self
+
+    def _compute_feature_importance(self):
+        """计算特征重要性"""
+        if self.model is None:
+            return
+
+        if self.prediction_type == "classification":
+            # 对于分类，使用系数的绝对值作为重要性
+            if hasattr(self.model, "coef_"):
+                # 多分类情况下，取所有类别系数绝对值的平均
+                if len(self.model.coef_.shape) > 1:
+                    importance = np.mean(np.abs(self.model.coef_), axis=0)
+                else:
+                    importance = np.abs(self.model.coef_)
+            else:
+                importance = np.zeros(len(self.feature_names))
+        else:
+            # 对于回归，直接使用系数的绝对值
+            importance = np.abs(self.model.coef_)
+
+        self.feature_importance_ = pd.Series(
+            importance,
+            index=self.feature_names,
+        )
+
+    def predict(self, X):
+        """
+        使用模型进行预测
+
+        Args:
+            X: 特征数据
+
+        Returns:
+            预测结果
+        """
+        if self.model is None:
+            raise ValueError("模型尚未训练，请先调用fit()方法")
+
+        # 确保X是DataFrame
+        if not isinstance(X, pd.DataFrame):
+            X = pd.DataFrame(X, columns=self.feature_names)
+
+        # 特征预处理
+        X_processed = self._prepare_features(X, fit_scaler=False)
+
+        # 预测
+        if self.prediction_type == "classification":
+            pred_class = self.model.predict(X_processed)
+            # 映射回原始值(-1, 0, 1)
+            pred = pred_class - 1
+        else:
+            # 回归任务直接预测值
+            pred = self.model.predict(X_processed)
+
+        return pred
+
+    def predict_proba(self, X):
+        """
+        预测类别概率（仅分类任务）
+
+        Args:
+            X: 特征数据
+
+        Returns:
+            类别概率
+        """
+        if self.prediction_type != "classification":
+            raise ValueError("predict_proba()方法仅适用于分类任务")
+
+        if self.model is None:
+            raise RuntimeError("模型尚未训练，请先调用fit()方法")
+
+        # 确保X是DataFrame
+        if not isinstance(X, pd.DataFrame):
+            X = pd.DataFrame(X, columns=self.feature_names)
+
+        # 特征预处理
+        X_processed = self._prepare_features(X, fit_scaler=False)
+
+        # 预测概率
+        probs = self.model.predict_proba(X_processed)
+
+        return probs
+
+    def evaluate(self, X, y, actual_return=None, actual_close=None, timestamp=None):
+        """
+        评估模型性能
+
+        Args:
+            X: 特征数据
+            y: 真实标签
+            actual_return: 实际收益率
+            actual_close: 实际收盘价
+            timestamp: 时间戳
+
+        Returns:
+            评估结果字典
+        """
+        from sklearn.metrics import (
+            accuracy_score,
+            classification_report,
+            confusion_matrix,
+            mean_squared_error,
+            r2_score,
+        )
+
+        if self.model is None:
+            raise RuntimeError("模型尚未训练，请先调用fit()方法")
+
+        is_classification = self.prediction_type == "classification"
+        y_pred = self.predict(X)
+
+        results = {}
+
+        if is_classification:
+            # 分类任务评估
+            accuracy = accuracy_score(y, y_pred)
+            report = classification_report(y, y_pred)
+            conf_matrix = confusion_matrix(y, y_pred)
+
+            results = {
+                "accuracy": accuracy,
+                "classification_report": report,
+                "confusion_matrix": conf_matrix,
+            }
+
+            logger.info(f"测试集准确率: {accuracy:.6f}")
+            logger.info(f"分类报告:\n{report}")
+            logger.info(f"混淆矩阵:\n{conf_matrix}")
+        else:
+            # 回归任务评估
+            rmse = np.sqrt(mean_squared_error(y, y_pred))
+            r2 = r2_score(y, y_pred)
+            ic = np.corrcoef(y_pred, y)[0, 1] if len(y) > 1 else 0
+
+            results = {
+                "rmse": rmse,
+                "r2": r2,
+                "ic": ic,
+            }
+
+            logger.info(f"测试集RMSE: {rmse:.6f}")
+            logger.info(f"测试集R²: {r2:.6f}")
+            logger.info(f"测试集IC: {ic:.6f}")
+
+        # 创建预测结果DataFrame
+        test_predictions = pd.DataFrame({"actual": y, "predicted": y_pred})
+
+        # 添加概率列(如果是分类任务)
+        if is_classification:
+            try:
+                probs = self.predict_proba(X)
+                test_predictions["prob_class_0"] = probs[:, 0]  # 对应原始标签-1
+                test_predictions["prob_class_1"] = probs[:, 1]  # 对应原始标签0
+                test_predictions["prob_class_2"] = probs[:, 2]  # 对应原始标签1
+            except Exception as e:
+                logger.warning(f"无法添加概率列: {e}")
+
+        # 添加实际回报和价格(如果提供)
+        if actual_return is not None:
+            test_predictions["actual_return"] = actual_return
+        if actual_close is not None:
+            test_predictions["actual_close"] = actual_close
+        if timestamp is not None:
+            test_predictions["timestamp"] = timestamp
+
+        results["test_predictions"] = test_predictions
+        return results
+
+    def evaluate_trading(
+        self,
+        pred_df,
+        actual_return=None,
+        actual_close=None,
+        timestamp=None,
+        threshold=0.0005,
+        transaction_cost=0.0005,
+    ):
+        """
+        评估交易策略性能
+
+        Args:
+            pred_df: 预测结果DataFrame
+            actual_return: 实际收益率
+            actual_close: 实际收盘价
+            timestamp: 时间戳
+            threshold: 交易信号阈值
+            transaction_cost: 交易成本
+
+        Returns:
+            交易评估结果
+        """
+        if self.model is None:
+            raise RuntimeError("模型尚未训练，请先调用fit()方法")
+
+        # 确保预测数据框包含必要的列
+        if actual_return is not None and "actual_return" not in pred_df:
+            pred_df["actual_return"] = actual_return
+        if actual_close is not None and "actual_close" not in pred_df:
+            pred_df["actual_close"] = actual_close
+        if timestamp is not None and "timestamp" not in pred_df:
+            pred_df["timestamp"] = timestamp
+
+        trading_results = evaluate_daily_classification_trading_strategy(
+            prediction_df=pred_df,
+            transaction_cost=transaction_cost,
+        )
+
+        return trading_results
+
+    def save(self, model_dir):
+        """
+        保存模型及相关信息
+
+        Args:
+            model_dir: 模型保存目录
+        """
+        if self.model is None:
+            raise RuntimeError("模型尚未训练，请先调用fit()方法")
+
+        os.makedirs(model_dir, exist_ok=True)
+
+        # 保存模型
+        model_path = os.path.join(model_dir, "lasso_model.pkl")
+        with open(model_path, "wb") as f:
+            pickle.dump(self.model, f)
+
+        # 保存标准化器
+        if self.scaler is not None:
+            scaler_path = os.path.join(model_dir, "scaler.pkl")
+            with open(scaler_path, "wb") as f:
+                pickle.dump(self.scaler, f)
+
+        # 保存模型元数据
+        meta = {
+            "prediction_type": self.prediction_type,
+            "alpha": self.alpha,
+            "best_alpha": self.best_alpha_,
+            "max_iter": self.max_iter,
+            "tol": self.tol,
+            "fit_intercept": self.fit_intercept,
+            "normalize_features": self.normalize_features,
+            "auto_tune": self.auto_tune,
+            "cv_folds": self.cv_folds,
+            "class_weight": self.class_weight,
+            "feature_names": self.feature_names,
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+
+        with open(os.path.join(model_dir, "model_metadata.json"), "w") as f:
+            json.dump(meta, f, indent=4)
+
+        # 保存特征重要性
+        if self.feature_importance_ is not None:
+            self.feature_importance_.to_csv(
+                os.path.join(model_dir, "feature_importance.csv")
+            )
+
+        logger.info(f"模型和相关信息已保存到: {model_dir}")
+
+    @classmethod
+    def load(cls, model_dir):
+        """
+        加载模型及相关信息
+
+        Args:
+            model_dir: 模型保存目录
+
+        Returns:
+            加载的模型实例
+        """
+        # 加载元数据
+        with open(os.path.join(model_dir, "model_metadata.json"), "r") as f:
+            meta = json.load(f)
+
+        # 创建模型实例
+        model_instance = cls(
+            prediction_type=meta["prediction_type"],
+            alpha=meta["alpha"],
+            max_iter=meta["max_iter"],
+            tol=meta["tol"],
+            fit_intercept=meta["fit_intercept"],
+            normalize_features=meta["normalize_features"],
+            auto_tune=meta["auto_tune"],
+            cv_folds=meta["cv_folds"],
+            class_weight=meta["class_weight"],
+        )
+
+        # 恢复特征名称和最佳参数
+        model_instance.feature_names = meta["feature_names"]
+        model_instance.best_alpha_ = meta.get("best_alpha")
+
+        # 加载模型
+        model_path = os.path.join(model_dir, "lasso_model.pkl")
+        if os.path.exists(model_path):
+            with open(model_path, "rb") as f:
+                model_instance.model = pickle.load(f)
+        else:
+            raise FileNotFoundError(f"模型文件不存在: {model_path}")
+
+        # 加载标准化器
+        scaler_path = os.path.join(model_dir, "scaler.pkl")
+        if os.path.exists(scaler_path):
+            with open(scaler_path, "rb") as f:
+                model_instance.scaler = pickle.load(f)
+
+        # 加载特征重要性
+        importance_path = os.path.join(model_dir, "feature_importance.csv")
+        if os.path.exists(importance_path):
+            model_instance.feature_importance_ = pd.read_csv(
+                importance_path,
+                index_col=0,
+            ).iloc[:, 0]
+
+        logger.info(f"从 {model_dir} 加载模型成功")
+        return model_instance
+
+
+class LinearFinanceRegressor(LinearFinanceModel):
+    """Lasso金融回归模型"""
+
+    def __init__(self, **kwargs):
+        kwargs["prediction_type"] = "regression"
+        super().__init__(**kwargs)
+
+
+class LinearFinanceClassifier(LinearFinanceModel):
+    """Lasso金融分类模型"""
+
+    def __init__(self, **kwargs):
+        kwargs["prediction_type"] = "classification"
+        super().__init__(**kwargs)
+
+
+def main():
+    """主函数"""
+    # 设置随机种子
+    np.random.seed(42)
+
+    # 导入所需模块
+    import shutil
+    from util.model_dataloader import FactorDataLoader
+
+    # 保存模型和结果
+    modeldir = config.modeldir
+    # 删除并重新创建目录
+    if os.path.exists(modeldir):
+        shutil.rmtree(modeldir)  # 递归删除目录及其所有内容
+    os.makedirs(modeldir)
+
+    # 加载数据
+    data_loader = FactorDataLoader(
+        start_month=config.train_start_month,
+        end_month=config.train_end_month,
+        frequency=config.frequency,
+        train_symbols=config.train_symbols,
+    )
+
+    # 读取filtered_features.csv获取有效因子
+    try:
+        features_file = config.model_feature_path
+        df = pd.read_csv(features_file)
+        # 过滤掉标记为删除的因子
+        if config.filter_deleted and "delete" in df.columns:
+            factors_to_use = df[df["delete"] == False]["expression"].tolist()
+        else:
+            factors_to_use = df["expression"].tolist()
+        logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
+    except Exception as e:
+        logger.warning(f"未能从CSV文件加载因子: {e}")
+        factors_to_use = None
+        logger.info("将使用所有可用因子")
+
+    # 设置预测类型和阈值
+    prediction_type = "classification"  # 或 "regression"
+    classification_threshold = config.min_return  # 分类阈值
+    classification_tolerance = config.max_loss
+
+    # 准备模型数据
+    data = data_loader.prepare_model_data(
+        factors_to_use=factors_to_use,
+        target_symbol=config.target_symbol,
+        prediction_type=prediction_type,
+        classification_threshold=classification_threshold,
+        classification_tolerance=classification_tolerance,
+        generate_features=False,
+        force_recache=False,
+    )
+
+    # 创建对应类型的模型
+    if prediction_type == "classification":
+        model = LinearFinanceClassifier(
+            alpha=0.01,  # 较小的正则化强度
+            auto_tune=False,  # 启用自动调参
+            normalize_features=False,
+            class_weight="inverse_freq",
+        )
+    else:
+        model = LinearFinanceRegressor(
+            alpha=0.01,
+            auto_tune=True,
+            normalize_features=True,
+        )
+
+    # 获取模型训练所需数据
+    X_all, y_all = data["X_all"], data["y_all"]
+    # 用训练数据拆分出验证集
+    # X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
+    # y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
+    X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
+
+    # 训练模型
+    logger.info("开始训练LassoFinance模型...")
+    # model.fit(X_train, y_train, eval_set=[(X_val, y_val)])
+    model.fit(X_all, y_all)
+
+    # 评估模型
+    evaluation_results = model.evaluate(
+        X_test,
+        y_test,
+        actual_return=data["test_data"]["actual_return"],
+        actual_close=data["test_data"]["actual_close"],
+        timestamp=data["test_data"]["timestamp"],
+    )
+
+    # 评估交易策略
+    trading_results = model.evaluate_trading(
+        pred_df=evaluation_results["test_predictions"],
+        threshold=0.0005,
+        transaction_cost=0.0005,
+    )
+
+    # 保存模型和结果
+    model.save(model_dir=modeldir)
+
+    # 分析特征重要性
+    if model.feature_importance_ is not None:
+        # 获取因子表达式映射
+        feature_expressions = data_loader.get_feature_expressions(
+            model.feature_importance_.index
+        )
+        # 使用通用分析函数
+        analyze_feature_importance(
+            model=model,
+            feature_expressions=feature_expressions,
+            output_dir=modeldir,
+            model_name="lasso_finance",
+        )
+
+    # 保存模型配置和结果摘要
+    model_summary = {
+        "model_type": "LassoFinance",
+        "prediction_type": prediction_type,
+        "best_alpha": model.best_alpha_,
+        "trading_results": {
+            "total_trades": trading_results["total_trades"],
+            "win_ratio": float(trading_results["win_ratio"]),
+            "max_drawdown": float(trading_results["max_drawdown"]),
+        },
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+    # 根据预测类型添加不同的性能指标
+    if prediction_type == "classification":
+        model_summary["performance"] = {
+            "accuracy": float(evaluation_results["accuracy"]),
+            "confusion_matrix": str(evaluation_results["confusion_matrix"]),
+        }
+    else:  # regression
+        model_summary["performance"] = {
+            "rmse": float(evaluation_results["rmse"]),
+            "r2": float(evaluation_results["r2"]),
+            "ic": float(evaluation_results["ic"]),
+        }
+
+    # 保存结果摘要
+    with open(os.path.join(modeldir, "lasso_finance_summary.json"), "w") as f:
+        # 使用自定义默认转换器处理NumPy类型
+        json.dump(
+            model_summary,
+            f,
+            indent=4,
+            default=lambda x: (
+                int(x)
+                if isinstance(x, np.integer)
+                else (
+                    float(x)
+                    if isinstance(x, np.floating)
+                    else x.tolist() if isinstance(x, np.ndarray) else str(x)
+                )
+            ),
+        )
+
+    logger.info("LassoFinance模型训练和评估完成!")
+
+    return model, evaluation_results, trading_results
+
+
+if __name__ == "__main__":
+    main()

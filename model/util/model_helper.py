@@ -62,8 +62,8 @@ def analyze_confidence_accuracy(df, output_dir=None):
     # 添加是否预测正确的列
     signal_df["is_correct"] = signal_df["predicted"] == signal_df["actual"]
 
-    # 定义20个置信度区间，每个区间5%
-    bins = np.linspace(0, 1, 41)  # [0, 0.05, 0.1, ..., 1.0]
+    # 定义100个置信度区间，每个区间1%
+    bins = np.linspace(0, 1, 101)  # [0, 0.01, 0.02, ..., 1.0]
     labels = [
         f"{int(100*low)}-{int(100*high)}%" for low, high in zip(bins[:-1], bins[1:])
     ]
@@ -1594,7 +1594,11 @@ def evaluate_daily_classification_trading_strategy(
     # 绘制策略表现图表
     _ = plot_strategy_performance(stats_df, config.modeldir)
     # 绘制所有开仓记录图表
-    _ = plot_daily_trades(stats_df=stats_df, prediction_df=prediction_df, output_dir=os.path.join(config.modeldir, "daily_trades"))
+    _ = plot_daily_trades(
+        stats_df=stats_df,
+        prediction_df=prediction_df,
+        output_dir=os.path.join(config.modeldir, "daily_trades"),
+    )
 
     # 分析不同置信度的准确率
     analyze_confidence_accuracy(
