@@ -52,25 +52,30 @@ class LinearFinanceModel(BaseEstimator):
 
     def __init__(
         self,
-        prediction_type="classification",
-        alpha=1.0,
-        max_iter=1000,
-        tol=1e-4,
-        random_state=42,
-        fit_intercept=True,
-        normalize_features=True,
-        auto_tune=False,
-        cv_folds=5,
-        alpha_grid=None,
-        class_weight="balanced",
-        **kwargs,
+        prediction_type="classification",  # 预测类型：'classification'分类或'regression'回归
+        penalty="l1",  # 正则化类型：'l1' Lasso、'l2' Ridge、'elasticnet' ElasticNet
+        alpha=1.0,  # L1正则化强度，值越大正则化越强，控制模型复杂度和特征选择
+        l1_ratio=0.5,  # ElasticNet中L1与L2的混合比例，0完全L2，1完全L1，0.5均衡混合
+        max_iter=1000,  # 最大迭代次数，优化算法的收敛上限
+        tol=1e-4,  # 收敛容差，当损失函数变化小于此值时停止训练
+        random_state=42,  # 随机数种子，确保结果可重现
+        fit_intercept=True,  # 是否拟合截距项（偏置项），通常建议为True
+        normalize_features=True,  # 是否标准化特征，对于金融数据通常有助于模型性能
+        auto_tune=False,  # 是否启用自动超参数调优（网格搜索）
+        cv_folds=5,  # 交叉验证折数，用于自动调参时的模型评估
+        alpha_grid=None,  # alpha参数搜索网格，auto_tune=True时使用，默认为对数空间[1e-4, 100]
+        l1_ratio_grid=None,  # l1_ratio搜索网格，ElasticNet调参时使用，默认[0.1, 0.5, 0.7, 0.9]
+        class_weight="balanced",  # 分类任务的类别权重策略：'balanced'自动平衡、None不加权、或自定义字典
+        **kwargs,  # 其他传递给底层sklearn模型的参数
     ):
         """
-        初始化LassoFinanceModel模型
+        初始化LinearFinanceModel模型
 
         Args:
             prediction_type: 预测类型，'classification'或'regression'
-            alpha: L1正则化强度，值越大正则化越强
+            penalty: 正则化类型，'l1', 'l2', 或'elasticnet'
+            alpha: 正则化强度，值越大正则化越强
+            l1_ratio: ElasticNet中L1与L2的混合比例
             max_iter: 最大迭代次数
             tol: 收敛容差
             random_state: 随机数种子
@@ -79,10 +84,13 @@ class LinearFinanceModel(BaseEstimator):
             auto_tune: 是否自动调参
             cv_folds: 交叉验证折数
             alpha_grid: alpha参数搜索网格
+            l1_ratio_grid: l1_ratio搜索网格
             class_weight: 分类任务的类别权重，'balanced'或None
         """
         self.prediction_type = prediction_type
+        self.penalty = penalty
         self.alpha = alpha
+        self.l1_ratio = l1_ratio
         self.max_iter = max_iter
         self.tol = tol
         self.random_state = random_state
@@ -91,6 +99,7 @@ class LinearFinanceModel(BaseEstimator):
         self.auto_tune = auto_tune
         self.cv_folds = cv_folds
         self.alpha_grid = alpha_grid or np.logspace(-4, 2, 50)
+        self.l1_ratio_grid = l1_ratio_grid or [0.1, 0.3, 0.5, 0.7, 0.9]
         self.class_weight = class_weight
         self.kwargs = kwargs
 
@@ -100,10 +109,12 @@ class LinearFinanceModel(BaseEstimator):
         self.feature_names = None
         self.feature_importance_ = None
         self.best_alpha_ = None
+        self.best_l1_ratio_ = None
 
-    def _create_model(self, alpha=None, class_weight=None):
+    def _create_model(self, alpha=None, l1_ratio=None, class_weight=None):
         """创建模型实例"""
         alpha = alpha or self.alpha
+        l1_ratio = l1_ratio or self.l1_ratio
         effective_class_weight = (
             class_weight if class_weight is not None else self.class_weight
         )
@@ -117,24 +128,14 @@ class LinearFinanceModel(BaseEstimator):
                 logistic_class_weight = None
             else:
                 logistic_class_weight = effective_class_weight
-            # model = LogisticRegression(
-            #     penalty="l1",
-            #     C=1.0 / alpha,  # sklearn中C = 1/alpha
-            #     solver="saga",  # 支持L1正则化
-            #     random_state=self.random_state,
-            #     max_iter=self.max_iter,
-            #     tol=self.tol,
-            #     fit_intercept=self.fit_intercept,
-            #     class_weight=logistic_class_weight,
-            #     n_jobs=-1,
-            #     # multi_class="ovr",  # 一对多分类
-            #     **self.kwargs,
-            # )
 
             model = SGDClassifier(
                 loss="log_loss",
-                penalty="l1",
+                penalty=self.penalty,
                 alpha=alpha,
+                l1_ratio=(
+                    l1_ratio if self.penalty == "elasticnet" else 0.15
+                ),  # elasticnet需要l1_ratio
                 random_state=self.random_state,
                 max_iter=min(self.max_iter, 100),  # 减少迭代
                 tol=max(self.tol, 1e-3),  # 放松收敛
@@ -145,19 +146,12 @@ class LinearFinanceModel(BaseEstimator):
                 **self.kwargs,
             )
         else:
-            # 使用Lasso进行回归
-            # model = Lasso(
-            #     alpha=alpha,
-            #     max_iter=self.max_iter,
-            #     tol=self.tol,
-            #     random_state=self.random_state,
-            #     fit_intercept=self.fit_intercept,
-            #     **self.kwargs,
-            # )
+            # 回归模型
             model = SGDRegressor(
                 loss="squared_error",
-                penalty="l1",
+                penalty=self.penalty,
                 alpha=alpha,
+                l1_ratio=l1_ratio if self.penalty == "elasticnet" else 0.15,
                 random_state=self.random_state,
                 max_iter=min(self.max_iter, 100),
                 tol=max(self.tol, 1e-3),
@@ -199,7 +193,7 @@ class LinearFinanceModel(BaseEstimator):
 
     def _tune_hyperparameters(self, X, y):
         """使用时间序列交叉验证调优超参数"""
-        logger.info("开始超参数调优...")
+        logger.info(f"开始超参数调优... 正则化类型: {self.penalty}")
 
         # 创建时间序列交叉验证器
         tscv = TimeSeriesSplit(n_splits=self.cv_folds)
@@ -208,10 +202,11 @@ class LinearFinanceModel(BaseEstimator):
         base_model = self._create_model()
 
         # 参数网格
-        if self.prediction_type == "classification":
-            param_grid = {"C": 1.0 / self.alpha_grid}
-        else:
-            param_grid = {"alpha": self.alpha_grid}
+        param_grid = {"alpha": self.alpha_grid}
+
+        # 如果是ElasticNet，还需要调优l1_ratio
+        if self.penalty == "elasticnet":
+            param_grid["l1_ratio"] = self.l1_ratio_grid
 
         # 网格搜索
         grid_search = GridSearchCV(
@@ -230,10 +225,11 @@ class LinearFinanceModel(BaseEstimator):
         grid_search.fit(X, y)
 
         # 获取最佳参数
-        if self.prediction_type == "classification":
-            self.best_alpha_ = 1.0 / grid_search.best_params_["C"]
-        else:
-            self.best_alpha_ = grid_search.best_params_["alpha"]
+        self.best_alpha_ = grid_search.best_params_["alpha"]
+
+        if self.penalty == "elasticnet":
+            self.best_l1_ratio_ = grid_search.best_params_["l1_ratio"]
+            logger.info(f"最佳l1_ratio参数: {self.best_l1_ratio_}")
 
         logger.info(f"最佳alpha参数: {self.best_alpha_}")
         return grid_search.best_estimator_
@@ -550,7 +546,7 @@ class LinearFinanceModel(BaseEstimator):
         os.makedirs(model_dir, exist_ok=True)
 
         # 保存模型
-        model_path = os.path.join(model_dir, "lasso_model.pkl")
+        model_path = os.path.join(model_dir, "linear_model.pkl")
         with open(model_path, "wb") as f:
             pickle.dump(self.model, f)
 
@@ -563,8 +559,11 @@ class LinearFinanceModel(BaseEstimator):
         # 保存模型元数据
         meta = {
             "prediction_type": self.prediction_type,
+            "penalty": self.penalty,
             "alpha": self.alpha,
+            "l1_ratio": self.l1_ratio,
             "best_alpha": self.best_alpha_,
+            "best_l1_ratio": self.best_l1_ratio_,
             "max_iter": self.max_iter,
             "tol": self.tol,
             "fit_intercept": self.fit_intercept,
@@ -605,7 +604,9 @@ class LinearFinanceModel(BaseEstimator):
         # 创建模型实例
         model_instance = cls(
             prediction_type=meta["prediction_type"],
+            penalty=meta.get("penalty", "l1"),  # 兼容旧版本
             alpha=meta["alpha"],
+            l1_ratio=meta.get("l1_ratio", 0.5),  # 兼容旧版本
             max_iter=meta["max_iter"],
             tol=meta["tol"],
             fit_intercept=meta["fit_intercept"],
@@ -618,9 +619,14 @@ class LinearFinanceModel(BaseEstimator):
         # 恢复特征名称和最佳参数
         model_instance.feature_names = meta["feature_names"]
         model_instance.best_alpha_ = meta.get("best_alpha")
+        model_instance.best_l1_ratio_ = meta.get("best_l1_ratio")
 
         # 加载模型
-        model_path = os.path.join(model_dir, "lasso_model.pkl")
+        model_path = os.path.join(model_dir, "linear_model.pkl")
+        if not os.path.exists(model_path):
+            # 兼容旧版本文件名
+            model_path = os.path.join(model_dir, "lasso_model.pkl")
+
         if os.path.exists(model_path):
             with open(model_path, "rb") as f:
                 model_instance.model = pickle.load(f)
@@ -719,14 +725,19 @@ def main():
     # 创建对应类型的模型
     if prediction_type == "classification":
         model = LinearFinanceClassifier(
-            alpha=0.01,  # 较小的正则化强度
+            penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
+            alpha=0.02,  # 较小的正则化强度
+            l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
             auto_tune=False,  # 启用自动调参
             normalize_features=False,
-            class_weight="inverse_freq",
+            # class_weight="inverse_freq",
+            class_weight="computed",  # 自动计算类别权重
         )
     else:
         model = LinearFinanceRegressor(
+            penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
             alpha=0.01,
+            l1_ratio=0.5,  # 均衡L1和L2
             auto_tune=True,
             normalize_features=True,
         )
@@ -737,6 +748,10 @@ def main():
     # X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
     # y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
     X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
+    logger.info(f"训练集大小: {X_all.shape}, 测试集大小: {X_test.shape}")
+    logger.info(
+        f"测试集起始时间: {data['test_data']['timestamp'].min()} 结束时间: {data['test_data']['timestamp'].max()}"
+    )
 
     # 训练模型
     logger.info("开始训练LassoFinance模型...")

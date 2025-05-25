@@ -44,23 +44,64 @@ class LGBMFinanceModel(BaseEstimator):
     针对金融市场的LightGBM模型封装，提供适合金融预测的接口和工具
     """
 
+    #     各参数的作用和调优建议：
+    # 📊 模型结构参数
+    # n_estimators: 树的数量，是模型容量的主要控制器
+
+    # 更多树 → 更强学习能力，但训练时间更长
+    # 通常配合early_stopping使用
+    # num_leaves: 叶子数控制树的宽度复杂度
+
+    # 建议值：2^max_depth - 1 或更小
+    # 金融数据建议：20-100之间
+    # max_depth: 树深度控制垂直复杂度
+
+    # 金融数据建议：3-8层，过深容易过拟合
+    # 🎯 训练控制参数
+    # learning_rate: 学习步长，影响收敛
+
+    # 小值(0.01-0.05)：慢收敛但更稳定
+    # 大值(0.1-0.3)：快收敛但可能不稳定
+    # epochs: 最大训练轮数
+
+    # 配合early_stopping，可以设置较大值
+    # early_stopping_rounds: 防过拟合关键参数
+
+    # 金融数据建议：20-100轮
+    # 🔄 采样参数
+    # subsample: 行采样，类似随机森林的bagging
+
+    # 0.7-0.9通常效果好，提高泛化能力
+    # colsample_bytree: 列采样，减少特征间相关性
+
+    # 0.6-0.9范围，金融因子间常有相关性
+    # 🛡️ 正则化参数
+    # reg_alpha (L1): 特征选择正则化
+
+    # 金融应用中有助于因子选择
+    # 建议：0.01-1.0
+    # reg_lambda (L2): 权重平滑正则化
+
+    # 防止权重过大，提高稳定性
+    # 建议：0.01-1.0
+
     def __init__(
         self,
-        prediction_type="classification",
-        epochs=100,
-        early_stopping_rounds=50,
-        random_state=42,
-        n_estimators=500,
-        learning_rate=0.1,
-        num_leaves=31,
-        max_depth=6,
-        min_child_samples=20,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        reg_alpha=0.1,
-        reg_lambda=0.1,
-        verbose=1,
-        **kwargs,
+        prediction_type="classification",  # 预测类型：'classification'分类或'regression'回归
+        epochs=100,  # 训练轮数/总迭代次数，控制模型训练时间和复杂度
+        early_stopping_rounds=50,  # 早停轮数，验证指标连续多少轮无改善时停止训练，防止过拟合
+        random_state=42,  # 随机数种子，确保结果可重现和实验一致性
+        n_estimators=500,  # 决策树的数量，更多树通常提高精度但增加计算时间
+        learning_rate=0.1,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
+        num_leaves=31,  # 每棵树的最大叶子数，控制树的复杂度，值越大模型越复杂
+        max_depth=6,  # 树的最大深度，限制树的垂直生长，防止过拟合
+        min_child_samples=20,  # 叶节点最小样本数，防止过度分割和过拟合
+        subsample=0.8,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
+        colsample_bytree=0.8,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
+        reg_alpha=0.1,  # L1正则化强度，控制特征选择，值越大特征稀疏性越强
+        reg_lambda=0.1,  # L2正则化强度，控制权重大小，防止过拟合
+        verbose=1,  # 训练过程详细程度：-1静默，0警告，1信息，>1调试
+        **kwargs,  # 其他传递给LightGBM的高级参数
     ):
         """
         初始化LGBMFinanceModel模型
@@ -815,8 +856,18 @@ def main():
     if prediction_type == "classification":
         model = LGBMFinanceClassifier(
             early_stopping_rounds=50,
-            max_depth=8,
-            num_leaves=50,
+            max_depth=5,
+            num_leaves=31,
+            reg_alpha=1,
+            reg_lambda=0.1,
+            epochs=200,  # 训练轮数/总迭代次数，控制模型训练时间和复杂度
+            random_state=42,  # 随机数种子，确保结果可重现和实验一致性
+            n_estimators=200,  # 决策树的数量，更多树通常提高精度但增加计算时间
+            learning_rate=0.1,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
+            min_child_samples=20,  # 叶节点最小样本数，防止过度分割和过拟合
+            subsample=0.8,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
+            colsample_bytree=0.8,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
+            verbose=1,  # 训练过程详细程度：-1静默，0警告，1信息，>1调试
         )
 
     # 获取模型训练所需数据

@@ -102,7 +102,7 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = True
+filter_deleted = False
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
@@ -199,7 +199,7 @@ transaction_cost = 0.0005  # Transaction cost
 # transaction_cost = 0  # Transaction cost
 # 开仓
 # 最小置信度
-min_probability = 0.54
+min_probability = 0.51
 max_probability = 1
 
 use_strategy = "s1"  # 策略名称
@@ -223,7 +223,7 @@ take_profit = 0.01
 max_hold_time = 30  # 30 minutes
 # eval_start_date = "20250217"  # Start date
 # eval_end_date = "20250430"  # End date
-eval_start_month = "202501"  # Start date
+eval_start_month = "202411"  # Start date
 eval_end_month = "202504"  # End date
 
 modeldir = f"{repositorydir}/model/current_model"
