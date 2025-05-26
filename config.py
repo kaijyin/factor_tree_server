@@ -158,7 +158,7 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "XRP/USDT",
+    "UNI/USDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date
@@ -174,7 +174,7 @@ train_symbols = [
 train_start_month = "202312"  # Start date
 # 训练数据的结束时间
 train_end_month = "202504"  # End date
-target_symbol = "XRP/USDT"  # Target symbol for training
+target_symbol = "UNI/USDT"  # Target symbol for training
 
 train_size = 0.8  # 训练集占比
 train_and_valid_size = 0.6  # 验证集占比
@@ -207,7 +207,7 @@ max_loss = 0.01
 # 最小置信度
 min_probability = 0.41
 max_probability = 1
-use_strategy = "s2"  # 策略名称
+use_strategy = "s1"  # 策略名称
 # 最少连续信号出现的次数
 min_signal_count = 1
 
