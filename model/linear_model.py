@@ -164,11 +164,11 @@ class LinearFinanceModel(BaseEstimator):
             -3, -1, 10
         ),  # alpha参数搜索网格，auto_tune=True时使用，默认为对数空间[1e-4, 100]
         l1_ratio_grid=[
-            # 0.1,
-            # 0.3,
-            # 0.5,
+            0.1,
+            0.3,
+            0.5,
             0.7,
-            # 0.9,
+            0.9,
         ],  # l1_ratio搜索网格，ElasticNet调参时使用，默认[0.1, 0.5, 0.7, 0.9]
         class_weight="balanced",  # 分类任务的类别权重策略：'balanced'自动平衡、None不加权、或自定义字典
         scoring_method="balanced_accuracy",  # 评分方法：'accuracy'、'f1'、'roc_auc'等，分类任务使用
@@ -391,9 +391,9 @@ class LinearFinanceModel(BaseEstimator):
         """训练LassoFinance模型"""
         is_classification = self.prediction_type == "classification"
         # 如果有评估集，将评估集与训练集合并
-        if eval_set is not None:
-            X = pd.concat([X, eval_set[0]], axis=0)
-            y = pd.concat([y, eval_set[1]], axis=0)
+        # if eval_set is not None:
+        #     X = pd.concat([X, eval_set[0][1]], axis=0)
+        #     y = pd.concat([y, eval_set[0][1]], axis=0)
 
         # 保存特征名称
         if isinstance(X, pd.DataFrame):
@@ -660,6 +660,7 @@ class LinearFinanceModel(BaseEstimator):
         timestamp=None,
         threshold=0.0005,
         transaction_cost=0.0005,
+        modeldir=config.modeldir,
     ):
         """
         评估交易策略性能
@@ -690,6 +691,7 @@ class LinearFinanceModel(BaseEstimator):
             trading_results = evaluate_daily_classification_trading_strategy(
                 prediction_df=pred_df,
                 transaction_cost=transaction_cost,
+                modeldir=modeldir,
             )
         elif self.prediction_type == "regression":
             trading_results = evaluate_daily_regression_trading_strategy(
@@ -844,164 +846,195 @@ def main():
     import shutil
     from util.model_dataloader import FactorDataLoader
 
-    # 保存模型和结果
-    modeldir = config.modeldir
+    #     if self.scoring_method == "custom_minority":
+    #     # 使用自定义少数类权重评分
+    #     scorer = make_scorer(custom_minority_weighted_score)
+    # elif self.scoring_method == "custom_minority_f1":
+    #     # 使用自定义少数类F1评分
+    #     scorer = make_scorer(custom_minority_f1_score)
+    # elif self.scoring_method == "custom_signal":
+    #     # 使用自定义交易信号评分
+    #     scorer = make_scorer(custom_signal_focused_score)
+    # else:
+    funcs = [
+        "custom_minority_weighted_score",
+        # "custom_minority_f1_score",
+        # "custom_signal_focused_score",
+        # "f1_macro",
+        # "balanced_accuracy",
+        # "accuracy",
+        # "roc_auc",
+    ]
     # 删除并重新创建目录
-    if os.path.exists(modeldir):
-        shutil.rmtree(modeldir)  # 递归删除目录及其所有内容
-    os.makedirs(modeldir)
+    if os.path.exists(config.modeldir):
+        shutil.rmtree(config.modeldir)  # 递归删除目录及其所有内容
+    os.makedirs(config.modeldir)
+    for func in funcs:
+        # 保存模型和结果
+        # modeldir = config.modeldir + f"/lasso_finance_{func}"
+        modeldir = config.modeldir
 
-    # 加载数据
-    data_loader = FactorDataLoader(
-        start_month=config.train_start_month,
-        end_month=config.train_end_month,
-        frequency=config.frequency,
-        train_symbols=config.train_symbols,
-    )
+        # 加载数据
+        data_loader = FactorDataLoader(
+            start_month=config.train_start_month,
+            end_month=config.train_end_month,
+            frequency=config.frequency,
+            train_symbols=config.train_symbols,
+        )
 
-    # 读取filtered_features.csv获取有效因子
-    try:
-        features_file = config.model_feature_path
-        df = pd.read_csv(features_file)
-        # 过滤掉标记为删除的因子
-        if config.filter_deleted and "delete" in df.columns:
-            factors_to_use = df[df["delete"] == False]["expression"].tolist()
+        # 读取filtered_features.csv获取有效因子
+        try:
+            features_file = config.model_feature_path
+            df = pd.read_csv(features_file)
+            # 过滤掉标记为删除的因子
+            if config.filter_deleted and "delete" in df.columns:
+                factors_to_use = df[df["delete"] == False]["expression"].tolist()
+            else:
+                factors_to_use = df["expression"].tolist()
+            logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
+        except Exception as e:
+            logger.warning(f"未能从CSV文件加载因子: {e}")
+            factors_to_use = None
+            logger.info("将使用所有可用因子")
+
+        # 设置预测类型和阈值
+        prediction_type = "classification"  # 或 "regression"
+        classification_threshold = config.min_return  # 分类阈值
+        classification_tolerance = config.max_loss
+
+        # 准备模型数据
+        data = data_loader.prepare_model_data(
+            factors_to_use=factors_to_use,
+            target_symbol=config.target_symbol,
+            prediction_type=prediction_type,
+            classification_threshold=classification_threshold,
+            classification_tolerance=classification_tolerance,
+            generate_features=False,
+            force_recache=False,
+        )
+
+        # 创建对应类型的模型
+        if prediction_type == "classification":
+            model = LinearFinanceClassifier(
+                penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
+                alpha=0.02,  # 较小的正则化强度
+                l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
+                auto_tune=False,  # 启用自动调参
+                cv_folds=5,  # 交叉验证折数，用于自动调参时的模型评估
+                alpha_grid=np.logspace(-3, -1, 30),
+                l1_ratio_grid=[
+                    0.1,
+                    0.3,
+                    0.5,
+                    0.7,
+                    0.9,
+                ],
+                normalize_features=False,
+                max_iter=2000,
+                class_weight="computed",  # 自动计算类别权重
+                score_method=func,
+            )
         else:
-            factors_to_use = df["expression"].tolist()
-        logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
-    except Exception as e:
-        logger.warning(f"未能从CSV文件加载因子: {e}")
-        factors_to_use = None
-        logger.info("将使用所有可用因子")
+            model = LinearFinanceRegressor(
+                penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
+                alpha=0.1,
+                l1_ratio=0.7,  # 均衡L1和L2
+                auto_tune=True,
+                normalize_features=False,
+            )
 
-    # 设置预测类型和阈值
-    prediction_type = "classification"  # 或 "regression"
-    classification_threshold = config.min_return  # 分类阈值
-    classification_tolerance = config.max_loss
-
-    # 准备模型数据
-    data = data_loader.prepare_model_data(
-        factors_to_use=factors_to_use,
-        target_symbol=config.target_symbol,
-        prediction_type=prediction_type,
-        classification_threshold=classification_threshold,
-        classification_tolerance=classification_tolerance,
-        generate_features=False,
-        force_recache=False,
-    )
-
-    # 创建对应类型的模型
-    if prediction_type == "classification":
-        model = LinearFinanceClassifier(
-            penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
-            alpha=0.02,  # 较小的正则化强度
-            l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
-            auto_tune=True,  # 启用自动调参
-            normalize_features=False,
-            max_iter=2000,
-            class_weight="computed",  # 自动计算类别权重
-            score_method="f1_macro",
-        )
-    else:
-        model = LinearFinanceRegressor(
-            penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
-            alpha=0.1,
-            l1_ratio=0.7,  # 均衡L1和L2
-            auto_tune=True,
-            normalize_features=False,
+        # 获取模型训练所需数据
+        X_all, y_all = data["X_all"], data["y_all"]
+        X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
+        logger.info(f"训练集大小: {X_all.shape}, 测试集大小: {X_test.shape}")
+        logger.info(
+            f"测试集起始时间: {data['test_data']['timestamp'].min()} 结束时间: {data['test_data']['timestamp'].max()}"
         )
 
-    # 获取模型训练所需数据
-    X_all, y_all = data["X_all"], data["y_all"]
-    X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
-    logger.info(f"训练集大小: {X_all.shape}, 测试集大小: {X_test.shape}")
-    logger.info(
-        f"测试集起始时间: {data['test_data']['timestamp'].min()} 结束时间: {data['test_data']['timestamp'].max()}"
-    )
+        # 训练模型
+        logger.info("开始训练LassoFinance模型...")
+        model.fit(X_all, y_all)
 
-    # 训练模型
-    logger.info("开始训练LassoFinance模型...")
-    model.fit(X_all, y_all)
-
-    # 评估模型
-    evaluation_results = model.evaluate(
-        X_test,
-        y_test,
-        actual_return=data["test_data"]["actual_return"],
-        actual_close=data["test_data"]["actual_close"],
-        timestamp=data["test_data"]["timestamp"],
-    )
-
-    # 评估交易策略
-    trading_results = model.evaluate_trading(
-        pred_df=evaluation_results["test_predictions"],
-        transaction_cost=config.transaction_cost,
-    )
-
-    # 保存模型和结果
-    model.save(model_dir=modeldir)
-
-    # 分析特征重要性
-    if model.feature_importance_ is not None:
-        # 获取因子表达式映射
-        feature_expressions = data_loader.get_feature_expressions(
-            model.feature_importance_.index
-        )
-        # 使用通用分析函数
-        analyze_feature_importance(
-            model=model,
-            feature_expressions=feature_expressions,
-            output_dir=modeldir,
-            model_name="lasso_finance",
+        # 评估模型
+        evaluation_results = model.evaluate(
+            X_test,
+            y_test,
+            actual_return=data["test_data"]["actual_return"],
+            actual_close=data["test_data"]["actual_close"],
+            timestamp=data["test_data"]["timestamp"],
         )
 
-    # 保存模型配置和结果摘要
-    model_summary = {
-        "model_type": "LassoFinance",
-        "prediction_type": prediction_type,
-        "best_alpha": model.best_alpha_,
-        "trading_results": {
-            "total_trades": trading_results["total_trades"],
-            "win_ratio": float(trading_results["win_ratio"]),
-            "max_drawdown": float(trading_results["max_drawdown"]),
-        },
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    }
+        # 评估交易策略
+        trading_results = model.evaluate_trading(
+            pred_df=evaluation_results["test_predictions"],
+            transaction_cost=config.transaction_cost,
+            modeldir=modeldir,
+        )
 
-    # 根据预测类型添加不同的性能指标
-    if prediction_type == "classification":
-        model_summary["performance"] = {
-            "accuracy": float(evaluation_results["accuracy"]),
-            "confusion_matrix": str(evaluation_results["confusion_matrix"]),
-        }
-    else:  # regression
-        model_summary["performance"] = {
-            "rmse": float(evaluation_results["rmse"]),
-            "r2": float(evaluation_results["r2"]),
-            "ic": float(evaluation_results["ic"]),
+        # 保存模型和结果
+        model.save(model_dir=modeldir)
+
+        # 分析特征重要性
+        if model.feature_importance_ is not None:
+            # 获取因子表达式映射
+            feature_expressions = data_loader.get_feature_expressions(
+                model.feature_importance_.index
+            )
+            # 使用通用分析函数
+            analyze_feature_importance(
+                model=model,
+                feature_expressions=feature_expressions,
+                output_dir=modeldir,
+                model_name="lasso_finance",
+            )
+
+        # 保存模型配置和结果摘要
+        model_summary = {
+            "model_type": "LassoFinance",
+            "prediction_type": prediction_type,
+            "best_alpha": model.best_alpha_,
+            "trading_results": {
+                "total_trades": trading_results["total_trades"],
+                "win_ratio": float(trading_results["win_ratio"]),
+                "max_drawdown": float(trading_results["max_drawdown"]),
+            },
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }
 
-    # 保存结果摘要
-    with open(os.path.join(modeldir, "lasso_finance_summary.json"), "w") as f:
-        # 使用自定义默认转换器处理NumPy类型
-        json.dump(
-            model_summary,
-            f,
-            indent=4,
-            default=lambda x: (
-                int(x)
-                if isinstance(x, np.integer)
-                else (
-                    float(x)
-                    if isinstance(x, np.floating)
-                    else x.tolist() if isinstance(x, np.ndarray) else str(x)
-                )
-            ),
-        )
+        # 根据预测类型添加不同的性能指标
+        if prediction_type == "classification":
+            model_summary["performance"] = {
+                "accuracy": float(evaluation_results["accuracy"]),
+                "confusion_matrix": str(evaluation_results["confusion_matrix"]),
+            }
+        else:  # regression
+            model_summary["performance"] = {
+                "rmse": float(evaluation_results["rmse"]),
+                "r2": float(evaluation_results["r2"]),
+                "ic": float(evaluation_results["ic"]),
+            }
 
-    logger.info("LassoFinance模型训练和评估完成!")
+        # 保存结果摘要
+        with open(os.path.join(modeldir, "lasso_finance_summary.json"), "w") as f:
+            # 使用自定义默认转换器处理NumPy类型
+            json.dump(
+                model_summary,
+                f,
+                indent=4,
+                default=lambda x: (
+                    int(x)
+                    if isinstance(x, np.integer)
+                    else (
+                        float(x)
+                        if isinstance(x, np.floating)
+                        else x.tolist() if isinstance(x, np.ndarray) else str(x)
+                    )
+                ),
+            )
 
-    return model, evaluation_results, trading_results
+        logger.info("LassoFinance模型训练和评估完成!")
+
+        # return model, evaluation_results, trading_results
 
 
 if __name__ == "__main__":
