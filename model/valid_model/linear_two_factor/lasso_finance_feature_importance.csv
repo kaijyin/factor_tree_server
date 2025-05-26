@@ -1,0 +1,11 @@
+Feature,Importance,Expression
+363_uni_usdt,2.1127998200451112,"ts_rank(multiply(positive(subtract(ts_max(@high,20),multiply(@close,1.03))),positive(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.7)))),10000)"
+is_weekend,0.28203455244365405,时间特征: is_weekend
+hour_cos,0.26366785677447885,时间特征: hour_cos
+minute_cos,0.09653512898884718,时间特征: minute_cos
+day_of_week_cos,0.09540085079733819,时间特征: day_of_week_cos
+minute_sin,0.07663270824842339,时间特征: minute_sin
+day_of_week_sin,0.07114509487834268,时间特征: day_of_week_sin
+is_night,0.06520779177596334,时间特征: is_night
+hour_sin,0.004293343354344587,时间特征: hour_sin
+371_uni_usdt,0.0,"ts_zscore(positive(subtract(ts_zscore(subtract(ts_mean(positive(ts_diff(@close,1)),30),ts_mean(negative(ts_diff(@close,1)),30)),10000),15)),10000)"

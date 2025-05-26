@@ -1,0 +1,28 @@
+{
+    "prediction_type": "classification",
+    "penalty": "elasticnet",
+    "alpha": 0.0001,
+    "l1_ratio": 1,
+    "best_alpha": null,
+    "best_l1_ratio": null,
+    "max_iter": 2000,
+    "tol": 0.0001,
+    "fit_intercept": true,
+    "normalize_features": false,
+    "auto_tune": false,
+    "cv_folds": 5,
+    "class_weight": "computed",
+    "feature_names": [
+        "363_uni_usdt",
+        "371_uni_usdt",
+        "hour_sin",
+        "hour_cos",
+        "minute_sin",
+        "minute_cos",
+        "day_of_week_sin",
+        "day_of_week_cos",
+        "is_weekend",
+        "is_night"
+    ],
+    "timestamp": "2025-05-27 00:15:27"
+}

@@ -184,8 +184,8 @@ meta_threshold = 0.5  # meta模型的阈值
 
 replace_nan_feature = True  # 是否替换nan特征值
 
-model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
-# model_feature_path = f"{repositorydir}/features/gen_normalized_features.csv"
+# model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
+model_feature_path = f"{repositorydir}/features/single_feature.csv"
 
 # 交易成本
 transaction_cost = 0.0005  # Transaction cost
@@ -217,6 +217,7 @@ min_signal_count = 1
 
 # 最小开仓和加仓时间间隔
 min_signal_interval = 1
+# ts_zscore(multiply(relu(subtract(ts_max(@high,20),multiply(@close,1.03))),relu(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.7)))),10000)
 
 min_additional_return = 0.001
 
