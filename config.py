@@ -1,13 +1,13 @@
-datadir = "/root/code/data/"
-# diskdir = "/media/yin/20501"
-# datadir = f"{diskdir}/crypto_data"
+# datadir = "/root/code/data/"
+diskdir = "/media/yin/20501"
+datadir = f"{diskdir}/crypto_data"
 
-# repositorydir = "/home/yin/code/agent/factor_tree_server"
-repositorydir = "/root/code/factor_tree_server"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-# cachedir = f"{diskdir}/.cache"
-cachedir = f"{repositorydir}/.cache"
+cachedir = f"{diskdir}/.cache"
+# cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
 # for backtest
@@ -48,23 +48,23 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
 symbols = [
-    # "BTC/USDT",
-    # "ETH/USDT",
-    # "BNB/USDT",
-    # "XRP/USDT",
+    "BTC/USDT",
+    "ETH/USDT",
+    "BNB/USDT",
+    "XRP/USDT",
     "DOGE/USDT",
-    # "SOL/USDT",
-    # "ADA/USDT",
-    # "TRX/USDT",
+    "SOL/USDT",
+    "ADA/USDT",
+    "TRX/USDT",
     "DOT/USDT",
-    # "LTC/USDT",
+    "LTC/USDT",
     "AVAX/USDT",
     "UNI/USDT",
     "LINK/USDT",
-    # "ATOM/USDT",
-    # "ETC/USDT",
-    # "FIL/USDT",
-    # "APT/USDT",
+    "ATOM/USDT",
+    "ETC/USDT",
+    "FIL/USDT",
+    "APT/USDT",
 ]
 
 
@@ -157,7 +157,7 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "DOGE/USDT",
+    "UNI/USDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date
@@ -173,7 +173,7 @@ train_symbols = [
 train_start_month = "202312"  # Start date
 # 训练数据的结束时间
 train_end_month = "202504"  # End date
-target_symbol = "DOGE/USDT"  # Target symbol for training
+target_symbol = "UNI/USDT"  # Target symbol for training
 
 train_size = 0.8  # 训练集占比
 train_and_valid_size = 0.6  # 验证集占比
@@ -193,9 +193,13 @@ transaction_cost = 0.0005  # Transaction cost
 
 # 分类Label特征选取
 # Label信号的最低收益率限制
-min_return = 0.015
+min_return = 0.01
+min_returns = [0.005, 0.01, 0.02]  # 最低收益率限制列表
+# min_returns = [0.01]  # 最低收益率限制列表
 # Label信号发出到最大收益期间，允许的最大亏损限制
 max_loss = 0.001
+
+binary_direction = "bull"  # 单向预测的label方向
 
 # 回归:label就是30分钟收益率
 
@@ -204,7 +208,7 @@ max_loss = 0.001
 
 # 分类
 # 最小置信度
-min_probability = 0
+min_probability = 0.41
 max_probability = 1
 use_strategy = "s1"  # 策略名称
 # 最少连续信号出现的次数
@@ -224,10 +228,10 @@ only_direct = "long"  # long short all
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.001
+max_drawdown = 0.01
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
-take_profit = 0.015
+take_profit = 0.01
 
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes

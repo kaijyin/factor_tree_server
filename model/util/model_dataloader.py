@@ -36,8 +36,6 @@ class FactorDataLoader:
 
     def __init__(
         self,
-        # start_date: str,
-        # end_date: str,
         start_month: str,
         end_month: str,
         frequency: str,
@@ -48,16 +46,12 @@ class FactorDataLoader:
         初始化因子数据加载器
 
         Args:
-            start_date: 开始日期 (YYYYMMDD)
-            end_date: 结束日期 (YYYYMMDD)
             start_month: 开始月份 (YYYYMM)
             end_month: 结束月份 (YYYYMM)
             frequency: 数据频率
             train_symbols: 品种列表
             data_format: 数据格式
         """
-        # self.start_date = start_date
-        # self.end_date = end_date
         self.start_month = start_month
         self.end_month = end_month
         self.frequency = frequency
@@ -447,9 +441,6 @@ class FactorDataLoader:
         factors_to_use: List[str],
         target_symbol: str,
         generate_features: bool = True,
-        prediction_type="classification",
-        classification_threshold=0.01,
-        classification_tolerance=0.002,
         force_recache=False,
         purpose="model",
     ):
@@ -460,14 +451,12 @@ class FactorDataLoader:
             factors_to_use: 要使用的因子列表
             target_symbol: 目标品种
             generate_features: 是否生成衍生特征
-            prediction_type: 预测类型，"regression"或"classification"
-            classification_threshold: 分类阈值
-            classification_tolerance: 分类容忍度
             force_recache: 是否强制重新计算缓存
-            purpose: 数据用途，可选值为"model"、"eval"
+            purpose: 数据用途，可选值为"model"、"eval"、"merged"
 
         Returns:
             如果purpose="model"或"eval": 返回相应的处理后数据字典
+            如果purpose="merged": 返回原始合并数据和特征列名
         """
         # 创建缓存目录
         cache_dir = os.path.join(config.cachedir, ".model_data")
@@ -482,16 +471,11 @@ class FactorDataLoader:
             "start": self.start_month,
             "end": self.end_month,
             "ret_freq": config.ret_frequency,
-            "prediction_type": prediction_type,
-            "threshold": classification_threshold,
-            "tolerance": classification_tolerance,
             "train_symbols": self.train_symbols,
             "train_and_valid_size": config.train_and_valid_size,
             "freq": self.frequency,
-            "min_return": config.min_return,
-            "max_loss": config.max_loss,
-            "factors": "_".join(factors_to_use),
-            "purpose": purpose,  # 添加数据用途标识
+            "factors": "_".join(factors_to_use) if factors_to_use else "all",
+            "purpose": purpose,
         }
         param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
         cache_key = hashlib.md5(param_str.encode()).hexdigest()
@@ -538,11 +522,17 @@ class FactorDataLoader:
             raise ValueError(
                 f"因子数据和收益率数据长度不匹配: {len(factor_df)} vs {len(returns_df)}"
             )
+
         # 合并因子和收益率数据
         merged_df = pd.merge(factor_df, returns_df, on=["timestamp"], how="inner")
         logger.info(f"合并后的数据: {len(merged_df)} 行")
 
-        actual_return_colname = f"{target_symbol.lower().replace('/', '_')}_next_return"
+        # 目标品种的列名
+        symbol_key = target_symbol.lower().replace("/", "_")
+        actual_return_colname = f"{symbol_key}_next_return"
+        max_return_colname = f"{symbol_key}_max_return"
+        min_return_colname = f"{symbol_key}_min_return"
+        actual_close_colname = f"{symbol_key}_close"
 
         # 只对收益率列应用dropna
         merged_df = merged_df.dropna(subset=[actual_return_colname])
@@ -551,55 +541,20 @@ class FactorDataLoader:
             f"去除NaN后的数据: {len(merged_df)} 行 (删除了 {nan_count_before - len(merged_df)} 行)"
         )
 
+        # 识别不同类型的列
         return_columns = [col for col in merged_df.columns if "next_return" in col]
         max_return_columns = [col for col in merged_df.columns if "max_return" in col]
         min_return_columns = [col for col in merged_df.columns if "min_return" in col]
         index_columns = [col for col in merged_df.columns if "index" in col]
         close_columns = [col for col in merged_df.columns if col.endswith("_close")]
 
-        merged_df["target_regression"] = merged_df[actual_return_colname]
-
-        # 添加分类目标变量
-        merged_df["target_classification"] = 0
-        symbol_key = target_symbol.lower().replace("/", "_")
-        max_return_colname = f"{symbol_key}_max_return"
-        min_return_colname = f"{symbol_key}_min_return"
-
-        # 做多信号
-        merged_df.loc[
-            (merged_df[max_return_colname] > classification_threshold)
-            & (merged_df[min_return_colname] >= -classification_tolerance),
-            "target_classification",
-        ] = 1
-
-        # 做空信号
-        merged_df.loc[
-            (merged_df[min_return_colname] < -classification_threshold)
-            & (merged_df[max_return_colname] <= classification_tolerance),
-            "target_classification",
-        ] = -1
-
-        # 根据预测类型选择目标变量
-        merged_df["target"] = merged_df[f"target_{prediction_type}"]
-
-        merged_df["actual_return"] = merged_df[actual_return_colname]
-
-        actual_close_colname = f"{target_symbol.lower().replace('/', '_')}_close"
-        merged_df["actual_close"] = merged_df[actual_close_colname]
-
-        # 特征列和目标列
+        # 特征列：排除时间戳、收益率相关列、索引列等
         feature_columns = [
             col
             for col in merged_df.columns
             if col
             not in [
-                "index",
                 "timestamp",
-                "target",
-                "actual_return",
-                "actual_close",
-                "target_regression",
-                "target_classification",
             ]
             + return_columns
             + close_columns
@@ -608,32 +563,32 @@ class FactorDataLoader:
             + index_columns
         ]
 
-        # 添加时间特征
-        merged_df["hour_sin"] = np.sin(2 * np.pi * merged_df["timestamp"].dt.hour / 24)
-        merged_df["hour_cos"] = np.cos(2 * np.pi * merged_df["timestamp"].dt.hour / 24)
-        merged_df["minute_sin"] = np.sin(
-            2 * np.pi * merged_df["timestamp"].dt.minute / 60
-        )
-        merged_df["minute_cos"] = np.cos(
-            2 * np.pi * merged_df["timestamp"].dt.minute / 60
-        )
-        merged_df["day_of_week_sin"] = np.sin(
-            2 * np.pi * merged_df["timestamp"].dt.dayofweek / 7
-        )
-        merged_df["day_of_week_cos"] = np.cos(
-            2 * np.pi * merged_df["timestamp"].dt.dayofweek / 7
-        )
-        merged_df["day_of_month_sin"] = np.sin(
-            2 * np.pi * merged_df["timestamp"].dt.day / 31
-        )
-        merged_df["day_of_month_cos"] = np.cos(
-            2 * np.pi * merged_df["timestamp"].dt.day / 31
-        )
-        merged_df["is_weekend"] = (merged_df["timestamp"].dt.dayofweek >= 5).astype(int)
-        merged_df["is_night"] = (
-            (merged_df["timestamp"].dt.hour >= 22)
-            | (merged_df["timestamp"].dt.hour <= 5)
-        ).astype(int)
+        # 时间特征
+        # merged_df["hour_sin"] = np.sin(2 * np.pi * merged_df["timestamp"].dt.hour / 24)
+        # merged_df["hour_cos"] = np.cos(2 * np.pi * merged_df["timestamp"].dt.hour / 24)
+        # merged_df["minute_sin"] = np.sin(
+        #     2 * np.pi * merged_df["timestamp"].dt.minute / 60
+        # )
+        # merged_df["minute_cos"] = np.cos(
+        #     2 * np.pi * merged_df["timestamp"].dt.minute / 60
+        # )
+        # merged_df["day_of_week_sin"] = np.sin(
+        #     2 * np.pi * merged_df["timestamp"].dt.dayofweek / 7
+        # )
+        # merged_df["day_of_week_cos"] = np.cos(
+        #     2 * np.pi * merged_df["timestamp"].dt.dayofweek / 7
+        # )
+        # merged_df["day_of_month_sin"] = np.sin(
+        #     2 * np.pi * merged_df["timestamp"].dt.day / 31
+        # )
+        # merged_df["day_of_month_cos"] = np.cos(
+        #     2 * np.pi * merged_df["timestamp"].dt.day / 31
+        # )
+        # merged_df["is_weekend"] = (merged_df["timestamp"].dt.dayofweek >= 5).astype(int)
+        # merged_df["is_night"] = (
+        #     (merged_df["timestamp"].dt.hour >= 22)
+        #     | (merged_df["timestamp"].dt.hour <= 5)
+        # ).astype(int)
 
         # time_features = [
         #     "hour_sin",
@@ -648,7 +603,7 @@ class FactorDataLoader:
 
         # feature_columns = feature_columns + time_features
 
-        # 检查是否已按时间排序，如果不是再排序
+        # 检查是否已按时间排序
         if not merged_df["timestamp"].is_monotonic_increasing:
             logger.info("数据未按时间排序，执行排序操作")
             merged_df = merged_df.sort_values("timestamp")
@@ -656,7 +611,23 @@ class FactorDataLoader:
             logger.info("数据已按时间排序，跳过排序操作")
 
         # 根据purpose处理不同的数据返回格式
-        if purpose == "model":
+        if purpose == "merged":
+            # 返回原始合并数据，让调用者自己处理
+            result = {
+                "merged_df": merged_df,
+                "feature_columns": feature_columns,
+            }
+
+            # 缓存处理后的数据
+            with open(cache_file, "wb") as f:
+                pickle.dump(
+                    {**result, "created_at": datetime.now().isoformat()}, f, protocol=4
+                )
+            logger.info(f"原始合并数据已缓存: {cache_file}")
+
+            return merged_df, feature_columns
+
+        elif purpose == "model":
             train_val_size = int(len(merged_df) * config.train_and_valid_size)
 
             # 划分数据集
@@ -671,27 +642,53 @@ class FactorDataLoader:
                 f"测试集时间范围: {test_df['timestamp'].min()} - {test_df['timestamp'].max()}"
             )
 
-            # 准备特征和目标变量
+            # 准备特征和目标变量 - 目标变量现在是包含多种收益率的DataFrame
             train_features = train_df[feature_columns]
             test_features = test_df[feature_columns]
+
             # 在模型训练前检查并确保排除index
             if "index" in train_features.columns:
                 train_features = train_features.drop(columns=["index"])
             if "index" in test_features.columns:
                 test_features = test_features.drop(columns=["index"])
 
+            # 目标变量：包含多种收益率信息的DataFrame
+            train_targets = train_df[
+                [actual_return_colname, max_return_colname, min_return_colname]
+            ]
+            test_targets = test_df[
+                [actual_return_colname, max_return_colname, min_return_colname]
+            ]
+
+            # 重命名列以便模型使用
+            train_targets = train_targets.rename(
+                columns={
+                    actual_return_colname: f"{symbol_key}_next_return",
+                    max_return_colname: f"{symbol_key}_max_return",
+                    min_return_colname: f"{symbol_key}_min_return",
+                }
+            )
+
+            test_targets = test_targets.rename(
+                columns={
+                    actual_return_colname: f"{symbol_key}_next_return",
+                    max_return_colname: f"{symbol_key}_max_return",
+                    min_return_colname: f"{symbol_key}_min_return",
+                }
+            )
+
             data = {
                 "X_all": train_features,
-                "y_all": train_df["target"].values,
+                "y_all": train_targets,
                 "test_data": {
                     "X_test": test_features,
-                    "y_test": test_df["target"].values,
-                    "actual_return": test_df["actual_return"].values,
-                    "actual_close": test_df["actual_close"].values,
+                    "y_test": test_targets,
+                    "actual_return": test_df[actual_return_colname].values,
+                    "actual_close": test_df[actual_close_colname].values,
                     "timestamp": test_df["timestamp"].values,
                 },
                 "feature_names": feature_columns,
-                "prediction_type": prediction_type,
+                "target_symbol": target_symbol,
             }
 
             # 缓存处理后的数据
@@ -707,13 +704,25 @@ class FactorDataLoader:
 
         elif purpose == "eval":
             # 准备评估数据
+            eval_targets = merged_df[
+                [actual_return_colname, max_return_colname, min_return_colname]
+            ]
+            eval_targets = eval_targets.rename(
+                columns={
+                    actual_return_colname: f"{symbol_key}_next_return",
+                    max_return_colname: f"{symbol_key}_max_return",
+                    min_return_colname: f"{symbol_key}_min_return",
+                }
+            )
+
             data = {
                 "X_eval": merged_df[feature_columns],
-                "y_eval": merged_df["target"].values,
-                "actual_return": merged_df["actual_return"].values,
-                "actual_close": merged_df["actual_close"].values,
+                "y_eval": eval_targets,
+                "actual_return": merged_df[actual_return_colname].values,
+                "actual_close": merged_df[actual_close_colname].values,
                 "timestamp": merged_df["timestamp"].values,
                 "feature_names": feature_columns,
+                "target_symbol": target_symbol,
             }
 
             # 缓存处理后的数据
@@ -727,15 +736,227 @@ class FactorDataLoader:
 
             return data
 
+    def get_target_label(self, targets_df, prediction_type: str):
+        """
+        根据预测类型将收益率数据转换为相应的标签
+
+        Args:
+            targets_df: 包含收益率信息的DataFrame，列名格式为 {symbol}_next_return, {symbol}_max_return, {symbol}_min_return
+            prediction_type: 预测类型
+
+        Returns:
+            转换后的标签数据
+        """
+        import pandas as pd
+        import numpy as np
+
+        # 获取第一个品种的列名（假设只有一个目标品种）
+        symbol_cols = [
+            col for col in targets_df.columns if col.endswith("_next_return")
+        ]
+        if not symbol_cols:
+            raise ValueError("未找到收益率列")
+
+        symbol_key = symbol_cols[0].replace("_next_return", "")
+        next_return_col = f"{symbol_key}_next_return"
+        max_return_col = f"{symbol_key}_max_return"
+        min_return_col = f"{symbol_key}_min_return"
+
+        # 获取收益率数据
+        next_returns = targets_df[next_return_col]
+        max_returns = targets_df[max_return_col]
+        min_returns = targets_df[min_return_col]
+
+        if prediction_type == "regression":
+            # 回归：直接返回目标收益率
+            return next_returns
+
+        elif (
+            prediction_type == "triple_classification"
+            or prediction_type == "classification"
+        ):
+            # 三分类：正向为1，负向为-1，其他为0
+            min_return_threshold = config.min_return
+            max_loss_threshold = config.max_loss
+
+            labels = np.zeros(len(targets_df))
+
+            # 正向：最大收益 >= min_return 且 最小收益 >= -max_loss
+            positive_mask = (max_returns >= min_return_threshold) & (
+                min_returns >= -max_loss_threshold
+            )
+            labels[positive_mask] = 1
+
+            # 负向：最小收益 <= -min_return 且 最大收益 <= max_loss
+            negative_mask = (min_returns <= -min_return_threshold) & (
+                max_returns <= max_loss_threshold
+            )
+            labels[negative_mask] = -1
+
+            return labels
+
+        elif prediction_type == "binary_classification":
+            # 二分类：根据binary_direction只预测一个方向
+            min_return_threshold = config.min_return
+            max_loss_threshold = config.max_loss
+            binary_direction = config.binary_direction
+
+            labels = np.zeros(len(targets_df))
+
+            if binary_direction == "bull":
+                # 只预测多头：最大收益 >= min_return 且 最小收益 >= -max_loss
+                positive_mask = (max_returns >= min_return_threshold) & (
+                    min_returns >= -max_loss_threshold
+                )
+                labels[positive_mask] = 1
+            elif binary_direction == "bear":
+                # 只预测空头：最小收益 <= -min_return 且 最大收益 <= max_loss
+                negative_mask = (min_returns <= -min_return_threshold) & (
+                    max_returns <= max_loss_threshold
+                )
+                labels[negative_mask] = 1
+            else:
+                raise ValueError(f"不支持的binary_direction: {binary_direction}")
+
+            return labels
+
+        elif prediction_type == "multi_classification":
+            # 多层次分类
+            min_returns_thresholds = (
+                config.min_returns
+            )  # 数组，如[0.005, 0.01, 0.015, 0.02]
+            max_loss_threshold = config.max_loss
+
+            labels = np.zeros(len(targets_df))
+
+            # 多头分类 - 检查多头损失限制
+            bull_valid_mask = min_returns >= -max_loss_threshold
+            for i, threshold in enumerate(min_returns_thresholds):
+                if i == 0:
+                    # 第一层：[threshold, next_threshold)
+                    if len(min_returns_thresholds) > 1:
+                        mask = (
+                            (max_returns >= threshold)
+                            & (max_returns < min_returns_thresholds[i + 1])
+                            & bull_valid_mask
+                        )
+                    else:
+                        mask = (max_returns >= threshold) & bull_valid_mask
+                    labels[mask] = i + 1
+                elif i == len(min_returns_thresholds) - 1:
+                    # 最后一层：>= threshold
+                    mask = (max_returns >= threshold) & bull_valid_mask
+                    labels[mask] = i + 1
+                else:
+                    # 中间层：[threshold, next_threshold)
+                    mask = (
+                        (max_returns >= threshold)
+                        & (max_returns < min_returns_thresholds[i + 1])
+                        & bull_valid_mask
+                    )
+                    labels[mask] = i + 1
+
+            # 空头分类 - 检查空头损失限制
+            bear_valid_mask = max_returns <= max_loss_threshold
+            for i, threshold in enumerate(min_returns_thresholds):
+                if i == 0:
+                    # 第一层：[-threshold, -next_threshold)
+                    if len(min_returns_thresholds) > 1:
+                        mask = (
+                            (min_returns <= -threshold)
+                            & (min_returns > -min_returns_thresholds[i + 1])
+                            & bear_valid_mask
+                        )
+                    else:
+                        mask = (min_returns <= -threshold) & bear_valid_mask
+                    labels[mask] = -(i + 1)
+                elif i == len(min_returns_thresholds) - 1:
+                    # 最后一层：<= -threshold
+                    mask = (min_returns <= -threshold) & bear_valid_mask
+                    labels[mask] = -(i + 1)
+                else:
+                    # 中间层：[-threshold, -next_threshold)
+                    mask = (
+                        (min_returns <= -threshold)
+                        & (min_returns > -min_returns_thresholds[i + 1])
+                        & bear_valid_mask
+                    )
+                    labels[mask] = -(i + 1)
+
+            return labels
+
+        elif prediction_type == "binary_multi_classification":
+            # 二分类多层次分类
+            min_returns_thresholds = config.min_returns
+            max_loss_threshold = config.max_loss
+            binary_direction = config.binary_direction
+
+            labels = np.zeros(len(targets_df))
+
+            if binary_direction == "bull":
+                # 只预测多头方向的多层次分类 - 检查多头损失限制
+                bull_valid_mask = min_returns >= -max_loss_threshold
+                for i, threshold in enumerate(min_returns_thresholds):
+                    if i == 0:
+                        if len(min_returns_thresholds) > 1:
+                            mask = (
+                                (max_returns >= threshold)
+                                & (max_returns < min_returns_thresholds[i + 1])
+                                & bull_valid_mask
+                            )
+                        else:
+                            mask = (max_returns >= threshold) & bull_valid_mask
+                        labels[mask] = i + 1
+                    elif i == len(min_returns_thresholds) - 1:
+                        mask = (max_returns >= threshold) & bull_valid_mask
+                        labels[mask] = i + 1
+                    else:
+                        mask = (
+                            (max_returns >= threshold)
+                            & (max_returns < min_returns_thresholds[i + 1])
+                            & bull_valid_mask
+                        )
+                        labels[mask] = i + 1
+
+            elif binary_direction == "bear":
+                # 只预测空头方向的多层次分类 - 检查空头损失限制
+                bear_valid_mask = max_returns <= max_loss_threshold
+                for i, threshold in enumerate(min_returns_thresholds):
+                    if i == 0:
+                        if len(min_returns_thresholds) > 1:
+                            mask = (
+                                (min_returns <= -threshold)
+                                & (min_returns > -min_returns_thresholds[i + 1])
+                                & bear_valid_mask
+                            )
+                        else:
+                            mask = (min_returns <= -threshold) & bear_valid_mask
+                        labels[mask] = i + 1
+                    elif i == len(min_returns_thresholds) - 1:
+                        mask = (min_returns <= -threshold) & bear_valid_mask
+                        labels[mask] = i + 1
+                    else:
+                        mask = (
+                            (min_returns <= -threshold)
+                            & (min_returns > -min_returns_thresholds[i + 1])
+                            & bear_valid_mask
+                        )
+                        labels[mask] = i + 1
+            else:
+                raise ValueError(f"不支持的binary_direction: {binary_direction}")
+
+            return labels
+
+        else:
+            raise ValueError(f"不支持的预测类型: {prediction_type}")
+
     def prepare_model_data(
         self,
         factors_to_use: List[str],
         target_symbol: str,
+        prediction_type: str = "regression",
         generate_features: bool = True,
         force_recache=False,
-        prediction_type="regression",
-        classification_threshold=0.01,
-        classification_tolerance=0.002,
     ) -> dict:
         """
         准备用于模型训练的数据
@@ -743,36 +964,50 @@ class FactorDataLoader:
         Args:
         factors_to_use: 要使用的因子列表
         target_symbol: 目标品种
+        prediction_type: 预测类型，默认为回归
         generate_features: 是否生成衍生特征
         force_recache: 是否强制重新计算缓存
-        prediction_type: 预测类型，"regression"或"classification"
-        classification_threshold: 分类阈值
-        classification_tolerance: 分类容忍度
 
         Returns:
             准备好的数据
         """
 
-        return self.prepare_merged_data(
+        # prediction_type 有5种类型
+        # "triple_classification":三分类，要求在目标收益在上届min_return以上，且损失低于max_loss，正向为1，负向为-1，其他为0
+        # "binary_classification":二分类，要求目标收益在上届min_return以上，且损失低于max_loss,
+        # 并且binary_direction="bull"表示只预测正向或"bear"表示只预测负向
+        # "multi_classification":多层次分类，要求目标收益在上届min_returns数组分层，每一层单独一个类别，且所有情况的损失低于max_loss,
+        # 举例假设min_returns=[0.005, 0.01, 0.015, 0.02]
+        # 则多头收益率在[0.005, 0.01)类别为1，(0.01, 0.015)类别为2，(0.015, 0.02)类别为3，>=0.02类别为4，<=0.005类别为0
+        # 反过来，空头收益率在[-0.005, -0.01)类别为-1，(-0.01, -0.015)类别为-2，(-0.015, -0.02)类别为-3，<=-0.02类别为-4，>=-0.005类别为0
+        # 波动范围在[-0.005,0.005]和(满足收益率限制但不满足最大损失限制的类别)都设置为0
+        # "binary_multi_classification":二分类多层次分类，要求目标收益在上届min_returns数组分层，每一层单独一个类别，且所有情况的损失低于max_loss,
+        # 但根据binary_direction="bull"或"bear"只预测正向或负向
+        # "regression":回归，要求预测目标收益的具体数值,直接返回目标收益率序列即可
+
+        merged_data = self.prepare_merged_data(
             factors_to_use=factors_to_use,
             target_symbol=target_symbol,
             generate_features=generate_features,
-            prediction_type=prediction_type,
-            classification_threshold=classification_threshold,
-            classification_tolerance=classification_tolerance,
             force_recache=force_recache,
             purpose="model",
         )
+        merged_data["y_all"] = self.get_target_label(
+            targets_df=merged_data["y_all"], prediction_type=prediction_type
+        )
+        merged_data["test_data"]["y_test"] = self.get_target_label(
+            targets_df=merged_data["test_data"]["y_test"],
+            prediction_type=prediction_type,
+        )
+        return merged_data
 
     def prepare_eval_data(
         self,
         factors_to_use: List[str],
         target_symbol: str,
+        prediction_type: str = "regression",
         generate_features: bool = True,
-        prediction_type="regression",
         force_recache=False,
-        classification_threshold=0.01,
-        classification_tolerance=0.002,
     ) -> dict:
         """
         准备用于模型评估的数据（不划分训练集和测试集）
@@ -782,20 +1017,18 @@ class FactorDataLoader:
             target_symbol: 目标品种
             generate_features: 是否生成衍生特征
             force_recache: 是否强制重新计算缓存
-            prediction_type: 预测类型，"regression"或"classification"
-            classification_threshold: 分类阈值
 
         Returns:
             准备好的评估数据
         """
-        # 创建缓存目录
-        return self.prepare_merged_data(
+        merged_data = self.prepare_merged_data(
             factors_to_use=factors_to_use,
             target_symbol=target_symbol,
             generate_features=generate_features,
-            prediction_type=prediction_type,
-            classification_threshold=classification_threshold,
-            classification_tolerance=classification_tolerance,
             force_recache=force_recache,
             purpose="eval",
         )
+        merged_data["y_eval"] = self.get_target_label(
+            targets_df=merged_data["y_eval"], prediction_type=prediction_type
+        )
+        return merged_data

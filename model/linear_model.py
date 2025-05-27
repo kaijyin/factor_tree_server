@@ -252,7 +252,7 @@ class LinearFinanceModel(BaseEstimator):
             base_params["l1_ratio"] = l1_ratio
 
         # 任务特定参数
-        if self.prediction_type == "classification":
+        if "classification" in self.prediction_type:
             # 分类任务参数
             classification_params = {
                 "loss": "log_loss",
@@ -284,7 +284,7 @@ class LinearFinanceModel(BaseEstimator):
 
         model_params = self._get_model_params(alpha, l1_ratio, class_weight)
 
-        if self.prediction_type == "classification":
+        if "classification" in self.prediction_type:
             model = SGDClassifier(**model_params)
         else:
             model = SGDRegressor(**model_params)
@@ -338,7 +338,7 @@ class LinearFinanceModel(BaseEstimator):
             param_grid["l1_ratio"] = self.l1_ratio_grid
         logger.info(f"参数网格: {param_grid}")
 
-        if self.prediction_type == "classification":
+        if "classification" in self.prediction_type:
             # 根据指定的评分方法选择
             if self.scoring_method == "custom_minority":
                 # 使用自定义少数类权重评分
@@ -389,7 +389,7 @@ class LinearFinanceModel(BaseEstimator):
 
     def fit(self, X, y, eval_set=None, sample_weight=None):
         """训练LassoFinance模型"""
-        is_classification = self.prediction_type == "classification"
+        is_classification = "classification" in self.prediction_type
         # 如果有评估集，将评估集与训练集合并
         # if eval_set is not None:
         #     X = pd.concat([X, eval_set[0][1]], axis=0)
@@ -409,17 +409,34 @@ class LinearFinanceModel(BaseEstimator):
 
         # 对分类问题，调整标签 (-1,0,1) -> (0,1,2)
         if is_classification:
-            y_mapped = y + 1
+            # 获取标签的唯一值和范围
+            unique_labels = np.unique(y)
+            min_label = unique_labels.min()
+            max_label = unique_labels.max()
+
+            # 保存原始标签映射信息，用于预测时还原
+            self.label_min_ = min_label
+            self.label_max_ = max_label
+            self.unique_labels_ = unique_labels
+
+            # 将标签映射到从0开始的连续整数
+            # 例如：[-2, -1, 0, 1, 2] -> [0, 1, 2, 3, 4]
+            #      [0, 1] -> [0, 1]
+            #      [-1, 1] -> [0, 1]
+            y_mapped = y - min_label
 
             # 打印类别分布
             class_counts = np.bincount(y_mapped.astype(int))
             total_samples = len(y_mapped)
-            class_distribution = {i - 1: count for i, count in enumerate(class_counts)}
+            class_distribution = {
+                i + min_label: count for i, count in enumerate(class_counts)
+            }
             logger.info(f"类别分布: {class_distribution}")
 
             # 计算类别比例
             class_ratios = {
-                i - 1: count / total_samples for i, count in enumerate(class_counts)
+                i + min_label: count / total_samples
+                for i, count in enumerate(class_counts)
             }
             logger.info(f"类别比例: {class_ratios}")
 
@@ -434,12 +451,12 @@ class LinearFinanceModel(BaseEstimator):
                 class_weight_dict = dict(zip(classes, class_weights))
                 effective_class_weight = class_weight_dict
 
-            elif self.class_weight == "inverse_freq":
-                # 使用逆频率作为权重
-                # NOTE:逆频率和compute是一样的
-                class_weights = total_samples / (len(class_counts) * class_counts)
-                class_weight_dict = dict(zip(range(len(class_counts)), class_weights))
-                effective_class_weight = class_weight_dict
+            # elif self.class_weight == "inverse_freq":
+            #     # 使用逆频率作为权重
+            #     # NOTE:逆频率和compute是一样的
+            #     class_weights = total_samples / (len(class_counts) * class_counts)
+            #     class_weight_dict = dict(zip(range(len(class_counts)), class_weights))
+            #     effective_class_weight = class_weight_dict
 
             elif isinstance(self.class_weight, dict):
                 # 用户自定义权重，需要映射到 (0,1,2)
@@ -489,7 +506,7 @@ class LinearFinanceModel(BaseEstimator):
         if self.model is None:
             return
 
-        if self.prediction_type == "classification":
+        if "classification" in self.prediction_type:
             # 对于分类，使用系数的绝对值作为重要性
             if hasattr(self.model, "coef_"):
                 # 多分类情况下，取所有类别系数绝对值的平均
@@ -529,10 +546,9 @@ class LinearFinanceModel(BaseEstimator):
         X_processed = self._prepare_features(X, fit_scaler=False)
 
         # 预测
-        if self.prediction_type == "classification":
+        if "classification" in self.prediction_type:
             pred_class = self.model.predict(X_processed)
-            # 映射回原始值(-1, 0, 1)
-            pred = pred_class - 1
+            pred = pred_class + self.label_min_
         else:
             # 回归任务直接预测值
             pred = self.model.predict(X_processed)
@@ -549,7 +565,7 @@ class LinearFinanceModel(BaseEstimator):
         Returns:
             类别概率
         """
-        if self.prediction_type != "classification":
+        if "classification" not in self.prediction_type:
             raise ValueError("predict_proba()方法仅适用于分类任务")
 
         if self.model is None:
@@ -592,7 +608,7 @@ class LinearFinanceModel(BaseEstimator):
         if self.model is None:
             raise RuntimeError("模型尚未训练，请先调用fit()方法")
 
-        is_classification = self.prediction_type == "classification"
+        is_classification = "classification" in self.prediction_type
         y_pred = self.predict(X)
 
         results = {}
@@ -687,7 +703,7 @@ class LinearFinanceModel(BaseEstimator):
         if timestamp is not None and "timestamp" not in pred_df:
             pred_df["timestamp"] = timestamp
 
-        if self.prediction_type == "classification":
+        if "classification" in self.prediction_type:
             trading_results = evaluate_daily_classification_trading_strategy(
                 prediction_df=pred_df,
                 transaction_cost=transaction_cost,
@@ -821,22 +837,6 @@ class LinearFinanceModel(BaseEstimator):
         return model_instance
 
 
-class LinearFinanceRegressor(LinearFinanceModel):
-    """Lasso金融回归模型"""
-
-    def __init__(self, **kwargs):
-        kwargs["prediction_type"] = "regression"
-        super().__init__(**kwargs)
-
-
-class LinearFinanceClassifier(LinearFinanceModel):
-    """Lasso金融分类模型"""
-
-    def __init__(self, **kwargs):
-        kwargs["prediction_type"] = "classification"
-        super().__init__(**kwargs)
-
-
 def main():
     """主函数"""
     # 设置随机种子
@@ -898,28 +898,27 @@ def main():
             logger.info("将使用所有可用因子")
 
         # 设置预测类型和阈值
-        prediction_type = "classification"  # 或 "regression"
-        classification_threshold = config.min_return  # 分类阈值
-        classification_tolerance = config.max_loss
-
+        # "multi_classification"
+        # "binary_classification"
+        # "binary_multi_classification"
+        # "regression"
+        prediction_type = "binary_multi_classification"
         # 准备模型数据
         data = data_loader.prepare_model_data(
             factors_to_use=factors_to_use,
             target_symbol=config.target_symbol,
             prediction_type=prediction_type,
-            classification_threshold=classification_threshold,
-            classification_tolerance=classification_tolerance,
             generate_features=False,
-            force_recache=True,
+            force_recache=False,
         )
 
         # 创建对应类型的模型
-        if prediction_type == "classification":
-            model = LinearFinanceClassifier(
+        if "classification" in prediction_type:
+            model = LinearFinanceModel(
                 penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
                 alpha=0.01,  # 较小的正则化强度
                 l1_ratio=1,  # ElasticNet中L1占比较高，倾向于特征选择
-                auto_tune=True,  # 启用自动调参
+                auto_tune=False,  # 启用自动调参
                 cv_folds=4,  # 交叉验证折数，用于自动调参时的模型评估
                 alpha_grid=np.logspace(-3, -1, 30),
                 l1_ratio_grid=[
@@ -933,10 +932,12 @@ def main():
                 max_iter=2000,
                 class_weight="computed",  # 自动计算类别权重
                 score_method=func,
+                prediction_type=prediction_type,
                 # learning_rate="",  # 自适应学习率
             )
         else:
-            model = LinearFinanceRegressor(
+            model = LinearFinanceModel(
+                prediction_type=prediction_type,
                 penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
                 alpha=0.1,
                 l1_ratio=0.7,  # 均衡L1和L2
@@ -1003,7 +1004,7 @@ def main():
         }
 
         # 根据预测类型添加不同的性能指标
-        if prediction_type == "classification":
+        if "classification" in prediction_type:
             model_summary["performance"] = {
                 "accuracy": float(evaluation_results["accuracy"]),
                 "confusion_matrix": str(evaluation_results["confusion_matrix"]),
