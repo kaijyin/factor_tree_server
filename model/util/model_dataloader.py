@@ -635,16 +635,16 @@ class FactorDataLoader:
             | (merged_df["timestamp"].dt.hour <= 5)
         ).astype(int)
 
-        time_features = [
-            "hour_sin",
-            "hour_cos",
-            "minute_sin",
-            "minute_cos",
-            "day_of_week_sin",
-            "day_of_week_cos",
-            "is_weekend",
-            "is_night",
-        ]
+        # time_features = [
+        #     "hour_sin",
+        #     "hour_cos",
+        #     "minute_sin",
+        #     "minute_cos",
+        #     "day_of_week_sin",
+        #     "day_of_week_cos",
+        #     "is_weekend",
+        #     "is_night",
+        # ]
 
         # feature_columns = feature_columns + time_features
 

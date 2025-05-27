@@ -183,8 +183,8 @@ meta_threshold = 0.5  # meta模型的阈值
 
 replace_nan_feature = True  # 是否替换nan特征值
 
-# model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
-model_feature_path = f"{repositorydir}/features/single_feature.csv"
+model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
+# model_feature_path = f"{repositorydir}/features/single_feature.csv"
 
 # 交易成本
 transaction_cost = 0.0005  # Transaction cost

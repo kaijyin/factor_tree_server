@@ -846,7 +846,7 @@ def main():
     import shutil
     from util.model_dataloader import FactorDataLoader
 
-    #     if self.scoring_method == "custom_minority":
+    # if self.scoring_method == "custom_minority":
     #     # 使用自定义少数类权重评分
     #     scorer = make_scorer(custom_minority_weighted_score)
     # elif self.scoring_method == "custom_minority_f1":
@@ -858,12 +858,12 @@ def main():
     # else:
     funcs = [
         "custom_minority_weighted_score",
-        # "custom_minority_f1_score",
-        # "custom_signal_focused_score",
-        # "f1_macro",
-        # "balanced_accuracy",
-        # "accuracy",
-        # "roc_auc",
+        "custom_minority_f1_score",
+        "custom_signal_focused_score",
+        "f1_macro",
+        "balanced_accuracy",
+        "accuracy",
+        "roc_auc",
     ]
     # 删除并重新创建目录
     if os.path.exists(config.modeldir):
@@ -871,8 +871,8 @@ def main():
     os.makedirs(config.modeldir)
     for func in funcs:
         # 保存模型和结果
-        # modeldir = config.modeldir + f"/lasso_finance_{func}"
-        modeldir = config.modeldir
+        modeldir = config.modeldir + f"/lasso_finance_{func}"
+        # modeldir = config.modeldir
 
         # 加载数据
         data_loader = FactorDataLoader(
@@ -917,10 +917,10 @@ def main():
         if prediction_type == "classification":
             model = LinearFinanceClassifier(
                 penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
-                alpha=0.0001,  # 较小的正则化强度
+                alpha=0.01,  # 较小的正则化强度
                 l1_ratio=1,  # ElasticNet中L1占比较高，倾向于特征选择
-                auto_tune=False,  # 启用自动调参
-                cv_folds=5,  # 交叉验证折数，用于自动调参时的模型评估
+                auto_tune=True,  # 启用自动调参
+                cv_folds=4,  # 交叉验证折数，用于自动调参时的模型评估
                 alpha_grid=np.logspace(-3, -1, 30),
                 l1_ratio_grid=[
                     0.1,
