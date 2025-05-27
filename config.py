@@ -52,15 +52,15 @@ symbols = [
     # "ETH/USDT",
     # "BNB/USDT",
     # "XRP/USDT",
-    # "DOGE/USDT",
+    "DOGE/USDT",
     # "SOL/USDT",
     # "ADA/USDT",
     # "TRX/USDT",
-    # "DOT/USDT",
+    "DOT/USDT",
     # "LTC/USDT",
-    # "AVAX/USDT",
+    "AVAX/USDT",
     "UNI/USDT",
-    # "LINK/USDT",
+    "LINK/USDT",
     # "ATOM/USDT",
     # "ETC/USDT",
     # "FIL/USDT",
@@ -74,9 +74,7 @@ market_type = "futures"  # 交易类型,futures或者spot
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-expression = (
-    "ts_zscore(multiply(ts_corr(@close,@volume,10),ts_diff(ts_max(@high,14),3)),10000)"
-)
+expression = "ts_rank(multiply(positive(subtract(ts_max(@high,20),multiply(@close,1.04))),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),10000)"
 reason = "量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍并增加90分钟波动率<2%条件，根据《市场微观结构》理论，更严格的波动过滤可减少假突破"
 
 # 标准化时回看窗口大小
@@ -103,7 +101,7 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = False
+filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
@@ -159,7 +157,7 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "UNI/USDT",
+    "DOGE/USDT",
 ]
 # 最长
 # train_start_date = "20230101"  # Start date
@@ -175,7 +173,7 @@ train_symbols = [
 train_start_month = "202312"  # Start date
 # 训练数据的结束时间
 train_end_month = "202504"  # End date
-target_symbol = "UNI/USDT"  # Target symbol for training
+target_symbol = "DOGE/USDT"  # Target symbol for training
 
 train_size = 0.8  # 训练集占比
 train_and_valid_size = 0.6  # 验证集占比
@@ -195,7 +193,7 @@ transaction_cost = 0.0005  # Transaction cost
 
 # 分类Label特征选取
 # Label信号的最低收益率限制
-min_return = 0.01
+min_return = 0.015
 # Label信号发出到最大收益期间，允许的最大亏损限制
 max_loss = 0.001
 
@@ -206,7 +204,7 @@ max_loss = 0.001
 
 # 分类
 # 最小置信度
-min_probability = 0.41
+min_probability = 0
 max_probability = 1
 use_strategy = "s1"  # 策略名称
 # 最少连续信号出现的次数
@@ -229,7 +227,8 @@ only_direct = "long"  # long short all
 max_drawdown = 0.001
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
-take_profit = 0.01
+take_profit = 0.015
+
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
 # eval_start_date = "20250217"  # Start date

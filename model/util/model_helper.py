@@ -149,14 +149,14 @@ def analyze_confidence_accuracy(df, output_dir=None):
         result_df.to_csv(csv_path)
 
         # 创建可视化图表
-        from matplotlib import rcParams
+        # from matplotlib import rcParams
 
-        rcParams["font.family"] = "sans-serif"
-        rcParams["font.sans-serif"] = [
-            "Noto Sans CJK SC",
-            "WenQuanYi Micro Hei",
-            "Microsoft YaHei",
-        ]
+        # rcParams["font.family"] = "sans-serif"
+        # rcParams["font.sans-serif"] = [
+        #     "Noto Sans CJK SC",
+        #     "WenQuanYi Micro Hei",
+        #     "Microsoft YaHei",
+        # ]
 
         plt.figure(figsize=(14, 8))
 
@@ -1089,18 +1089,18 @@ def plot_daily_signals(df, output_dir="signal_days"):
     import matplotlib.dates as mdates
     import glob
 
-    from matplotlib import rcParams
+    # from matplotlib import rcParams
 
-    rcParams["font.family"] = "sans-serif"
-    rcParams["font.sans-serif"] = [
-        "Noto Sans CJK JP",
-        "Noto Sans CJK TC",
-        "Noto Sans CJK SC",
-        "WenQuanYi Micro Hei",
-        "Microsoft YaHei",
-        "SimHei",
-        "Arial Unicode MS",
-    ]
+    # rcParams["font.family"] = "sans-serif"
+    # rcParams["font.sans-serif"] = [
+    #     "Noto Sans CJK JP",
+    #     "Noto Sans CJK TC",
+    #     "Noto Sans CJK SC",
+    #     "WenQuanYi Micro Hei",
+    #     "Microsoft YaHei",
+    #     "SimHei",
+    #     "Arial Unicode MS",
+    # ]
 
     # 确保时间戳是datetime类型
     df["timestamp"] = pd.to_datetime(df["timestamp"])
@@ -1206,17 +1206,18 @@ def plot_daily_trades(stats_df, prediction_df, output_dir="trade_days"):
     import os
     import pandas as pd
     import numpy as np
-    from matplotlib import rcParams
 
-    rcParams["font.family"] = "sans-serif"
-    rcParams["font.sans-serif"] = [
-        "Noto Sans CJK JP",
-        "Noto Sans CJK TC",
-        "Noto Sans CJK SC",
-        "WenQuanYi Micro Hei",
-        "Microsoft YaHei",
-        "SimHei",
-    ]
+    # from matplotlib import rcParams
+
+    # rcParams["font.family"] = "sans-serif"
+    # rcParams["font.sans-serif"] = [
+    #     "Noto Sans CJK JP",
+    #     "Noto Sans CJK TC",
+    #     "Noto Sans CJK SC",
+    #     "WenQuanYi Micro Hei",
+    #     "Microsoft YaHei",
+    #     "SimHei",
+    # ]
 
     # 确保时间戳是datetime类型
     prediction_df["timestamp"] = pd.to_datetime(prediction_df["timestamp"])
