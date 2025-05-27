@@ -74,13 +74,13 @@ market_type = "futures"  # 交易类型,futures或者spot
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-expression = "ts_rank(multiply(positive(subtract(ts_max(@high,20),multiply(@close,1.04))),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),10000)"
-reason = "量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍并增加90分钟波动率<2%条件，根据《市场微观结构》理论，更严格的波动过滤可减少假突破"
+expression = "positive(ts_zscore(multiply(positive(subtract(0.1,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),4)))),10000)-15)"
+reason = "test"
 
 # 标准化时回看窗口大小
 normalize_function = "ts_zscore"  # 标准化函数
 normalize_window = 10000
-auto_normalize = True  # 是否自动标准化因子值
+auto_normalize = False  # 是否自动标准化因子值
 # generate_feature_windows = [15, 30]  # 生成特征的窗口大小
 
 # 所有日期都是左闭右闭区间

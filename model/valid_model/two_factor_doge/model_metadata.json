@@ -1,0 +1,20 @@
+{
+    "prediction_type": "classification",
+    "penalty": "elasticnet",
+    "alpha": 0.0001,
+    "l1_ratio": 1,
+    "best_alpha": null,
+    "best_l1_ratio": null,
+    "max_iter": 2000,
+    "tol": 0.0001,
+    "fit_intercept": true,
+    "normalize_features": false,
+    "auto_tune": false,
+    "cv_folds": 5,
+    "class_weight": "computed",
+    "feature_names": [
+        "10_doge_usdt",
+        "3_doge_usdt"
+    ],
+    "timestamp": "2025-05-27 17:54:58"
+}

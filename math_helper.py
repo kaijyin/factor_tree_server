@@ -535,7 +535,6 @@ def calculate_time_series_seg_return(
         return_values = returns[:, stock]
 
         # 过滤NaN值
-        # TODO:这里应该过滤无信号时的数据吗?
         valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
         valid_factors = factor_values[valid_mask]
         valid_returns = return_values[valid_mask]
