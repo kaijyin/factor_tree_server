@@ -646,7 +646,7 @@ class FactorDataLoader:
             "is_night",
         ]
 
-        feature_columns = feature_columns + time_features
+        # feature_columns = feature_columns + time_features
 
         # 检查是否已按时间排序，如果不是再排序
         if not merged_df["timestamp"].is_monotonic_increasing:

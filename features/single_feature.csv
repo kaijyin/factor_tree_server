@@ -1,3 +1,2 @@
 ic,ir,bot_sharpe,top_sharpe,nan_ratio,delete,expression,reason,start_date,end_date,frequency,ret_frequency,interval_days,timestamp
 0.1157,0.8357,0.2513,1.8075,0.9983,False,"ts_rank(multiply(positive(subtract(ts_max(@high,20),multiply(@close,1.03))),positive(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.7)))),10000)",结合价格区间扩张、RSI强度（加权）和趋势方向，在三者共振时提供更强的预测信号,20221201,20250401,1m,30m,90,2025-05-24 12:37:46
-0.1139,0.314,0.345,0.9641,0.9998,False,"ts_zscore(positive(subtract(ts_zscore(subtract(ts_mean(positive(ts_diff(@close,1)),30),ts_mean(negative(ts_diff(@close,1)),30)),10000),15)),10000)",量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍并增加90分钟波动率<2%条件，根据《市场微观结构》理论，更严格的波动过滤可减少假突破,20221201,20250401,1m,30m,90,2025-05-24 21:55:21

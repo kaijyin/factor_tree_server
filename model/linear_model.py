@@ -910,7 +910,7 @@ def main():
             classification_threshold=classification_threshold,
             classification_tolerance=classification_tolerance,
             generate_features=False,
-            force_recache=False,
+            force_recache=True,
         )
 
         # 创建对应类型的模型

@@ -1,0 +1,2 @@
+Rank,Feature,Importance,Expression
+1,1_uni_usdt,1.6275908369980687,"ts_rank(multiply(positive(subtract(ts_max(@high,20),multiply(@close,1.03))),positive(subtract(ts_mean(@volume,5),multiply(ts_mean(@volume,30),0.7)))),10000)"

@@ -1,20 +1,21 @@
-# datadir = "/root/code/data/"
-diskdir = "/media/yin/20501"
-datadir = f"{diskdir}/crypto_data"
+datadir = "/root/code/data/"
+# diskdir = "/media/yin/20501"
+# datadir = f"{diskdir}/crypto_data"
 
-repositorydir = "/home/yin/code/agent/factor_tree_server"
-# repositorydir = "/root/code/factor_tree_server"
+# repositorydir = "/home/yin/code/agent/factor_tree_server"
+repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-cachedir = f"{diskdir}/.cache"
-# cachedir = f"{repositorydir}/.cache"
+# cachedir = f"{diskdir}/.cache"
+cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
 # for backtest
 # 因子值表达式路径
-normalized_features_file_path = (
-    f"{repositorydir}/features/normalized_filtered_features.csv"
-)
+# normalized_features_file_path = (
+#     f"{repositorydir}/features/normalized_filtered_features.csv"
+# )
+normalized_features_file_path = f"{repositorydir}/features/single_feature.csv"
 gen_normalized_features_file_path = (
     f"{repositorydir}/features/gen_normalized_features.csv"
 )
@@ -30,11 +31,11 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 
 # 代理地址，方便国内访问Binance接口
 # windows wsl
-# proxy_url = "http://172.29.80.1:7890"
+proxy_url = "http://172.29.80.1:7890"
 # proxy_url = "http://172.19.144.1:7890"
 
 # ubuntu
-proxy_url = "http://127.0.0.1:7890"
+# proxy_url = "http://127.0.0.1:7890"
 
 prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
 "表达式中只能包含\n"
@@ -47,23 +48,23 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
 symbols = [
-    "BTC/USDT",
-    "ETH/USDT",
-    "BNB/USDT",
-    "XRP/USDT",
-    "DOGE/USDT",
-    "SOL/USDT",
-    "ADA/USDT",
-    "TRX/USDT",
-    "DOT/USDT",
-    "LTC/USDT",
-    "AVAX/USDT",
+    # "BTC/USDT",
+    # "ETH/USDT",
+    # "BNB/USDT",
+    # "XRP/USDT",
+    # "DOGE/USDT",
+    # "SOL/USDT",
+    # "ADA/USDT",
+    # "TRX/USDT",
+    # "DOT/USDT",
+    # "LTC/USDT",
+    # "AVAX/USDT",
     "UNI/USDT",
-    "LINK/USDT",
-    "ATOM/USDT",
-    "ETC/USDT",
-    "FIL/USDT",
-    "APT/USDT",
+    # "LINK/USDT",
+    # "ATOM/USDT",
+    # "ETC/USDT",
+    # "FIL/USDT",
+    # "APT/USDT",
 ]
 
 
@@ -196,7 +197,7 @@ transaction_cost = 0.0005  # Transaction cost
 # Label信号的最低收益率限制
 min_return = 0.01
 # Label信号发出到最大收益期间，允许的最大亏损限制
-max_loss = 0.01
+max_loss = 0.001
 
 # 回归:label就是30分钟收益率
 
@@ -225,7 +226,7 @@ only_direct = "long"  # long short all
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.01
+max_drawdown = 0.001
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
 take_profit = 0.01
