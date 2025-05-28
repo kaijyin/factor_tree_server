@@ -88,7 +88,6 @@ class LGBMFinanceModel(BaseEstimator):
     def __init__(
         self,
         prediction_type="classification",  # 预测类型：'classification'分类或'regression'回归
-        epochs=100,  # 训练轮数/总迭代次数，控制模型训练时间和复杂度
         early_stopping_rounds=50,  # 早停轮数，验证指标连续多少轮无改善时停止训练，防止过拟合
         random_state=42,  # 随机数种子，确保结果可重现和实验一致性
         n_estimators=500,  # 决策树的数量，更多树通常提高精度但增加计算时间
@@ -108,7 +107,6 @@ class LGBMFinanceModel(BaseEstimator):
 
         Args:
             prediction_type: 预测类型，'classification'或'regression'
-            epochs: 训练轮数
             early_stopping_rounds: 早停轮数
             random_state: 随机数种子
             n_estimators: 树的数量
@@ -125,7 +123,6 @@ class LGBMFinanceModel(BaseEstimator):
         self.prediction_type = prediction_type
 
         # LightGBM相关参数
-        self.epochs = epochs
         self.early_stopping_rounds = early_stopping_rounds
         self.random_state = random_state
         self.n_estimators = n_estimators
@@ -164,8 +161,8 @@ class LGBMFinanceModel(BaseEstimator):
             "reg_lambda": self.reg_lambda,
             "random_state": self.random_state,
             "verbose": self.verbose,
-            "deterministic": True,  # 强制使用确定性算法
-            "force_col_wise": True,  # 避免特征并行导致的不确定性
+            # "deterministic": True,  # 强制使用确定性算法
+            # "force_col_wise": True,  # 避免特征并行导致的不确定性
         }
 
         # 根据任务类型添加参数
@@ -304,7 +301,6 @@ class LGBMFinanceModel(BaseEstimator):
         self.model = lgb.train(
             params,
             dtrain,
-            num_boost_round=self.epochs,
             valid_sets=valid_sets,
             valid_names=valid_names,
             callbacks=callbacks,
@@ -476,7 +472,6 @@ class LGBMFinanceModel(BaseEstimator):
         self.model = lgb.train(
             params,
             dtrain_final,
-            num_boost_round=self.epochs,
             valid_sets=valid_sets,
             valid_names=valid_names,
             callbacks=callbacks,
@@ -704,7 +699,6 @@ class LGBMFinanceModel(BaseEstimator):
         # 保存模型元数据
         meta = {
             "prediction_type": self.prediction_type,
-            "epochs": self.epochs,
             "n_estimators": self.n_estimators,
             "learning_rate": self.learning_rate,
             "num_leaves": self.num_leaves,
@@ -860,7 +854,6 @@ def main():
             num_leaves=31,
             reg_alpha=1,
             reg_lambda=0.1,
-            epochs=200,  # 训练轮数/总迭代次数，控制模型训练时间和复杂度
             random_state=42,  # 随机数种子，确保结果可重现和实验一致性
             n_estimators=200,  # 决策树的数量，更多树通常提高精度但增加计算时间
             learning_rate=0.1,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
