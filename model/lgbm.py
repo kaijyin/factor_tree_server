@@ -91,9 +91,9 @@ class LGBMFinanceModel(BaseEstimator):
         early_stopping_rounds=50,  # 早停轮数，验证指标连续多少轮无改善时停止训练，防止过拟合
         random_state=42,  # 随机数种子，确保结果可重现和实验一致性
         n_estimators=500,  # 决策树的数量，更多树通常提高精度但增加计算时间
-        learning_rate=0.1,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
+        learning_rate=0.03,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
         num_leaves=31,  # 每棵树的最大叶子数，控制树的复杂度，值越大模型越复杂
-        max_depth=6,  # 树的最大深度，限制树的垂直生长，防止过拟合
+        max_depth=6,  # 树的最大深度，限制树的垂直生长，防止lgbm的leaf-wise学习过深导致过拟合
         min_child_samples=20,  # 叶节点最小样本数，防止过度分割和过拟合
         subsample=0.8,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
         colsample_bytree=0.8,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
@@ -161,8 +161,6 @@ class LGBMFinanceModel(BaseEstimator):
             "reg_lambda": self.reg_lambda,
             "random_state": self.random_state,
             "verbose": self.verbose,
-            # "deterministic": True,  # 强制使用确定性算法
-            # "force_col_wise": True,  # 避免特征并行导致的不确定性
         }
 
         # 根据任务类型添加参数
@@ -178,11 +176,13 @@ class LGBMFinanceModel(BaseEstimator):
         else:
             params.update({"objective": "regression", "metric": "rmse"})
 
-        # 添加自定义参数
+        # 添加其他自定义参数
         params.update(self.kwargs)
 
         return params
 
+    #    这是自定义loss函数，感觉暂时不太需要，就用inverse_frequency_weighting就行
+    # TODO:可以尝试自定义评估函数，找出哪些准确率更高的模型
     @staticmethod
     def focal_loss_lgbm(y_pred, dtrain, gamma=2.0, alpha=0.25):
         """针对不平衡分类的Focal Loss实现"""
@@ -357,6 +357,7 @@ class LGBMFinanceModel(BaseEstimator):
                 "learning_rate": trial.suggest_float(
                     "learning_rate", 0.01, 0.3, log=True
                 ),
+                "n_estimators": trial.suggest_int("n_estimators", 50, 1000),
                 "num_leaves": trial.suggest_int("num_leaves", 20, 150),
                 "max_depth": trial.suggest_int("max_depth", 3, 12),
                 "min_child_samples": trial.suggest_int("min_child_samples", 10, 100),
@@ -373,7 +374,6 @@ class LGBMFinanceModel(BaseEstimator):
                         "objective": "multiclass",
                         "num_class": 3,
                         "metric": "multi_logloss",
-                        "is_unbalance": True,
                     }
                 )
             else:
@@ -417,7 +417,6 @@ class LGBMFinanceModel(BaseEstimator):
                 model = lgb.train(
                     param,
                     train_data,
-                    num_boost_round=200,
                     valid_sets=[val_data],
                     callbacks=callbacks,
                 )
@@ -861,6 +860,8 @@ def main():
             subsample=0.8,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
             colsample_bytree=0.8,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
             verbose=1,  # 训练过程详细程度：-1静默，0警告，1信息，>1调试
+            max_bin=1024,  # 最大二进制分箱数，控制特征分箱精度
+            # min_data_in_bin=3,  # 每个分箱的最小样本数，防止过拟合
         )
 
     # 获取模型训练所需数据
