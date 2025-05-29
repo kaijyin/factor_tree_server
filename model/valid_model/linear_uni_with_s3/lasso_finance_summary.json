@@ -1,0 +1,24 @@
+{
+    "model_type": "LassoFinance",
+    "prediction_type": "multi_classification",
+    "best_alpha": null,
+    "best_l1_ratio": null,
+    "trading_results": {
+        "total_trades": 260,
+        "win_ratio": 55.00000000000001,
+        "avg_win": 0.010639655763746385,
+        "avg_loss": -0.010679762146159042,
+        "profit_factor": 1.217632334248423,
+        "strategy_return": 0.5671555490154165,
+        "max_drawdown": -0.10846809522915657,
+        "sharpe_ratio": 1.866287422114086,
+        "max_capital_loss": -0.016514709306036823,
+        "max_capital_gain": 0.3317626945594121,
+        "cumulative_return": 0.28859981487038255
+    },
+    "timestamp": "2025-05-28 23:24:28",
+    "performance": {
+        "accuracy": 0.7385049365303245,
+        "confusion_matrix": "[[  2201  34762   1333]\n [  2215 216051   1638]\n [  2239  35681   1660]]"
+    }
+}

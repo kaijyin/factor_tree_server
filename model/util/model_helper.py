@@ -14,15 +14,6 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 sys.path.append("/home/yin/code/agent/factor_tree_server")
 import config
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/lgbm_model_training.log"),
-        logging.StreamHandler(),
-    ],
-)
 logger = logging.getLogger(__name__)
 
 
@@ -149,14 +140,14 @@ def analyze_confidence_accuracy(df, output_dir=None):
         result_df.to_csv(csv_path)
 
         # 创建可视化图表
-        # from matplotlib import rcParams
+        from matplotlib import rcParams
 
-        # rcParams["font.family"] = "sans-serif"
-        # rcParams["font.sans-serif"] = [
-        #     "Noto Sans CJK SC",
-        #     "WenQuanYi Micro Hei",
-        #     "Microsoft YaHei",
-        # ]
+        rcParams["font.family"] = "sans-serif"
+        rcParams["font.sans-serif"] = [
+            "Noto Sans CJK SC",
+            "WenQuanYi Micro Hei",
+            "Microsoft YaHei",
+        ]
 
         plt.figure(figsize=(14, 8))
 
@@ -459,6 +450,321 @@ def plot_strategy_performance(
         "final_benchmark_return": final_benchmark,
         "outperformance": final_strategy - final_benchmark,
     }
+
+
+def process_single_day_hybrid(day_df, transaction_cost=0.0005):
+    """
+    处理单天的交易数据，具有独立仓位管理和特定的加仓条件。
+    - 每个仓位独立止盈止损。
+    - 加仓时，考虑已持仓位是否达到最小盈利，且满足开仓间隔。
+    """
+    df = day_df.copy()
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    df = df.reset_index(drop=True)
+
+    # 初始化输出列
+    df["active_positions_count"] = 0
+    df["long_positions_count"] = 0
+    df["short_positions_count"] = 0
+    df["pnl_at_t"] = 0.0  # Net PnL from trades closed at this timestamp
+    df["cost_at_t"] = 0.0  # Cost incurred from trades (open/close) at this timestamp
+
+    active_positions = (
+        []
+    )  # List of dicts: {id, direction, entry_price, entry_time, confidence}
+    next_position_id = 0
+
+    # 交易记录和统计用
+    daily_trade_entries_log = []  # (time, price, direction, action, pnl_if_close)
+    closed_trades_details_log = (
+        []
+    )  # {entry_price, exit_price, direction, entry_time, exit_time, pnl, reason, entry_confidence}
+
+    # 信号连续性
+    df["signal_same"] = (df["predicted"] == df["predicted"].shift(1)).astype(int)
+    df["signal_group"] = (~df["signal_same"]).cumsum()
+    df["signal_streak"] = df.groupby("signal_group")["signal_same"].cumsum() + 1
+
+    last_overall_trade_action_time = None  # Timestamp of the last open or close action
+
+    # 方向控制
+    can_go_long = config.only_direct == "long" or config.only_direct == "both"
+    can_go_short = config.only_direct == "short" or config.only_direct == "both"
+
+    for i in range(len(df)):
+        current_time = df.iloc[i]["timestamp"]
+        current_price = df.iloc[i]["actual_close"]
+        current_signal_val = df.iloc[i]["predicted"]
+        current_signal_streak = df.iloc[i]["signal_streak"]
+
+        current_t_pnl = 0.0
+        current_t_cost = 0.0
+
+        # 置信度检查
+        current_signal_confidence = 0.0
+        signal_has_confidence = True
+        if (
+            "prob_class_0" in df.columns
+            and "prob_class_1" in df.columns
+            and "prob_class_2" in df.columns
+        ):
+            prob_short = df.iloc[i]["prob_class_0"]
+            prob_long = df.iloc[i]["prob_class_2"]
+            prob_neutral = df.iloc[i]["prob_class_1"]
+
+            if current_signal_val == -1:  # Attempting short
+                current_signal_confidence = prob_short
+                if (
+                    not can_go_short
+                    or prob_short < config.min_probability
+                    or prob_short > config.max_probability
+                ):
+                    signal_has_confidence = False
+            elif current_signal_val == 1:  # Attempting long
+                current_signal_confidence = prob_long
+                if (
+                    not can_go_long
+                    or prob_long < config.min_probability
+                    or prob_long > config.max_probability
+                ):
+                    signal_has_confidence = False
+            else:  # Neutral signal
+                current_signal_confidence = prob_neutral
+                # Neutral signals typically don't open positions, so confidence check might be moot
+
+        # 1. 检查现有持仓的平仓条件
+        positions_to_remove_indices = []
+        for idx, pos in enumerate(active_positions):
+            holding_time = (current_time - pos["entry_time"]).total_seconds() / 60
+
+            if pos["direction"] == 1:  # Long
+                gross_individual_return_rate = (current_price / pos["entry_price"]) - 1
+            else:  # Short
+                gross_individual_return_rate = 1 - (current_price / pos["entry_price"])
+
+            close_this_position = False
+            close_reason = ""
+
+            if gross_individual_return_rate >= config.take_profit:
+                close_this_position = True
+                close_reason = "止盈"
+            elif gross_individual_return_rate <= -config.max_drawdown:
+                close_this_position = True
+                close_reason = "止损"
+            elif holding_time >= config.max_hold_time:
+                close_this_position = True
+                close_reason = "到期平仓"
+            elif (
+                current_signal_val == -pos["direction"]
+                and current_signal_streak >= config.min_signal_count
+                and signal_has_confidence
+            ):
+                close_this_position = True
+                close_reason = "反向信号"
+            elif i == len(df) - 1:  # End of day
+                close_this_position = True
+                close_reason = "日内强制平仓"
+
+            if close_this_position:
+                positions_to_remove_indices.append(idx)
+
+                net_pnl_for_trade = gross_individual_return_rate - (
+                    2 * transaction_cost
+                )  # Costs for open and close
+
+                current_t_pnl += net_pnl_for_trade
+                current_t_cost += transaction_cost  # Cost for closing this position
+
+                daily_trade_entries_log.append(
+                    (
+                        current_time,
+                        current_price,
+                        pos["direction"],
+                        "close",
+                        net_pnl_for_trade,
+                    )
+                )
+                closed_trades_details_log.append(
+                    {
+                        "id": pos["id"],
+                        "entry_price": pos["entry_price"],
+                        "exit_price": current_price,
+                        "direction": pos["direction"],
+                        "entry_time": pos["entry_time"],
+                        "exit_time": current_time,
+                        "pnl": net_pnl_for_trade,
+                        "reason": close_reason,
+                        "entry_confidence": pos["confidence"],
+                    }
+                )
+                last_overall_trade_action_time = current_time
+
+        for idx in sorted(positions_to_remove_indices, reverse=True):
+            del active_positions[idx]
+
+        # 2. 考虑开新仓（或加仓）
+        attempt_open_new_trade = False
+        if (
+            current_signal_val != 0
+            and signal_has_confidence
+            and current_signal_streak >= config.min_signal_count
+        ):
+            target_direction = current_signal_val
+
+            # Filter active positions for the target_direction
+            positions_in_target_dir = [
+                p for p in active_positions if p["direction"] == target_direction
+            ]
+
+            if (
+                not positions_in_target_dir
+            ):  # No existing positions in target direction: Opening a new line
+                if (
+                    last_overall_trade_action_time is None
+                    or (current_time - last_overall_trade_action_time).total_seconds()
+                    / 60
+                    >= config.min_signal_interval
+                ):
+                    attempt_open_new_trade = True
+            else:  # Existing positions in target direction: Potentially adding (加仓)
+                collective_entry_price_sum = sum(
+                    p["entry_price"] for p in positions_in_target_dir
+                )
+                collective_avg_entry_price = collective_entry_price_sum / len(
+                    positions_in_target_dir
+                )
+
+                if target_direction == 1:  # Long
+                    collective_current_gross_return_rate = (
+                        current_price / collective_avg_entry_price
+                    ) - 1
+                else:  # Short
+                    collective_current_gross_return_rate = 1 - (
+                        current_price / collective_avg_entry_price
+                    )
+
+                if collective_current_gross_return_rate > config.min_additional_return:
+                    last_entry_time_in_target_dir = max(
+                        p["entry_time"] for p in positions_in_target_dir
+                    )
+                    if (
+                        current_time - last_entry_time_in_target_dir
+                    ).total_seconds() / 60 >= config.min_signal_interval:
+                        attempt_open_new_trade = True
+
+        if attempt_open_new_trade:
+            # Final check on direction based on config (already partially handled by signal_has_confidence)
+            can_open_this_direction = False
+            if target_direction == 1 and can_go_long:
+                can_open_this_direction = True
+            elif target_direction == -1 and can_go_short:
+                can_open_this_direction = True
+
+            if can_open_this_direction:
+                new_pos = {
+                    "id": next_position_id,
+                    "direction": target_direction,
+                    "entry_price": current_price,
+                    "entry_time": current_time,
+                    "confidence": current_signal_confidence,
+                }
+                active_positions.append(new_pos)
+                next_position_id += 1
+
+                current_t_cost += transaction_cost  # Cost for opening this position
+
+                daily_trade_entries_log.append(
+                    (current_time, current_price, target_direction, "open", 0)
+                )
+                last_overall_trade_action_time = current_time
+
+        # 更新DataFrame的当前行信息
+        df.loc[i, "active_positions_count"] = len(active_positions)
+        df.loc[i, "long_positions_count"] = sum(
+            1 for p in active_positions if p["direction"] == 1
+        )
+        df.loc[i, "short_positions_count"] = sum(
+            1 for p in active_positions if p["direction"] == -1
+        )
+        df.loc[i, "pnl_at_t"] = current_t_pnl
+        df.loc[i, "cost_at_t"] = current_t_cost
+
+    # 3. 计算日终统计数据
+    daily_net_pnl_sum = sum(t["pnl"] for t in closed_trades_details_log)
+
+    # 基准收益
+    df["period_return_benchmark"] = (
+        df["actual_close"].pct_change(fill_method=None).fillna(0)
+    )
+    df["cum_actual_benchmark"] = (1 + df["period_return_benchmark"]).cumprod() - 1
+    benchmark_return_for_day = df["cum_actual_benchmark"].iloc[-1] if len(df) > 0 else 0
+
+    total_closed_trades = len(closed_trades_details_log)
+    winning_closed_trades = sum(1 for t in closed_trades_details_log if t["pnl"] > 0)
+    losing_closed_trades = sum(1 for t in closed_trades_details_log if t["pnl"] < 0)
+
+    avg_win_pnl = (
+        np.mean([t["pnl"] for t in closed_trades_details_log if t["pnl"] > 0])
+        if winning_closed_trades > 0
+        else 0
+    )
+    avg_loss_pnl = (
+        np.mean([t["pnl"] for t in closed_trades_details_log if t["pnl"] < 0])
+        if losing_closed_trades > 0
+        else 0
+    )
+
+    stats = {
+        "date": df["timestamp"].dt.date.iloc[0],
+        "total_trades": total_closed_trades,
+        "win_trades": winning_closed_trades,
+        "loss_trades": losing_closed_trades,
+        "avg_win": avg_win_pnl,
+        "avg_loss": avg_loss_pnl,
+        "daily_return": daily_net_pnl_sum,  # Sum of net PnLs for the day
+        "benchmark_return": benchmark_return_for_day,
+        "trade_entries": daily_trade_entries_log,
+        "signal_0_count": df[df["predicted"] == -1].shape[0],
+        "signal_1_count": df[df["predicted"] == 0].shape[0],
+        "signal_2_count": df[df["predicted"] == 1].shape[0],
+        "max_positions": df["active_positions_count"].max(),
+        "max_long_positions": df["long_positions_count"].max(),
+        "max_short_positions": df["short_positions_count"].max(),
+    }
+
+    reason_counts = {}
+    for trade in closed_trades_details_log:
+        reason = trade["reason"]
+        reason_counts[reason] = reason_counts.get(reason, 0) + 1
+    for reason, count in reason_counts.items():
+        stats[f"reason_{reason}"] = count
+
+    correct_entry_confidences = [
+        t["entry_confidence"]
+        for t in closed_trades_details_log
+        if t["pnl"] > 0
+        and "entry_confidence" in t
+        and t["entry_confidence"] is not None
+    ]
+    all_entry_confidences = [
+        t["entry_confidence"]
+        for t in closed_trades_details_log
+        if "entry_confidence" in t and t["entry_confidence"] is not None
+    ]
+
+    stats["avg_correct_signal_confidence"] = (
+        np.mean(correct_entry_confidences) if correct_entry_confidences else 0.0
+    )
+    stats["avg_signal_confidence"] = (
+        np.mean(all_entry_confidences) if all_entry_confidences else 0.0
+    )
+    stats["correct_confidence_ratio"] = (
+        len(correct_entry_confidences) / len(all_entry_confidences)
+        if all_entry_confidences
+        else 0.0
+    )
+
+    return df, stats
 
 
 def process_single_day(day_df, transaction_cost=0.0005):
@@ -1089,18 +1395,18 @@ def plot_daily_signals(df, output_dir="signal_days"):
     import matplotlib.dates as mdates
     import glob
 
-    # from matplotlib import rcParams
+    from matplotlib import rcParams
 
-    # rcParams["font.family"] = "sans-serif"
-    # rcParams["font.sans-serif"] = [
-    #     "Noto Sans CJK JP",
-    #     "Noto Sans CJK TC",
-    #     "Noto Sans CJK SC",
-    #     "WenQuanYi Micro Hei",
-    #     "Microsoft YaHei",
-    #     "SimHei",
-    #     "Arial Unicode MS",
-    # ]
+    rcParams["font.family"] = "sans-serif"
+    rcParams["font.sans-serif"] = [
+        "Noto Sans CJK JP",
+        "Noto Sans CJK TC",
+        "Noto Sans CJK SC",
+        "WenQuanYi Micro Hei",
+        "Microsoft YaHei",
+        "SimHei",
+        "Arial Unicode MS",
+    ]
 
     # 确保时间戳是datetime类型
     df["timestamp"] = pd.to_datetime(df["timestamp"])
@@ -1207,17 +1513,17 @@ def plot_daily_trades(stats_df, prediction_df, output_dir="trade_days"):
     import pandas as pd
     import numpy as np
 
-    # from matplotlib import rcParams
+    from matplotlib import rcParams
 
-    # rcParams["font.family"] = "sans-serif"
-    # rcParams["font.sans-serif"] = [
-    #     "Noto Sans CJK JP",
-    #     "Noto Sans CJK TC",
-    #     "Noto Sans CJK SC",
-    #     "WenQuanYi Micro Hei",
-    #     "Microsoft YaHei",
-    #     "SimHei",
-    # ]
+    rcParams["font.family"] = "sans-serif"
+    rcParams["font.sans-serif"] = [
+        "Noto Sans CJK JP",
+        "Noto Sans CJK TC",
+        "Noto Sans CJK SC",
+        "WenQuanYi Micro Hei",
+        "Microsoft YaHei",
+        "SimHei",
+    ]
 
     # 确保时间戳是datetime类型
     prediction_df["timestamp"] = pd.to_datetime(prediction_df["timestamp"])
@@ -1448,9 +1754,11 @@ def evaluate_daily_classification_trading_strategy(
     all_stats = []
 
     if config.use_strategy == "s1":
-        func = process_single_day2
-    else:
         func = process_single_day
+    elif config.use_strategy == "s2":
+        func = process_single_day2
+    elif config.use_strategy == "s3":
+        func = process_single_day_hybrid
 
     with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
         # 提交所有日期的计算任务
@@ -1480,10 +1788,6 @@ def evaluate_daily_classification_trading_strategy(
 
     # 创建每日统计数据框
     stats_df = pd.DataFrame(all_stats)
-    singnal_0 = stats_df["signal_0"].sum()
-    singnal_1 = stats_df["signal_1"].sum()
-    singnal_2 = stats_df["signal_2"].sum()
-    logger.info(f"信号统计: 0: {singnal_0}, 1: {singnal_1}, 2: {singnal_2}")
 
     avg_correct_signal_confidence = (stats_df["avg_correct_signal_confidence"]).mean()
     avg_signal_confidence = (stats_df["avg_signal_confidence"]).mean()

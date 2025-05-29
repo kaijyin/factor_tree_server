@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import json
 import logging
+import joblib
 import matplotlib.pyplot as plt
 from datetime import datetime
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
@@ -39,6 +40,7 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.FileHandler(f"{config.logdir}/lasso_finance_training.log"),
+        logging.StreamHandler(),  # 输出到终端
     ],
 )
 logger = logging.getLogger(__name__)
@@ -136,6 +138,166 @@ def custom_signal_focused_score(y_true, y_pred):
         combined_score = signal_accuracy
 
     return combined_score
+
+
+def custom_directional_precision_score(y_true, y_pred):
+    """
+    自定义验证集评分函数：计算正向或负向信号精确率的最大值
+
+    精确率(Precision) = 正确预测的信号数 / 预测为该信号的总数
+    返回正向精确率和负向精确率中的最大值
+
+    Args:
+        y_true: 真实标签，期望值为 -1, 0, 1
+        y_pred: 预测标签，期望值为 -1, 0, 1
+
+    Returns:
+        float: 正向或负向精确率的最大值 [0, 1]
+    """
+    import numpy as np
+
+    # 确保输入是numpy数组
+    y_true = np.array(y_true)
+    y_pred = np.array(y_pred)
+
+    # 计算正向信号(1)的精确率
+    positive_pred_mask = y_pred == 1
+    if positive_pred_mask.any():
+        positive_precision = (y_true[positive_pred_mask] == 1).mean()
+    else:
+        positive_precision = 0.0
+
+    # 计算负向信号(-1)的精确率
+    negative_pred_mask = y_pred == -1
+    if negative_pred_mask.any():
+        negative_precision = (y_true[negative_pred_mask] == -1).mean()
+    else:
+        negative_precision = 0.0
+
+    # 返回两个方向精确率的最大值
+    max_precision = max(positive_precision, negative_precision)
+
+    return max_precision
+
+
+def custom_weighted_directional_precision_score(y_true, y_pred):
+    """
+    加权方向性精确率评分函数：根据信号数量加权
+    计算正向和负向的精确率，并根据预测信号数量给予权重
+    给予更多权重给预测信号较多的方向，鼓励模型积极给出信号
+
+    Args:
+        y_true: 真实标签，期望值为 -1, 0, 1
+        y_pred: 预测标签，期望值为 -1, 0, 1
+
+    Returns:
+        float: 加权方向性精确率分数 [0, 1]
+    """
+    import numpy as np
+
+    # 确保输入是numpy数组
+    y_true = np.array(y_true)
+    y_pred = np.array(y_pred)
+
+    # 计算正向信号(1)的精确率
+    positive_pred_mask = y_pred == 1
+    positive_pred_count = positive_pred_mask.sum()
+    if positive_pred_count > 0:
+        positive_precision = (y_true[positive_pred_mask] == 1).mean()
+    else:
+        positive_precision = 0.0
+
+    # 计算负向信号(-1)的精确率
+    negative_pred_mask = y_pred == -1
+    negative_pred_count = negative_pred_mask.sum()
+    if negative_pred_count > 0:
+        negative_precision = (y_true[negative_pred_mask] == -1).mean()
+    else:
+        negative_precision = 0.0
+
+    # 根据预测信号数量计算权重
+    total_signals = positive_pred_count + negative_pred_count
+    if total_signals == 0:
+        return 0.0
+
+    positive_weight = positive_pred_count / total_signals
+    negative_weight = negative_pred_count / total_signals
+
+    # 加权平均精确率
+    weighted_precision = (
+        positive_precision * positive_weight + negative_precision * negative_weight
+    )
+
+    return weighted_precision
+
+
+def custom_weighted_directional_accuracy_score(y_true, y_pred):
+    """
+    加权方向性准确度评分函数：计算正向和负向的加权准确度，取最大值
+
+    加权准确度 = (正确预测的信号数 / 该方向真实信号总数) * 权重
+    权重基于该方向预测信号的数量，鼓励模型积极给出信号
+
+    Args:
+        y_true: 真实标签，期望值为 -1, 0, 1
+        y_pred: 预测标签，期望值为 -1, 0, 1
+
+    Returns:
+        float: 正向或负向加权准确度的最大值 [0, 1]
+    """
+    import numpy as np
+
+    # 确保输入是numpy数组
+    y_true = np.array(y_true)
+    y_pred = np.array(y_pred)
+
+    # 计算正向信号(1)的加权准确度
+    # 真实正向信号的位置
+    true_positive_mask = y_true == 1
+    true_positive_count = true_positive_mask.sum()
+
+    # 预测正向信号的数量（作为权重因子）
+    pred_positive_count = (y_pred == 1).sum()
+
+    if true_positive_count > 0:
+        # 在真实正向信号中，被正确预测为正向的数量
+        correct_positive = ((y_true == 1) & (y_pred == 1)).sum()
+        positive_accuracy = correct_positive / true_positive_count
+
+        # 权重：基于预测信号数量，鼓励积极预测
+        positive_weight = min(
+            pred_positive_count / max(true_positive_count, 1), 2.0
+        )  # 最大权重为2
+        positive_weighted_accuracy = positive_accuracy * positive_weight
+    else:
+        positive_weighted_accuracy = 0.0
+
+    # 计算负向信号(-1)的加权准确度
+    # 真实负向信号的位置
+    true_negative_mask = y_true == -1
+    true_negative_count = true_negative_mask.sum()
+
+    # 预测负向信号的数量（作为权重因子）
+    pred_negative_count = (y_pred == -1).sum()
+
+    if true_negative_count > 0:
+        # 在真实负向信号中，被正确预测为负向的数量
+        correct_negative = ((y_true == -1) & (y_pred == -1)).sum()
+        negative_accuracy = correct_negative / true_negative_count
+
+        # 权重：基于预测信号数量，鼓励积极预测
+        negative_weight = min(
+            pred_negative_count / max(true_negative_count, 1), 2.0
+        )  # 最大权重为2
+        negative_weighted_accuracy = negative_accuracy * negative_weight
+    else:
+        negative_weighted_accuracy = 0.0
+
+    # 返回两个方向加权准确度的最大值
+    max_weighted_accuracy = max(positive_weighted_accuracy, negative_weighted_accuracy)
+
+    # 确保分数不超过1.0
+    return min(max_weighted_accuracy, 1.0)
 
 
 class LinearFinanceModel(BaseEstimator):
@@ -349,6 +511,12 @@ class LinearFinanceModel(BaseEstimator):
             elif self.scoring_method == "custom_signal":
                 # 使用自定义交易信号评分
                 scorer = make_scorer(custom_signal_focused_score)
+            elif self.scoring_method == "custom_directional_precision":
+                scorer = make_scorer(custom_directional_precision_score)
+            elif self.scoring_method == "custom_weighted_directional_precision":
+                scorer = make_scorer(custom_weighted_directional_precision_score)
+            elif self.scoring_method == "custom_weighted_directional_accuracy":
+                scorer = make_scorer(custom_weighted_directional_accuracy_score)
             else:
                 # 使用标准评分方法
                 scorer = self.scoring_method
@@ -674,7 +842,6 @@ class LinearFinanceModel(BaseEstimator):
         actual_return=None,
         actual_close=None,
         timestamp=None,
-        threshold=0.0005,
         transaction_cost=0.0005,
         modeldir=config.modeldir,
     ):
@@ -731,16 +898,14 @@ class LinearFinanceModel(BaseEstimator):
 
         os.makedirs(model_dir, exist_ok=True)
 
-        # 保存模型
+        # 保存模型 - 使用joblib代替pickle
         model_path = os.path.join(model_dir, "linear_model.pkl")
-        with open(model_path, "wb") as f:
-            pickle.dump(self.model, f)
+        joblib.dump(self.model, model_path)
 
-        # 保存标准化器
+        # 保存标准化器 - 使用joblib代替pickle
         if self.scaler is not None:
             scaler_path = os.path.join(model_dir, "scaler.pkl")
-            with open(scaler_path, "wb") as f:
-                pickle.dump(self.scaler, f)
+            joblib.dump(self.scaler, scaler_path)
 
         # 保存模型元数据
         meta = {
@@ -814,16 +979,14 @@ class LinearFinanceModel(BaseEstimator):
             model_path = os.path.join(model_dir, "lasso_model.pkl")
 
         if os.path.exists(model_path):
-            with open(model_path, "rb") as f:
-                model_instance.model = pickle.load(f)
+            model_instance.model = joblib.load(model_path)
         else:
             raise FileNotFoundError(f"模型文件不存在: {model_path}")
 
         # 加载标准化器
         scaler_path = os.path.join(model_dir, "scaler.pkl")
         if os.path.exists(scaler_path):
-            with open(scaler_path, "rb") as f:
-                model_instance.scaler = pickle.load(f)
+            model_instance.scaler = joblib.load(scaler_path)
 
         # 加载特征重要性
         importance_path = os.path.join(model_dir, "feature_importance.csv")
@@ -855,21 +1018,29 @@ def main():
     # elif self.scoring_method == "custom_signal":
     #     # 使用自定义交易信号评分
     #     scorer = make_scorer(custom_signal_focused_score)
+    #     elif self.scoring_method == "directional_precision":
+    #     scorer = make_scorer(custom_directional_precision_score)
+    # elif self.scoring_method == "weighted_directional_precision":
+    #     scorer = make_scorer(custom_weighted_directional_precision_score)
+    # elif self.scoring_method == "weighted_directional_accuracy":
     # else:
     funcs = [
-        "custom_minority_weighted_score",
-        "custom_minority_f1_score",
         "custom_signal_focused_score",
+        "custom_directional_precision_score",
+        "custom_weighted_directional_precision_score",
         "f1_macro",
         "balanced_accuracy",
         "accuracy",
         "roc_auc",
+        "custom_minority_f1_score",
+        "custom_minority_weighted_score",
     ]
     # 删除并重新创建目录
     if os.path.exists(config.modeldir):
         shutil.rmtree(config.modeldir)  # 递归删除目录及其所有内容
     os.makedirs(config.modeldir)
     for func in funcs:
+        # if True:  # 只运行一次
         # 保存模型和结果
         modeldir = config.modeldir + f"/lasso_finance_{func}"
         # modeldir = config.modeldir
@@ -897,12 +1068,7 @@ def main():
             factors_to_use = None
             logger.info("将使用所有可用因子")
 
-        # 设置预测类型和阈值
-        # "multi_classification"
-        # "binary_classification"
-        # "binary_multi_classification"
-        # "regression"
-        prediction_type = "binary_multi_classification"
+        prediction_type = "multi_classification"
         # 准备模型数据
         data = data_loader.prepare_model_data(
             factors_to_use=factors_to_use,
@@ -916,22 +1082,16 @@ def main():
         if "classification" in prediction_type:
             model = LinearFinanceModel(
                 penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
-                alpha=0.01,  # 较小的正则化强度
-                l1_ratio=1,  # ElasticNet中L1占比较高，倾向于特征选择
+                alpha=0.02,  # 较小的正则化强度
+                l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
                 auto_tune=False,  # 启用自动调参
-                cv_folds=4,  # 交叉验证折数，用于自动调参时的模型评估
-                alpha_grid=np.logspace(-3, -1, 30),
-                l1_ratio_grid=[
-                    0.1,
-                    0.3,
-                    0.5,
-                    0.7,
-                    0.9,
-                ],
+                cv_folds=5,  # 交叉验证折数，用于自动调参时的模型评估
+                alpha_grid=np.logspace(-4, -1, 20),
+                l1_ratio_grid=[0.1, 0.5, 0.9],
                 normalize_features=False,
-                max_iter=2000,
+                max_iter=1000,
                 class_weight="computed",  # 自动计算类别权重
-                score_method=func,
+                # score_method=func,
                 prediction_type=prediction_type,
                 # learning_rate="",  # 自适应学习率
             )
@@ -995,10 +1155,21 @@ def main():
             "model_type": "LassoFinance",
             "prediction_type": prediction_type,
             "best_alpha": model.best_alpha_,
+            "best_l1_ratio": (
+                model.best_l1_ratio_ if hasattr(model, "best_l1_ratio_") else None
+            ),
             "trading_results": {
                 "total_trades": trading_results["total_trades"],
                 "win_ratio": float(trading_results["win_ratio"]),
+                "avg_win": float(trading_results["avg_win"]),
+                "avg_loss": float(trading_results["avg_loss"]),
+                "profit_factor": float(trading_results["profit_factor"]),
+                "strategy_return": float(trading_results["strategy_return"]),
                 "max_drawdown": float(trading_results["max_drawdown"]),
+                "sharpe_ratio": float(trading_results["sharpe_ratio"]),
+                "max_capital_loss": float(trading_results["max_capital_loss"]),
+                "max_capital_gain": float(trading_results["max_capital_gain"]),
+                "cumulative_return": float(trading_results["cumulative_return"]),
             },
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }

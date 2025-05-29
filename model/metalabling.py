@@ -25,7 +25,7 @@ import config
 
 from lgbm import LGBMFinanceModel, LGBMFinanceClassifier
 from metaxgb import XGBMetaClassifier
-from linear_model import LinearFinanceClassifier
+from linear_model import LinearFinanceModel
 from util.model_helper import (
     analyze_feature_importance,
     evaluate_daily_classification_trading_strategy,
@@ -94,7 +94,7 @@ class MetaLabelingModel(BaseEstimator):
     def _create_primary_model(self):
         """创建基础模型(LGBM)"""
         # 创建三分类LGBM分类器
-        return LinearFinanceClassifier(**self.primary_model_params)
+        return LinearFinanceModel(**self.primary_model_params)
         # return LGBMFinanceClassifier(**self.primary_model_params)
 
     def _create_meta_model(self):

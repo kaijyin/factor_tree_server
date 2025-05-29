@@ -19,15 +19,7 @@ import factor_tree_py as ft
 sys.path.append("/home/yin/code/agent/factor_tree_server")
 import config
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/lgbm_model_training.log"),
-        logging.StreamHandler(),
-    ],
-)
+
 logger = logging.getLogger(__name__)
 
 

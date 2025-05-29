@@ -23,7 +23,7 @@ import config
 
 # 导入各模型类
 from lgbm import LGBMFinanceModel, LGBMFinanceClassifier
-from linear_model import LinearFinanceClassifier
+from linear_model import LinearFinanceModel
 from double_ensemble import DoubleEnsembleClassifier
 from metalabling import MetaLabelingModel
 
@@ -112,7 +112,7 @@ def load_model_and_metadata(model_type, model_dir=None):
         feature_names = model.feature_names
     elif model_type == "linear":
         # 加载线性模型
-        model = LinearFinanceClassifier.load(model_dir)
+        model = LinearFinanceModel.load(model_dir)
         feature_names = model.feature_names
 
     else:
@@ -171,8 +171,6 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
         factors_to_use=used_factors,
         target_symbol=config.target_symbol,
         prediction_type="classification",
-        classification_threshold=config.min_return,
-        classification_tolerance=config.max_loss,
     )
 
     X_eval = eval_data["X_eval"]
