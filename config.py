@@ -162,7 +162,7 @@ train_symbols = [
 target_symbol = "UNI/USDT"  # Target symbol for training
 
 # 滚动训练的起始时间
-train_start_month = "202212"  # Start date
+train_start_month = "202312"  # Start date
 # 滚动训练的结束时间
 train_end_month = "202504"  # End date
 
@@ -235,7 +235,7 @@ take_profit = 0.01
 max_hold_time = 30  # 30 minutes
 # eval_start_date = "20250217"  # Start date
 # eval_end_date = "20250430"  # End date
-eval_start_month = "202411"  # Start date
+eval_start_month = "202501"  # Start date
 eval_end_month = "202504"  # End date
 
 modeldir = f"{repositorydir}/model/current_model"

@@ -18,11 +18,8 @@ from datetime import datetime
 from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.linear_model import Lasso, LogisticRegression, SGDClassifier, SGDRegressor
 
-from sklearn.preprocessing import StandardScaler
-from sklearn.multiclass import OneVsRestClassifier
 from sklearn.metrics import make_scorer, classification_report, confusion_matrix
 from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
-import pickle
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -379,6 +376,8 @@ class LinearFinanceModel(BaseEstimator):
         self.feature_importance_ = None
         self.best_alpha_ = None
         self.best_l1_ratio_ = None
+        self.cv_results_ = None
+        self.top_10_params_ = None
 
     def _get_model_params(self, alpha=None, l1_ratio=None, class_weight=None):
         """
@@ -444,6 +443,8 @@ class LinearFinanceModel(BaseEstimator):
         l1_ratio = l1_ratio or self.l1_ratio
 
         model_params = self._get_model_params(alpha, l1_ratio, class_weight)
+
+        logger.info(f"创建模型: {self.prediction_type}, 参数: {model_params}")
 
         if "classification" in self.prediction_type:
             model = SGDClassifier(**model_params)
@@ -1027,12 +1028,13 @@ def main():
     if os.path.exists(config.modeldir):
         shutil.rmtree(config.modeldir)  # 递归删除目录及其所有内容
     os.makedirs(config.modeldir)
-    for func in funcs:
-        # if True:  # 只运行一次
+    # for func in funcs:
+    if True:  # 只运行一次
         # 保存模型和结果
-        modeldir = config.modeldir + f"/lasso_finance_{func}"
-        os.makedirs(modeldir, exist_ok=True)
-        # modeldir = config.modeldir
+        # modeldir = config.modeldir + f"/lasso_finance_{func}"
+        # os.makedirs(modeldir, exist_ok=True)
+        modeldir = config.modeldir
+        func = "custom_signal_focused"  # 使用自定义信号聚焦评分函数
 
         # 加载数据
         data_loader = FactorDataLoader(
@@ -1073,7 +1075,7 @@ def main():
                 penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
                 alpha=0.02,  # 较小的正则化强度
                 l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
-                auto_tune=True,  # 启用自动调参
+                auto_tune=False,  # 启用自动调参
                 alpha_grid=np.logspace(-4, -1, 30),
                 l1_ratio_grid=[0.1, 0.5, 0.9],
                 max_iter=1000,
@@ -1095,6 +1097,7 @@ def main():
         X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
         logger.info(f"训练集大小: {X_all.shape}, 测试集大小: {X_test.shape}")
         logger.info(
+            f"训练集起始时间: {data['timestamp'].min()} 结束时间: {data['timestamp'].max()}"
             f"测试集起始时间: {data['test_data']['timestamp'].min()} 结束时间: {data['test_data']['timestamp'].max()}"
         )
 

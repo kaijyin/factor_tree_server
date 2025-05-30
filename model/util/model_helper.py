@@ -469,10 +469,13 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
     df["pnl_at_t"] = 0.0  # Net PnL from trades closed at this timestamp
     df["cost_at_t"] = 0.0  # Cost incurred from trades (open/close) at this timestamp
 
-    active_positions = (
-        []
-    )  # List of dicts: {id, direction, entry_price, entry_time, confidence}
+    # 替换原有的 active_positions = []
+    active_positions = {}  # 使用字典，key为position_id，value为position信息
     next_position_id = 0
+
+    # 辅助索引，用于快速按方向查找
+    long_positions = set()  # 存储多头仓位的ID
+    short_positions = set()  # 存储空头仓位的ID
 
     # 交易记录和统计用
     daily_trade_entries_log = []  # (time, price, direction, action, pnl_if_close)
@@ -533,8 +536,8 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
                 # Neutral signals typically don't open positions, so confidence check might be moot
 
         # 1. 检查现有持仓的平仓条件
-        positions_to_remove_indices = []
-        for idx, pos in enumerate(active_positions):
+        positions_to_close = []
+        for pos_id, pos in active_positions.items():
             holding_time = (current_time - pos["entry_time"]).total_seconds() / 60
 
             if pos["direction"] == 1:  # Long
@@ -566,7 +569,7 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
                 close_reason = "日内强制平仓"
 
             if close_this_position:
-                positions_to_remove_indices.append(idx)
+                positions_to_close.append(pos_id)
 
                 net_pnl_for_trade = gross_individual_return_rate - (
                     2 * transaction_cost
@@ -599,8 +602,13 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
                 )
                 last_overall_trade_action_time = current_time
 
-        for idx in sorted(positions_to_remove_indices, reverse=True):
-            del active_positions[idx]
+        for pos_id in positions_to_close:
+            pos = active_positions.pop(pos_id)  # O(1) 删除
+            # 从方向索引中删除
+            if pos["direction"] == 1:
+                long_positions.discard(pos_id)
+            else:
+                short_positions.discard(pos_id)
 
         # 2. 考虑开新仓（或加仓）
         attempt_open_new_trade = False
@@ -612,12 +620,12 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
             target_direction = current_signal_val
 
             # Filter active positions for the target_direction
-            positions_in_target_dir = [
-                p for p in active_positions if p["direction"] == target_direction
-            ]
+            positions_in_target_dir_ids = (
+                long_positions if target_direction == 1 else short_positions
+            )
 
             if (
-                not positions_in_target_dir
+                not positions_in_target_dir_ids
             ):  # No existing positions in target direction: Opening a new line
                 if (
                     last_overall_trade_action_time is None
@@ -628,10 +636,11 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
                     attempt_open_new_trade = True
             else:  # Existing positions in target direction: Potentially adding (加仓)
                 collective_entry_price_sum = sum(
-                    p["entry_price"] for p in positions_in_target_dir
+                    active_positions[pos_id]["entry_price"]
+                    for pos_id in positions_in_target_dir_ids
                 )
                 collective_avg_entry_price = collective_entry_price_sum / len(
-                    positions_in_target_dir
+                    positions_in_target_dir_ids
                 )
 
                 if target_direction == 1:  # Long
@@ -645,7 +654,8 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
 
                 if collective_current_gross_return_rate > config.min_additional_return:
                     last_entry_time_in_target_dir = max(
-                        p["entry_time"] for p in positions_in_target_dir
+                        active_positions[pos_id]["entry_time"]
+                        for pos_id in positions_in_target_dir_ids
                     )
                     if (
                         current_time - last_entry_time_in_target_dir
@@ -668,7 +678,12 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
                     "entry_time": current_time,
                     "confidence": current_signal_confidence,
                 }
-                active_positions.append(new_pos)
+                # 添加到主字典和方向索引
+                active_positions[next_position_id] = new_pos
+                if target_direction == 1:
+                    long_positions.add(next_position_id)
+                else:
+                    short_positions.add(next_position_id)
                 next_position_id += 1
 
                 current_t_cost += transaction_cost  # Cost for opening this position
@@ -680,12 +695,8 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
 
         # 更新DataFrame的当前行信息
         df.loc[i, "active_positions_count"] = len(active_positions)
-        df.loc[i, "long_positions_count"] = sum(
-            1 for p in active_positions if p["direction"] == 1
-        )
-        df.loc[i, "short_positions_count"] = sum(
-            1 for p in active_positions if p["direction"] == -1
-        )
+        df.loc[i, "long_positions_count"] = len(long_positions)
+        df.loc[i, "short_positions_count"] = len(short_positions)
         df.loc[i, "pnl_at_t"] = current_t_pnl
         df.loc[i, "cost_at_t"] = current_t_cost
 

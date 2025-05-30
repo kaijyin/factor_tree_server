@@ -163,6 +163,8 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
         train_symbols=config.train_symbols,
     )
 
+    evalueate_dir = model_dir + "/evaluation"
+
     # 准备模型评估数据
     eval_data = data_loader.prepare_eval_data(
         factors_to_use=used_factors,
@@ -188,17 +190,8 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
     trading_results = model.evaluate_trading(
         pred_df=evaluation_results["test_predictions"],
         transaction_cost=config.transaction_cost,
+        modeldir=evalueate_dir,
     )
-
-    # 如果需要绘制交易记录图
-    if draw_trades:
-        logger.info("生成交易记录图...")
-        trades_count = plot_daily_trades(
-            trading_results["stats_df"],
-            evaluation_results["test_predictions"],
-            output_dir=os.path.join(config.logdir, f"{model_type}_trades"),
-        )
-        logger.info(f"已生成 {trades_count} 张交易记录图")
 
     # 保存评估结果摘要
     evaluation_summary = {
@@ -226,7 +219,7 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
     }
 
     # 保存结果到JSON文件
-    output_file = os.path.join(config.logdir, f"{model_type}_validation_summary.json")
+    output_file = os.path.join(evalueate_dir, f"{model_type}_validation_summary.json")
     with open(output_file, "w") as f:
         json.dump(
             evaluation_summary,
