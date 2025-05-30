@@ -1073,8 +1073,8 @@ def main():
         if "classification" in prediction_type:
             model = LinearFinanceModel(
                 penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
-                alpha=0.02,  # 较小的正则化强度
-                l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
+                alpha=0.000001,  # 较小的正则化强度
+                l1_ratio=0.1,  # ElasticNet中L1占比较高，倾向于特征选择
                 auto_tune=False,  # 启用自动调参
                 alpha_grid=np.logspace(-4, -1, 30),
                 l1_ratio_grid=[0.1, 0.5, 0.9],

@@ -19,9 +19,7 @@ normalized_features_file_path = f"{repositorydir}/features/single_feature.csv"
 gen_normalized_features_file_path = (
     f"{repositorydir}/features/gen_normalized_features.csv"
 )
-
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
-
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
 # feature_file_path = f"{repositorydir}/features/features.csv"
 
@@ -74,7 +72,11 @@ market_type = "futures"  # 交易类型,futures或者spot
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
 timeserease_ic = True
 
-expression = "positive(ts_zscore(multiply(positive(subtract(0.1,ts_rank(@close,45))),positive(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),4)))),10000)-15)"
+expression = "multiply(positive(ts_max(@high,30)/(@close*1.03)-1),positive(ts_mean(@volume,5)/ts_mean(@volume,30)-1))"
+# expression = (
+#     "multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30))))/"
+#     "ts_std(multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),10000)"
+# )
 reason = "test"
 
 # 标准化时回看窗口大小
@@ -101,7 +103,7 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = False
+filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
@@ -157,12 +159,12 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "UNI/USDT",
+    "DOGE/USDT",
 ]
-target_symbol = "UNI/USDT"  # Target symbol for training
+target_symbol = "DOGE/USDT"  # Target symbol for training
 
 # 滚动训练的起始时间
-train_start_month = "202312"  # Start date
+train_start_month = "202212"  # Start date
 # 滚动训练的结束时间
 train_end_month = "202504"  # End date
 
@@ -180,8 +182,8 @@ meta_threshold = 0.5  # meta模型的阈值
 
 replace_nan_feature = True  # 是否替换nan特征值
 
-model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
-# model_feature_path = f"{repositorydir}/features/single_feature.csv"
+# model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
+model_feature_path = f"{repositorydir}/features/single_feature.csv"
 
 # 交易成本
 transaction_cost = 0.0005  # Transaction cost
@@ -194,7 +196,7 @@ min_return = 0.01
 min_returns = [0.01]  # 最低收益率限制列表
 # min_returns = [0.01]  # 最低收益率限制列表
 # Label信号发出到最大收益期间，允许的最大亏损限制
-max_loss = 0.01
+max_loss = 0.001
 
 binary_direction = "bull"  # 单向预测的label方向
 
