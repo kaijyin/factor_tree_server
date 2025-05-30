@@ -507,7 +507,7 @@ class FactorDataLoader:
         returns_df = self.load_target_returns(config.ret_frequency)
 
         if len(factor_df) != len(returns_df):
-            raise ValueError(
+            logger.warning(
                 f"因子数据和收益率数据长度不匹配: {len(factor_df)} vs {len(returns_df)}"
             )
 
@@ -672,6 +672,7 @@ class FactorDataLoader:
             data = {
                 "X_all": train_features,
                 "y_all": train_targets,
+                "timestamp": train_df["timestamp"].values,
                 "test_data": {
                     "X_test": test_features,
                     "y_test": test_targets,

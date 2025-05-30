@@ -319,9 +319,8 @@ class LinearFinanceModel(BaseEstimator):
         random_state=42,  # 随机数种子，确保结果可重现
         fit_intercept=True,  # 是否拟合截距项（偏置项），通常建议为True
         learning_rate="optimal",  # 学习率策略，'optimal'为自适应学习率
-        normalize_features=True,  # 是否标准化特征，对于金融数据通常有助于模型性能
         auto_tune=False,  # 是否启用自动超参数调优（网格搜索）
-        cv_folds=5,  # 交叉验证折数，用于自动调参时的模型评估
+        cv_folds=4,  # 交叉验证折数，用于自动调参时的模型评估
         alpha_grid=np.logspace(
             -3, -1, 10
         ),  # alpha参数搜索网格，auto_tune=True时使用，默认为对数空间[1e-4, 100]
@@ -334,6 +333,7 @@ class LinearFinanceModel(BaseEstimator):
         ],  # l1_ratio搜索网格，ElasticNet调参时使用，默认[0.1, 0.5, 0.7, 0.9]
         class_weight="balanced",  # 分类任务的类别权重策略：'balanced'自动平衡、None不加权、或自定义字典
         scoring_method="balanced_accuracy",  # 评分方法：'accuracy'、'f1'、'roc_auc'等，分类任务使用
+        class_bias=1,  # 类别偏移量，用于将标签从(-1,0,1)映射到(0,1,2)，默认1
         **kwargs,  # 其他传递给底层sklearn模型的参数
     ):
         """
@@ -348,7 +348,6 @@ class LinearFinanceModel(BaseEstimator):
             tol: 收敛容差
             random_state: 随机数种子
             fit_intercept: 是否拟合截距
-            normalize_features: 是否标准化特征
             auto_tune: 是否自动调参
             cv_folds: 交叉验证折数
             alpha_grid: alpha参数搜索网格
@@ -364,13 +363,13 @@ class LinearFinanceModel(BaseEstimator):
         self.random_state = random_state
         self.fit_intercept = fit_intercept
         self.learning_rate = learning_rate
-        self.normalize_features = normalize_features
         self.auto_tune = auto_tune
         self.cv_folds = cv_folds
         self.alpha_grid = alpha_grid
         self.l1_ratio_grid = l1_ratio_grid
         self.class_weight = class_weight
         self.scoring_method = scoring_method
+        self.class_bias = class_bias
         self.kwargs = kwargs
 
         # 模型相关属性
@@ -467,27 +466,27 @@ class LinearFinanceModel(BaseEstimator):
             # 只在预测时检查特征顺序，训练时不检查
             X = X[self.feature_names]
 
-        # 特征标准化
-        if self.normalize_features:
-            if fit_scaler:
-                self.scaler = StandardScaler()
-                X_scaled = self.scaler.fit_transform(X)
-            else:
-                if self.scaler is None:
-                    raise ValueError("标准化器未训练，请先调用fit()方法")
-                X_scaled = self.scaler.transform(X)
-
-            X_scaled = pd.DataFrame(X_scaled, columns=X.columns, index=X.index)
-            return X_scaled
-        else:
-            return X
+        return X
 
     def _tune_hyperparameters(self, X, y, class_weight):
         """使用时间序列交叉验证调优超参数"""
         logger.info(f"开始超参数调优... 正则化类型: {self.penalty}")
+        # 每轮训练样本数是测试样本数的4倍
+        sample_nums = len(X)
+
+        one_batch_test_size = sample_nums // (4 + self.cv_folds)
+        one_batch_train_size = 4 * one_batch_test_size
+        logger.info(
+            f"每轮训练样本数: {one_batch_train_size/1440}, 测试样本数: {one_batch_test_size/1440}"
+        )
 
         # 创建时间序列交叉验证器
-        tscv = TimeSeriesSplit(n_splits=self.cv_folds)
+        tscv = TimeSeriesSplit(
+            n_splits=self.cv_folds,
+            max_train_size=one_batch_train_size,
+            test_size=one_batch_test_size,
+            gap=0,
+        )
 
         # 创建基础模型
         base_model = self._create_model(class_weight=class_weight)
@@ -498,7 +497,7 @@ class LinearFinanceModel(BaseEstimator):
         # 如果是ElasticNet，还需要调优l1_ratio
         if self.penalty == "elasticnet":
             param_grid["l1_ratio"] = self.l1_ratio_grid
-        logger.info(f"参数网格: {param_grid}")
+        logger.info(f"参数网格: {param_grid} , 评分方法: {self.scoring_method}")
 
         if "classification" in self.prediction_type:
             # 根据指定的评分方法选择
@@ -508,7 +507,7 @@ class LinearFinanceModel(BaseEstimator):
             elif self.scoring_method == "custom_minority_f1":
                 # 使用自定义少数类F1评分
                 scorer = make_scorer(custom_minority_f1_score)
-            elif self.scoring_method == "custom_signal":
+            elif self.scoring_method == "custom_signal_focused":
                 # 使用自定义交易信号评分
                 scorer = make_scorer(custom_signal_focused_score)
             elif self.scoring_method == "custom_directional_precision":
@@ -545,6 +544,29 @@ class LinearFinanceModel(BaseEstimator):
         end_time = time.time()
         logger.info(f"网格搜索完成，耗时: {end_time - start_time:.2f} 秒")
 
+        # 获取所有结果并排序，找出前10个最佳参数组合
+        results_df = pd.DataFrame(grid_search.cv_results_)
+
+        self.cv_results_ = results_df
+
+        # 按测试分数降序排序
+        results_df = results_df.sort_values("mean_test_score", ascending=False)
+
+        # 获取前10个最佳参数组合
+        top_10_results = results_df.head(10)
+
+        logger.info("前10个最佳参数组合:")
+        for i, (idx, row) in enumerate(top_10_results.iterrows(), 1):
+            params_str = ", ".join([f"{k}: {v}" for k, v in row["params"].items()])
+            logger.info(
+                f"第{i}名: {params_str}, 分数: {row['mean_test_score']:.6f} (±{row['std_test_score']:.6f})"
+            )
+
+        # 保存详细结果到类属性中，供后续分析使用
+        self.top_10_params_ = top_10_results[
+            ["params", "mean_test_score", "std_test_score"]
+        ].to_dict("records")
+
         # 获取最佳参数
         self.best_alpha_ = grid_search.best_params_["alpha"]
 
@@ -577,33 +599,20 @@ class LinearFinanceModel(BaseEstimator):
 
         # 对分类问题，调整标签 (-1,0,1) -> (0,1,2)
         if is_classification:
-            # 获取标签的唯一值和范围
-            unique_labels = np.unique(y)
-            min_label = unique_labels.min()
-            max_label = unique_labels.max()
 
-            # 保存原始标签映射信息，用于预测时还原
-            self.label_min_ = min_label
-            self.label_max_ = max_label
-            self.unique_labels_ = unique_labels
-
-            # 将标签映射到从0开始的连续整数
-            # 例如：[-2, -1, 0, 1, 2] -> [0, 1, 2, 3, 4]
-            #      [0, 1] -> [0, 1]
-            #      [-1, 1] -> [0, 1]
-            y_mapped = y - min_label
+            y_mapped = y + self.class_bias  # 将标签从(-1,0,1)映射到(0,1,2)
 
             # 打印类别分布
             class_counts = np.bincount(y_mapped.astype(int))
             total_samples = len(y_mapped)
             class_distribution = {
-                i + min_label: count for i, count in enumerate(class_counts)
+                i + self.class_bias: count for i, count in enumerate(class_counts)
             }
             logger.info(f"类别分布: {class_distribution}")
 
             # 计算类别比例
             class_ratios = {
-                i + min_label: count / total_samples
+                i + self.class_bias: count / total_samples
                 for i, count in enumerate(class_counts)
             }
             logger.info(f"类别比例: {class_ratios}")
@@ -627,10 +636,9 @@ class LinearFinanceModel(BaseEstimator):
             #     effective_class_weight = class_weight_dict
 
             elif isinstance(self.class_weight, dict):
-                # 用户自定义权重，需要映射到 (0,1,2)
                 mapped_weights = {}
                 for orig_class, weight in self.class_weight.items():
-                    mapped_class = orig_class + 1  # -1->0, 0->1, 1->2
+                    mapped_class = orig_class + self.class_bias  # -1->0, 0->1, 1->2
                     mapped_weights[mapped_class] = weight
                 effective_class_weight = mapped_weights
 
@@ -716,7 +724,7 @@ class LinearFinanceModel(BaseEstimator):
         # 预测
         if "classification" in self.prediction_type:
             pred_class = self.model.predict(X_processed)
-            pred = pred_class - len(config.min_returns)
+            pred = pred_class - self.class_bias  # 将预测结果从(0,1,2)映射回(-1,0,1)
         else:
             # 回归任务直接预测值
             pred = self.model.predict(X_processed)
@@ -902,11 +910,6 @@ class LinearFinanceModel(BaseEstimator):
         model_path = os.path.join(model_dir, "linear_model.pkl")
         joblib.dump(self.model, model_path)
 
-        # 保存标准化器 - 使用joblib代替pickle
-        if self.scaler is not None:
-            scaler_path = os.path.join(model_dir, "scaler.pkl")
-            joblib.dump(self.scaler, scaler_path)
-
         # 保存模型元数据
         meta = {
             "prediction_type": self.prediction_type,
@@ -915,19 +918,26 @@ class LinearFinanceModel(BaseEstimator):
             "l1_ratio": self.l1_ratio,
             "best_alpha": self.best_alpha_,
             "best_l1_ratio": self.best_l1_ratio_,
+            "top_10_params": self.top_10_params_,
             "max_iter": self.max_iter,
             "tol": self.tol,
             "fit_intercept": self.fit_intercept,
-            "normalize_features": self.normalize_features,
             "auto_tune": self.auto_tune,
             "cv_folds": self.cv_folds,
             "class_weight": self.class_weight,
+            "class_bias": self.class_bias,
             "feature_names": self.feature_names,
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }
 
         with open(os.path.join(model_dir, "model_metadata.json"), "w") as f:
             json.dump(meta, f, indent=4)
+
+        if self.cv_results_ is not None:
+            # 保存交叉验证结果
+            self.cv_results_.to_csv(
+                os.path.join(model_dir, "cv_results.csv"), index=False
+            )
 
         # 保存特征重要性
         if self.feature_importance_ is not None:
@@ -961,10 +971,10 @@ class LinearFinanceModel(BaseEstimator):
             max_iter=meta["max_iter"],
             tol=meta["tol"],
             fit_intercept=meta["fit_intercept"],
-            normalize_features=meta["normalize_features"],
             auto_tune=meta["auto_tune"],
             cv_folds=meta["cv_folds"],
             class_weight=meta["class_weight"],
+            class_bias=meta["class_bias"],
         )
 
         # 恢复特征名称和最佳参数
@@ -974,19 +984,11 @@ class LinearFinanceModel(BaseEstimator):
 
         # 加载模型
         model_path = os.path.join(model_dir, "linear_model.pkl")
-        if not os.path.exists(model_path):
-            # 兼容旧版本文件名
-            model_path = os.path.join(model_dir, "lasso_model.pkl")
 
         if os.path.exists(model_path):
             model_instance.model = joblib.load(model_path)
         else:
             raise FileNotFoundError(f"模型文件不存在: {model_path}")
-
-        # 加载标准化器
-        scaler_path = os.path.join(model_dir, "scaler.pkl")
-        if os.path.exists(scaler_path):
-            model_instance.scaler = joblib.load(scaler_path)
 
         # 加载特征重要性
         importance_path = os.path.join(model_dir, "feature_importance.csv")
@@ -1009,31 +1011,17 @@ def main():
     import shutil
     from util.model_dataloader import FactorDataLoader
 
-    # if self.scoring_method == "custom_minority":
-    #     # 使用自定义少数类权重评分
-    #     scorer = make_scorer(custom_minority_weighted_score)
-    # elif self.scoring_method == "custom_minority_f1":
-    #     # 使用自定义少数类F1评分
-    #     scorer = make_scorer(custom_minority_f1_score)
-    # elif self.scoring_method == "custom_signal":
-    #     # 使用自定义交易信号评分
-    #     scorer = make_scorer(custom_signal_focused_score)
-    #     elif self.scoring_method == "directional_precision":
-    #     scorer = make_scorer(custom_directional_precision_score)
-    # elif self.scoring_method == "weighted_directional_precision":
-    #     scorer = make_scorer(custom_weighted_directional_precision_score)
-    # elif self.scoring_method == "weighted_directional_accuracy":
-    # else:
     funcs = [
-        "custom_signal_focused_score",
-        "custom_directional_precision_score",
-        "custom_weighted_directional_precision_score",
+        "custom_signal_focused",
+        "custom_directional_precision",
+        "custom_weighted_directional_precision",
+        "custom_weighted_directional_accuracy",
+        "custom_minority_f1",
+        "custom_minority_weighted",
         "f1_macro",
         "balanced_accuracy",
         "accuracy",
         "roc_auc",
-        "custom_minority_f1_score",
-        "custom_minority_weighted_score",
     ]
     # 删除并重新创建目录
     if os.path.exists(config.modeldir):
@@ -1085,16 +1073,13 @@ def main():
                 penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
                 alpha=0.02,  # 较小的正则化强度
                 l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
-                auto_tune=False,  # 启用自动调参
-                cv_folds=5,  # 交叉验证折数，用于自动调参时的模型评估
+                auto_tune=True,  # 启用自动调参
                 alpha_grid=np.logspace(-4, -1, 30),
                 l1_ratio_grid=[0.1, 0.5, 0.9],
-                normalize_features=False,
                 max_iter=1000,
                 class_weight="computed",  # 自动计算类别权重
-                # score_method=func,
+                scoring_method=func,
                 prediction_type=prediction_type,
-                # learning_rate="",  # 自适应学习率
             )
         else:
             model = LinearFinanceModel(
@@ -1103,7 +1088,6 @@ def main():
                 alpha=0.1,
                 l1_ratio=0.7,  # 均衡L1和L2
                 auto_tune=True,
-                normalize_features=False,
             )
 
         # 获取模型训练所需数据
@@ -1115,8 +1099,11 @@ def main():
         )
 
         # 训练模型
-        logger.info("开始训练LassoFinance模型...")
+        logger.info("开始训练LinearFinance模型...")
         model.fit(X_all, y_all)
+
+        # 保存模型和结果
+        model.save(model_dir=modeldir)
 
         # 评估模型
         evaluation_results = model.evaluate(
@@ -1134,9 +1121,6 @@ def main():
             modeldir=modeldir,
         )
 
-        # 保存模型和结果
-        model.save(model_dir=modeldir)
-
         # 分析特征重要性
         if model.feature_importance_ is not None:
             # 获取因子表达式映射
@@ -1148,12 +1132,12 @@ def main():
                 model=model,
                 feature_expressions=feature_expressions,
                 output_dir=modeldir,
-                model_name="lasso_finance",
+                model_name="linear_finance",
             )
 
         # 保存模型配置和结果摘要
         model_summary = {
-            "model_type": "LassoFinance",
+            "model_type": "LinearFinance",
             "prediction_type": prediction_type,
             "best_alpha": model.best_alpha_,
             "best_l1_ratio": (
@@ -1189,7 +1173,7 @@ def main():
             }
 
         # 保存结果摘要
-        with open(os.path.join(modeldir, "lasso_finance_summary.json"), "w") as f:
+        with open(os.path.join(modeldir, "linear_finance_summary.json"), "w") as f:
             # 使用自定义默认转换器处理NumPy类型
             json.dump(
                 model_summary,
@@ -1206,7 +1190,7 @@ def main():
                 ),
             )
 
-        logger.info("LassoFinance模型训练和评估完成!")
+        logger.info("LinearFinance模型训练和评估完成!")
 
         # return model, evaluation_results, trading_results
 

@@ -161,11 +161,15 @@ train_symbols = [
 ]
 target_symbol = "UNI/USDT"  # Target symbol for training
 
-# # 训练数据的结束时间
-train_start_month = "202312"  # Start date
-# 训练数据的结束时间
+# 滚动训练的起始时间
+train_start_month = "202212"  # Start date
+# 滚动训练的结束时间
 train_end_month = "202504"  # End date
 
+# 一次训练的batch大小
+# train_batch_months = 12
+# # 一次训练的测试集大小
+# test_batch_months = 12
 test_months = 4
 
 
@@ -180,7 +184,7 @@ model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv
 # model_feature_path = f"{repositorydir}/features/single_feature.csv"
 
 # 交易成本
-transaction_cost = 0.0002  # Transaction cost
+transaction_cost = 0.0005  # Transaction cost
 
 # 模型设计
 
