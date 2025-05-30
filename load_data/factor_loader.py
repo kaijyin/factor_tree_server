@@ -312,7 +312,7 @@ def get_factor_data_by_month(
         # 合并当月的所有因子数据
         month_df = month_dfs[0]
         for i in range(1, len(month_dfs)):
-            month_df = pd.merge(month_df, month_dfs[i], on="timestamp", how="outer")
+            month_df = pd.merge(month_df, month_dfs[i], on="timestamp", how="inner")
         logger.info(f"加载月份 {month} 的因子数据成功")
         return month_df
 

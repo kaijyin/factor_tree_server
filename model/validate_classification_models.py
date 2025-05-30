@@ -34,9 +34,6 @@ from util.model_helper import (
 )
 from util.model_dataloader import FactorDataLoader
 
-# 忽略警告
-warnings.filterwarnings("ignore", category=UserWarning)
-
 # 配置日志
 logging.basicConfig(
     level=logging.INFO,

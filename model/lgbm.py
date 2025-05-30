@@ -32,6 +32,7 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.FileHandler(f"{config.logdir}/lgbm_finance_training.log"),
+        logging.StreamHandler(),
     ],
 )
 logger = logging.getLogger(__name__)

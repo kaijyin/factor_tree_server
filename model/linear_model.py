@@ -716,7 +716,7 @@ class LinearFinanceModel(BaseEstimator):
         # 预测
         if "classification" in self.prediction_type:
             pred_class = self.model.predict(X_processed)
-            pred = pred_class + self.label_min_
+            pred = pred_class - len(config.min_returns)
         else:
             # 回归任务直接预测值
             pred = self.model.predict(X_processed)
@@ -1043,6 +1043,7 @@ def main():
         # if True:  # 只运行一次
         # 保存模型和结果
         modeldir = config.modeldir + f"/lasso_finance_{func}"
+        os.makedirs(modeldir, exist_ok=True)
         # modeldir = config.modeldir
 
         # 加载数据
@@ -1086,7 +1087,7 @@ def main():
                 l1_ratio=0.7,  # ElasticNet中L1占比较高，倾向于特征选择
                 auto_tune=False,  # 启用自动调参
                 cv_folds=5,  # 交叉验证折数，用于自动调参时的模型评估
-                alpha_grid=np.logspace(-4, -1, 20),
+                alpha_grid=np.logspace(-4, -1, 30),
                 l1_ratio_grid=[0.1, 0.5, 0.9],
                 normalize_features=False,
                 max_iter=1000,

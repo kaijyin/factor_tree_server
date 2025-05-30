@@ -822,7 +822,7 @@ def process_single_day(day_df, transaction_cost=0.0005):
     trade_results = []  # 记录每笔交易的结果
 
     only_long = config.only_direct == "long"
-    only_short = config.only_direct != "long"
+    only_short = config.only_direct == "short"
     trade_entries = []  # 每个元素为 (时间, 价格, 信号方向)
     # 遍历时间点模拟交易
     for i in range(len(df)):
@@ -1149,7 +1149,7 @@ def process_single_day2(day_df, transaction_cost=0.0005):
     trade_results = []  # 记录每笔交易的结果
 
     only_long = config.only_direct == "long"
-    only_short = config.only_direct != "long"
+    only_short = config.only_direct == "short"
     trade_entries = []  # 每个元素为 (时间, 价格, 信号方向)
 
     # 遍历时间点模拟交易

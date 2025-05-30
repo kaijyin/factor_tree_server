@@ -284,8 +284,6 @@ class FactorDataLoader:
                 if (
                     cache_data.get("factors") == factors_to_use
                     and cache_data.get("symbols") == self.train_symbols
-                    # and cache_data.get("start_date") == self.start_date
-                    # and cache_data.get("end_date") == self.end_date
                     and cache_data.get("start_month") == self.start_month
                     and cache_data.get("end_month") == self.end_month
                     and cache_data.get("frequency") == self.frequency
@@ -321,8 +319,6 @@ class FactorDataLoader:
         cache_data = {
             "factors": factors_to_use,
             "symbols": self.train_symbols,
-            # "start_date": self.start_date,
-            # "end_date": self.end_date,
             "start_month": self.start_month,
             "end_month": self.end_month,
             "frequency": self.frequency,
@@ -464,7 +460,7 @@ class FactorDataLoader:
             "end": self.end_month,
             "ret_freq": config.ret_frequency,
             "train_symbols": self.train_symbols,
-            "train_and_valid_size": config.train_and_valid_size,
+            "test_months": config.test_months,
             "freq": self.frequency,
             "factors": "_".join(factors_to_use) if factors_to_use else "all",
             "purpose": purpose,
@@ -620,19 +616,23 @@ class FactorDataLoader:
             return merged_df, feature_columns
 
         elif purpose == "model":
-            train_val_size = int(len(merged_df) * config.train_and_valid_size)
+            # 使用时间戳判断每条数据所属的月份，将数据集按月份划分
+            merged_df["month"] = merged_df["timestamp"].dt.strftime("%Y%m")
 
-            # 划分数据集
-            train_df = merged_df.iloc[:train_val_size]
-            test_df = merged_df.iloc[train_val_size:]
+            # 获取所有月份并排序
+            all_months = sorted(merged_df["month"].unique())
 
-            logger.info(f"训练集: {len(train_df)} 行,  测试集: {len(test_df)} 行")
-            logger.info(
-                f"训练集时间范围: {train_df['timestamp'].min()} - {train_df['timestamp'].max()}"
-            )
-            logger.info(
-                f"测试集时间范围: {test_df['timestamp'].min()} - {test_df['timestamp'].max()}"
-            )
+            # 确定测试集的月份（最后test_months个月）
+            test_months_list = all_months[-config.test_months :]
+            logger.info(f"测试集月份: {test_months_list}")
+
+            # 根据月份划分训练集和测试集
+            train_df = merged_df[~merged_df["month"].isin(test_months_list)]
+            test_df = merged_df[merged_df["month"].isin(test_months_list)]
+
+            # 删除辅助列
+            train_df = train_df.drop(columns=["month"])
+            test_df = test_df.drop(columns=["month"])
 
             # 准备特征和目标变量 - 目标变量现在是包含多种收益率的DataFrame
             train_features = train_df[feature_columns]

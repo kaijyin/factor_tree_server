@@ -37,6 +37,7 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.FileHandler(f"{config.logdir}/meta_labeling_training.log"),
+        logging.StreamHandler(),
     ],
 )
 logger = logging.getLogger(__name__)
