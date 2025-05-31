@@ -1024,17 +1024,13 @@ def main():
         "accuracy",
         "roc_auc",
     ]
-    # 删除并重新创建目录
-    if os.path.exists(config.modeldir):
-        shutil.rmtree(config.modeldir)  # 递归删除目录及其所有内容
-    os.makedirs(config.modeldir)
+    os.makedirs(config.modeldir, exist_ok=True)
     # for func in funcs:
     if True:  # 只运行一次
         # 保存模型和结果
-        # modeldir = config.modeldir + f"/lasso_finance_{func}"
-        # os.makedirs(modeldir, exist_ok=True)
-        modeldir = config.modeldir
+        time_seed = datetime.now().strftime("%Y%m%d_%H%M%S")
         func = "custom_signal_focused"  # 使用自定义信号聚焦评分函数
+        modeldir = config.modeldir + f"/lasso_finance_{func}_{time_seed}"
 
         # 加载数据
         data_loader = FactorDataLoader(
@@ -1072,9 +1068,9 @@ def main():
         # 创建对应类型的模型
         if "classification" in prediction_type:
             model = LinearFinanceModel(
-                penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
-                alpha=0.000001,  # 较小的正则化强度
-                l1_ratio=0.1,  # ElasticNet中L1占比较高，倾向于特征选择
+                penalty="l2",  # 可选择 'l1', 'l2', 'elasticnet'
+                alpha=0.01,  # 较小的正则化强度
+                l1_ratio=1,  # ElasticNet中L1占比较高，倾向于特征选择
                 auto_tune=False,  # 启用自动调参
                 alpha_grid=np.logspace(-4, -1, 30),
                 l1_ratio_grid=[0.1, 0.5, 0.9],

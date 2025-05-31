@@ -668,6 +668,8 @@ class LGBMFinanceModel(BaseEstimator):
             prediction_df=pred_df,
             transaction_cost=transaction_cost,
             outputdir=outputdir,
+            plot_trade_performance=True,
+            plot_daily_trade=False,
         )
 
         return trading_results
@@ -793,9 +795,6 @@ def main():
 
     # 保存模型和结果
     outputdir = config.modeldir + f"/lgbm_finance_{time_seed}"
-    # 删除并重新创建目录
-    # if os.path.exists(modeldir):
-    #     shutil.rmtree(modeldir)  # 递归删除目录及其所有内容
     os.makedirs(outputdir, exist_ok=True)  # 确保目录存在
 
     # 加载数据
@@ -836,21 +835,20 @@ def main():
     # 创建对应类型的模型
     if "classification" in prediction_type:
         model = LGBMFinanceClassifier(
-            early_stopping_rounds=50,
-            max_depth=8,
-            num_leaves=50,
-            reg_alpha=100,
-            reg_lambda=0.1,
+            early_stopping_rounds=None,
+            max_depth=4,
+            num_leaves=16,  # 金融数据建议：20-100之间
+            reg_alpha=0,
+            reg_lambda=0,
             random_state=config.random_state,  # 随机数种子，确保结果可重现和实验一致性
-            n_estimators=500,  # 决策树的数量，更多树通常提高精度但增加计算时间
-            learning_rate=0.03,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
-            min_child_samples=20,  # 叶节点最小样本数，防止过度分割和过拟合
-            subsample=0.8,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
-            colsample_bytree=0.8,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
+            n_estimators=50,  # 决策树的数量，更多树通常提高精度但增加计算时间
+            learning_rate=0.05,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
+            # min_child_samples=20,  # 叶节点最小样本数，防止过度分割和过拟合
+            subsample=1,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
+            colsample_bytree=1,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
             verbose=1,  # 训练过程详细程度：-1静默，0警告，1信息，>1调试
             max_bin=2048,  # 最大二进制分箱数，控制特征分箱精度
             class_bias=1,
-            # min_data_in_bin=3,  # 每个分箱的最小样本数，防止过拟合
         )
 
     # 获取模型训练所需数据

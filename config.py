@@ -159,9 +159,9 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "UNI/USDT",
+    "DOGE/USDT",
 ]
-target_symbol = "UNI/USDT"  # Target symbol for training
+target_symbol = "DOGE/USDT"  # Target symbol for training
 
 # 滚动训练的起始时间
 train_start_month = "202310"  # Start date
@@ -178,7 +178,7 @@ random_state = 42
 
 train_size = 0.8  # 训练集占比
 
-meta_threshold = 0.5  # meta模型的阈值
+meta_threshold = 0.6  # meta模型的阈值
 
 
 replace_nan_feature = True  # 是否替换nan特征值
@@ -187,14 +187,14 @@ model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv
 # model_feature_path = f"{repositorydir}/features/single_feature.csv"
 
 # 交易成本
-transaction_cost = 0.0005  # Transaction cost
+transaction_cost = 0.0001  # Transaction cost
 
 # 模型设计
 
 # 分类Label特征选取
 # Label信号的最低收益率限制
 min_return = 0.01
-min_returns = [0.005]  # 最低收益率限制列表
+min_returns = [0.01]  # 最低收益率限制列表
 # min_returns = [0.01]  # 最低收益率限制列表
 # Label信号发出到最大收益期间，允许的最大亏损限制
 max_loss = 0.01
@@ -208,8 +208,8 @@ binary_direction = "bull"  # 单向预测的label方向
 
 # 分类
 # 最小置信度
-min_probability = 0.55
-max_probability = 1
+min_probability = 0.38
+max_probability = 0.42
 use_strategy = "s3"  # 策略名称
 # 最少连续信号出现的次数
 min_signal_count = 1

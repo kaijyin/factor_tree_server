@@ -1,10 +1,13 @@
 import os
 import pandas as pd
 import numpy as np
+import matplotlib
+
+matplotlib.use("Agg")  # 使用非交互式后端
 import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 import seaborn as sns
 import logging
-from typing import List
 import sys
 import glob
 from tqdm import tqdm
@@ -17,7 +20,504 @@ import config
 logger = logging.getLogger(__name__)
 
 
+def analyze_confidence_accuracy2(df, output_dir=None):
+    """
+    分析模型在不同置信度区间的信号(-1 or 1)的平均正确率
+    按照信号数量等分为10个区间，每个区间包含10%的信号
+
+    Args:
+        df: 预测结果DataFrame，需包含predicted、actual、prob_class_0、prob_class_2列
+        output_dir: 输出目录，如果指定则保存结果和图表
+
+    Returns:
+        DataFrame: 包含各置信度区间分析数据
+    """
+
+    # 检查必要的列是否存在
+    required_cols = ["predicted", "actual", "prob_class_0", "prob_class_2"]
+    if not all(col in df.columns for col in required_cols):
+        logger.error(f"数据缺少必要列: {required_cols}")
+        return None
+
+    # 只选择有信号(-1或1)的行
+    signal_df = df[df["predicted"].isin([-1, 1])].copy()
+
+    #  根据预测信号选择对应的置信度
+    signal_df["confidence"] = signal_df.apply(
+        lambda row: (
+            row["prob_class_0"] if row["predicted"] == -1 else row["prob_class_2"]
+        ),
+        axis=1,
+    )
+
+    # 添加是否预测正确的列
+    signal_df["is_correct"] = signal_df["predicted"] == signal_df["actual"]
+
+    # 分别处理多头和空头信号
+    long_signals = signal_df[signal_df["predicted"] == 1].copy()
+    short_signals = signal_df[signal_df["predicted"] == -1].copy()
+
+    def analyze_signal_direction(signals_df, direction_name):
+        """分析单个方向的信号"""
+        if len(signals_df) == 0:
+            return pd.DataFrame()
+
+        # 按置信度排序
+        signals_df = signals_df.sort_values("confidence")
+
+        # 计算每个区间的大小（10%的信号数量）
+        total_signals = len(signals_df)
+        bin_size = total_signals // 100
+
+        stats = []
+        for i in range(100):
+            start_idx = i * bin_size
+            if i == 99:  # 最后一个区间包含所有剩余信号
+                end_idx = total_signals
+            else:
+                end_idx = (i + 1) * bin_size
+
+            bin_df = signals_df.iloc[start_idx:end_idx]
+
+            if len(bin_df) == 0:
+                continue
+
+            # 计算区间的置信度范围
+            min_conf = bin_df["confidence"].min()
+            max_conf = bin_df["confidence"].max()
+            avg_conf = bin_df["confidence"].mean()
+
+            # 计算正确率
+            correct_count = bin_df["is_correct"].sum()
+            total_count = len(bin_df)
+            accuracy = correct_count / total_count if total_count > 0 else 0
+
+            stats.append(
+                {
+                    "区间": f"第{i+1}组",
+                    "置信度范围": f"{min_conf:.3f}-{max_conf:.3f}",
+                    "平均置信度": avg_conf,
+                    "信号总数": total_count,
+                    "正确数": correct_count,
+                    "正确率": accuracy,
+                    "方向": direction_name,
+                }
+            )
+
+        return pd.DataFrame(stats)
+
+    # 分析多头和空头信号
+    long_stats = analyze_signal_direction(long_signals, "多头")
+    short_stats = analyze_signal_direction(short_signals, "空头")
+
+    # 合并结果
+    all_stats = []
+    if not long_stats.empty:
+        all_stats.append(long_stats)
+    if not short_stats.empty:
+        all_stats.append(short_stats)
+
+    if not all_stats:
+        logger.warning("没有足够的信号数据进行分析")
+        return None
+
+    result_df = pd.concat(all_stats, ignore_index=True)
+
+    # 打印结果
+    logger.info("\n置信度分组分析结果:")
+    for direction in ["多头", "空头"]:
+        direction_stats = result_df[result_df["方向"] == direction]
+        if not direction_stats.empty:
+            logger.info(f"\n{direction}信号分析:")
+            for _, row in direction_stats.iterrows():
+                logger.info(
+                    f"{row['区间']}: 置信度{row['置信度范围']}, "
+                    f"平均置信度{row['平均置信度']:.3f}, "
+                    f"信号数{row['信号总数']}, "
+                    f"正确率{row['正确率']:.2%}"
+                )
+
+    # 如果指定了输出目录，绘制图表
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+
+        # 保存CSV结果
+        csv_path = os.path.join(output_dir, "confidence_accuracy_by_deciles.csv")
+        result_df.to_csv(csv_path, index=False)
+
+        # 创建可视化图表
+        from matplotlib import rcParams
+
+        rcParams["font.family"] = "sans-serif"
+        rcParams["font.sans-serif"] = [
+            "Noto Sans CJK SC",
+            "WenQuanYi Micro Hei",
+            "Microsoft YaHei",
+        ]
+
+        # 创建上下两个子图
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 12))
+
+        # 多头信号图表
+        if not long_stats.empty:
+            bars1 = ax1.bar(
+                range(len(long_stats)),
+                long_stats["正确率"],
+                alpha=0.7,
+                color="green",
+                label="多头信号正确率",
+            )
+
+            # 添加数据标签
+            for i, (bar, row) in enumerate(zip(bars1, long_stats.itertuples())):
+                height = bar.get_height()
+                ax1.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    height + 0.02,
+                    f"{height:.2f}\n({row.信号总数}个)\n{row.平均置信度:.3f}",
+                    ha="center",
+                    va="bottom",
+                    fontsize=9,
+                )
+
+            ax1.set_title("多头信号在不同置信度组的预测准确率", fontsize=14)
+            ax1.set_xlabel("置信度分组 (按信号数量等分)", fontsize=12)
+            ax1.set_ylabel("正确率", fontsize=12)
+            ax1.set_xticks(range(len(long_stats)))
+            ax1.set_xticklabels([f"第{i+1}组\n(低→高)" for i in range(len(long_stats))])
+            ax1.set_ylim(0, 1.05)
+            ax1.axhline(
+                y=0.5, color="gray", linestyle="--", alpha=0.7, label="随机基准(50%)"
+            )
+            ax1.grid(True, linestyle="--", alpha=0.6)
+            ax1.legend()
+
+        # 空头信号图表
+        if not short_stats.empty:
+            bars2 = ax2.bar(
+                range(len(short_stats)),
+                short_stats["正确率"],
+                alpha=0.7,
+                color="red",
+                label="空头信号正确率",
+            )
+
+            # 添加数据标签
+            for i, (bar, row) in enumerate(zip(bars2, short_stats.itertuples())):
+                height = bar.get_height()
+                ax2.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    height + 0.02,
+                    f"{height:.2f}\n({row.信号总数}个)\n{row.平均置信度:.3f}",
+                    ha="center",
+                    va="bottom",
+                    fontsize=9,
+                )
+
+            ax2.set_title("空头信号在不同置信度组的预测准确率", fontsize=14)
+            ax2.set_xlabel("置信度分组 (按信号数量等分)", fontsize=12)
+            ax2.set_ylabel("正确率", fontsize=12)
+            ax2.set_xticks(range(len(short_stats)))
+            ax2.set_xticklabels(
+                [f"第{i+1}组\n(低→高)" for i in range(len(short_stats))]
+            )
+            ax2.set_ylim(0, 1.05)
+            ax2.axhline(
+                y=0.5, color="gray", linestyle="--", alpha=0.7, label="随机基准(50%)"
+            )
+            ax2.grid(True, linestyle="--", alpha=0.6)
+            ax2.legend()
+
+        plt.tight_layout()
+
+        # 保存图表
+        plt.savefig(
+            os.path.join(output_dir, "confidence_accuracy_deciles.png"), dpi=300
+        )
+        plt.close()
+
+        logger.info(f"置信度分组分析结果已保存到: {output_dir}")
+
+    return result_df
+
+
 def analyze_confidence_accuracy(df, output_dir=None):
+    """
+    分析模型在不同置信度区间的信号(-1 or 1)的平均正确率
+    空头和多头信号分开显示在上下两张图中
+
+    Args:
+        df: 预测结果DataFrame，需包含predicted、actual、prob_class_0、prob_class_2列
+        output_dir: 输出目录，如果指定则保存结果和图表
+
+    Returns:
+        DataFrame: 包含各置信度区间分析数据
+    """
+
+    # 检查必要的列是否存在
+    required_cols = [
+        "predicted",
+        "actual",
+        "actual_return",
+        "prob_class_0",
+        "prob_class_2",
+    ]
+    if not all(col in df.columns for col in required_cols):
+        logger.error(f"数据缺少必要列: {required_cols}")
+        return None
+
+    # 只选择有信号(-1或1)的行
+    signal_df = df[df["predicted"].isin([-1, 1])].copy()
+
+    # 添加置信度列 - 根据预测信号选择对应的置信度
+    signal_df["confidence"] = signal_df.apply(
+        lambda row: (
+            row["prob_class_0"] if row["predicted"] == -1 else row["prob_class_2"]
+        ),
+        axis=1,
+    )
+
+    # 修改正确率计算逻辑
+    def calculate_correct_prediction(row):
+        """
+        计算预测是否正确
+        规则：
+        1. 预测信号 = 实际信号：正确
+        2. 预测信号 != 实际信号且实际信号 = 0：
+           - 预测多头(1)且actual_return > 0：正确
+           - 预测空头(-1)且actual_return < 0：正确
+           - 其他情况：错误
+        3. 预测信号 != 实际信号且实际信号 != 0：错误
+        """
+        predicted = row["predicted"]
+        actual = row["actual"]
+        actual_return = row["actual_return"]
+
+        # 直接匹配
+        if predicted == actual:
+            return True
+
+        # 实际信号为0时，通过收益率判断
+        if actual == 0:
+            if predicted == 1 and actual_return > 0:  # 预测多头，实际有正收益
+                return True
+            elif predicted == -1 and actual_return < 0:  # 预测空头，实际有负收益
+                return True
+
+        # 其他情况都是错误
+        return False
+
+    # 应用正确率计算
+    signal_df["is_correct"] = signal_df.apply(calculate_correct_prediction, axis=1)
+
+    # 分别处理多头和空头信号
+    long_signals = signal_df[signal_df["predicted"] == 1].copy()
+    short_signals = signal_df[signal_df["predicted"] == -1].copy()
+
+    # 定义100个置信度区间，每个区间1%
+    bins = np.linspace(0, 1, 101)  # [0, 0.01, 0.02, ..., 1.0]
+    labels = [
+        f"{int(100*low)}-{int(100*high)}%" for low, high in zip(bins[:-1], bins[1:])
+    ]
+
+    def analyze_signal_direction(signals_df, direction_name):
+        """分析单个方向的信号"""
+        if len(signals_df) == 0:
+            return pd.DataFrame()
+
+        # 给每行数据分配置信度区间
+        signals_df["conf_bin"] = pd.cut(
+            signals_df["confidence"], bins=bins, labels=labels, include_lowest=True
+        )
+
+        # 按区间统计结果
+        stats = []
+        for conf_bin in labels:
+            bin_df = signals_df[signals_df["conf_bin"] == conf_bin]
+            total_count = len(bin_df)
+
+            if total_count == 0:
+                stats.append(
+                    {
+                        "置信度区间": conf_bin,
+                        "信号总数": 0,
+                        "正确率": float("nan"),
+                        "方向": direction_name,
+                    }
+                )
+                continue
+
+            # 计算正确率
+            correct_count = bin_df["is_correct"].sum()
+            accuracy = correct_count / total_count
+
+            stats.append(
+                {
+                    "置信度区间": conf_bin,
+                    "信号总数": total_count,
+                    "正确数": correct_count,
+                    "正确率": accuracy,
+                    "方向": direction_name,
+                }
+            )
+
+        return pd.DataFrame(stats)
+
+    # 分析多头和空头信号
+    long_stats = analyze_signal_direction(long_signals, "多头")
+    short_stats = analyze_signal_direction(short_signals, "空头")
+
+    # 合并结果
+    all_stats = []
+    if not long_stats.empty:
+        all_stats.append(long_stats)
+    if not short_stats.empty:
+        all_stats.append(short_stats)
+
+    if not all_stats:
+        logger.warning("没有足够的信号数据进行分析")
+        return None
+
+    result_df = pd.concat(all_stats, ignore_index=True)
+
+    # 打印结果
+    logger.info("\n置信度区间分析结果:")
+    for direction in ["多头", "空头"]:
+        direction_stats = result_df[result_df["方向"] == direction]
+        if not direction_stats.empty:
+            logger.info(f"\n{direction}信号分析:")
+            for _, row in direction_stats.iterrows():
+                if np.isnan(row["正确率"]):
+                    logger.info(f"{row['置信度区间']}: 无信号")
+                    continue
+                logger.info(
+                    f"{row['置信度区间']}: 总数={row['信号总数']}, "
+                    f"正确率={row['正确率']:.2%}"
+                )
+
+    # 如果指定了输出目录，绘制图表
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+
+        # 保存CSV结果
+        csv_path = os.path.join(output_dir, "confidence_accuracy_separate.csv")
+        result_df.to_csv(csv_path, index=False)
+
+        # 创建可视化图表
+        from matplotlib import rcParams
+
+        rcParams["font.family"] = "sans-serif"
+        rcParams["font.sans-serif"] = [
+            "Noto Sans CJK SC",
+            "WenQuanYi Micro Hei",
+            "Microsoft YaHei",
+        ]
+
+        # 创建上下两个子图
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(16, 12))
+
+        # 多头信号图表
+        if not long_stats.empty:
+            # 过滤掉没有信号的区间
+            long_data = long_stats[long_stats["信号总数"] > 0].copy()
+
+            if not long_data.empty:
+                bars1 = ax1.bar(
+                    range(len(long_data)),
+                    long_data["正确率"],
+                    alpha=0.7,
+                    color="green",
+                    label="多头信号正确率",
+                )
+
+                # 添加数据标签
+                for i, (bar, row) in enumerate(zip(bars1, long_data.itertuples())):
+                    height = bar.get_height()
+                    if not np.isnan(height):
+                        ax1.text(
+                            bar.get_x() + bar.get_width() / 2,
+                            height + 0.02,
+                            f"{height:.2f}\n({row.信号总数}个)",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                        )
+
+                ax1.set_title("多头信号在不同置信度区间的预测准确率", fontsize=14)
+                ax1.set_xlabel("置信度区间", fontsize=12)
+                ax1.set_ylabel("正确率", fontsize=12)
+                ax1.set_xticks(range(len(long_data)))
+                ax1.set_xticklabels(long_data["置信度区间"], rotation=45, ha="right")
+                ax1.set_ylim(0, 1.05)
+                ax1.axhline(
+                    y=0.5,
+                    color="gray",
+                    linestyle="--",
+                    alpha=0.7,
+                    label="随机基准(50%)",
+                )
+                ax1.grid(True, linestyle="--", alpha=0.6)
+                ax1.legend()
+
+        # 空头信号图表
+        if not short_stats.empty:
+            # 过滤掉没有信号的区间
+            short_data = short_stats[short_stats["信号总数"] > 0].copy()
+
+            if not short_data.empty:
+                bars2 = ax2.bar(
+                    range(len(short_data)),
+                    short_data["正确率"],
+                    alpha=0.7,
+                    color="red",
+                    label="空头信号正确率",
+                )
+
+                # 添加数据标签
+                for i, (bar, row) in enumerate(zip(bars2, short_data.itertuples())):
+                    height = bar.get_height()
+                    if not np.isnan(height):
+                        ax2.text(
+                            bar.get_x() + bar.get_width() / 2,
+                            height + 0.02,
+                            f"{height:.2f}\n({row.信号总数}个)",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                        )
+
+                ax2.set_title("空头信号在不同置信度区间的预测准确率", fontsize=14)
+                ax2.set_xlabel("置信度区间", fontsize=12)
+                ax2.set_ylabel("正确率", fontsize=12)
+                ax2.set_xticks(range(len(short_data)))
+                ax2.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
+                ax2.set_ylim(0, 1.05)
+                ax2.axhline(
+                    y=0.5,
+                    color="gray",
+                    linestyle="--",
+                    alpha=0.7,
+                    label="随机基准(50%)",
+                )
+                ax2.grid(True, linestyle="--", alpha=0.6)
+                ax2.legend()
+
+        plt.tight_layout()
+
+        # 保存图表
+        plt.savefig(
+            os.path.join(output_dir, "confidence_accuracy_separate.png"),
+            dpi=300,
+            bbox_inches="tight",
+        )
+        plt.close()
+
+        logger.info(f"置信度区间分析结果已保存到: {output_dir}")
+
+    return result_df
+
+
+def analyze_confidence_accuracy3(df, output_dir=None):
     """
     分析模型在不同置信度区间的信号(-1 or 1)的平均正确率
 
@@ -28,10 +528,6 @@ def analyze_confidence_accuracy(df, output_dir=None):
     Returns:
         DataFrame: 包含各置信度区间分析数据
     """
-    import numpy as np
-    import pandas as pd
-    import matplotlib.pyplot as plt
-    import os
 
     # 检查必要的列是否存在
     required_cols = ["predicted", "actual", "prob_class_0", "prob_class_2"]
@@ -1402,9 +1898,6 @@ def plot_daily_signals(df, output_dir="signal_days"):
         df: 包含预测结果的DataFrame，需包含timestamp, predicted, actual_close列
         output_dir: 保存图表的目录
     """
-    import matplotlib.pyplot as plt
-    import matplotlib.dates as mdates
-    import glob
 
     from matplotlib import rcParams
 
@@ -1517,12 +2010,6 @@ def plot_daily_trades(stats_df, prediction_df, output_dir="trade_days"):
         prediction_df: 包含预测和价格数据的DataFrame
         output_dir: 保存图表的目录
     """
-    import matplotlib.pyplot as plt
-    import matplotlib.dates as mdates
-    import glob
-    import os
-    import pandas as pd
-    import numpy as np
 
     from matplotlib import rcParams
 
@@ -1736,6 +2223,8 @@ def evaluate_daily_classification_trading_strategy(
     prediction_df,
     outputdir,
     transaction_cost=0.0005,
+    plot_daily_trade=True,
+    plot_trade_performance=True,
 ):
     """
     按天评估分类模型的交易策略，每天独立计算，不跨天持仓
@@ -1751,6 +2240,14 @@ def evaluate_daily_classification_trading_strategy(
 
     # 复制DataFrame以避免修改原始数据
     df = prediction_df.copy()
+
+    # 分析不同置信度的准确率
+    analyze_confidence_accuracy(
+        df, output_dir=os.path.join(outputdir, "confidence_analysis")
+    )
+    # analyze_confidence_accuracy2(
+    #     df, output_dir=os.path.join(outputdir, "confidence_analysis")
+    # )
 
     # 确保时间戳是datetime类型
     df["timestamp"] = pd.to_datetime(df["timestamp"])
@@ -1911,18 +2408,15 @@ def evaluate_daily_classification_trading_strategy(
             logger.info(f"{reason}: {stats['count']} 次 ({stats['percentage']:.1f}%)")
 
     # 绘制策略表现图表
-    _ = plot_strategy_performance(stats_df, outputdir)
+    if plot_trade_performance:
+        _ = plot_strategy_performance(stats_df, outputdir)
     # 绘制所有开仓记录图表
-    _ = plot_daily_trades(
-        stats_df=stats_df,
-        prediction_df=prediction_df,
-        output_dir=os.path.join(outputdir, "daily_trades"),
-    )
-
-    # 分析不同置信度的准确率
-    analyze_confidence_accuracy(
-        df, output_dir=os.path.join(outputdir, "confidence_analysis")
-    )
+    if plot_daily_trade:
+        _ = plot_daily_trades(
+            stats_df=stats_df,
+            prediction_df=prediction_df,
+            output_dir=os.path.join(outputdir, "daily_trades"),
+        )
 
     # 保存交易结果
     result_df.to_csv(

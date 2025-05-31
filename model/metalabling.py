@@ -864,11 +864,12 @@ def main():
     np.random.seed(42)
 
     # 导入所需模块
-    import shutil
     from util.model_dataloader import FactorDataLoader
 
+    time_seed = datetime.now().strftime("%Y%m%d_%H%M%S")
+
     # 保存模型和结果
-    outputdir = config.modeldir + "/meta_model"
+    outputdir = config.modeldir + f"/meta_model_{time_seed}"
     # 删除并重新创建目录
     # if os.path.exists(modeldir):
     #     shutil.rmtree(modeldir)  # 递归删除目录及其所有内容
