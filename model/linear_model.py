@@ -883,7 +883,7 @@ class LinearFinanceModel(BaseEstimator):
             trading_results = evaluate_daily_classification_trading_strategy(
                 prediction_df=pred_df,
                 transaction_cost=transaction_cost,
-                modeldir=modeldir,
+                outputdir=modeldir,
             )
         elif self.prediction_type == "regression":
             trading_results = evaluate_daily_regression_trading_strategy(

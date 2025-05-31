@@ -100,6 +100,7 @@ class LGBMFinanceModel(BaseEstimator):
         colsample_bytree=0.8,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
         reg_alpha=0.1,  # L1正则化强度，控制特征选择，值越大特征稀疏性越强
         reg_lambda=0.1,  # L2正则化强度，控制权重大小，防止过拟合
+        class_bias=1,
         verbose=1,  # 训练过程详细程度：-1静默，0警告，1信息，>1调试
         **kwargs,  # 其他传递给LightGBM的高级参数
     ):
@@ -135,6 +136,7 @@ class LGBMFinanceModel(BaseEstimator):
         self.colsample_bytree = colsample_bytree
         self.reg_alpha = reg_alpha
         self.reg_lambda = reg_lambda
+        self.class_bias = class_bias
         self.verbose = verbose
 
         # 其他关键参数
@@ -169,7 +171,7 @@ class LGBMFinanceModel(BaseEstimator):
             params.update(
                 {
                     "objective": "multiclass",
-                    "num_class": 3,  # 对应 -1, 0, 1
+                    "num_class": self.class_bias * 2 + 1,  # 对应 -1, 0, 1
                     "metric": "multi_logloss",
                     "is_unbalance": True,  # 不平衡数据集
                 }
@@ -243,7 +245,7 @@ class LGBMFinanceModel(BaseEstimator):
 
         # 对分类问题，调整标签 (-1,0,1) -> (0,1,2)
         if is_classification:
-            y_mapped = y + 1
+            y_mapped = y + self.class_bias
 
             # 如果没有提供样本权重，根据类别比例计算权重
             if sample_weight is None:
@@ -277,7 +279,7 @@ class LGBMFinanceModel(BaseEstimator):
         if eval_set is not None:
             X_val, y_val = eval_set[0]
             if is_classification:
-                y_val_mapped = y_val + 1
+                y_val_mapped = y_val + self.class_bias
             else:
                 y_val_mapped = y_val
 
@@ -343,7 +345,7 @@ class LGBMFinanceModel(BaseEstimator):
 
         # 对分类问题，调整标签 (-1,0,1) -> (0,1,2)
         if is_classification:
-            y_mapped = y + 1
+            y_mapped = y + self.class_bias
             # 样本权重逻辑保持不变...
         else:
             y_mapped = y.copy()
@@ -511,10 +513,10 @@ class LGBMFinanceModel(BaseEstimator):
             if len(raw_probs.shape) > 1 and raw_probs.shape[1] > 1:
                 pred_class = np.argmax(raw_probs, axis=1)
                 # 映射回原始值(-1, 0, 1)
-                pred = pred_class - 1
+                pred = pred_class - self.class_bias
             else:
                 # 直接映射回原始值
-                pred = raw_probs - 1
+                pred = raw_probs - self.class_bias
         else:
             # 回归任务直接预测值
             pred = self.model.predict(X)
@@ -554,16 +556,13 @@ class LGBMFinanceModel(BaseEstimator):
 
         return probs
 
-    def evaluate(self, X, y, actual_return=None, actual_close=None, timestamp=None):
+    def evaluate(self, X, y):
         """
         评估模型性能
 
         Args:
             X: 特征数据
             y: 真实标签
-            actual_return: 实际收益率
-            actual_close: 实际收盘价
-            timestamp: 时间戳
 
         Returns:
             评估结果字典
@@ -628,24 +627,16 @@ class LGBMFinanceModel(BaseEstimator):
             except Exception as e:
                 logger.warning(f"无法添加概率列: {e}")
 
-        # 添加实际回报和价格(如果提供)
-        if actual_return is not None:
-            test_predictions["actual_return"] = actual_return
-        if actual_close is not None:
-            test_predictions["actual_close"] = actual_close
-        if timestamp is not None:
-            test_predictions["timestamp"] = timestamp
-
         results["test_predictions"] = test_predictions
         return results
 
     def evaluate_trading(
         self,
         pred_df,
+        outputdir,
         actual_return=None,
         actual_close=None,
         timestamp=None,
-        threshold=0.0005,
         transaction_cost=0.0005,
     ):
         """
@@ -676,6 +667,7 @@ class LGBMFinanceModel(BaseEstimator):
         trading_results = evaluate_daily_classification_trading_strategy(
             prediction_df=pred_df,
             transaction_cost=transaction_cost,
+            outputdir=outputdir,
         )
 
         return trading_results
@@ -793,19 +785,18 @@ class LGBMFinanceClassifier(LGBMFinanceModel):
 
 def main():
     """主函数"""
-    # 设置随机种子
-    np.random.seed(42)
-
     # 导入所需模块
     import shutil
     from util.model_dataloader import FactorDataLoader
 
+    time_seed = datetime.now().strftime("%Y%m%d_%H%M%S")
+
     # 保存模型和结果
-    modeldir = config.modeldir
+    outputdir = config.modeldir + f"/lgbm_finance_{time_seed}"
     # 删除并重新创建目录
-    if os.path.exists(modeldir):
-        shutil.rmtree(modeldir)  # 递归删除目录及其所有内容
-    os.makedirs(modeldir)
+    # if os.path.exists(modeldir):
+    #     shutil.rmtree(modeldir)  # 递归删除目录及其所有内容
+    os.makedirs(outputdir, exist_ok=True)  # 确保目录存在
 
     # 加载数据
     data_loader = FactorDataLoader(
@@ -832,36 +823,33 @@ def main():
 
     # 设置预测类型和阈值
     prediction_type = "classification"  # 或 "regression"
-    classification_threshold = config.min_return  # 分类阈值
-    classification_tolerance = config.max_loss
 
     # 准备模型数据
     data = data_loader.prepare_model_data(
         factors_to_use=factors_to_use,
         target_symbol=config.target_symbol,
         prediction_type=prediction_type,
-        classification_threshold=classification_threshold,
-        classification_tolerance=classification_tolerance,
-        generate_features=True,
-        force_recache=True,
+        generate_features=False,
+        force_recache=False,
     )
 
     # 创建对应类型的模型
-    if prediction_type == "classification":
+    if "classification" in prediction_type:
         model = LGBMFinanceClassifier(
             early_stopping_rounds=50,
-            max_depth=5,
-            num_leaves=31,
-            reg_alpha=1,
+            max_depth=8,
+            num_leaves=50,
+            reg_alpha=100,
             reg_lambda=0.1,
-            random_state=42,  # 随机数种子，确保结果可重现和实验一致性
-            n_estimators=200,  # 决策树的数量，更多树通常提高精度但增加计算时间
-            learning_rate=0.1,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
+            random_state=config.random_state,  # 随机数种子，确保结果可重现和实验一致性
+            n_estimators=500,  # 决策树的数量，更多树通常提高精度但增加计算时间
+            learning_rate=0.03,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
             min_child_samples=20,  # 叶节点最小样本数，防止过度分割和过拟合
             subsample=0.8,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
             colsample_bytree=0.8,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
             verbose=1,  # 训练过程详细程度：-1静默，0警告，1信息，>1调试
-            max_bin=1024,  # 最大二进制分箱数，控制特征分箱精度
+            max_bin=2048,  # 最大二进制分箱数，控制特征分箱精度
+            class_bias=1,
             # min_data_in_bin=3,  # 每个分箱的最小样本数，防止过拟合
         )
 
@@ -871,6 +859,11 @@ def main():
     X_train, X_val = data_loader.split_train_val(X_all, val_size=1 - config.train_size)
     y_train, y_val = data_loader.split_train_val(y_all, val_size=1 - config.train_size)
     X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
+    logger.info(f"训练集大小: {X_all.shape}, 测试集大小: {X_test.shape}")
+    logger.info(
+        f"训练集起始时间: {data['timestamp'].min()} 结束时间: {data['timestamp'].max()}"
+        f"测试集起始时间: {data['test_data']['timestamp'].min()} 结束时间: {data['test_data']['timestamp'].max()}"
+    )
 
     # 训练模型
     logger.info("开始训练LGBMFinance模型...")
@@ -881,20 +874,20 @@ def main():
     evaluation_results = model.evaluate(
         X_test,
         y_test,
+    )
+
+    # 评估交易策略
+    trading_results = model.evaluate_trading(
+        transaction_cost=config.transaction_cost,
+        outputdir=outputdir,
+        pred_df=evaluation_results["test_predictions"],
         actual_return=data["test_data"]["actual_return"],
         actual_close=data["test_data"]["actual_close"],
         timestamp=data["test_data"]["timestamp"],
     )
 
-    # 评估交易策略
-    trading_results = model.evaluate_trading(
-        pred_df=evaluation_results["test_predictions"],
-        threshold=0.0005,
-        transaction_cost=0.0005,
-    )
-
     # 保存模型和结果
-    model.save(model_dir=modeldir)
+    model.save(model_dir=outputdir)
 
     # 分析特征重要性
     if model.feature_importance_ is not None:
@@ -906,7 +899,7 @@ def main():
         analyze_feature_importance(
             model=model,
             feature_expressions=feature_expressions,
-            output_dir=modeldir,
+            output_dir=outputdir,
             model_name="lgbm_finance",
         )
 
@@ -936,7 +929,7 @@ def main():
         }
 
     # 保存结果摘要
-    with open(os.path.join(modeldir, "lgbm_finance_summary.json"), "w") as f:
+    with open(os.path.join(outputdir, "lgbm_finance_summary.json"), "w") as f:
         # 使用自定义默认转换器处理NumPy类型
         json.dump(
             model_summary,

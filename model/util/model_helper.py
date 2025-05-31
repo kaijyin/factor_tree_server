@@ -1733,7 +1733,9 @@ def plot_daily_trades(stats_df, prediction_df, output_dir="trade_days"):
 
 
 def evaluate_daily_classification_trading_strategy(
-    prediction_df, transaction_cost=0.0005, modeldir=config.modeldir
+    prediction_df,
+    outputdir,
+    transaction_cost=0.0005,
 ):
     """
     按天评估分类模型的交易策略，每天独立计算，不跨天持仓
@@ -1909,28 +1911,28 @@ def evaluate_daily_classification_trading_strategy(
             logger.info(f"{reason}: {stats['count']} 次 ({stats['percentage']:.1f}%)")
 
     # 绘制策略表现图表
-    _ = plot_strategy_performance(stats_df, modeldir)
+    _ = plot_strategy_performance(stats_df, outputdir)
     # 绘制所有开仓记录图表
     _ = plot_daily_trades(
         stats_df=stats_df,
         prediction_df=prediction_df,
-        output_dir=os.path.join(modeldir, "daily_trades"),
+        output_dir=os.path.join(outputdir, "daily_trades"),
     )
 
     # 分析不同置信度的准确率
     analyze_confidence_accuracy(
-        df, output_dir=os.path.join(modeldir, "confidence_analysis")
+        df, output_dir=os.path.join(outputdir, "confidence_analysis")
     )
 
     # 保存交易结果
     result_df.to_csv(
-        os.path.join(modeldir, "daily_classification_trading_results.csv"),
+        os.path.join(outputdir, "daily_classification_trading_results.csv"),
         index=False,
     )
 
     # 保存每日统计结果
     stats_df.to_csv(
-        os.path.join(modeldir, "daily_classification_stats.csv"), index=False
+        os.path.join(outputdir, "daily_classification_stats.csv"), index=False
     )
 
     # 返回结果

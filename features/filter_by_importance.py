@@ -3,22 +3,23 @@ import pandas as pd
 
 # 读取文件
 def mark_unimportant_features():
-    print("开始读取文件...")
+    print("开始读取文件")
 
     # 读取特征重要性文件
-    importance_df = pd.read_csv("double_ensemble_feature_importance.csv")
+    importance_df = pd.read_csv("lgbm_finance_feature_importance.csv")
 
     # 读取因子列表文件
     features_df = pd.read_csv("normalized_filtered_features.csv")
     features_df["delete"] = True
 
     # 获取重要性为0的因子表达式
-    important_features = importance_df[importance_df["Importance"] > 200][
-        "Expression"
-    ].tolist()
+    # important_features = importance_df[importance_df["Importance"] > 200][
+    #     "Expression"
+    # ].tolist()
+    # print(f"找到 {len(important_features)} 个重要性>0的因子")
 
-    print(f"找到 {len(important_features)} 个重要性>0的因子")
-
+    importance_df_sorted = importance_df.sort_values("Importance", ascending=False)
+    important_features = importance_df_sorted.head(150)["Expression"].tolist()
     # 按照importance降序排列
 
     deleted_before = features_df["delete"].sum()
