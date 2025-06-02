@@ -243,8 +243,9 @@ def analyze_confidence_accuracy2(df, output_dir=None):
 
 def analyze_confidence_accuracy(df, output_dir=None):
     """
-    分析模型在不同置信度区间的信号(-1 or 1)的平均正确率
-    空头和多头信号分开显示在上下两张图中
+    分析模型在不同置信度区间的信号(-1 or 1)的平均正确率和平均收益率
+    空头和多头信号分别保存为独立的图表
+    新增：在每个置信度下分析预测信号的实际正确比例、预测为0的比例、预测相反的比例
 
     Args:
         df: 预测结果DataFrame，需包含predicted、actual、prob_class_0、prob_class_2列
@@ -307,8 +308,55 @@ def analyze_confidence_accuracy(df, output_dir=None):
         # 其他情况都是错误
         return False
 
-    # 应用正确率计算
+    # 计算模拟收益率的逻辑
+    def calculate_simulated_return(row):
+        """
+        计算模拟收益率
+        规则：
+        1. 预测信号 = 实际信号：收益率 = config.take_profit
+        2. 预测信号 != 实际信号且实际信号 = 0：收益率 = actual_return
+        3. 预测信号 != 实际信号且实际信号 != 0：收益率 = -config.max_drawdown
+        """
+        predicted = row["predicted"]
+        actual = row["actual"]
+        actual_return = row["actual_return"]
+
+        # 直接匹配：止盈
+        if predicted == actual:
+            return config.take_profit
+
+        # 实际信号为0：按实际收益率
+        if actual == 0:
+            if predicted == 1:
+                return actual_return
+            elif predicted == -1:
+                return -actual_return
+
+        # 其他情况：止损
+        return -config.max_drawdown
+
+    # 新增：计算预测结果分类
+    def classify_prediction_result(row):
+        """
+        分类预测结果：
+        1. correct: 预测正确
+        2. neutral: 实际为0（中性）
+        3. opposite: 预测相反
+        """
+        predicted = row["predicted"]
+        actual = row["actual"]
+
+        if predicted == actual:
+            return "correct"
+        elif actual == 0:
+            return "neutral"
+        else:
+            return "opposite"
+
+    # 应用计算函数
     signal_df["is_correct"] = signal_df.apply(calculate_correct_prediction, axis=1)
+    signal_df["simulated_return"] = signal_df.apply(calculate_simulated_return, axis=1)
+    signal_df["prediction_result"] = signal_df.apply(classify_prediction_result, axis=1)
 
     # 分别处理多头和空头信号
     long_signals = signal_df[signal_df["predicted"] == 1].copy()
@@ -342,6 +390,10 @@ def analyze_confidence_accuracy(df, output_dir=None):
                         "置信度区间": conf_bin,
                         "信号总数": 0,
                         "正确率": float("nan"),
+                        "平均收益率": float("nan"),
+                        "实际正确比例": float("nan"),
+                        "预测为0比例": float("nan"),
+                        "预测相反比例": float("nan"),
                         "方向": direction_name,
                     }
                 )
@@ -351,12 +403,25 @@ def analyze_confidence_accuracy(df, output_dir=None):
             correct_count = bin_df["is_correct"].sum()
             accuracy = correct_count / total_count
 
+            # 计算平均收益率
+            avg_return = bin_df["simulated_return"].mean()
+
+            # 新增：计算三种预测结果的比例
+            result_counts = bin_df["prediction_result"].value_counts()
+            correct_ratio = result_counts.get("correct", 0) / total_count
+            neutral_ratio = result_counts.get("neutral", 0) / total_count
+            opposite_ratio = result_counts.get("opposite", 0) / total_count
+
             stats.append(
                 {
                     "置信度区间": conf_bin,
                     "信号总数": total_count,
                     "正确数": correct_count,
                     "正确率": accuracy,
+                    "平均收益率": avg_return,
+                    "实际正确比例": correct_ratio,
+                    "预测为0比例": neutral_ratio,
+                    "预测相反比例": opposite_ratio,
                     "方向": direction_name,
                 }
             )
@@ -392,7 +457,11 @@ def analyze_confidence_accuracy(df, output_dir=None):
                     continue
                 logger.info(
                     f"{row['置信度区间']}: 总数={row['信号总数']}, "
-                    f"正确率={row['正确率']:.2%}"
+                    f"正确率={row['正确率']:.2%}, "
+                    f"平均收益率={row['平均收益率']:.4f}, "
+                    f"实际正确={row['实际正确比例']:.2%}, "
+                    f"预测为0={row['预测为0比例']:.2%}, "
+                    f"预测相反={row['预测相反比例']:.2%}"
                 )
 
     # 如果指定了输出目录，绘制图表
@@ -413,15 +482,16 @@ def analyze_confidence_accuracy(df, output_dir=None):
             "Microsoft YaHei",
         ]
 
-        # 创建上下两个子图
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(16, 12))
-
-        # 多头信号图表
+        # 创建多头信号图表
         if not long_stats.empty:
             # 过滤掉没有信号的区间
             long_data = long_stats[long_stats["信号总数"] > 0].copy()
 
             if not long_data.empty:
+                # 创建多头信号的4个子图
+                fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(20, 12))
+
+                # 正确率图表
                 bars1 = ax1.bar(
                     range(len(long_data)),
                     long_data["正确率"],
@@ -430,7 +500,6 @@ def analyze_confidence_accuracy(df, output_dir=None):
                     label="多头信号正确率",
                 )
 
-                # 添加数据标签
                 for i, (bar, row) in enumerate(zip(bars1, long_data.itertuples())):
                     height = bar.get_height()
                     if not np.isnan(height):
@@ -459,13 +528,147 @@ def analyze_confidence_accuracy(df, output_dir=None):
                 ax1.grid(True, linestyle="--", alpha=0.6)
                 ax1.legend()
 
-        # 空头信号图表
+                # 平均收益率图表
+                bars2 = ax2.bar(
+                    range(len(long_data)),
+                    long_data["平均收益率"],
+                    alpha=0.7,
+                    color="darkgreen",
+                    label="多头信号平均收益率",
+                )
+
+                for i, (bar, row) in enumerate(zip(bars2, long_data.itertuples())):
+                    height = bar.get_height()
+                    if not np.isnan(height):
+                        ax2.text(
+                            bar.get_x() + bar.get_width() / 2,
+                            height + 0.001,
+                            f"{height:.3f}",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                        )
+
+                ax2.set_title("多头信号在不同置信度区间的平均收益率", fontsize=14)
+                ax2.set_xlabel("置信度区间", fontsize=12)
+                ax2.set_ylabel("平均收益率", fontsize=12)
+                ax2.set_xticks(range(len(long_data)))
+                ax2.set_xticklabels(long_data["置信度区间"], rotation=45, ha="right")
+                ax2.axhline(
+                    y=0, color="gray", linestyle="--", alpha=0.7, label="盈亏平衡"
+                )
+                ax2.grid(True, linestyle="--", alpha=0.6)
+                ax2.legend()
+
+                # 预测结果分布图表
+                x = np.arange(len(long_data))
+                width = 0.25
+
+                bars3_1 = ax3.bar(
+                    x - width,
+                    long_data["实际正确比例"],
+                    width,
+                    alpha=0.7,
+                    color="green",
+                    label="实际正确",
+                )
+                bars3_2 = ax3.bar(
+                    x,
+                    long_data["预测为0比例"],
+                    width,
+                    alpha=0.7,
+                    color="gray",
+                    label="预测为0",
+                )
+                bars3_3 = ax3.bar(
+                    x + width,
+                    long_data["预测相反比例"],
+                    width,
+                    alpha=0.7,
+                    color="red",
+                    label="预测相反",
+                )
+
+                # 添加数据标签
+                for bars in [bars3_1, bars3_2, bars3_3]:
+                    for bar in bars:
+                        height = bar.get_height()
+                        if not np.isnan(height) and height > 0.05:
+                            ax3.text(
+                                bar.get_x() + bar.get_width() / 2,
+                                height + 0.01,
+                                f"{height:.2f}",
+                                ha="center",
+                                va="bottom",
+                                fontsize=7,
+                            )
+
+                ax3.set_title("多头信号预测结果分布", fontsize=14)
+                ax3.set_xlabel("置信度区间", fontsize=12)
+                ax3.set_ylabel("比例", fontsize=12)
+                ax3.set_xticks(x)
+                ax3.set_xticklabels(long_data["置信度区间"], rotation=45, ha="right")
+                ax3.set_ylim(0, 1.05)
+                ax3.grid(True, linestyle="--", alpha=0.6)
+                ax3.legend()
+
+                # 预测结果堆叠图
+                bottom1 = np.zeros(len(long_data))
+                bottom2 = long_data["实际正确比例"].values
+                bottom3 = bottom2 + long_data["预测为0比例"].values
+
+                ax4.bar(
+                    range(len(long_data)),
+                    long_data["实际正确比例"],
+                    alpha=0.7,
+                    color="green",
+                    label="实际正确",
+                )
+                ax4.bar(
+                    range(len(long_data)),
+                    long_data["预测为0比例"],
+                    bottom=bottom2,
+                    alpha=0.7,
+                    color="gray",
+                    label="预测为0",
+                )
+                ax4.bar(
+                    range(len(long_data)),
+                    long_data["预测相反比例"],
+                    bottom=bottom3,
+                    alpha=0.7,
+                    color="red",
+                    label="预测相反",
+                )
+
+                ax4.set_title("多头信号预测结果堆叠分布", fontsize=14)
+                ax4.set_xlabel("置信度区间", fontsize=12)
+                ax4.set_ylabel("累积比例", fontsize=12)
+                ax4.set_xticks(range(len(long_data)))
+                ax4.set_xticklabels(long_data["置信度区间"], rotation=45, ha="right")
+                ax4.set_ylim(0, 1.05)
+                ax4.grid(True, linestyle="--", alpha=0.6)
+                ax4.legend()
+
+                plt.tight_layout()
+                plt.savefig(
+                    os.path.join(output_dir, "confidence_accuracy_separate_long.png"),
+                    dpi=300,
+                    bbox_inches="tight",
+                )
+                plt.close()
+
+        # 创建空头信号图表
         if not short_stats.empty:
             # 过滤掉没有信号的区间
             short_data = short_stats[short_stats["信号总数"] > 0].copy()
 
             if not short_data.empty:
-                bars2 = ax2.bar(
+                # 创建空头信号的4个子图
+                fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(20, 12))
+
+                # 正确率图表
+                bars1 = ax1.bar(
                     range(len(short_data)),
                     short_data["正确率"],
                     alpha=0.7,
@@ -473,11 +676,10 @@ def analyze_confidence_accuracy(df, output_dir=None):
                     label="空头信号正确率",
                 )
 
-                # 添加数据标签
-                for i, (bar, row) in enumerate(zip(bars2, short_data.itertuples())):
+                for i, (bar, row) in enumerate(zip(bars1, short_data.itertuples())):
                     height = bar.get_height()
                     if not np.isnan(height):
-                        ax2.text(
+                        ax1.text(
                             bar.get_x() + bar.get_width() / 2,
                             height + 0.02,
                             f"{height:.2f}\n({row.信号总数}个)",
@@ -486,225 +688,151 @@ def analyze_confidence_accuracy(df, output_dir=None):
                             fontsize=8,
                         )
 
-                ax2.set_title("空头信号在不同置信度区间的预测准确率", fontsize=14)
-                ax2.set_xlabel("置信度区间", fontsize=12)
-                ax2.set_ylabel("正确率", fontsize=12)
-                ax2.set_xticks(range(len(short_data)))
-                ax2.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
-                ax2.set_ylim(0, 1.05)
-                ax2.axhline(
+                ax1.set_title("空头信号在不同置信度区间的预测准确率", fontsize=14)
+                ax1.set_xlabel("置信度区间", fontsize=12)
+                ax1.set_ylabel("正确率", fontsize=12)
+                ax1.set_xticks(range(len(short_data)))
+                ax1.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
+                ax1.set_ylim(0, 1.05)
+                ax1.axhline(
                     y=0.5,
                     color="gray",
                     linestyle="--",
                     alpha=0.7,
                     label="随机基准(50%)",
                 )
+                ax1.grid(True, linestyle="--", alpha=0.6)
+                ax1.legend()
+
+                # 平均收益率图表
+                bars2 = ax2.bar(
+                    range(len(short_data)),
+                    short_data["平均收益率"],
+                    alpha=0.7,
+                    color="darkred",
+                    label="空头信号平均收益率",
+                )
+
+                for i, (bar, row) in enumerate(zip(bars2, short_data.itertuples())):
+                    height = bar.get_height()
+                    if not np.isnan(height):
+                        ax2.text(
+                            bar.get_x() + bar.get_width() / 2,
+                            height + 0.001,
+                            f"{height:.3f}",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                        )
+
+                ax2.set_title("空头信号在不同置信度区间的平均收益率", fontsize=14)
+                ax2.set_xlabel("置信度区间", fontsize=12)
+                ax2.set_ylabel("平均收益率", fontsize=12)
+                ax2.set_xticks(range(len(short_data)))
+                ax2.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
+                ax2.axhline(
+                    y=0, color="gray", linestyle="--", alpha=0.7, label="盈亏平衡"
+                )
                 ax2.grid(True, linestyle="--", alpha=0.6)
                 ax2.legend()
 
-        plt.tight_layout()
+                # 预测结果分布图表
+                x = np.arange(len(short_data))
+                width = 0.25
 
-        # 保存图表
-        plt.savefig(
-            os.path.join(output_dir, "confidence_accuracy_separate.png"),
-            dpi=300,
-            bbox_inches="tight",
-        )
-        plt.close()
-
-        logger.info(f"置信度区间分析结果已保存到: {output_dir}")
-
-    return result_df
-
-
-def analyze_confidence_accuracy3(df, output_dir=None):
-    """
-    分析模型在不同置信度区间的信号(-1 or 1)的平均正确率
-
-    Args:
-        df: 预测结果DataFrame，需包含predicted、actual、prob_class_0、prob_class_2列
-        output_dir: 输出目录，如果指定则保存结果和图表
-
-    Returns:
-        DataFrame: 包含各置信度区间分析数据
-    """
-
-    # 检查必要的列是否存在
-    required_cols = ["predicted", "actual", "prob_class_0", "prob_class_2"]
-    if not all(col in df.columns for col in required_cols):
-        logger.error(f"数据缺少必要列: {required_cols}")
-        return None
-
-    # 只选择有信号(-1或1)的行
-    signal_df = df[df["predicted"].isin([-1, 1])].copy()
-
-    # 添加置信度列 - 根据预测信号选择对应的置信度
-    signal_df["confidence"] = signal_df.apply(
-        lambda row: (
-            row["prob_class_0"] if row["predicted"] == -1 else row["prob_class_2"]
-        ),
-        axis=1,
-    )
-
-    # 添加是否预测正确的列
-    signal_df["is_correct"] = signal_df["predicted"] == signal_df["actual"]
-
-    # 定义100个置信度区间，每个区间1%
-    bins = np.linspace(0, 1, 101)  # [0, 0.01, 0.02, ..., 1.0]
-    labels = [
-        f"{int(100*low)}-{int(100*high)}%" for low, high in zip(bins[:-1], bins[1:])
-    ]
-
-    # 给每行数据分配置信度区间
-    signal_df["conf_bin"] = pd.cut(
-        signal_df["confidence"], bins=bins, labels=labels, include_lowest=True
-    )
-
-    # 按区间统计结果
-    stats = []
-
-    # 遍历每个置信度区间
-    for conf_bin in labels:
-        bin_df = signal_df[signal_df["conf_bin"] == conf_bin]
-        total_count = len(bin_df)
-
-        if total_count == 0:
-            stats.append(
-                {
-                    "置信度区间": conf_bin,
-                    "信号总数": 0,
-                    "正确率": float("nan"),
-                    "多头信号数": 0,
-                    "多头正确率": float("nan"),
-                    "空头信号数": 0,
-                    "空头正确率": float("nan"),
-                }
-            )
-            continue
-
-        # 总体统计
-        correct_count = bin_df["is_correct"].sum()
-        accuracy = correct_count / total_count
-
-        # 多头信号统计
-        long_df = bin_df[bin_df["predicted"] == 1]
-        long_count = len(long_df)
-        long_accuracy = long_df["is_correct"].mean() if long_count > 0 else float("nan")
-
-        # 空头信号统计
-        short_df = bin_df[bin_df["predicted"] == -1]
-        short_count = len(short_df)
-        short_accuracy = (
-            short_df["is_correct"].mean() if short_count > 0 else float("nan")
-        )
-
-        stats.append(
-            {
-                "置信度区间": conf_bin,
-                "信号总数": total_count,
-                "正确率": accuracy,
-                "多头信号数": long_count,
-                "多头正确率": long_accuracy,
-                "空头信号数": short_count,
-                "空头正确率": short_accuracy,
-            }
-        )
-
-    # 创建结果数据框
-    result_df = pd.DataFrame(stats)
-    result_df = result_df.set_index("置信度区间")
-
-    # 打印表格结果
-    logger.info("\n不同置信度区间的信号准确率分析:")
-    for idx, row in result_df.iterrows():
-        if np.isnan(row["正确率"]):
-            logger.info(f"{idx}: 无信号")
-            continue
-
-        logger.info(
-            f"{idx}: 总数={row['信号总数']}, 正确率={row['正确率']:.2%} "
-            f"(多头={row['多头信号数']}个, 正确率={row['多头正确率']:.2%}; "
-            f"空头={row['空头信号数']}个, 正确率={row['空头正确率']:.2%})"
-        )
-
-    # 如果指定了输出目录，绘制图表
-    if output_dir:
-        os.makedirs(output_dir, exist_ok=True)
-
-        # 保存CSV结果
-        csv_path = os.path.join(output_dir, "confidence_accuracy.csv")
-        result_df.to_csv(csv_path)
-
-        # 创建可视化图表
-        from matplotlib import rcParams
-
-        rcParams["font.family"] = "sans-serif"
-        rcParams["font.sans-serif"] = [
-            "Noto Sans CJK SC",
-            "WenQuanYi Micro Hei",
-            "Microsoft YaHei",
-        ]
-
-        plt.figure(figsize=(14, 8))
-
-        # 绘制柱状图
-        ax = plt.subplot(111)
-        bars = ax.bar(
-            result_df.index,
-            result_df["正确率"],
-            alpha=0.7,
-            color="#1f77b4",
-            label="总体正确率",
-        )
-
-        # 添加多空信号正确率曲线
-        ax.plot(
-            result_df.index,
-            result_df["多头正确率"],
-            "go-",
-            linewidth=2,
-            label="多头信号正确率",
-        )
-        ax.plot(
-            result_df.index,
-            result_df["空头正确率"],
-            "ro-",
-            linewidth=2,
-            label="空头信号正确率",
-        )
-
-        # 添加随机基准线
-        ax.axhline(
-            y=0.5, color="gray", linestyle="--", alpha=0.7, label="随机基准(50%)"
-        )
-
-        # 添加数据标签
-        for i, bar in enumerate(bars):
-            height = bar.get_height()
-            if not np.isnan(height):
-                count = result_df["信号总数"].iloc[i]
-                ax.text(
-                    bar.get_x() + bar.get_width() / 2,
-                    height + 0.02,
-                    f"{height:.2f}\n({count}个)",
-                    ha="center",
-                    va="bottom",
-                    fontsize=9,
+                bars3_1 = ax3.bar(
+                    x - width,
+                    short_data["实际正确比例"],
+                    width,
+                    alpha=0.7,
+                    color="green",
+                    label="实际正确",
+                )
+                bars3_2 = ax3.bar(
+                    x,
+                    short_data["预测为0比例"],
+                    width,
+                    alpha=0.7,
+                    color="gray",
+                    label="预测为0",
+                )
+                bars3_3 = ax3.bar(
+                    x + width,
+                    short_data["预测相反比例"],
+                    width,
+                    alpha=0.7,
+                    color="red",
+                    label="预测相反",
                 )
 
-        # 设置图表样式
-        plt.title("不同置信度区间的信号预测准确率", fontsize=15)
-        plt.xlabel("置信度区间", fontsize=12)
-        plt.ylabel("正确率", fontsize=12)
-        plt.xticks(rotation=45)
-        plt.ylim(0, 1.05)
-        plt.grid(True, linestyle="--", alpha=0.6)
-        plt.legend(loc="best")
-        plt.tight_layout()
+                # 添加数据标签
+                for bars in [bars3_1, bars3_2, bars3_3]:
+                    for bar in bars:
+                        height = bar.get_height()
+                        if not np.isnan(height) and height > 0.05:
+                            ax3.text(
+                                bar.get_x() + bar.get_width() / 2,
+                                height + 0.01,
+                                f"{height:.2f}",
+                                ha="center",
+                                va="bottom",
+                                fontsize=7,
+                            )
 
-        # 保存图表
-        plt.savefig(os.path.join(output_dir, "confidence_accuracy.png"), dpi=300)
-        plt.close()
+                ax3.set_title("空头信号预测结果分布", fontsize=14)
+                ax3.set_xlabel("置信度区间", fontsize=12)
+                ax3.set_ylabel("比例", fontsize=12)
+                ax3.set_xticks(x)
+                ax3.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
+                ax3.set_ylim(0, 1.05)
+                ax3.grid(True, linestyle="--", alpha=0.6)
+                ax3.legend()
+
+                # 预测结果堆叠图
+                bottom1 = np.zeros(len(short_data))
+                bottom2 = short_data["实际正确比例"].values
+                bottom3 = bottom2 + short_data["预测为0比例"].values
+
+                ax4.bar(
+                    range(len(short_data)),
+                    short_data["实际正确比例"],
+                    alpha=0.7,
+                    color="green",
+                    label="实际正确",
+                )
+                ax4.bar(
+                    range(len(short_data)),
+                    short_data["预测为0比例"],
+                    bottom=bottom2,
+                    alpha=0.7,
+                    color="gray",
+                    label="预测为0",
+                )
+                ax4.bar(
+                    range(len(short_data)),
+                    short_data["预测相反比例"],
+                    bottom=bottom3,
+                    alpha=0.7,
+                    color="red",
+                    label="预测相反",
+                )
+
+                ax4.set_title("空头信号预测结果堆叠分布", fontsize=14)
+                ax4.set_xlabel("置信度区间", fontsize=12)
+                ax4.set_ylabel("累积比例", fontsize=12)
+                ax4.set_xticks(range(len(short_data)))
+                ax4.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
+                ax4.set_ylim(0, 1.05)
+                ax4.grid(True, linestyle="--", alpha=0.6)
+                ax4.legend()
+
+                plt.tight_layout()
+                plt.savefig(
+                    os.path.join(output_dir, "confidence_accuracy_separate_short.png"),
+                    dpi=300,
+                    bbox_inches="tight",
+                )
+                plt.close()
 
         logger.info(f"置信度区间分析结果已保存到: {output_dir}")
 

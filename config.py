@@ -159,9 +159,9 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "DOGE/USDT",
+    "UNI/USDT",
 ]
-target_symbol = "DOGE/USDT"  # Target symbol for training
+target_symbol = "UNI/USDT"  # Target symbol for training
 
 # 滚动训练的起始时间
 train_start_month = "202310"  # Start date
@@ -195,7 +195,6 @@ transaction_cost = 0.0001  # Transaction cost
 # Label信号的最低收益率限制
 min_return = 0.01
 min_returns = [0.01]  # 最低收益率限制列表
-# min_returns = [0.01]  # 最低收益率限制列表
 # Label信号发出到最大收益期间，允许的最大亏损限制
 max_loss = 0.01
 
@@ -208,8 +207,8 @@ binary_direction = "bull"  # 单向预测的label方向
 
 # 分类
 # 最小置信度
-min_probability = 0.38
-max_probability = 0.42
+min_probability = 0.47
+max_probability = 1
 use_strategy = "s3"  # 策略名称
 # 最少连续信号出现的次数
 min_signal_count = 1
@@ -225,7 +224,7 @@ min_signal_interval = 5
 # min_additional_return = min_return / 2
 min_additional_return = 0
 
-only_direct = "both"  # long short both
+only_direct = "long"  # long short both
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
@@ -238,10 +237,8 @@ take_profit = 0.01
 max_hold_time = 30  # 30 minutes
 # eval_start_date = "20250217"  # Start date
 # eval_end_date = "20250430"  # End date
-eval_start_month = "202501"  # Start date
+eval_start_month = "202410"  # Start date
 eval_end_month = "202504"  # End date
 
 modeldir = f"{repositorydir}/model/current_model"
-# modeldir = (
-#     f"{repositorydir}/model/valid_model/gen_feature_with_10min_and_30min"
-# )
+validatedir = "/home/yin/code/agent/factor_tree_server/model/current_model/lgbm_finance_20250531_231656"

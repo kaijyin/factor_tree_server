@@ -941,6 +941,7 @@ def main():
         "max_depth": 5,
         "learning_rate": 0.05,
         "n_estimators": 200,
+        "lambda": 1.0,
     }
 
     # 创建并训练元标签模型

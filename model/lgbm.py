@@ -101,6 +101,7 @@ class LGBMFinanceModel(BaseEstimator):
         reg_alpha=0.1,  # L1正则化强度，控制特征选择，值越大特征稀疏性越强
         reg_lambda=0.1,  # L2正则化强度，控制权重大小，防止过拟合
         class_bias=1,
+        max_bin=255,  # 最大分箱数，控制连续特征的分箱精度
         verbose=1,  # 训练过程详细程度：-1静默，0警告，1信息，>1调试
         **kwargs,  # 其他传递给LightGBM的高级参数
     ):
@@ -137,6 +138,7 @@ class LGBMFinanceModel(BaseEstimator):
         self.reg_alpha = reg_alpha
         self.reg_lambda = reg_lambda
         self.class_bias = class_bias
+        self.max_bin = max_bin  # 最大分箱数
         self.verbose = verbose
 
         # 其他关键参数
@@ -669,7 +671,7 @@ class LGBMFinanceModel(BaseEstimator):
             transaction_cost=transaction_cost,
             outputdir=outputdir,
             plot_trade_performance=True,
-            plot_daily_trade=False,
+            plot_daily_trade=True,
         )
 
         return trading_results
@@ -702,6 +704,8 @@ class LGBMFinanceModel(BaseEstimator):
             "colsample_bytree": self.colsample_bytree,
             "reg_alpha": self.reg_alpha,
             "reg_lambda": self.reg_lambda,
+            "max_bin": self.max_bin,
+            "class_bias": self.class_bias,
             "feature_names": self.feature_names,
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }
@@ -735,7 +739,6 @@ class LGBMFinanceModel(BaseEstimator):
         # 创建模型实例
         model_instance = cls(
             prediction_type=meta["prediction_type"],
-            epochs=meta["epochs"],
             n_estimators=meta["n_estimators"],
             learning_rate=meta["learning_rate"],
             num_leaves=meta["num_leaves"],
@@ -745,6 +748,8 @@ class LGBMFinanceModel(BaseEstimator):
             colsample_bytree=meta["colsample_bytree"],
             reg_alpha=meta["reg_alpha"],
             reg_lambda=meta["reg_lambda"],
+            max_bin=meta["max_bin"],
+            class_bias=meta["class_bias"],
         )
 
         # 恢复特征名称
@@ -835,17 +840,17 @@ def main():
     # 创建对应类型的模型
     if "classification" in prediction_type:
         model = LGBMFinanceClassifier(
-            early_stopping_rounds=None,
-            max_depth=4,
-            num_leaves=16,  # 金融数据建议：20-100之间
-            reg_alpha=0,
-            reg_lambda=0,
+            early_stopping_rounds=50,
+            max_depth=8,
+            num_leaves=50,  # 金融数据建议：20-100之间
+            reg_alpha=10,
+            reg_lambda=10,
             random_state=config.random_state,  # 随机数种子，确保结果可重现和实验一致性
-            n_estimators=50,  # 决策树的数量，更多树通常提高精度但增加计算时间
+            n_estimators=400,  # 决策树的数量，更多树通常提高精度但增加计算时间
             learning_rate=0.05,  # 学习率/步长，控制每次迭代的权重更新幅度，影响收敛速度
-            # min_child_samples=20,  # 叶节点最小样本数，防止过度分割和过拟合
-            subsample=1,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
-            colsample_bytree=1,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
+            min_child_samples=50,  # 叶节点最小样本数，防止过度分割和过拟合
+            subsample=0.9,  # 样本采样比例(0-1)，每次训练使用的样本百分比，提高泛化能力
+            colsample_bytree=0.9,  # 特征采样比例(0-1)，每棵树使用的特征百分比，增强模型鲁棒性
             verbose=1,  # 训练过程详细程度：-1静默，0警告，1信息，>1调试
             max_bin=2048,  # 最大二进制分箱数，控制特征分箱精度
             class_bias=1,
@@ -868,6 +873,9 @@ def main():
     model.fit(X_train, y_train, eval_set=[(X_val, y_val)])
     # model.fit2(X_all, y_all)
 
+    # 保存模型和结果
+    model.save(model_dir=outputdir)
+
     # 评估模型
     evaluation_results = model.evaluate(
         X_test,
@@ -883,9 +891,6 @@ def main():
         actual_close=data["test_data"]["actual_close"],
         timestamp=data["test_data"]["timestamp"],
     )
-
-    # 保存模型和结果
-    model.save(model_dir=outputdir)
 
     # 分析特征重要性
     if model.feature_importance_ is not None:

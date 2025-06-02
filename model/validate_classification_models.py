@@ -180,9 +180,6 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
     evaluation_results = model.evaluate(
         X_eval,
         y_eval,
-        actual_return=eval_data["actual_return"],
-        actual_close=eval_data["actual_close"],
-        timestamp=eval_data["timestamp"],
     )
 
     # 评估交易策略
@@ -190,7 +187,10 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
     trading_results = model.evaluate_trading(
         pred_df=evaluation_results["test_predictions"],
         transaction_cost=config.transaction_cost,
-        modeldir=evalueate_dir,
+        outputdir=evalueate_dir,
+        actual_return=eval_data["actual_return"],
+        actual_close=eval_data["actual_close"],
+        timestamp=eval_data["timestamp"],
     )
 
     # 保存评估结果摘要
@@ -244,8 +244,8 @@ def evaluate_model_trading(model_type, model=None, model_dir=None, draw_trades=F
 def main():
 
     trading_results, evaluation_results, evaluation_summary = evaluate_model_trading(
-        model_type="linear",
-        model_dir=config.modeldir,
+        model_type="lgbm",
+        model_dir=config.validatedir,
         draw_trades=False,
     )
 

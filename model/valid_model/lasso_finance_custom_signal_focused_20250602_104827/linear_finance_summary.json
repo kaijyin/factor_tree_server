@@ -1,0 +1,24 @@
+{
+    "model_type": "LinearFinance",
+    "prediction_type": "multi_classification",
+    "best_alpha": null,
+    "best_l1_ratio": null,
+    "trading_results": {
+        "total_trades": 265,
+        "win_ratio": 52.45283018867924,
+        "avg_win": 0.010774675570899606,
+        "avg_loss": -0.010836804843931479,
+        "profit_factor": 1.096849912722985,
+        "strategy_return": 0.21415651222870968,
+        "max_drawdown": -0.2785984460998969,
+        "sharpe_ratio": 0.8637095567329219,
+        "max_capital_loss": -0.04717093606552247,
+        "max_capital_gain": 0.46906519611566133,
+        "cumulative_return": 0.11871043227033451
+    },
+    "timestamp": "2025-06-02 10:52:38",
+    "performance": {
+        "accuracy": 0.729988533988534,
+        "confusion_matrix": "[[  4722  31926   2609]\n [  6583 215116   3938]\n [  4681  32684   2991]]"
+    }
+}
