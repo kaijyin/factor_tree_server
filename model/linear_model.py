@@ -8,6 +8,7 @@ LassoFinanceModel - Lasso线性模型实现
 
 import os
 import sys
+import shutil
 import numpy as np
 import pandas as pd
 import json
@@ -911,6 +912,19 @@ class LinearFinanceModel(BaseEstimator):
         model_path = os.path.join(model_dir, "linear_model.pkl")
         joblib.dump(self.model, model_path)
 
+        # 拷贝config.py文件到模型目录
+        try:
+            # 获取config.py的路径（假设它在项目根目录）
+            config_source = os.path.join(
+                config.repositorydir,
+                "config.py",
+            )
+            config_dest = os.path.join(model_dir, "config.py")
+            shutil.copy2(config_source, config_dest)
+            logger.info(f"已将config.py拷贝到: {config_dest}")
+        except Exception as e:
+            logger.warning(f"拷贝config.py失败: {e}")
+
         # 保存模型元数据
         meta = {
             "prediction_type": self.prediction_type,
@@ -1074,7 +1088,7 @@ def main():
                 auto_tune=False,  # 启用自动调参
                 alpha_grid=np.logspace(-4, -1, 30),
                 l1_ratio_grid=[0.1, 0.5, 0.9],
-                max_iter=1000,
+                max_iter=2000,
                 class_weight="computed",  # 自动计算类别权重
                 scoring_method=func,
                 prediction_type=prediction_type,
