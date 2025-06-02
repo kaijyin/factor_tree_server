@@ -159,9 +159,9 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "UNI/USDT",
+    "AVAX/USDT",
 ]
-target_symbol = "UNI/USDT"  # Target symbol for training
+target_symbol = "AVAX/USDT"  # Target symbol for training
 
 # 滚动训练的起始时间
 train_start_month = "202310"  # Start date
@@ -187,16 +187,16 @@ model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv
 # model_feature_path = f"{repositorydir}/features/single_feature.csv"
 
 # 交易成本
-transaction_cost = 0.0001  # Transaction cost
+transaction_cost = 0.0002  # Transaction cost
 
 # 模型设计
 
 # 分类Label特征选取
 # Label信号的最低收益率限制
-min_return = 0.01
-min_returns = [0.01]  # 最低收益率限制列表
+min_return = 0.015
+min_returns = [0.015]  # 最低收益率限制列表
 # Label信号发出到最大收益期间，允许的最大亏损限制
-max_loss = 0.01
+max_loss = 0.015
 
 binary_direction = "bull"  # 单向预测的label方向
 
@@ -207,7 +207,7 @@ binary_direction = "bull"  # 单向预测的label方向
 
 # 分类
 # 最小置信度
-min_probability = 0.47
+min_probability = 0.44
 max_probability = 1
 use_strategy = "s3"  # 策略名称
 # 最少连续信号出现的次数
@@ -228,10 +228,10 @@ only_direct = "long"  # long short both
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.01
+max_drawdown = 0.015
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
-take_profit = 0.01
+take_profit = 0.015
 
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
