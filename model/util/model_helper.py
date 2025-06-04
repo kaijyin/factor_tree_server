@@ -1086,6 +1086,49 @@ def process_single_day_hybrid(day_df, transaction_cost=0.0005):
     df["timestamp"] = pd.to_datetime(df["timestamp"])
     df = df.reset_index(drop=True)
 
+    # 检查是否所有预测都为0，如果是则跳过
+    if (df["predicted"] == 0).all():
+        logger.info(f"跳过日期 {df['timestamp'].dt.date.iloc[0]}：所有预测都为0")
+
+        # 初始化输出列
+        df["active_positions_count"] = 0
+        df["long_positions_count"] = 0
+        df["short_positions_count"] = 0
+        df["pnl_at_t"] = 0.0
+        df["cost_at_t"] = 0.0
+
+        # 计算基准收益
+        df["period_return_benchmark"] = (
+            df["actual_close"].pct_change(fill_method=None).fillna(0)
+        )
+        df["cum_actual_benchmark"] = (1 + df["period_return_benchmark"]).cumprod() - 1
+        benchmark_return_for_day = (
+            df["cum_actual_benchmark"].iloc[-1] if len(df) > 0 else 0
+        )
+
+        # 返回空交易统计
+        stats = {
+            "date": df["timestamp"].dt.date.iloc[0],
+            "total_trades": 0,
+            "win_trades": 0,
+            "loss_trades": 0,
+            "avg_win": 0,
+            "avg_loss": 0,
+            "daily_return": 0,
+            "benchmark_return": benchmark_return_for_day,
+            "trade_entries": [],
+            "signal_0_count": len(df),
+            "signal_1_count": 0,
+            "signal_2_count": 0,
+            "max_positions": 0,
+            "max_long_positions": 0,
+            "max_short_positions": 0,
+            "avg_correct_signal_confidence": 0.0,
+            "avg_signal_confidence": 0.0,
+            "correct_confidence_ratio": 0.0,
+        }
+
+        return df, stats
     # 初始化输出列
     df["active_positions_count"] = 0
     df["long_positions_count"] = 0
