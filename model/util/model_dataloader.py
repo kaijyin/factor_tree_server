@@ -763,6 +763,10 @@ class FactorDataLoader:
         if prediction_type == "regression":
             # 回归：直接返回目标收益率
             return next_returns
+        elif prediction_type == "binary":
+            # 直接二分类,将收益率大于0的标记为1，小于等于0的标记为0
+            labels = np.where(next_returns > 0, 1, 0)
+            return labels
 
         elif (
             prediction_type == "triple_classification"
@@ -977,6 +981,8 @@ class FactorDataLoader:
         # "binary_multi_classification":二分类多层次分类，要求目标收益在上届min_returns数组分层，每一层单独一个类别，且所有情况的损失低于max_loss,
         # 但根据binary_direction="bull"或"bear"只预测正向或负向
         # "regression":回归，要求预测目标收益的具体数值,直接返回目标收益率序列即可
+
+        # "binary"
 
         merged_data = self.prepare_merged_data(
             factors_to_use=factors_to_use,

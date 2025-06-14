@@ -241,6 +241,809 @@ def analyze_confidence_accuracy2(df, output_dir=None):
     return result_df
 
 
+def process_single_day_binary2(day_df, transaction_cost=0.0005):
+    """
+    处理单天的二分类交易数据，信号为1表示多头，信号为0表示空头
+    置信度超过阈值就朝预测方向开仓，持仓30分钟自动平仓，不设置止盈止损
+
+    新增限制条件：
+    1. 开仓时间间隔要超过min_signal_interval
+    2. 加仓要求当前持仓盈利大于min_additional_return
+
+    Args:
+        day_df: 单天的DataFrame数据
+        transaction_cost: 交易成本（单边）
+
+    Returns:
+        处理后的当天结果DataFrame和交易统计信息
+    """
+    # 复制DataFrame以避免修改原始数据
+    df = day_df.copy()
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    df = df.reset_index(drop=True)
+
+    # 初始化列
+    df["active_positions"] = 0  # 活跃仓位数量
+    df["trade_return"] = 0.0  # 该时间点的交易收益率
+    df["trade_cost"] = 0.0  # 该时间点的交易成本
+    df["signal_confidence"] = 0.0  # 信号置信度
+
+    # 活跃仓位列表，每个仓位是一个字典
+    active_positions = []
+
+    # 用于统计的变量
+    total_closed_positions = 0
+    total_winning_trades = 0
+    total_losing_trades = 0
+    winning_returns = []
+    losing_returns = []
+
+    long_signals = 0  # 做多信号计数
+    short_signals = 0  # 做空信号计数
+
+    trade_entries = []  # 记录交易记录: (时间, 价格, 信号方向, 动作, 收益率)
+
+    # 新增：记录最后一次交易时间，用于控制开仓间隔
+    last_trade_time = None
+
+    # 遍历时间点模拟交易
+    for i in range(len(df)):
+        current_time = df.iloc[i]["timestamp"]
+        current_price = df.iloc[i]["actual_close"]
+        signal = df.iloc[i]["predicted"]  # 1=做多, 0=做空
+
+        # 统计信号
+        if signal == 1:
+            long_signals += 1
+        elif signal == 0:
+            short_signals += 1
+
+        # 检查置信度是否达到阈值
+        has_confidence = True
+        current_confidence = 0.0
+
+        if "prob_negative" in df.columns and "prob_positive" in df.columns:
+            prob_negative = df.iloc[i]["prob_negative"]  # 做空概率
+            prob_positive = df.iloc[i]["prob_positive"]  # 做多概率
+
+            if signal == 0:  # 做空信号
+                current_confidence = prob_negative
+                if (
+                    prob_negative < config.min_probability
+                    or prob_negative > config.max_probability
+                ):
+                    has_confidence = False
+            else:  # 做多信号
+                current_confidence = prob_positive
+                if (
+                    prob_positive < config.min_probability
+                    or prob_positive > config.max_probability
+                ):
+                    has_confidence = False
+
+            df.loc[i, "signal_confidence"] = current_confidence
+
+        # 1. 检查信号是否可以开仓
+        if has_confidence:
+            # 根据信号方向确定仓位方向
+            position_direction = 1 if signal == 1 else -1
+
+            # 检查是否已有相同方向的仓位
+            same_direction_positions = [
+                pos
+                for pos in active_positions
+                if pos["direction"] == position_direction
+            ]
+
+            should_open_position = False
+
+            if not same_direction_positions:
+                # 没有相同方向的仓位，检查开仓时间间隔
+                if (
+                    last_trade_time is None
+                    or (current_time - last_trade_time).total_seconds() / 60
+                    >= config.min_signal_interval
+                ):
+                    should_open_position = True
+            else:
+                # 已有相同方向的仓位，检查加仓条件
+                # 计算现有仓位的平均盈利
+                total_profit = 0
+                for pos in same_direction_positions:
+                    if pos["direction"] == 1:  # 多头
+                        profit = (current_price / pos["entry_price"]) - 1
+                    else:  # 空头
+                        profit = 1 - (current_price / pos["entry_price"])
+                    total_profit += profit
+
+                avg_profit = total_profit / len(same_direction_positions)
+
+                # 检查加仓条件：平均盈利大于阈值且距离最后一次开仓时间足够
+                if avg_profit > config.min_additional_return:
+                    # 找到最后一次同方向开仓时间
+                    last_same_direction_time = max(
+                        pos["entry_time"] for pos in same_direction_positions
+                    )
+
+                    if (
+                        current_time - last_same_direction_time
+                    ).total_seconds() / 60 >= config.min_signal_interval:
+                        should_open_position = True
+
+            # 执行开仓
+            if should_open_position:
+                new_position = {
+                    "direction": position_direction,  # 1=多头, -1=空头
+                    "entry_price": current_price,
+                    "entry_time": current_time,
+                    "confidence": current_confidence,
+                    "position_id": len(active_positions),  # 唯一标识符
+                }
+                active_positions.append(new_position)
+
+                # 记录交易成本
+                df.loc[i, "trade_cost"] += transaction_cost
+                # 记录实际开仓信号
+                trade_entries.append(
+                    (current_time, current_price, position_direction, "open", 0)
+                )
+                # 更新最后交易时间
+                last_trade_time = current_time
+
+        # 2. 更新仓位计数
+        df.loc[i, "active_positions"] = len(active_positions)
+
+        # 3. 检查每个活跃仓位是否需要平仓（30分钟自动平仓）
+        closed_positions = []
+
+        for pos_idx, position in enumerate(active_positions):
+            # 计算持仓时间（分钟）
+            holding_time = (current_time - position["entry_time"]).total_seconds() / 60
+
+            # 检查平仓条件
+            close_position = False
+            reason = ""
+
+            # a. 持仓30分钟自动平仓
+            if holding_time >= 30:
+                close_position = True
+                reason = "30分钟自动平仓"
+
+            # b. 强制日内平仓 - 当前时点是当天最后一个时间点
+            elif i == len(df) - 1:
+                close_position = True
+                reason = "日内强制平仓"
+
+            # 执行平仓
+            if close_position:
+                # 计算收益率
+                if position["direction"] == 1:  # 多头
+                    price_return = (current_price / position["entry_price"]) - 1
+                else:  # 空头
+                    price_return = 1 - (current_price / position["entry_price"])
+
+                # 计算交易收益和成本
+                trade_return = price_return - transaction_cost
+
+                # 记录平仓信号，添加收益率信息
+                trade_entries.append(
+                    (
+                        current_time,
+                        current_price,
+                        position["direction"],
+                        "close",
+                        trade_return,
+                    )
+                )
+
+                # 记录交易结果
+                position["exit_price"] = current_price
+                position["exit_time"] = current_time
+                position["return"] = trade_return
+                position["reason"] = reason
+
+                # 更新统计数据
+                total_closed_positions += 1
+                if trade_return > 0:
+                    total_winning_trades += 1
+                    winning_returns.append(trade_return)
+                else:
+                    total_losing_trades += 1
+                    losing_returns.append(trade_return)
+
+                # 记录平仓信息
+                df.loc[i, "trade_return"] += trade_return
+                df.loc[i, "trade_cost"] += transaction_cost
+
+                # 标记要删除的位置
+                closed_positions.append(pos_idx)
+
+                # 更新最后交易时间
+                last_trade_time = current_time
+
+        # 从活跃仓位中移除已平仓的位置（从大到小排序，避免索引问题）
+        for idx in sorted(closed_positions, reverse=True):
+            del active_positions[idx]
+
+    total_trades = total_closed_positions
+
+    # 计算当天累积收益
+    df["strategy_return"] = df["trade_return"]
+    df["cum_strategy"] = (1 + df["strategy_return"]).cumprod() - 1
+
+    # 计算基准收益（买入持有）
+    df["period_return"] = df["actual_close"].pct_change(fill_method=None).fillna(0)
+    df["cum_actual"] = (1 + df["period_return"]).cumprod() - 1
+
+    # 计算当天交易统计
+    stats = {
+        "long_signals": long_signals,
+        "short_signals": short_signals,
+        "date": df["timestamp"].dt.date.iloc[0],
+        "total_trades": total_trades,
+        "win_trades": total_winning_trades,
+        "loss_trades": total_losing_trades,
+        "avg_win": np.mean(winning_returns) if winning_returns else 0,
+        "avg_loss": np.mean(losing_returns) if losing_returns else 0,
+        "daily_return": df["cum_strategy"].iloc[-1] if len(df) > 0 else 0,
+        "benchmark_return": df["cum_actual"].iloc[-1] if len(df) > 0 else 0,
+        "max_positions": df["active_positions"].max(),
+        "trade_entries": trade_entries,
+        "reason_30分钟自动平仓": sum(
+            1 for entry in trade_entries if len(entry) > 4 and entry[3] == "close"
+        ),
+    }
+
+    return df, stats
+
+
+def analyze_binary_confidence_accuracy(df, output_dir=None):
+    """
+    分析二分类模型在不同置信度区间的信号准确率和平均收益率
+    模型输出：1=做多信号，0=做空信号
+
+    Args:
+        df: 预测结果DataFrame，需包含predicted、actual、actual_return、prob_negative、prob_positive列
+        output_dir: 输出目录，如果指定则保存结果和图表
+
+    Returns:
+        DataFrame: 包含各置信度区间分析数据
+    """
+
+    # 检查必要的列是否存在
+    required_cols = [
+        "predicted",
+        "actual",
+        "actual_return",
+        "prob_negative",
+        "prob_positive",
+    ]
+    if not all(col in df.columns for col in required_cols):
+        logger.error(f"数据缺少必要列: {required_cols}")
+        return None
+
+    # 创建副本避免修改原始数据
+    signal_df = df.copy()
+
+    # 添加置信度列 - 根据预测信号选择对应的置信度
+    signal_df["confidence"] = signal_df.apply(
+        lambda row: (
+            row["prob_negative"] if row["predicted"] == 0 else row["prob_positive"]
+        ),
+        axis=1,
+    )
+
+    # 修改正确率计算逻辑（二分类版本）
+    def calculate_correct_prediction(row):
+        """
+        计算预测是否正确（二分类版本）
+        规则：
+        1. 预测信号 = 实际信号：正确
+        2. 预测信号 != 实际信号：通过actual_return判断
+           - 预测做多(1)且actual_return > 0：正确
+           - 预测做空(0)且actual_return < 0：正确
+           - 其他情况：错误
+        """
+        predicted = row["predicted"]
+        actual = row["actual"]
+
+        # 直接匹配
+        if predicted == actual:
+            return True
+
+        return False
+
+    # 计算模拟收益率的逻辑（二分类版本）
+    def calculate_simulated_return(row):
+        """
+        计算模拟收益率（二分类版本）
+        """
+        predicted = row["predicted"]
+        actual_return = (
+            row["actual_return"] if predicted == 1 else -row["actual_return"]
+        )
+
+        return actual_return
+
+    # 新增：计算预测结果分类（二分类版本）
+    def classify_prediction_result(row):
+        """
+        分类预测结果（二分类版本）：
+        1. correct: 预测正确
+        2. opposite: 预测错误
+        """
+        is_correct = calculate_correct_prediction(row)
+        return "correct" if is_correct else "opposite"
+
+    # 应用计算函数
+    signal_df["is_correct"] = signal_df.apply(calculate_correct_prediction, axis=1)
+    signal_df["simulated_return"] = signal_df.apply(calculate_simulated_return, axis=1)
+    signal_df["prediction_result"] = signal_df.apply(classify_prediction_result, axis=1)
+
+    # 分别处理做多和做空信号
+    long_signals = signal_df[signal_df["predicted"] == 1].copy()
+    short_signals = signal_df[signal_df["predicted"] == 0].copy()
+
+    # 定义100个置信度区间，每个区间1%
+    bins = np.linspace(0, 1, 501)  # [0, 0.01, 0.02, ..., 1.0]
+    labels = [
+        f"{int(500*low)}-{int(500*high)}%" for low, high in zip(bins[:-1], bins[1:])
+    ]
+
+    def analyze_signal_direction(signals_df, direction_name):
+        """分析单个方向的信号"""
+        if len(signals_df) == 0:
+            return pd.DataFrame()
+
+        # 给每行数据分配置信度区间
+        signals_df["conf_bin"] = pd.cut(
+            signals_df["confidence"], bins=bins, labels=labels, include_lowest=True
+        )
+
+        # 按区间统计结果
+        stats = []
+        for conf_bin in labels:
+            bin_df = signals_df[signals_df["conf_bin"] == conf_bin]
+            total_count = len(bin_df)
+
+            if total_count == 0:
+                stats.append(
+                    {
+                        "置信度区间": conf_bin,
+                        "信号总数": 0,
+                        "正确率": float("nan"),
+                        "平均收益率": float("nan"),
+                        "实际正确比例": float("nan"),
+                        "预测错误比例": float("nan"),
+                        "方向": direction_name,
+                    }
+                )
+                continue
+
+            # 计算正确率
+            correct_count = bin_df["is_correct"].sum()
+            accuracy = correct_count / total_count
+
+            # 计算平均收益率
+            avg_return = bin_df["simulated_return"].mean()
+
+            # 计算预测结果的比例（二分类只有正确和错误两种）
+            result_counts = bin_df["prediction_result"].value_counts()
+            correct_ratio = result_counts.get("correct", 0) / total_count
+            opposite_ratio = result_counts.get("opposite", 0) / total_count
+
+            stats.append(
+                {
+                    "置信度区间": conf_bin,
+                    "信号总数": total_count,
+                    "正确数": correct_count,
+                    "正确率": accuracy,
+                    "平均收益率": avg_return,
+                    "实际正确比例": correct_ratio,
+                    "预测错误比例": opposite_ratio,
+                    "方向": direction_name,
+                }
+            )
+
+        return pd.DataFrame(stats)
+
+    # 分析做多和做空信号
+    long_stats = analyze_signal_direction(long_signals, "做多")
+    short_stats = analyze_signal_direction(short_signals, "做空")
+
+    # 合并结果
+    all_stats = []
+    if not long_stats.empty:
+        all_stats.append(long_stats)
+    if not short_stats.empty:
+        all_stats.append(short_stats)
+
+    if not all_stats:
+        logger.warning("没有足够的信号数据进行分析")
+        return None
+
+    result_df = pd.concat(all_stats, ignore_index=True)
+
+    # 打印结果
+    logger.info("\n二分类置信度区间分析结果:")
+    for direction in ["做多", "做空"]:
+        direction_stats = result_df[result_df["方向"] == direction]
+        if not direction_stats.empty:
+            logger.info(f"\n{direction}信号分析:")
+            for _, row in direction_stats.iterrows():
+                if np.isnan(row["正确率"]):
+                    logger.info(f"{row['置信度区间']}: 无信号")
+                    continue
+                logger.info(
+                    f"{row['置信度区间']}: 总数={row['信号总数']}, "
+                    f"正确率={row['正确率']:.2%}, "
+                    f"平均收益率={row['平均收益率']:.4f}, "
+                    f"实际正确={row['实际正确比例']:.2%}, "
+                    f"预测错误={row['预测错误比例']:.2%}"
+                )
+
+    # 如果指定了输出目录，绘制图表
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+
+        # 保存CSV结果
+        csv_path = os.path.join(output_dir, "binary_confidence_accuracy.csv")
+        result_df.to_csv(csv_path, index=False)
+
+        # 创建可视化图表
+        from matplotlib import rcParams
+
+        rcParams["font.family"] = "sans-serif"
+        rcParams["font.sans-serif"] = [
+            "Noto Sans CJK SC",
+            "WenQuanYi Micro Hei",
+            "Microsoft YaHei",
+        ]
+
+        # 创建做多信号图表
+        if not long_stats.empty:
+            # 过滤掉没有信号的区间
+            long_data = long_stats[long_stats["信号总数"] > 0].copy()
+
+            if not long_data.empty:
+                # 创建做多信号的3个子图
+                fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(24, 8))
+
+                # 正确率图表
+                bars1 = ax1.bar(
+                    range(len(long_data)),
+                    long_data["正确率"],
+                    alpha=0.7,
+                    color="green",
+                    label="做多信号正确率",
+                )
+
+                for i, (bar, row) in enumerate(zip(bars1, long_data.itertuples())):
+                    height = bar.get_height()
+                    if not np.isnan(height):
+                        ax1.text(
+                            bar.get_x() + bar.get_width() / 2,
+                            height + 0.02,
+                            f"{height:.2f}\n({row.信号总数}个)",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                        )
+
+                ax1.set_title("做多信号在不同置信度区间的预测准确率", fontsize=14)
+                ax1.set_xlabel("置信度区间", fontsize=12)
+                ax1.set_ylabel("正确率", fontsize=12)
+                ax1.set_xticks(range(len(long_data)))
+                ax1.set_xticklabels(long_data["置信度区间"], rotation=45, ha="right")
+                ax1.set_ylim(0, 1.05)
+                ax1.axhline(
+                    y=0.5,
+                    color="gray",
+                    linestyle="--",
+                    alpha=0.7,
+                    label="随机基准(50%)",
+                )
+                ax1.grid(True, linestyle="--", alpha=0.6)
+                ax1.legend()
+
+                # 平均收益率图表
+                bars2 = ax2.bar(
+                    range(len(long_data)),
+                    long_data["平均收益率"],
+                    alpha=0.7,
+                    color="darkgreen",
+                    label="做多信号平均收益率",
+                )
+
+                for i, (bar, row) in enumerate(zip(bars2, long_data.itertuples())):
+                    height = bar.get_height()
+                    if not np.isnan(height):
+                        ax2.text(
+                            bar.get_x() + bar.get_width() / 2,
+                            height + 0.001,
+                            f"{height:.3f}",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                        )
+
+                ax2.set_title("做多信号在不同置信度区间的平均收益率", fontsize=14)
+                ax2.set_xlabel("置信度区间", fontsize=12)
+                ax2.set_ylabel("平均收益率", fontsize=12)
+                ax2.set_xticks(range(len(long_data)))
+                ax2.set_xticklabels(long_data["置信度区间"], rotation=45, ha="right")
+                ax2.axhline(
+                    y=0, color="gray", linestyle="--", alpha=0.7, label="盈亏平衡"
+                )
+                ax2.grid(True, linestyle="--", alpha=0.6)
+                ax2.legend()
+
+                # 预测结果分布图表
+                x = np.arange(len(long_data))
+                width = 0.35
+
+                bars3_1 = ax3.bar(
+                    x - width / 2,
+                    long_data["实际正确比例"],
+                    width,
+                    alpha=0.7,
+                    color="green",
+                    label="预测正确",
+                )
+                bars3_2 = ax3.bar(
+                    x + width / 2,
+                    long_data["预测错误比例"],
+                    width,
+                    alpha=0.7,
+                    color="red",
+                    label="预测错误",
+                )
+
+                # 添加数据标签
+                for bars in [bars3_1, bars3_2]:
+                    for bar in bars:
+                        height = bar.get_height()
+                        if not np.isnan(height) and height > 0.05:
+                            ax3.text(
+                                bar.get_x() + bar.get_width() / 2,
+                                height + 0.01,
+                                f"{height:.2f}",
+                                ha="center",
+                                va="bottom",
+                                fontsize=8,
+                            )
+
+                ax3.set_title("做多信号预测结果分布", fontsize=14)
+                ax3.set_xlabel("置信度区间", fontsize=12)
+                ax3.set_ylabel("比例", fontsize=12)
+                ax3.set_xticks(x)
+                ax3.set_xticklabels(long_data["置信度区间"], rotation=45, ha="right")
+                ax3.set_ylim(0, 1.05)
+                ax3.grid(True, linestyle="--", alpha=0.6)
+                ax3.legend()
+
+                plt.tight_layout()
+                plt.savefig(
+                    os.path.join(output_dir, "binary_confidence_accuracy_long.png"),
+                    dpi=300,
+                    bbox_inches="tight",
+                )
+                plt.close()
+
+        # 创建做空信号图表
+        if not short_stats.empty:
+            # 过滤掉没有信号的区间
+            short_data = short_stats[short_stats["信号总数"] > 0].copy()
+
+            if not short_data.empty:
+                # 创建做空信号的3个子图
+                fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(24, 8))
+
+                # 正确率图表
+                bars1 = ax1.bar(
+                    range(len(short_data)),
+                    short_data["正确率"],
+                    alpha=0.7,
+                    color="red",
+                    label="做空信号正确率",
+                )
+
+                for i, (bar, row) in enumerate(zip(bars1, short_data.itertuples())):
+                    height = bar.get_height()
+                    if not np.isnan(height):
+                        ax1.text(
+                            bar.get_x() + bar.get_width() / 2,
+                            height + 0.02,
+                            f"{height:.2f}\n({row.信号总数}个)",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                        )
+
+                ax1.set_title("做空信号在不同置信度区间的预测准确率", fontsize=14)
+                ax1.set_xlabel("置信度区间", fontsize=12)
+                ax1.set_ylabel("正确率", fontsize=12)
+                ax1.set_xticks(range(len(short_data)))
+                ax1.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
+                ax1.set_ylim(0, 1.05)
+                ax1.axhline(
+                    y=0.5,
+                    color="gray",
+                    linestyle="--",
+                    alpha=0.7,
+                    label="随机基准(50%)",
+                )
+                ax1.grid(True, linestyle="--", alpha=0.6)
+                ax1.legend()
+
+                # 平均收益率图表
+                bars2 = ax2.bar(
+                    range(len(short_data)),
+                    short_data["平均收益率"],
+                    alpha=0.7,
+                    color="darkred",
+                    label="做空信号平均收益率",
+                )
+
+                for i, (bar, row) in enumerate(zip(bars2, short_data.itertuples())):
+                    height = bar.get_height()
+                    if not np.isnan(height):
+                        ax2.text(
+                            bar.get_x() + bar.get_width() / 2,
+                            height + 0.001,
+                            f"{height:.3f}",
+                            ha="center",
+                            va="bottom",
+                            fontsize=8,
+                        )
+
+                ax2.set_title("做空信号在不同置信度区间的平均收益率", fontsize=14)
+                ax2.set_xlabel("置信度区间", fontsize=12)
+                ax2.set_ylabel("平均收益率", fontsize=12)
+                ax2.set_xticks(range(len(short_data)))
+                ax2.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
+                ax2.axhline(
+                    y=0, color="gray", linestyle="--", alpha=0.7, label="盈亏平衡"
+                )
+                ax2.grid(True, linestyle="--", alpha=0.6)
+                ax2.legend()
+
+                # 预测结果分布图表
+                x = np.arange(len(short_data))
+                width = 0.35
+
+                bars3_1 = ax3.bar(
+                    x - width / 2,
+                    short_data["实际正确比例"],
+                    width,
+                    alpha=0.7,
+                    color="green",
+                    label="预测正确",
+                )
+                bars3_2 = ax3.bar(
+                    x + width / 2,
+                    short_data["预测错误比例"],
+                    width,
+                    alpha=0.7,
+                    color="red",
+                    label="预测错误",
+                )
+
+                # 添加数据标签
+                for bars in [bars3_1, bars3_2]:
+                    for bar in bars:
+                        height = bar.get_height()
+                        if not np.isnan(height) and height > 0.05:
+                            ax3.text(
+                                bar.get_x() + bar.get_width() / 2,
+                                height + 0.01,
+                                f"{height:.2f}",
+                                ha="center",
+                                va="bottom",
+                                fontsize=8,
+                            )
+
+                ax3.set_title("做空信号预测结果分布", fontsize=14)
+                ax3.set_xlabel("置信度区间", fontsize=12)
+                ax3.set_ylabel("比例", fontsize=12)
+                ax3.set_xticks(x)
+                ax3.set_xticklabels(short_data["置信度区间"], rotation=45, ha="right")
+                ax3.set_ylim(0, 1.05)
+                ax3.grid(True, linestyle="--", alpha=0.6)
+                ax3.legend()
+
+                plt.tight_layout()
+                plt.savefig(
+                    os.path.join(output_dir, "binary_confidence_accuracy_short.png"),
+                    dpi=300,
+                    bbox_inches="tight",
+                )
+                plt.close()
+
+        # 创建综合对比图表
+        if not long_stats.empty and not short_stats.empty:
+            long_data = long_stats[long_stats["信号总数"] > 0].copy()
+            short_data = short_stats[short_stats["信号总数"] > 0].copy()
+
+            if not long_data.empty and not short_data.empty:
+                fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(20, 8))
+
+                # 正确率对比
+                x_long = np.arange(len(long_data))
+                x_short = np.arange(len(short_data))
+
+                ax1.bar(
+                    x_long - 0.2,
+                    long_data["正确率"],
+                    0.4,
+                    alpha=0.7,
+                    color="green",
+                    label="做多信号",
+                )
+                ax1.bar(
+                    x_short + 0.2,
+                    short_data["正确率"],
+                    0.4,
+                    alpha=0.7,
+                    color="red",
+                    label="做空信号",
+                )
+
+                ax1.set_title("做多vs做空信号正确率对比", fontsize=14)
+                ax1.set_xlabel("置信度区间", fontsize=12)
+                ax1.set_ylabel("正确率", fontsize=12)
+                ax1.axhline(
+                    y=0.5,
+                    color="gray",
+                    linestyle="--",
+                    alpha=0.7,
+                    label="随机基准(50%)",
+                )
+                ax1.grid(True, linestyle="--", alpha=0.6)
+                ax1.legend()
+
+                # 平均收益率对比
+                ax2.bar(
+                    x_long - 0.2,
+                    long_data["平均收益率"],
+                    0.4,
+                    alpha=0.7,
+                    color="darkgreen",
+                    label="做多信号",
+                )
+                ax2.bar(
+                    x_short + 0.2,
+                    short_data["平均收益率"],
+                    0.4,
+                    alpha=0.7,
+                    color="darkred",
+                    label="做空信号",
+                )
+
+                ax2.set_title("做多vs做空信号平均收益率对比", fontsize=14)
+                ax2.set_xlabel("置信度区间", fontsize=12)
+                ax2.set_ylabel("平均收益率", fontsize=12)
+                ax2.axhline(
+                    y=0, color="gray", linestyle="--", alpha=0.7, label="盈亏平衡"
+                )
+                ax2.grid(True, linestyle="--", alpha=0.6)
+                ax2.legend()
+
+                plt.tight_layout()
+                plt.savefig(
+                    os.path.join(
+                        output_dir, "binary_confidence_accuracy_comparison.png"
+                    ),
+                    dpi=300,
+                    bbox_inches="tight",
+                )
+                plt.close()
+
+        logger.info(f"二分类置信度区间分析结果已保存到: {output_dir}")
+
+    return result_df
+
+
 def analyze_confidence_accuracy(df, output_dir=None):
     """
     分析模型在不同置信度区间的信号(-1 or 1)的平均正确率和平均收益率
@@ -2388,6 +3191,399 @@ def plot_daily_trades(stats_df, prediction_df, output_dir="trade_days"):
     logger.info(f"已生成{chart_count}张交易记录图表，保存在{output_dir}目录")
 
     return chart_count
+
+
+def evaluate_daily_binary_classification_trading_strategy(
+    prediction_df,
+    outputdir,
+    transaction_cost=0.0005,
+    plot_daily_trade=True,
+    plot_trade_performance=True,
+):
+    """
+    按天评估二分类模型的交易策略，每天独立计算，不跨天持仓
+    信号为1表示多头，信号为0表示空头
+    置信度超过阈值就朝预测方向开仓，持仓30分钟自动平仓，不设置止盈止损
+
+    Args:
+        prediction_df: 包含预测结果的DataFrame，需包含timestamp, predicted, actual_return, actual_close列
+        outputdir: 输出目录
+        transaction_cost: 交易成本（单边）
+        plot_daily_trade: 是否绘制每日交易图表
+        plot_trade_performance: 是否绘制策略表现图表
+
+    Returns:
+        包含策略表现指标的字典
+    """
+    logger.info("开始按天评估二分类模型交易策略...")
+
+    # 复制DataFrame以避免修改原始数据
+    df = prediction_df.copy()
+
+    # 分析不同置信度的准确率
+    analyze_binary_confidence_accuracy(
+        df, output_dir=os.path.join(outputdir, "confidence_analysis")
+    )
+
+    # 确保时间戳是datetime类型
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
+
+    # 添加日期列，按日期分组
+    df["date"] = df["timestamp"].dt.date
+
+    # 获取所有日期
+    all_dates = df["date"].unique()
+    logger.info(f"共有 {len(all_dates)} 个交易日需要处理")
+
+    # 使用并行处理加速计算
+    all_results = []
+    all_stats = []
+
+    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+        # 提交所有日期的计算任务
+        future_to_date = {
+            executor.submit(
+                process_single_day_binary2, df[df["date"] == date], transaction_cost
+            ): date
+            for date in all_dates
+        }
+
+        # 收集结果
+        for future in tqdm(
+            as_completed(future_to_date), total=len(all_dates), desc="处理交易日"
+        ):
+            date = future_to_date[future]
+            try:
+                day_result, day_stats = future.result()
+                all_results.append(day_result)
+                all_stats.append(day_stats)
+            except Exception as exc:
+                logger.error(f"日期 {date} 处理出错: {exc}")
+
+    # 合并所有结果
+    if all_results:
+        result_df = pd.concat(all_results, ignore_index=True)
+    else:
+        logger.warning("没有有效的处理结果")
+        return None
+
+    # 创建每日统计数据框
+    stats_df = pd.DataFrame(all_stats)
+
+    # 计算整体策略统计
+    total_trades = stats_df["total_trades"].sum()
+    win_trades = stats_df["win_trades"].sum()
+    win_ratio = (win_trades / total_trades * 100) if total_trades > 0 else 0
+
+    # 计算平均盈亏（考虑交易次数加权）
+    avg_win = (
+        (stats_df["avg_win"] * stats_df["win_trades"]).sum() / win_trades
+        if win_trades > 0
+        else 0
+    )
+    avg_loss = (
+        (stats_df["avg_loss"] * stats_df["loss_trades"]).sum()
+        / (total_trades - win_trades)
+        if (total_trades - win_trades) > 0
+        else 0
+    )
+
+    # 计算盈亏比
+    profit_factor = (
+        abs(avg_win * win_trades / (avg_loss * (total_trades - win_trades)))
+        if avg_loss != 0 and (total_trades - win_trades) > 0
+        else float("inf")
+    )
+
+    # 计算累积收益
+    daily_returns = stats_df["daily_return"] + 1  # 转换为收益率因子
+    cumulative_return = daily_returns.prod() - 1  # 累积收益率
+
+    # 计算年化收益率
+    start_time = df["timestamp"].min()
+    end_time = df["timestamp"].max()
+    years = (end_time - start_time).days / 365.0
+    annualized_return = (1 + cumulative_return) ** (1 / years) - 1 if years > 0 else 0
+
+    # 计算夏普比率
+    daily_returns_series = stats_df["daily_return"]
+    mean_daily_return = daily_returns_series.mean()
+    std_daily_return = daily_returns_series.std()
+    trading_days_per_year = 365  # 加密货币全年交易
+
+    sharpe_ratio = (
+        (mean_daily_return / std_daily_return * np.sqrt(trading_days_per_year))
+        if std_daily_return > 0
+        else 0
+    )
+
+    # 计算最大回撤
+    def calculate_max_drawdown(returns):
+        cum_returns = (1 + returns).cumprod()
+        running_max = cum_returns.cummax()
+        drawdown = (cum_returns / running_max) - 1
+        return drawdown.min()
+
+    max_drawdown = calculate_max_drawdown(daily_returns_series)
+
+    # 计算最大资金收益和亏损
+    cum_returns = (1 + daily_returns_series).cumprod()
+    max_capital_gain = cum_returns.max() - 1
+    max_capital_loss = (cum_returns.min() - 1) if cum_returns.min() < 1 else 0
+
+    # 打印交易统计
+    logger.info(f"总交易次数: {total_trades}")
+    logger.info(f"胜率: {win_ratio:.2f}%")
+    logger.info(f"平均盈利: {avg_win:.4f}")
+    logger.info(f"平均亏损: {avg_loss:.4f}")
+    logger.info(f"盈亏比: {profit_factor:.2f}")
+    logger.info(f"年化收益率: {annualized_return:.4f}")
+    logger.info(f"夏普比率: {sharpe_ratio:.4f}")
+    logger.info(f"最大回撤: {max_drawdown:.4f}")
+    logger.info(f"实际最大资金亏损: {max_capital_loss:.4f}")
+    logger.info(f"实际最大资金收益率: {max_capital_gain:.4f}")
+    logger.info(f"实际最终收益率: {cumulative_return:.4f}")
+
+    # 绘制策略表现图表
+    if plot_trade_performance:
+        plot_strategy_performance(stats_df, outputdir, "binary_classification")
+
+    # 绘制所有开仓记录图表
+    if plot_daily_trade:
+        plot_daily_trades(
+            stats_df=stats_df,
+            prediction_df=prediction_df,
+            output_dir=os.path.join(outputdir, "daily_binary_trades"),
+        )
+
+    # 保存交易结果
+    result_df.to_csv(
+        os.path.join(outputdir, "binary_classification_trading_results.csv"),
+        index=False,
+    )
+
+    # 保存每日统计结果
+    stats_df.to_csv(
+        os.path.join(outputdir, "binary_classification_stats.csv"), index=False
+    )
+
+    # 返回结果
+    return {
+        "total_trades": total_trades,
+        "win_ratio": win_ratio,
+        "avg_win": avg_win,
+        "avg_loss": avg_loss,
+        "profit_factor": profit_factor,
+        "strategy_return": annualized_return,
+        "sharpe_ratio": sharpe_ratio,
+        "max_drawdown": max_drawdown,
+        "max_capital_loss": max_capital_loss,
+        "max_capital_gain": max_capital_gain,
+        "cumulative_return": cumulative_return,
+        "results_df": result_df,
+        "stats_df": stats_df,
+    }
+
+
+def process_single_day_binary(day_df, transaction_cost=0.0005):
+    """
+    处理单天的二分类交易数据，信号为1表示多头，信号为0表示空头
+    置信度超过阈值就朝预测方向开仓，持仓30分钟自动平仓，不设置止盈止损
+
+    Args:
+        day_df: 单天的DataFrame数据
+        transaction_cost: 交易成本（单边）
+
+    Returns:
+        处理后的当天结果DataFrame和交易统计信息
+    """
+    # 复制DataFrame以避免修改原始数据
+    df = day_df.copy()
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    df = df.reset_index(drop=True)
+
+    # 初始化列
+    df["active_positions"] = 0  # 活跃仓位数量
+    df["trade_return"] = 0.0  # 该时间点的交易收益率
+    df["trade_cost"] = 0.0  # 该时间点的交易成本
+    df["signal_confidence"] = 0.0  # 信号置信度
+
+    # 活跃仓位列表，每个仓位是一个字典
+    active_positions = []
+
+    # 用于统计的变量
+    total_closed_positions = 0
+    total_winning_trades = 0
+    total_losing_trades = 0
+    winning_returns = []
+    losing_returns = []
+
+    long_signals = 0  # 做多信号计数
+    short_signals = 0  # 做空信号计数
+
+    trade_entries = []  # 记录交易记录: (时间, 价格, 信号方向, 动作, 收益率)
+
+    # 遍历时间点模拟交易
+    for i in range(len(df)):
+        current_time = df.iloc[i]["timestamp"]
+        current_price = df.iloc[i]["actual_close"]
+        signal = df.iloc[i]["predicted"]  # 1=做多, 0=做空
+
+        # 统计信号
+        if signal == 1:
+            long_signals += 1
+        elif signal == 0:
+            short_signals += 1
+
+        # 检查置信度是否达到阈值
+        has_confidence = True
+        current_confidence = 0.0
+
+        if "prob_negative" in df.columns and "prob_positive" in df.columns:
+            prob_negative = df.iloc[i]["prob_negative"]  # 做空概率
+            prob_positive = df.iloc[i]["prob_positive"]  # 做多概率
+
+            if signal == 0:  # 做空信号
+                current_confidence = prob_negative
+                if (
+                    prob_negative < config.min_probability
+                    or prob_negative > config.max_probability
+                ):
+                    has_confidence = False
+            else:  # 做多信号
+                current_confidence = prob_positive
+                if (
+                    prob_positive < config.min_probability
+                    or prob_positive > config.max_probability
+                ):
+                    has_confidence = False
+
+            df.loc[i, "signal_confidence"] = current_confidence
+
+        # 1. 检查信号是否可以开仓
+        if has_confidence:
+            # 根据信号方向确定仓位方向
+            position_direction = 1 if signal == 1 else -1
+
+            # 开仓
+            new_position = {
+                "direction": position_direction,  # 1=多头, -1=空头
+                "entry_price": current_price,
+                "entry_time": current_time,
+                "confidence": current_confidence,
+                "position_id": len(active_positions),  # 唯一标识符
+            }
+            active_positions.append(new_position)
+
+            # 记录交易成本
+            df.loc[i, "trade_cost"] += transaction_cost
+            # 记录实际开仓信号
+            trade_entries.append(
+                (current_time, current_price, position_direction, "open", 0)
+            )
+
+        # 2. 更新仓位计数
+        df.loc[i, "active_positions"] = len(active_positions)
+
+        # 3. 检查每个活跃仓位是否需要平仓（30分钟自动平仓）
+        closed_positions = []
+
+        for pos_idx, position in enumerate(active_positions):
+            # 计算持仓时间（分钟）
+            holding_time = (current_time - position["entry_time"]).total_seconds() / 60
+
+            # 检查平仓条件
+            close_position = False
+            reason = ""
+
+            # a. 持仓30分钟自动平仓
+            if holding_time >= 30:
+                close_position = True
+                reason = "30分钟自动平仓"
+
+            # b. 强制日内平仓 - 当前时点是当天最后一个时间点
+            elif i == len(df) - 1:
+                close_position = True
+                reason = "日内强制平仓"
+
+            # 执行平仓
+            if close_position:
+                # 计算收益率
+                if position["direction"] == 1:  # 多头
+                    price_return = (current_price / position["entry_price"]) - 1
+                else:  # 空头
+                    price_return = 1 - (current_price / position["entry_price"])
+
+                # 计算交易收益和成本
+                trade_return = price_return - transaction_cost
+
+                # 记录平仓信号，添加收益率信息
+                trade_entries.append(
+                    (
+                        current_time,
+                        current_price,
+                        position["direction"],
+                        "close",
+                        trade_return,
+                    )
+                )
+
+                # 记录交易结果
+                position["exit_price"] = current_price
+                position["exit_time"] = current_time
+                position["return"] = trade_return
+                position["reason"] = reason
+
+                # 更新统计数据
+                total_closed_positions += 1
+                if trade_return > 0:
+                    total_winning_trades += 1
+                    winning_returns.append(trade_return)
+                else:
+                    total_losing_trades += 1
+                    losing_returns.append(trade_return)
+
+                # 记录平仓信息
+                df.loc[i, "trade_return"] += trade_return
+                df.loc[i, "trade_cost"] += transaction_cost
+
+                # 标记要删除的位置
+                closed_positions.append(pos_idx)
+
+        # 从活跃仓位中移除已平仓的位置（从大到小排序，避免索引问题）
+        for idx in sorted(closed_positions, reverse=True):
+            del active_positions[idx]
+
+    total_trades = total_closed_positions
+
+    # 计算当天累积收益
+    df["strategy_return"] = df["trade_return"]
+    df["cum_strategy"] = (1 + df["strategy_return"]).cumprod() - 1
+
+    # 计算基准收益（买入持有）
+    df["period_return"] = df["actual_close"].pct_change(fill_method=None).fillna(0)
+    df["cum_actual"] = (1 + df["period_return"]).cumprod() - 1
+
+    # 计算当天交易统计
+    stats = {
+        "long_signals": long_signals,
+        "short_signals": short_signals,
+        "date": df["timestamp"].dt.date.iloc[0],
+        "total_trades": total_trades,
+        "win_trades": total_winning_trades,
+        "loss_trades": total_losing_trades,
+        "avg_win": np.mean(winning_returns) if winning_returns else 0,
+        "avg_loss": np.mean(losing_returns) if losing_returns else 0,
+        "daily_return": df["cum_strategy"].iloc[-1] if len(df) > 0 else 0,
+        "benchmark_return": df["cum_actual"].iloc[-1] if len(df) > 0 else 0,
+        "max_positions": df["active_positions"].max(),
+        "trade_entries": trade_entries,
+        "reason_30分钟自动平仓": sum(
+            1 for entry in trade_entries if len(entry) > 4 and entry[3] == "close"
+        ),
+    }
+
+    return df, stats
 
 
 def evaluate_daily_classification_trading_strategy(
