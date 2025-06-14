@@ -9,50 +9,12 @@ from typing import Tuple
 # Sharpe	> 1.0	0.5 ≤ Sharpe ≤ 1.0	< 0.5
 # t 值	> 2.0	1.5 ≤ t ≤ 2.0	< 1.5
 # p 值	< 0.05	0.05 ≤ p ≤ 0.1	> 0.1
-def calculate_time_series_ic(
-    factors: np.ndarray, returns: np.ndarray
-) -> Tuple[float, float]:
-    """
-    计算时序 IC（Time-series IC）
 
-    参数:
-        factors: 形状为 [days, stocks] 的因子值数组
-        returns: 形状为 [days, stocks] 的收益率数组
-
-    返回:
-        (ic_mean, ic_std): 时序 IC 的均值和标准差
-    """
-    stock_count = factors.shape[1]
-    time_series_ic = []
-    for stock in range(stock_count):
-        # 获取单只股票的因子值和收益率
-        factor_values = factors[:, stock]
-        return_values = returns[:, stock]
-
-        # 去除 nan 值
-        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
-        # nan表示因子无信号，所以当时的ret不该计算
-        if np.sum(valid_mask) > 1:  # 至少需要两个有效点计算相关系数
-            ic = np.corrcoef(factor_values[valid_mask], return_values[valid_mask])[0, 1]
-            time_series_ic.append(ic)
-
-    # 计算时序 IC 的均值和标准差
-    if (
-        len(time_series_ic) > 0 and np.nansum(np.abs(time_series_ic)) > 0
-    ):  # 使用len而不是count
-        ic_mean = np.nanmean(time_series_ic)
-        ic_std = np.nanstd(time_series_ic)
-    else:
-        ic_mean, ic_std = 0.0, 0.0
-
-    return ic_mean, ic_std
-
-
-def calculate_cross_sectional_rank_ic_values(
+def calculate_cross_sectional_ic_values(
     factors: np.ndarray,
     returns: np.ndarray,
-    min_valid_ratio=0.5,  # 至少50%的样本有效
-    min_valid_count=12,  # 至少12个有效样本
+    rankic = True,
+    min_valid_count=100,  # 至少100个有效样本
 ) -> Tuple[list, float]:
     """
     计算截面Rank IC（使用Spearman秩相关系数）
@@ -78,45 +40,39 @@ def calculate_cross_sectional_rank_ic_values(
         nan_count += np.sum(~valid_mask)
 
         valid_count = np.sum(valid_mask)
-        total_count = len(valid_mask)
-        valid_ratio = valid_count / total_count
 
         # nan表示因子无信号，所以当时的ret不该计算
-        # TODO：如果因子大部分数据都是nan,数据量很少。
-        # TODO:比如条件筛选的因子
-        # 那就不该计算，因为数据量少和数据量大，得到的截面相关系数区别很大。
-        # 最后算出来的IR会很小，ic波动很大
-        # 但实际因子的效果可能很好
-        if valid_count >= min_valid_count or (valid_ratio >= min_valid_ratio):
-            # 使用spearmanr计算秩相关系数
-            try:
+        if valid_count >= min_valid_count :
+            if rankic:
                 # spearmanr返回(correlation, pvalue)，我们只需要correlation
-                rank_ic, _ = spearmanr(
+                ic, _ = spearmanr(
                     factor_values[valid_mask], return_values[valid_mask]
                 )
-                # 检查结果是否为NaN (可能由于常数序列导致)
-                if not np.isnan(rank_ic):
-                    cross_sectional_ic.append(rank_ic)
-            except Exception as e:
-                # 处理可能的计算错误
-                print(f"计算Spearman相关系数时出错: {e}")
-                continue
+            else:
+                # 计算皮尔逊相关系数
+                ic = np.corrcoef(
+                    factor_values[valid_mask], return_values[valid_mask]
+                )[0, 1]
+            # 检查结果是否为NaN (可能由于常数序列导致)
+            if not np.isnan(ic):
+                cross_sectional_ic.append(ic)
 
     return cross_sectional_ic, nan_count
 
 
-def calculate_time_series_rank_ic_values(
+def calculate_time_series_ic_values(
     factors: np.ndarray, returns: np.ndarray
+    ,rankic=True, min_valid_count=100  # 至少100个有效样本
 ) -> Tuple[list, float]:
     """
-    计算时序 Rank IC（使用Spearman秩相关系数）
+    计算时序 IC
 
     参数:
         factors: 形状为 [days, stocks] 的因子值数组
         returns: 形状为 [days, stocks] 的收益率数组
 
     返回:
-        ic_mean_values: 时序 Rank IC
+        ic_mean_values: 时序 IC
     """
     from scipy.stats import spearmanr
 
@@ -132,114 +88,27 @@ def calculate_time_series_rank_ic_values(
         valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
         nan_count += np.sum(~valid_mask)
 
-        # nan表示因子无信号，所以当时的ret不该计算
-        if np.sum(valid_mask) > 1:  # 至少需要两个有效点计算相关系数
+        if np.sum(valid_mask) > min_valid_count:
             # 使用spearmanr计算秩相关系数
             try:
                 # spearmanr返回(correlation, pvalue)，我们只需要correlation
-                rank_ic, _ = spearmanr(
-                    factor_values[valid_mask], return_values[valid_mask]
-                )
+                if rankic:
+                    ic, _ = spearmanr(
+                        factor_values[valid_mask], return_values[valid_mask]
+                    )
+                else:
+                    ic = np.corrcoef(
+                        factor_values[valid_mask], return_values[valid_mask]
+                    )[0, 1]
 
-                # 检查结果是否为NaN (可能由于常数序列导致)
-                if not np.isnan(rank_ic):
-                    time_series_ic.append(rank_ic)
+                if not np.isnan(ic):
+                    time_series_ic.append(ic)
             except Exception as e:
                 # 处理可能的计算错误
-                print(f"计算Spearman相关系数时出错: {e}")
+                print(f"计算相关系数时出错: {e}")
                 continue
 
     return time_series_ic, nan_count
-
-
-def calculate_time_series_rank_ic(
-    factors: np.ndarray, returns: np.ndarray
-) -> Tuple[float, float]:
-    """
-    计算时序 Rank IC（使用Spearman秩相关系数）
-
-    参数:
-        factors: 形状为 [days, stocks] 的因子值数组
-        returns: 形状为 [days, stocks] 的收益率数组
-
-    返回:
-        (ic_mean, ic_std): 时序 Rank IC 的均值和标准差
-    """
-    from scipy.stats import spearmanr
-
-    stock_count = factors.shape[1]
-    time_series_ic = []
-    for stock in range(stock_count):
-        # 获取单只股票的因子值和收益率
-        factor_values = factors[:, stock]
-        return_values = returns[:, stock]
-
-        # 去除 nan 值
-        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
-
-        # nan表示因子无信号，所以当时的ret不该计算
-        if np.sum(valid_mask) > 1:  # 至少需要两个有效点计算相关系数
-            # 使用spearmanr计算秩相关系数
-            try:
-                # spearmanr返回(correlation, pvalue)，我们只需要correlation
-                rank_ic, _ = spearmanr(
-                    factor_values[valid_mask], return_values[valid_mask]
-                )
-
-                # 检查结果是否为NaN (可能由于常数序列导致)
-                if not np.isnan(rank_ic):
-                    time_series_ic.append(rank_ic)
-            except Exception as e:
-                # 处理可能的计算错误
-                print(f"计算Spearman相关系数时出错: {e}")
-                continue
-
-    # 计算时序 Rank IC 的均值和标准差
-    if len(time_series_ic) > 0 and np.nansum(np.abs(time_series_ic)) > 0:
-        ic_mean = np.nanmean(time_series_ic)
-        ic_std = np.nanstd(time_series_ic)
-    else:
-        ic_mean, ic_std = 0.0, 0.0
-
-    return ic_mean, ic_std
-
-
-def calculate_cross_sectional_ic(
-    factors: np.ndarray, returns: np.ndarray
-) -> Tuple[float, float]:
-    """
-    计算截面 IC（Cross-sectional IC）
-
-    参数:
-        factors: 形状为 [days, stocks] 的因子值数组
-        returns: 形状为 [days, stocks] 的收益率数组
-
-    返回:
-        (ic_mean, ic_std): 截面 IC 的均值和标准差
-    """
-    day_count = factors.shape[0]
-    cross_sectional_ic = []
-
-    for day in range(day_count):
-        # 获取单天的因子值和收益率
-        factor_values = factors[day, :]
-        return_values = returns[day, :]
-
-        # 去除 nan 值
-        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
-        if np.sum(valid_mask) > 1:  # 至少需要两个有效点计算相关系数
-            ic = np.corrcoef(factor_values[valid_mask], return_values[valid_mask])[0, 1]
-            cross_sectional_ic.append(ic)
-
-    # 计算截面 IC 的均值和标准差
-    if cross_sectional_ic:
-        ic_mean = np.nanmean(cross_sectional_ic)
-        ic_std = np.nanstd(cross_sectional_ic)
-    else:
-        ic_mean, ic_std = 0.0, 0.0
-
-    return ic_mean, ic_std
-
 
 def calculate_ic(
     factors: np.ndarray, returns: np.ndarray, timeserise=True, rankic=True
@@ -256,31 +125,12 @@ def calculate_ic(
         时序 IC 和截面 IC, Nan样本数量
     """
     if timeserise:
-        ic_values, nan_count = calculate_time_series_rank_ic_values(factors, returns)
+        ic_values, nan_count = calculate_time_series_ic_values(factors=factors, returns=returns,rankic=rankic)
     else:
-        ic_values, nan_count = calculate_cross_sectional_rank_ic_values(
-            factors, returns
+        ic_values, nan_count = calculate_cross_sectional_ic_values(
+            factors=factors, returns=returns, rankic=rankic
         )
     return ic_values, nan_count
-
-
-def calculate_ic_ir(factors: np.ndarray, returns: np.ndarray) -> Tuple[float, float]:
-    """
-    计算时序 IC 和截面 IC
-
-    参数:
-        factors: 形状为 [days, stocks] 的因子值数组
-        returns: 形状为 [days, stocks] 的收益率数组
-
-    返回:
-        ((time_series_ic_mean, time_series_ic_std)):
-        时序 IC 和截面 IC 的均值和标准差
-    """
-    # time_series_ic = calculate_time_series_ic(factors, returns)
-    time_series_ic = calculate_time_series_rank_ic(factors, returns)
-    # cross_sectional_ic = calculate_cross_sectional_ic(factors, returns)
-    # return time_series_ic, cross_sectional_ic
-    return time_series_ic
 
 
 def calculate_ir(ic_mean: float, ic_std: float) -> float:
@@ -295,52 +145,6 @@ def calculate_ir(ic_mean: float, ic_std: float) -> float:
         ir: 信息比率
     """
     return ic_mean / ic_std if ic_std > 0 else 0
-
-
-# TODO:具体怎么计算时序收益率,需要找专门做这个的问问
-def calculate_time_series_sharpe(factors: np.ndarray, returns: np.ndarray) -> float:
-    """
-    计算时序 Sharpe 比率（Time-series Sharpe）
-
-    参数:
-        factors: 形状为 [days, stocks] 的因子值数组
-        returns: 形状为 [days, stocks] 的收益率数组
-
-    返回:
-        sharpe: 时序 Sharpe 比率
-    """
-    stock_count = factors.shape[1]
-    strategy_returns = []
-
-    for stock in range(stock_count):
-        # 获取单只股票的因子值和收益率
-        factor_values = factors[:, stock]
-        return_values = returns[:, stock]
-
-        # 将factor_values中的NaN填充为0
-        factor_values_filled = np.nan_to_num(factor_values, nan=0.0)
-        # 仅过滤掉return_values中的NaN值
-        valid_mask = ~np.isnan(return_values)
-
-        if np.sum(valid_mask) > 1:  # 至少需要两个有效点
-            normalized_factor = factor_values_filled[valid_mask]
-            # 按因子值加权的收益
-            # 去绝对值的含义是
-            # 因子为正就做多,因子为负就做空,且对因子值大小加权
-            # 这里不应该假设因子值为负就做空，计算方式是不具备统计效应的
-            abs_sum = np.sum(np.abs(normalized_factor))
-            weighted_return = (
-                np.sum(normalized_factor * return_values[valid_mask]) / abs_sum
-                if abs_sum > 0
-                else 0
-            )
-            strategy_returns.append(weighted_return)
-
-    return (
-        (np.mean(strategy_returns) / np.std(strategy_returns))
-        if np.std(strategy_returns) > 0
-        else 0
-    )
 
 
 def calculate_cross_secitonal_seg_sharpe(

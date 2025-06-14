@@ -74,7 +74,7 @@ def calculate_metrics_for_interval(
     returns = np.array(returns)
 
     ic_values, nan_num = calculate_ic(
-        factors, returns, timeserise=config.timeserease_ic
+        factors, returns, timeserise=config.timeserise_ic, rankic=config.rank_ic
     )
     nan_ratio = float(nan_num) / (factors.shape[0] * factors.shape[1])
     seg_sharpe = calculate_seg_sharpe(
@@ -321,7 +321,7 @@ def caculate_ic_ir_sharpe(
         #     input_csv_path=config.feature_seg_file_path,
         # )
 
-        if abs(top_sharpe) > 0.5 or abs(bot_sharpe) > 0.5:
+        if True:
             msg = ""
             valid = False
             input_file = (
@@ -377,34 +377,40 @@ def caculate_ic_ir_sharpe(
 
 if __name__ == "__main__":
 
-    # df = pd.read_csv(f"{config.normalized_features_file_path}")
+    df = pd.read_csv(f"{config.normalized_features_file_path}")
+    last_end = "ts_zscore(ts_std(@volume,15),10000)"
+    last_flag = True
+    for idx, expression in enumerate(df["expression"]):
+        if last_flag and expression != last_end:
+            continue
+        if expression == last_end:
+            last_flag = False
+        result = caculate_ic_ir_sharpe(
+            symbols=config.symbols,
+            expression=expression,
+            reason="",
+            start_month=config.start_month,
+            end_month=config.end_month,
+            frequency=config.frequency,
+            ret_frequency=config.ret_frequency,
+            interval_months=config.bt_interval_months,
+            force_bt=True,
+        )
+        logger.info(
+            f"测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
+        )
 
-    # for expression in df["expression"].unique():
-    #     result = caculate_ic_ir_sharpe(
-    #         symbols=config.symbols,
-    #         expression=expression,
-    #         reason="",
-    #         start_month=config.start_month,
-    #         end_month=config.end_month,
-    #         frequency=config.frequency,
-    #         ret_frequency=config.ret_frequency,
-    #         interval_months=config.bt_interval_months,
-    #         force_bt=True,
-    #     )
-    #     logger.info(
-    #         f"测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
-    #     )
-    result = caculate_ic_ir_sharpe(
-        symbols=config.symbols,
-        expression=config.expression,
-        reason=config.reason,
-        start_month=config.start_month,
-        end_month=config.end_month,
-        frequency=config.frequency,
-        ret_frequency=config.ret_frequency,
-        interval_months=config.bt_interval_months,
-        force_bt=True,
-    )
-    logger.info(
-        f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
-    )
+    # result = caculate_ic_ir_sharpe(
+    #     symbols=config.symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     start_month=config.start_month,
+    #     end_month=config.end_month,
+    #     frequency=config.frequency,
+    #     ret_frequency=config.ret_frequency,
+    #     interval_months=config.bt_interval_months,
+    #     force_bt=True,
+    # )
+    # logger.info(
+    #     f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
+    # )

@@ -253,7 +253,6 @@ def add_new_feature(
     if new_expression in df["expression"].values:
         logger.warning(f"新因子表达式已存在于 {input_csv_path} 文件中")
         row_idx = df[df["expression"] == new_expression].index[0]
-
         # 注意:还是使用最初的原因
         new_feature["reason"] = df.at[row_idx, "reason"]
         # 更新除expression和reason之外的所有列
@@ -323,7 +322,6 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
     if os.path.exists(corr_matrix_path):
         # 读取现有的相关性矩阵
         existing_corr_matrix = pd.read_csv(corr_matrix_path, index_col=0)
-
         # 检查矩阵是否包含所有表达式
         existing_expressions = existing_corr_matrix.index.tolist()
         missing_expressions = [
@@ -424,7 +422,7 @@ if __name__ == "__main__":
     input_csv_path = config.normalized_features_file_path
     correlation_threshold = config.correlation_threshold  # 相关性阈值
 
-    to_remove = filter_corr_features(input_csv_path, correlation_threshold)
+    to_remove = filter_corr_features(input_csv_path, correlation_threshold,force=False)
 
     df = pd.read_csv(input_csv_path)
     logger.info(

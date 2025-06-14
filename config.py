@@ -1,21 +1,21 @@
-datadir = "/root/code/data/"
-# diskdir = "/media/yin/20501"
-# datadir = f"{diskdir}/crypto_data"
+# datadir = "/root/code/data/"
+diskdir = "/media/yin/20501"
+datadir = f"{diskdir}/crypto_data"
 
-# repositorydir = "/home/yin/code/agent/factor_tree_server"
-repositorydir = "/root/code/factor_tree_server"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
-# cachedir = f"{diskdir}/.cache"
-cachedir = f"{repositorydir}/.cache"
+cachedir = f"{diskdir}/.cache"
+# cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
 # for backtest
 # 因子值表达式路径
-# normalized_features_file_path = (
-#     f"{repositorydir}/features/normalized_filtered_features.csv"
-# )
-normalized_features_file_path = f"{repositorydir}/features/single_feature.csv"
+normalized_features_file_path = (
+    f"{repositorydir}/features/normalized_filtered_features.csv"
+)
+# normalized_features_file_path = f"{repositorydir}/features/single_feature.csv"
 gen_normalized_features_file_path = (
     f"{repositorydir}/features/gen_normalized_features.csv"
 )
@@ -29,11 +29,11 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 
 # 代理地址，方便国内访问Binance接口
 # windows wsl
-proxy_url = "http://172.29.80.1:7890"
+# proxy_url = "http://172.29.80.1:7890"
 # proxy_url = "http://172.19.144.1:7890"
 
 # ubuntu
-# proxy_url = "http://127.0.0.1:7890"
+proxy_url = "http://127.0.0.1:7890"
 
 prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
 "表达式中只能包含\n"
@@ -46,23 +46,23 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
 symbols = [
-    "BTC/USDT",
-    "ETH/USDT",
-    "BNB/USDT",
-    "XRP/USDT",
+    # "BTC/USDT",
+    # "ETH/USDT",
+    # "BNB/USDT",
+    # "XRP/USDT",
     "DOGE/USDT",
-    "SOL/USDT",
-    "ADA/USDT",
-    "TRX/USDT",
-    "DOT/USDT",
-    "LTC/USDT",
-    "AVAX/USDT",
-    "UNI/USDT",
-    "LINK/USDT",
-    "ATOM/USDT",
-    "ETC/USDT",
-    "FIL/USDT",
-    "APT/USDT",
+    # "SOL/USDT",
+    # "ADA/USDT",
+    # "TRX/USDT",
+    # "DOT/USDT",
+    # "LTC/USDT",
+    # "AVAX/USDT",
+    # "UNI/USDT",
+    # "LINK/USDT",
+    # "ATOM/USDT",
+    # "ETC/USDT",
+    # "FIL/USDT",
+    # "APT/USDT",
 ]
 
 
@@ -70,9 +70,10 @@ market = "binance"  # 交易所
 market_type = "futures"  # 交易类型,futures或者spot
 
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC
-timeserease_ic = True
+timeserise_ic = False
+rank_ic = False  # 是否采用RankIC
 
-expression = "multiply(positive(ts_max(@high,30)/(@close*1.03)-1),positive(ts_mean(@volume,5)/ts_mean(@volume,30)-1))"
+expression = "ts_zscore(multiply(ts_wmean(@close,@volume,20),ts_rsi(@close,14)),10000)"
 # expression = (
 #     "multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30))))/"
 #     "ts_std(multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),10000)"
@@ -90,8 +91,8 @@ auto_normalize = False  # 是否自动标准化因子值
 start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
-start_month = "202212"  # Start date
-end_month = "202504"  # End date
+start_month = "202401"  # Start date
+end_month = "202412"  # End date
 
 # 最大线程数
 max_workers = 12
@@ -110,7 +111,7 @@ filter_deleted = True
 force_download = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.7
+correlation_threshold = 0.6
 
 # NOTE:如果需要dump因子数据，且其中有一部分日期的因子数据已经存在，
 # 则需要在dump结束之后，从这些开始日期，重新强制dump一段时间，
@@ -164,7 +165,7 @@ train_symbols = [
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
 # 滚动训练的起始时间
-train_start_month = "202301"  # Start date
+train_start_month = "202401"  # Start date
 # 滚动训练的结束时间
 train_end_month = "202504"  # End date
 
@@ -172,7 +173,7 @@ train_end_month = "202504"  # End date
 # train_batch_months = 12
 # # 一次训练的测试集大小
 # test_batch_months = 12
-test_months = 16
+test_months = 4
 
 random_state = 42
 
@@ -225,6 +226,7 @@ min_signal_interval = 5
 min_additional_return = 0
 
 only_direct = "long"  # long short both
+only_direct = "long"  # long short both
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
@@ -242,3 +244,6 @@ eval_end_month = "202504"  # End date
 
 modeldir = f"{repositorydir}/model/current_model"
 validatedir = "/home/yin/code/agent/factor_tree_server/model/current_model/lgbm_finance_20250531_231656"
+
+
+symbols=['BTC/USDT', 'RLC/USDT', 'MKR/USDT', 'SNX/USDT', 'DOT/USDT', 'DEFI/USDT', 'YFI/USDT', 'CRV/USDT', 'TRB/USDT', 'RUNE/USDT', 'SUSHI/USDT', 'EGLD/USDT', 'SOL/USDT', 'ICX/USDT', 'STORJ/USDT', 'UNI/USDT', 'AVAX/USDT', 'ENJ/USDT', 'FLM/USDT', 'KSM/USDT', 'NEAR/USDT', 'FIL/USDT', 'RSR/USDT', 'LRC/USDT', 'BEL/USDT', 'AXS/USDT', 'ALPHA/USDT', 'ZEN/USDT', 'BAND/USDT', 'KAVA/USDT', 'AAVE/USDT', 'DOGE/USDT', 'ETH/USDT', 'BCH/USDT', 'XRP/USDT', 'LTC/USDT', 'TRX/USDT', 'ETC/USDT', 'LINK/USDT', 'SXP/USDT', 'XLM/USDT', 'ADA/USDT', 'XMR/USDT', 'ZEC/USDT', 'XTZ/USDT', 'BNB/USDT', 'DASH/USDT', 'ONT/USDT', 'COMP/USDT', 'ZRX/USDT', 'KNC/USDT', 'ATOM/USDT', 'ALGO/USDT', 'THETA/USDT', 'ZIL/USDT', 'QTUM/USDT', 'NEO/USDT', 'VET/USDT', 'BAT/USDT', 'IOTA/USDT', 'IOST/USDT', 'SKL/USDT', 'GRT/USDT', '1INCH/USDT', 'SAND/USDT', 'CHZ/USDT', 'ANKR/USDT', 'RVN/USDT', 'SFP/USDT', 'COTI/USDT', 'CHR/USDT', 'MANA/USDT', 'ALICE/USDT', 'GTC/USDT', 'HBAR/USDT', 'ONE/USDT', 'DENT/USDT', 'CELR/USDT', 'HOT/USDT', 'MTL/USDT', 'OGN/USDT', 'NKN/USDT', '1000SHIB/USDT', 'BAKE/USDT', 'BTCDOM/USDT', 'MASK/USDT', 'ICP/USDT', 'IOTX/USDT', 'C98/USDT', 'ATA/USDT', 'DYDX/USDT', '1000XEC/USDT', 'GALA/USDT', 'CELO/USDT', 'AR/USDT', 'ARPA/USDT', 'CTSI/USDT', 'LPT/USDT', 'ENS/USDT', 'PEOPLE/USDT', 'ROSE/USDT', 'DUSK/USDT', 'FLOW/USDT', 'IMX/USDT', 'API3/USDT', 'GMT/USDT', 'APE/USDT', 'WOO/USDT', 'JASMY/USDT', 'OP/USDT', 'INJ/USDT', 'STG/USDT', 'SPELL/USDT', '1000LUNC/USDT', 'LUNA2/USDT', 'LDO/USDT', 'APT/USDT', 'QNT/USDT', 'FET/USDT', 'HOOK/USDT', 'FXS/USDT', 'MAGIC/USDT', 'T/USDT', 'HIGH/USDT', 'MINA/USDT', 'ASTR/USDT', 'PHB/USDT', 'GMX/USDT', 'CFX/USDT', 'STX/USDT', 'ACH/USDT', 'SSV/USDT', 'CKB/USDT', 'PERP/USDT', 'TRU/USDT', 'LQTY/USDT', 'USDC/USDT', 'ID/USDT', 'ARB/USDT', 'JOE/USDT', 'TLM/USDT', 'LEVER/USDT', 'RDNT/USDT', 'HFT/USDT', 'XVS/USDT', 'BLUR/USDT', 'EDU/USDT', 'SUI/USDT', '1000PEPE/USDT', '1000FLOKI/USDT', 'UMA/USDT', 'NMR/USDT', 'MAV/USDT', 'XVG/USDT', 'WLD/USDT', 'PENDLE/USDT', 'ARKM/USDT', 'AGLD/USDT', 'YGG/USDT', 'DODOX/USDT', 'BNT/USDT', 'OXT/USDT', 'SEI/USDT', 'CYBER/USDT', 'HIFI/USDT', 'ARK/USDT', 'BICO/USDT', 'BIGTIME/USDT', 'WAXP/USDT', 'BSV/USDT', 'RIF/USDT', 'GAS/USDT', 'POLYX/USDT', 'POWR/USDT', 'TIA/USDT', 'CAKE/USDT', 'MEME/USDT', 'TWT/USDT', 'TOKEN/USDT', 'ORDI/USDT', 'STEEM/USDT', 'ILV/USDT', 'NTRN/USDT', 'KAS/USDT', 'BEAMX/USDT', 'PYTH/USDT', '1000BONK/USDT', 'SUPER/USDT', 'USTC/USDT', 'ONG/USDT', 'ETHW/USDT', 'JTO/USDT', '1000SATS/USDT', 'AUCTION/USDT', '1000RATS/USDT', 'ACE/USDT', 'MOVR/USDT', 'NFP/USDT']

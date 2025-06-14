@@ -88,14 +88,21 @@ def reorder_csv_columns(file_path, backup=False):
 
         # 按bot_sharpe或top_sharpe绝对值的最大值降序排序
         # 先计算每行的最大绝对值
-        df["max_abs_sharpe"] = df[["bot_sharpe", "top_sharpe"]].abs().max(axis=1)
-        # 按最大绝对值排序
-        df = df.sort_values(by="max_abs_sharpe", ascending=False)
+        # df["max_abs_sharpe"] = df[["bot_sharpe", "top_sharpe"]].abs().max(axis=1)
+        # # 按最大绝对值排序
+        # df = df.sort_values(by="max_abs_sharpe", ascending=False)
 
-        # 删除临时列
-        df = df.drop(columns=["max_abs_sharpe"])
-        logger.info(f"已按bot_sharpe或top_sharpe绝对值的最大值降序排序数据")
+        # # 删除临时列
+        # df = df.drop(columns=["max_abs_sharpe"])
+        # logger.info(f"已按bot_sharpe或top_sharpe绝对值的最大值降序排序数据")
         float_cols = ["ic", "ir", "bot_sharpe", "top_sharpe", "nan_ratio"]
+
+        df["abs_ic"] = df["ic"].abs()
+        # 按ic绝对值排序
+        df = df.sort_values(by="abs_ic", ascending=False)
+        # 删除临时列
+        df = df.drop(columns=["abs_ic"])
+        logger.info(f"已按ic绝对值降序排序数据")
 
         df["delete"] = False
         # 把sharpe小于0.5的行的delete列置为True
@@ -104,13 +111,18 @@ def reorder_csv_columns(file_path, backup=False):
             "delete",
         ] = True
 
+        df.loc[
+            (df["ic"].abs() < 0.01) | (df["ir"].abs() < 1.0) | (df["nan_ratio"] > 0.5),
+            "delete",
+        ] = True
+
         # 格式化浮点数列
-        for col in float_cols:
-            if col in df.columns:
-                # 先保证是数值类型
-                df[col] = pd.to_numeric(df[col], errors="coerce")
-                # 格式化为字符串，保留4位小数，不足补0
-                df[col] = df[col].apply(lambda x: f"{x:.4f}" if pd.notna(x) else x)
+        # for col in float_cols:
+        #     if col in df.columns:
+        #         # 先保证是数值类型
+        #         df[col] = pd.to_numeric(df[col], errors="coerce")
+        #         # 格式化为字符串，保留4位小数，不足补0
+        #         df[col] = df[col].apply(lambda x: f"{x:.4f}" if pd.notna(x) else x)
 
         logger.info(f"所有浮点数已格式化为四位小数")
 

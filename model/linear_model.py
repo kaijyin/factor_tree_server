@@ -1088,7 +1088,7 @@ def main():
                 auto_tune=False,  # 启用自动调参
                 alpha_grid=np.logspace(-4, -1, 30),
                 l1_ratio_grid=[0.1, 0.5, 0.9],
-                max_iter=2000,
+                max_iter=1000,
                 class_weight="computed",  # 自动计算类别权重
                 scoring_method=func,
                 prediction_type=prediction_type,
