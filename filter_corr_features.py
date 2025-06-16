@@ -1,7 +1,14 @@
 import os
 import config
 import pandas as pd
-from factor_helper import calculate_new_factor_corr, calculate_factors_corr_by_month
+from typing import List, Dict
+from tqdm import tqdm
+from load_data.factor_loader import (
+    load_factor_mapping,
+    get_factor_data_by_month,
+    get_factor_data_by_day,
+)
+from factor_helper import calculate_new_factor_corr
 from dump_data.factors import sync_factors_by_month
 import logging
 
@@ -287,6 +294,153 @@ def add_new_feature(
     )
 
 
+def calculate_factors_corr_by_month(
+    symbols: List[str],
+    expressions: List[str],
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    data_format: str = "parquet",
+) -> pd.DataFrame:
+    """
+    按月获取因子数据并计算各因子之间的相关性矩阵（使用矩阵计算优化性能）
+
+    Args:
+        symbols: 交易标的列表
+        expressions: 因子表达式列表
+        start_month: 开始月份 (格式: YYYYMM)
+        end_month: 结束月份 (格式: YYYYMM)
+        frequency: 数据频率 (如 "1m")
+        data_format: 数据格式 ("parquet" 或 "csv")
+
+    Returns:
+        pd.DataFrame: 平均相关性矩阵，索引和列都是因子表达式
+    """
+    logger.info(f"开始加载因子数据，因子表达式数量: {len(expressions)}")
+
+    # 直接调用加载函数获取数据
+    df = get_factor_data_by_month(
+        expressions, symbols, start_month, end_month, frequency, data_format
+    )
+
+    if df.empty:
+        logger.warning("未加载到任何因子数据")
+        return pd.DataFrame()
+
+    logger.info(f"成功加载因子数据，共 {len(df)} 行")
+
+    # 获取因子映射，用于将列名映射回表达式
+    expression_mapping = load_factor_mapping()
+    # 创建反向映射：从索引映射到表达式
+    idx_to_expr = {
+        str(idx): expr
+        for expr, idx in expression_mapping.items()
+        if expr in expressions
+    }
+
+    # 存储每个symbol的相关性矩阵
+    symbol_corr_matrices = []
+
+    # 为每个symbol计算相关性矩阵
+    for symbol in symbols:
+        logger.info(f"正在计算symbol {symbol} 的因子相关性矩阵...")
+
+        # 获取当前symbol的列名格式
+        symbol_col_suffix = symbol.lower().replace("/", "_")
+
+        # 提取当前symbol的所有因子列
+        symbol_factor_cols = []
+        symbol_factor_mapping = {}  # 列名到表达式的映射
+
+        for col in df.columns:
+            if col != "timestamp" and col.endswith(f"_{symbol_col_suffix}"):
+                # 提取因子索引
+                factor_idx = col.split("_")[0]
+                if factor_idx in idx_to_expr:
+                    symbol_factor_cols.append(col)
+                    symbol_factor_mapping[col] = idx_to_expr[factor_idx]
+
+        if len(symbol_factor_cols) < 2:
+            logger.warning(
+                f"Symbol {symbol} 的有效因子数量不足（{len(symbol_factor_cols)}），跳过"
+            )
+            continue
+
+        # 提取当前symbol的因子数据
+        symbol_data = df[symbol_factor_cols].copy()
+
+        # 删除包含NaN的行
+        symbol_data = symbol_data.dropna()
+
+        if len(symbol_data) == 0:
+            logger.warning(f"Symbol {symbol} 删除NaN后数据为空，跳过")
+            continue
+
+        logger.info(
+            f"Symbol {symbol} 有效数据行数: {len(symbol_data)}, 因子数量: {len(symbol_factor_cols)}"
+        )
+
+        # 计算相关性矩阵
+        corr_matrix = symbol_data.corr()
+
+        # 将列名映射回表达式名称
+        expr_corr_matrix = corr_matrix.copy()
+        expr_corr_matrix.index = [
+            symbol_factor_mapping[col] for col in corr_matrix.index
+        ]
+        expr_corr_matrix.columns = [
+            symbol_factor_mapping[col] for col in corr_matrix.columns
+        ]
+
+        symbol_corr_matrices.append(expr_corr_matrix)
+        logger.info(f"Symbol {symbol} 相关性矩阵计算完成")
+
+    if not symbol_corr_matrices:
+        logger.warning("没有计算出任何有效的相关性矩阵")
+        return pd.DataFrame()
+
+    # 确保所有矩阵具有相同的索引和列（处理不同symbol可能有不同因子的情况）
+    all_expressions = set()
+    for matrix in symbol_corr_matrices:
+        all_expressions.update(matrix.index)
+        all_expressions.update(matrix.columns)
+
+    all_expressions = sorted(list(all_expressions))
+    logger.info(f"所有symbol共包含 {len(all_expressions)} 个唯一因子表达式")
+
+    # 重新索引所有矩阵，确保维度一致
+    aligned_matrices = []
+    for i, matrix in enumerate(symbol_corr_matrices):
+        aligned_matrix = matrix.reindex(index=all_expressions, columns=all_expressions)
+        aligned_matrices.append(aligned_matrix)
+        logger.info(f"矩阵 {i+1} 重新索引完成，维度: {aligned_matrix.shape}")
+
+    # 计算平均相关性矩阵
+    logger.info("开始计算平均相关性矩阵...")
+
+    # 使用numpy进行高效的矩阵平均计算
+    import numpy as np
+
+    # 将所有矩阵转换为numpy数组
+    matrix_arrays = [matrix.values for matrix in aligned_matrices]
+
+    # 计算平均值，忽略NaN值
+    avg_corr_array = np.nanmean(matrix_arrays, axis=0)
+
+    # 创建最终的相关性矩阵DataFrame
+    final_corr_matrix = pd.DataFrame(
+        avg_corr_array, index=all_expressions, columns=all_expressions
+    )
+
+    logger.info(f"平均相关性矩阵计算完成，维度: {final_corr_matrix.shape}")
+    logger.info(f"相关性矩阵统计信息:")
+    logger.info(f"  - 最大相关性: {final_corr_matrix.max().max():.4f}")
+    logger.info(f"  - 最小相关性: {final_corr_matrix.min().min():.4f}")
+    logger.info(f"  - 平均相关性: {final_corr_matrix.mean().mean():.4f}")
+
+    return final_corr_matrix
+
+
 def filter_corr_features(input_csv_path: str, correlation_threshold: float, force=True):
     """
     读取因子表达式文件，调用 factor_helper.py 的接口计算因子相关性，
@@ -315,68 +469,21 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
     expressions = active_df["expression"].dropna().unique().tolist()
     logger.info(f"提取了 {len(expressions)} 个唯一表达式")
 
-    # 相关性矩阵文件路径
-    corr_matrix_path = f"{config.featuresdir}/final_factor_correlation_matrix.csv"
-    need_recalculate = True
-    # 如果相关性矩阵文件已存在，检查是否包含所有最新的因子表达式
-    if os.path.exists(corr_matrix_path):
-        # 读取现有的相关性矩阵
-        existing_corr_matrix = pd.read_csv(corr_matrix_path, index_col=0)
-        # 检查矩阵是否包含所有表达式
-        existing_expressions = existing_corr_matrix.index.tolist()
-        missing_expressions = [
-            expr for expr in expressions if expr not in existing_expressions
-        ]
+    # 读取 CSV 文件
+    df = pd.read_csv(input_csv_path)
+    expressions = df["expression"].tolist()
+    symbols = ["DOGE/USDT"]
+    start_month = config.start_month
+    end_month = config.end_month
+    frequency = config.frequency
 
-        if not missing_expressions:
-            logger.info("现有相关性矩阵包含所有最新因子表达式，直接使用")
-            final_corr_matrix = existing_corr_matrix
-            need_recalculate = False
-
-    if need_recalculate:
-        # 读取 CSV 文件
-        df = pd.read_csv(input_csv_path)
-        expressions = df["expression"].tolist()
-        symbols = config.symbols
-        start_month = config.start_month
-        end_month = config.end_month
-        frequency = config.frequency
-
-        # 调用 calculate_factors_corr 接口计算相关性
-        symbol_corr_matrices = calculate_factors_corr_by_month(
-            symbols=symbols,
-            expressions=expressions,
-            start_month=start_month,
-            end_month=end_month,
-            frequency=frequency,
-        )
-
-        if not symbol_corr_matrices:
-            logger.warning("未能计算出相关性矩阵，可能是数据不足。")
-            return []
-
-        # 初始化最终相关性矩阵
-        final_corr_matrix = pd.DataFrame(0, index=expressions, columns=expressions)
-
-        # 遍历每个 symbol 的相关性矩阵，累加到最终矩阵
-        valid_symbols = 0
-        for symbol, corr_matrix in symbol_corr_matrices.items():
-            if not corr_matrix.empty:
-                final_corr_matrix += corr_matrix
-                valid_symbols += 1
-            else:
-                logger.warning(f"Symbol {symbol} 的相关性矩阵为空，跳过。")
-
-        # 取平均值
-        if valid_symbols > 0:
-            final_corr_matrix /= valid_symbols
-        else:
-            logger.warning("没有有效的相关性矩阵，无法计算最终结果。")
-            return []
-
-        # 保存最终相关性矩阵到 CSV 文件
-        final_corr_matrix.to_csv(corr_matrix_path, encoding="utf-8")
-        logger.info(f"最终相关性矩阵已保存到: {corr_matrix_path}")
+    final_corr_matrices = calculate_factors_corr_by_month(
+        symbols=symbols,
+        expressions=expressions,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+    )
 
     # 找出相关性强的因子对
     to_remove = set()
@@ -386,29 +493,18 @@ def filter_corr_features(input_csv_path: str, correlation_threshold: float, forc
         for j, expr_j in enumerate(expressions):
             if i >= j:
                 continue  # 只检查上三角矩阵
-            if abs(final_corr_matrix.loc[expr_i, expr_j]) > correlation_threshold and (
+            # print(abs(final_corr_matrix.loc[expr_i, expr_j]))
+            if abs(
+                final_corr_matrices.loc[expr_i, expr_j]
+            ) > correlation_threshold and (
                 (not to_remove.__contains__(expr_i))
                 and (not to_remove.__contains__(expr_j))
             ):
                 # 如果两个因子相关性强，剔除 IC 值较低的因子
                 ic_i = df.loc[df["expression"] == expr_i, "ic"].values[0]
                 ic_j = df.loc[df["expression"] == expr_j, "ic"].values[0]
-                bot_sharpe_j = df.loc[df["expression"] == expr_j, "bot_sharpe"].values[
-                    0
-                ]
-                top_sharpe_j = df.loc[df["expression"] == expr_j, "top_sharpe"].values[
-                    0
-                ]
-                sharpe_j = max(abs(bot_sharpe_j), abs(top_sharpe_j))
-                ir_i = df.loc[df["expression"] == expr_i, "ir"].values[0]
-                ir_j = df.loc[df["expression"] == expr_j, "ir"].values[0]
-                bot_sharpe_i = df.loc[df["expression"] == expr_i, "bot_sharpe"].values[
-                    0
-                ]
-                top_sharpe_i = df.loc[df["expression"] == expr_i, "top_sharpe"].values[
-                    0
-                ]
-                if abs(ic_i * ir_i) < abs(ic_j * ir_j):
+
+                if abs(ic_i) < abs(ic_j):
                     to_remove.add(expr_i)
                 else:
                     to_remove.add(expr_j)
@@ -422,7 +518,7 @@ if __name__ == "__main__":
     input_csv_path = config.normalized_features_file_path
     correlation_threshold = config.correlation_threshold  # 相关性阈值
 
-    to_remove = filter_corr_features(input_csv_path, correlation_threshold,force=False)
+    to_remove = filter_corr_features(input_csv_path, correlation_threshold, force=False)
 
     df = pd.read_csv(input_csv_path)
     logger.info(

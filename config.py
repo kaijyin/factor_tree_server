@@ -13,7 +13,7 @@ cachedir = f"{diskdir}/.cache"
 # for backtest
 # 因子值表达式路径
 normalized_features_file_path = (
-    f"{repositorydir}/features/normalized_filtered_features.csv"
+    f"{repositorydir}/features/cross_session_features_filtered.csv"
 )
 # normalized_features_file_path = f"{repositorydir}/features/single_feature.csv"
 gen_normalized_features_file_path = (
@@ -73,7 +73,7 @@ market_type = "futures"  # 交易类型,futures或者spot
 timeserise_ic = False
 rank_ic = False  # 是否采用RankIC
 
-expression = "ts_zscore(ts_topk_std(ts_ret(@close,1),@volume,20,0.2),10000)"
+expression = "ts_zscore(divide(subtract(@close,ts_min(@low,12)),subtract(ts_max(@high,12),ts_min(@low,12))),10000)"
 # expression = (
 #     "multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30))))/"
 #     "ts_std(multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),10000)"
@@ -91,8 +91,8 @@ auto_normalize = False  # 是否自动标准化因子值
 start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
-start_month = "202401"  # Start date
-end_month = "202412"  # End date
+start_month = "202405"  # Start date
+end_month = "202410"  # End date
 
 # 最大线程数
 max_workers = 12
@@ -104,14 +104,14 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = False
+filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
 force_download = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.6
+correlation_threshold = 0.8
 
 # NOTE:如果需要dump因子数据，且其中有一部分日期的因子数据已经存在，
 # 则需要在dump结束之后，从这些开始日期，重新强制dump一段时间，
@@ -184,7 +184,8 @@ meta_threshold = 0.6  # meta模型的阈值
 
 replace_nan_feature = True  # 是否替换nan特征值
 
-model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
+# model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
+model_feature_path = normalized_features_file_path
 # model_feature_path = f"{repositorydir}/features/single_feature.csv"
 
 # 交易成本

@@ -3,6 +3,7 @@ from datetime import datetime
 from math_helper import (
     calculate_ic,
     calculate_ir,
+    calculate_return,
     calculate_seg_sharpe,
     calculate_seg_return,
 )
@@ -35,8 +36,8 @@ logger = logging.getLogger(__name__)
 
 
 def calculate_metrics_for_interval(
-    df: pd.DataFrame, expression: str, columns: List[str]
-) -> Tuple[list, list, list, float]:
+    df: pd.DataFrame, expression: str, columns: List[str], ret_steps: int = 1
+) -> Tuple[list, list, list, float, float]:
     """
     计算单个时间区间的 IC 值、IR 和 Sharpe 比率。
 
@@ -76,19 +77,24 @@ def calculate_metrics_for_interval(
     ic_values, nan_num = calculate_ic(
         factors, returns, timeserise=config.timeserise_ic, rankic=config.rank_ic
     )
+    ret = calculate_return(
+        factors=factors, returns=returns, top_ratio=0.15, ret_steps=ret_steps
+    )
     nan_ratio = float(nan_num) / (factors.shape[0] * factors.shape[1])
-    seg_sharpe = calculate_seg_sharpe(
-        factors,
-        returns,
-        config.segregate_num,
-    )
-    seg_return = calculate_seg_return(
-        factors,
-        returns,
-        config.segregate_num,
-    )
+    # seg_sharpe = calculate_seg_sharpe(
+    #     factors,
+    #     returns,
+    #     config.segregate_num,
+    # )
+    seg_sharpe = [0 for _ in range(config.segregate_num)]
+    # seg_return = calculate_seg_return(
+    #     factors,
+    #     returns,
+    #     config.segregate_num,
+    # )
+    seg_return = [0 for _ in range(config.segregate_num)]
 
-    return ic_values, seg_sharpe, seg_return, nan_ratio
+    return ic_values, seg_sharpe, seg_return, nan_ratio, ret
 
 
 def caculate_ic_ir_sharpe(
@@ -240,9 +246,10 @@ def caculate_ic_ir_sharpe(
                 futures.append(
                     executor.submit(
                         calculate_metrics_for_interval,
-                        interval_df,
-                        expression,
-                        input_columes,
+                        df=interval_df,
+                        expression=expression,
+                        columns=input_columes,
+                        ret_steps=ret_step,
                     )
                 )
 
@@ -256,13 +263,13 @@ def caculate_ic_ir_sharpe(
         # 收集结果
         for future in as_completed(futures):
             try:
-                ic_values, seg_sharpe, seg_return, nan_ratio = future.result()
+                ic_values, seg_sharpe, seg_return, nan_ratio, ret = future.result()
                 interval_start = future.interval_start  # type: ignore
                 interval_end = future.interval_end  # type: ignore
                 bot_sharpe = seg_sharpe[0]
                 top_sharpe = seg_sharpe[-1]
                 logger.info(
-                    f"Metrics for interval {interval_start} to {interval_end}: IC={np.nanmean(ic_values)}, Bot_sharpe={bot_sharpe}, Top_sharpe={top_sharpe}, Nan_ratio={nan_ratio}"
+                    f"Metrics for interval {interval_start} to {interval_end}: IC={np.nanmean(ic_values)}, Bot_sharpe={bot_sharpe}, Top_sharpe={top_sharpe}, Nan_ratio={nan_ratio}, Ret={ret}"
                 )
                 all_ic_values.append(ic_values)
                 all_nan_ratio_values.append(nan_ratio)
@@ -377,40 +384,40 @@ def caculate_ic_ir_sharpe(
 
 if __name__ == "__main__":
 
-    df = pd.read_csv(f"{config.normalized_features_file_path}")
-    last_end = "ts_zscore(ts_std(@volume,15),10000)"
-    last_flag = True
-    for idx, expression in enumerate(df["expression"]):
-        if last_flag and expression != last_end:
-            continue
-        if expression == last_end:
-            last_flag = False
-        result = caculate_ic_ir_sharpe(
-            symbols=config.symbols,
-            expression=expression,
-            reason="",
-            start_month=config.start_month,
-            end_month=config.end_month,
-            frequency=config.frequency,
-            ret_frequency=config.ret_frequency,
-            interval_months=config.bt_interval_months,
-            force_bt=True,
-        )
-        logger.info(
-            f"测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
-        )
+    # df = pd.read_csv(f"{config.normalized_features_file_path}")
+    # last_end = "ts_zscore(ts_std(@volume,15),10000)"
+    # last_flag = True
+    # for idx, expression in enumerate(df["expression"]):
+    #     if last_flag and expression != last_end:
+    #         continue
+    #     if expression == last_end:
+    #         last_flag = False
+    #     result = caculate_ic_ir_sharpe(
+    #         symbols=config.symbols,
+    #         expression=expression,
+    #         reason="",
+    #         start_month=config.start_month,
+    #         end_month=config.end_month,
+    #         frequency=config.frequency,
+    #         ret_frequency=config.ret_frequency,
+    #         interval_months=config.bt_interval_months,
+    #         force_bt=True,
+    #     )
+    #     logger.info(
+    #         f"测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
+    #     )
 
-    # result = caculate_ic_ir_sharpe(
-    #     symbols=config.symbols,
-    #     expression=config.expression,
-    #     reason=config.reason,
-    #     start_month=config.start_month,
-    #     end_month=config.end_month,
-    #     frequency=config.frequency,
-    #     ret_frequency=config.ret_frequency,
-    #     interval_months=config.bt_interval_months,
-    #     force_bt=True,
-    # )
-    # logger.info(
-    #     f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
-    # )
+    result = caculate_ic_ir_sharpe(
+        symbols=config.symbols,
+        expression=config.expression,
+        reason=config.reason,
+        start_month=config.start_month,
+        end_month=config.end_month,
+        frequency=config.frequency,
+        ret_frequency=config.ret_frequency,
+        interval_months=config.bt_interval_months,
+        force_bt=True,
+    )
+    logger.info(
+        f"重新测试结果: IC={result[0]}, IR={result[1]}, bot_sharpe={result[2]}, top_sharpe={result[3]},nan_ratio={result[4]} "
+    )

@@ -352,5 +352,11 @@ def get_factor_data_by_month(
     logger.info(
         f"成功加载 {len(factors_to_use)}个表达式，共 {len(loaded_factors)}/{len(factors_to_use)} 个因子, {len(combined_df)} 行数据"
     )
+    # 如果表达式个数和因子个数不一致，日志记录哪个因子没有加载成功
+    if len(loaded_factors) < len(factors_to_use):
+        for expr in factors_to_use:
+            idx = expression_mapping.get(expr, None)
+            if str(idx) not in loaded_factors:
+                logger.warning(f"表达式 {expr} 没有加载成功")
 
     return combined_df

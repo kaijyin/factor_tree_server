@@ -10,10 +10,11 @@ from typing import Tuple
 # t 值	> 2.0	1.5 ≤ t ≤ 2.0	< 1.5
 # p 值	< 0.05	0.05 ≤ p ≤ 0.1	> 0.1
 
+
 def calculate_cross_sectional_ic_values(
     factors: np.ndarray,
     returns: np.ndarray,
-    rankic = True,
+    rankic=True,
     min_valid_count=100,  # 至少100个有效样本
 ) -> Tuple[list, float]:
     """
@@ -42,17 +43,15 @@ def calculate_cross_sectional_ic_values(
         valid_count = np.sum(valid_mask)
 
         # nan表示因子无信号，所以当时的ret不该计算
-        if valid_count >= min_valid_count :
+        if valid_count >= min_valid_count:
             if rankic:
                 # spearmanr返回(correlation, pvalue)，我们只需要correlation
-                ic, _ = spearmanr(
-                    factor_values[valid_mask], return_values[valid_mask]
-                )
+                ic, _ = spearmanr(factor_values[valid_mask], return_values[valid_mask])
             else:
                 # 计算皮尔逊相关系数
-                ic = np.corrcoef(
-                    factor_values[valid_mask], return_values[valid_mask]
-                )[0, 1]
+                ic = np.corrcoef(factor_values[valid_mask], return_values[valid_mask])[
+                    0, 1
+                ]
             # 检查结果是否为NaN (可能由于常数序列导致)
             if not np.isnan(ic):
                 cross_sectional_ic.append(ic)
@@ -61,8 +60,10 @@ def calculate_cross_sectional_ic_values(
 
 
 def calculate_time_series_ic_values(
-    factors: np.ndarray, returns: np.ndarray
-    ,rankic=True, min_valid_count=100  # 至少100个有效样本
+    factors: np.ndarray,
+    returns: np.ndarray,
+    rankic=True,
+    min_valid_count=100,  # 至少100个有效样本
 ) -> Tuple[list, float]:
     """
     计算时序 IC
@@ -110,6 +111,7 @@ def calculate_time_series_ic_values(
 
     return time_series_ic, nan_count
 
+
 def calculate_ic(
     factors: np.ndarray, returns: np.ndarray, timeserise=True, rankic=True
 ) -> Tuple[list, float]:
@@ -125,7 +127,9 @@ def calculate_ic(
         时序 IC 和截面 IC, Nan样本数量
     """
     if timeserise:
-        ic_values, nan_count = calculate_time_series_ic_values(factors=factors, returns=returns,rankic=rankic)
+        ic_values, nan_count = calculate_time_series_ic_values(
+            factors=factors, returns=returns, rankic=rankic
+        )
     else:
         ic_values, nan_count = calculate_cross_sectional_ic_values(
             factors=factors, returns=returns, rankic=rankic
@@ -151,7 +155,7 @@ def calculate_cross_secitonal_seg_sharpe(
     factors: np.ndarray, returns: np.ndarray, segregate_num: int
 ) -> list:
     """
-    计算截面分层Sharpe比率
+    计算截面分层收益率
 
     参数:
         factors: 形状为 [days, stocks] 的因子值数组
@@ -159,7 +163,7 @@ def calculate_cross_secitonal_seg_sharpe(
         segregate_num: 分组数量
 
     返回:
-        各组的Sharpe比率列表，从低因子值组到高因子值组排序
+        各组的收益率列表，从低因子值组到高因子值组排序
     """
     days = factors.shape[0]
     group_returns = [[] for _ in range(segregate_num)]  # 每组的收益序列
@@ -239,9 +243,9 @@ def calculate_time_series_seg_sharpe(
     factors: np.ndarray, returns: np.ndarray, segregate_num: int
 ) -> list:
     """
-    计算时序分组Sharpe比率
+    计算时序分组收益率
 
-    将每只股票的因子值分成segregate_num组，计算每组的Sharpe比率
+    将每只股票的因子值分成segregate_num组，计算每组的收益率
 
     Args:
         factors: 因子值矩阵，形状为 [time_steps, stock_count]
@@ -249,7 +253,7 @@ def calculate_time_series_seg_sharpe(
         segregate_num: 分组数量
 
     Returns:
-        list: 每个分组的Sharpe比率列表
+        list: 每个分组的收益率列表
     """
     stock_count = factors.shape[1]
     group_returns = [[] for _ in range(segregate_num)]  # 每个分组的收益率列表
@@ -422,21 +426,60 @@ def calculate_cross_sectional_sharpe(factors: np.ndarray, returns: np.ndarray) -
     )
 
 
-def calculate_sharpe(factors: np.ndarray, returns: np.ndarray) -> float:
+# 计算多空收益率，每隔steps个时间点，等权重做多因子值前top_ratio的股票，做空因子值后top_ratio的股票
+def calculate_return(
+    factors: np.ndarray,
+    returns: np.ndarray,
+    ret_steps: int,
+    top_ratio: float,
+    frequency: str = "1m",
+) -> float:
     """
-    计算时序 Sharpe 和截面 Sharpe 比率
+    计算收益率
 
     参数:
         factors: 形状为 [days, stocks] 的因子值数组
         returns: 形状为 [days, stocks] 的收益率数组
+        steps: 计算年化收益率的步数
+        top_ratio: 选取因子值最高的比例
 
     返回:
-        (time_series_sharpe, cross_sectional_sharpe): 时序 Sharpe 和截面 Sharpe 比率
+        return: 收益率
     """
-    time_series_sharpe = calculate_time_series_sharpe(factors, returns)
-    # cross_sectional_sharpe = calculate_cross_sectional_sharpe(factors, returns)
-    # return time_series_sharpe, cross_sectional_sharpe
-    return time_series_sharpe
+    #
+    days, stocks = factors.shape
+    if days < ret_steps or stocks == 0:
+        return 0.0  # 如果数据不足，返回0
+    top_count = int(stocks * top_ratio)  # 计算每次选取的股票数量
+    total_return = 0.0
+    for day in range(0, days - ret_steps, ret_steps):
+        # 获取当前时间点的因子值和收益率
+        factor_values = factors[day, :]
+        return_values = returns[day, :]
+
+        # 去除 NaN 值
+        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
+        if np.sum(valid_mask) < top_count * 2:  # 至少需要两倍于top_count的有效数据
+            continue
+
+        valid_factors = factor_values[valid_mask]
+        valid_returns = return_values[valid_mask]
+
+        # 按因子值排序
+        sorted_indices = np.argsort(valid_factors)
+        sorted_returns = valid_returns[sorted_indices]
+
+        # 选取做多和做空的股票
+        long_stocks = sorted_returns[-top_count:]  # 因子值最高的股票
+        short_stocks = sorted_returns[:top_count]  # 因子值最低的股票
+
+        # 计算多空组合收益率
+        long_return = np.mean(long_stocks) if len(long_stocks) > 0 else 0.0
+        short_return = np.mean(short_stocks) if len(short_stocks) > 0 else 0.0
+
+        total_return += long_return - short_return
+
+    return total_return
 
 
 def calculate_seg_sharpe(factors: np.ndarray, returns: np.ndarray, seg: int) -> list:
@@ -455,49 +498,13 @@ def calculate_seg_sharpe(factors: np.ndarray, returns: np.ndarray, seg: int) -> 
 
 def calculate_seg_return(factors: np.ndarray, returns: np.ndarray, seg: int) -> list:
     """
-    计算时序 Sharpe 和截面 Sharpe 比率
+    计算时序收益率和截面收益率
 
     参数:
         factors: 形状为 [days, stocks] 的因子值数组
         returns: 形状为 [days, stocks] 的收益率数组
 
     返回:
-        (time_series_sharpe, cross_sectional_sharpe): 时序 Sharpe 和截面 Sharpe 比率
+        (time_series_return, cross_sectional_return): 时序收益率和截面收益率
     """
     return calculate_time_series_seg_return(factors, returns, seg)
-
-
-# 结合 t 值和 p 值判断因子质量
-# 高质量因子：
-# ( |t| > 2 ) 且 ( p < 0.05 )
-# 表示因子对收益的预测能力显著，且置信水平较高。
-# 中等质量因子：
-# ( |t| \in [1.5, 2] ) 且 ( p \in [0.01, 0.05] )
-# 表示因子有一定预测能力，但显著性较弱。
-# 低质量因子：
-# ( |t| < 1.5 ) 或 ( p > 0.05 )
-# 表示因子预测能力较弱或无显著性。
-
-
-def calculate_t_statistic(ic_mean: float, ic_std: float, n: int) -> Tuple[float, float]:
-    """
-    计算 t 统计量和显著性水平 (p 值)
-
-    参数:
-        ic_mean: IC 均值
-        ic_std: IC 标准差
-        n: 样本数量
-
-    返回:
-        (t_stat, p_value): t 统计量和 p 值
-    """
-    if ic_std == 0 or n <= 1:
-        return 0.0, 1.0  # 如果标准差为 0 或样本数不足，返回默认值
-
-    # 计算 t 统计量
-    t_stat = ic_mean / (ic_std / np.sqrt(n))
-
-    # 计算双侧 p 值
-    p_value = 2 * (1 - t.cdf(abs(t_stat), df=n - 1))
-
-    return t_stat, p_value
