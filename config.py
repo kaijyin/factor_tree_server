@@ -73,7 +73,7 @@ market_type = "futures"  # 交易类型,futures或者spot
 timeserise_ic = False
 rank_ic = False  # 是否采用RankIC
 
-expression = "ts_zscore(divide(subtract(@close,ts_min(@low,12)),subtract(ts_max(@high,12),ts_min(@low,12))),10000)"
+expression = "divide(subtract(@close,ts_ema(@close,30)),@close)"
 # expression = (
 #     "multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30))))/"
 #     "ts_std(multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),10000)"
@@ -108,10 +108,10 @@ filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
-force_download = False
+force_download = True
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.8
+correlation_threshold = 0.1
 
 # NOTE:如果需要dump因子数据，且其中有一部分日期的因子数据已经存在，
 # 则需要在dump结束之后，从这些开始日期，重新强制dump一段时间，
@@ -129,8 +129,8 @@ correlation_threshold = 0.8
 # factor_start_date = "20231201"  # Start date
 # factor_end_date = "20250501"  # End date
 
-factor_start_month = "202212"  # Start date
-factor_end_month = "202504"  # End date
+factor_start_month = "202404"  # Start date
+factor_end_month = "202505"  # End date
 
 # 固定每个月的01号 保存上一个月的checkpoint
 # 以后生成新数据也必须从01开始重新计算
@@ -165,9 +165,9 @@ train_symbols = [
 target_symbol = "DOGE/USDT"  # Target symbol for training
 
 # 滚动训练的起始时间
-train_start_month = "202401"  # Start date
+train_start_month = "202405"  # Start date
 # 滚动训练的结束时间
-train_end_month = "202504"  # End date
+train_end_month = "202408"  # End date
 
 # 一次训练的batch大小
 # train_batch_months = 12
@@ -179,13 +179,14 @@ random_state = 42
 
 train_size = 0.8  # 训练集占比
 
-meta_threshold = 0.6  # meta模型的阈值
+meta_threshold = 0.1  # meta模型的阈值
 
 
 replace_nan_feature = True  # 是否替换nan特征值
 
-# model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
 model_feature_path = normalized_features_file_path
+# model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
+# model_feature_path = normalized_features_file_path
 # model_feature_path = f"{repositorydir}/features/single_feature.csv"
 
 # 交易成本
@@ -195,10 +196,10 @@ transaction_cost = 0.0002  # Transaction cost
 
 # 分类Label特征选取
 # Label信号的最低收益率限制
-min_return = 0.015
-min_returns = [0.015]  # 最低收益率限制列表
+min_return = 0.01
+min_returns = [0.01]  # 最低收益率限制列表
 # Label信号发出到最大收益期间，允许的最大亏损限制
-max_loss = 0.001
+max_loss = 0.01
 
 binary_direction = "bull"  # 单向预测的label方向
 
@@ -209,8 +210,8 @@ binary_direction = "bull"  # 单向预测的label方向
 
 # 分类
 # 最小置信度
-min_probability = 0.52
-max_probability = 1
+min_probability = 0.38
+max_probability = 0.45
 use_strategy = "s3"  # 策略名称
 # 最少连续信号出现的次数
 min_signal_count = 1
@@ -226,14 +227,14 @@ min_signal_interval = 5
 # min_additional_return = min_return / 2
 min_additional_return = 0
 
-only_direct = "long"  # long short both
+only_direct = "short"  # long short both
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.001
+max_drawdown = 0.01
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
-take_profit = 0.015
+take_profit = 0.01
 
 # 最大持仓时间,到达最大持仓时间后还没有止盈或止损，则强制平仓
 max_hold_time = 30  # 30 minutes
@@ -446,3 +447,5 @@ symbols = [
     "MOVR/USDT",
     "NFP/USDT",
 ]
+
+train_symbols = symbols

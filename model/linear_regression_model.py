@@ -132,7 +132,7 @@ class LinearFinanceRegressionModel(BaseEstimator, RegressorMixin):
         alpha=1.0,  # 正则化强度
         l1_ratio=0.5,  # ElasticNet中L1与L2的混合比例
         max_iter=1000,  # 最大迭代次数
-        tol=1e-6,  # 收敛容差
+        tol=1e-8,  # 收敛容差
         random_state=42,  # 随机数种子
         fit_intercept=True,  # 是否拟合截距
         learning_rate="optimal",  # SGD学习率策略
@@ -743,13 +743,13 @@ def main():
     # 创建线性回归模型
     model = LinearFinanceRegressionModel(
         model_type="lasso",  # 可选择 'sgd', 'lasso', 'ridge', 'elasticnet'
-        penalty="l1",  # 可选择 'l1', 'l2', 'elasticnet'
+        penalty="elasticnet",  # 可选择 'l1', 'l2', 'elasticnet'
         alpha=0.0001,  # 正则化强度
         l1_ratio=0.7,  # ElasticNet中L1占比
         auto_tune=False,  # 启用自动调参
         alpha_grid=np.logspace(-4, 1, 20),
         l1_ratio_grid=[0.1, 0.3, 0.5, 0.7, 0.9],
-        max_iter=2000,
+        max_iter=10000,
         scoring_method="custom_ic",  # 使用IC作为评分方法
         use_scaler=False,  # 使用标准化
     )

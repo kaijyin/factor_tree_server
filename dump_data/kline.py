@@ -471,18 +471,23 @@ if __name__ == "__main__":
 
     # 过滤出2024年之前上市的币种
     # 先转换listing_date为datetime格式
-    df['listing_date'] = pd.to_datetime(df['listing_date'], errors='coerce')
+    df["listing_date"] = pd.to_datetime(df["listing_date"], errors="coerce")
 
     # 过滤条件：listing_date < 2024-01-01
-    threshold_date = pd.Timestamp(f'{listing_year_threshold}-01-01')
-    filtered_df = df[df['listing_date'] < threshold_date]
+    threshold_date = pd.Timestamp(f"{listing_year_threshold}-01-01")
+    filtered_df = df[df["listing_date"] < threshold_date]
 
     # 获取符合条件的symbol列表
-    symbols = filtered_df['symbol'].tolist()
+    symbols = filtered_df["symbol"].tolist()
 
-    logger.info(f"从CSV文件中找到 {len(symbols)} 个{listing_year_threshold}年之前上市的币种")
-    logger.info(f"符合条件的币种: {symbols[:10]}..." if len(symbols) > 10 else f"符合条件的币种: {symbols}")
-
+    logger.info(
+        f"从CSV文件中找到 {len(symbols)} 个{listing_year_threshold}年之前上市的币种"
+    )
+    logger.info(
+        f"符合条件的币种: {symbols[:10]}..."
+        if len(symbols) > 10
+        else f"符合条件的币种: {symbols}"
+    )
 
     # 按月并行获取并保存数据
     download_by_month(

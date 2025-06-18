@@ -350,73 +350,52 @@ class FactorDataLoader:
 
         price_df = get_target_price_by_month(
             symbols=self.train_symbols,
-            # start_date=self.start_date,
-            # end_date=self.end_date,
             start_month=self.start_month,
             end_month=self.end_month,
             frequency=self.frequency,
         )
-        # 计算对数收益率
+
         ret_step = int(
             pd.Timedelta(ret_frequency).total_seconds()
             / pd.Timedelta(self.frequency).total_seconds()
         )
 
-        # 创建结果DataFrame，保留时间戳列
-        returns_df = pd.DataFrame()
-        returns_df["timestamp"] = price_df["timestamp"]
+        # 准备所有列的数据字典
+        columns_data = {"timestamp": price_df["timestamp"]}
 
         # 为每个品种计算收益率
-        # for symbol in self.train_symbols:
-        #     symbol_key = symbol.lower().replace("/", "_")
-        #     price_col = price_df[f"{symbol_key}_close"]
-        # log_prices = np.log(price_df[price_col])
-        # 对数收益率
-        # returns_df[f"{symbol_key}_next_return"] = (
-        #     log_prices.shift(-ret_step) - log_prices
-        # )
-
-        # returns_df[f"{symbol_key}_next_return"] = price_col.pct_change(
-        #     ret_step
-        # ).shift(-ret_step)
-
-        # returns_df[f"{symbol_key}_close"] = price_col
-
-        # 先搞一个基础版，就max判断收益率和min判断损失
         for symbol in self.train_symbols:
             symbol_key = symbol.lower().replace("/", "_")
             price_col = price_df[f"{symbol_key}_close"]
 
-            returns_df[f"{symbol_key}_close"] = price_col
-
-            # 计算对数价格
-            # log_price = np.log(price_col)
+            columns_data[f"{symbol_key}_close"] = price_col
 
             # 反转序列顺序，这样普通的rolling就变成了向前看
-            # reverse_log_price = log_price.iloc[::-1]
-            reverse_log_price = price_col.iloc[::-1]
+            reverse_price = price_col.iloc[::-1]
 
             # 使用常规rolling计算滚动最大值和最小值
-            reverse_max = reverse_log_price.rolling(window=ret_step + 1).max()
-            reverse_min = reverse_log_price.rolling(window=ret_step + 1).min()
+            reverse_max = reverse_price.rolling(window=ret_step + 1).max()
+            reverse_min = reverse_price.rolling(window=ret_step + 1).min()
 
             # 将结果再次反转回正常顺序
             forward_max = reverse_max.iloc[::-1]
             forward_min = reverse_min.iloc[::-1]
 
-            returns_df[f"{symbol_key}_next_return"] = price_col.pct_change(
+            # 计算收益率
+            columns_data[f"{symbol_key}_next_return"] = price_col.pct_change(
                 ret_step
             ).shift(-ret_step)
 
             # 计算最大收益率和最小收益率
-            # returns_df[f"{symbol_key}_max_return"] = forward_max - log_price
-            # returns_df[f"{symbol_key}_min_return"] = forward_min - log_price
-            returns_df[f"{symbol_key}_max_return"] = (
+            columns_data[f"{symbol_key}_max_return"] = (
                 forward_max - price_col
             ) / price_col
-            returns_df[f"{symbol_key}_min_return"] = (
+            columns_data[f"{symbol_key}_min_return"] = (
                 forward_min - price_col
             ) / price_col
+
+        # 一次性创建DataFrame
+        returns_df = pd.DataFrame(columns_data)
 
         logger.info(
             f"成功加载 {len(self.train_symbols)} 个品种的收益率数据, {len(returns_df)} 行"
@@ -761,8 +740,14 @@ class FactorDataLoader:
         min_returns = targets_df[min_return_col]
 
         if prediction_type == "regression":
-            # 回归：直接返回目标收益率
             return next_returns
+            # 回归：返回对数收益率
+            # 将简单收益率转换为对数收益率：log(1 + r)
+            # log_returns = np.log(1 + next_returns)
+            # # 处理可能的异常值
+            # log_returns = log_returns.replace([np.inf, -np.inf], 0)
+            # log_returns = log_returns.fillna(0)
+            # return log_returns
         elif prediction_type == "binary":
             # 直接二分类,将收益率大于0的标记为1，小于等于0的标记为0
             labels = np.where(next_returns > 0, 1, 0)

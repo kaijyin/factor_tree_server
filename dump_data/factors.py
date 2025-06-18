@@ -852,7 +852,7 @@ def process_factor_across_months(
         prev_state_file = os.path.join(
             base_dir, prev_month, frequency, f"factor_{factor_idx}.state"
         )
-        if os.path.exists(prev_state_file):
+        if not force_download and os.path.exists(prev_state_file):
             logger.info(f"Loading state from {prev_state_file}")
             factor_tree.load_checkpoint(prev_state_file)
 
