@@ -464,7 +464,7 @@ if __name__ == "__main__":
     csv_path = os.path.join(config.repositorydir, "symbols.csv")
     listing_year_threshold = 2024  # 设置上市年份阈值
     startmonth = "202401"
-    endmonth = "202505"
+    endmonth = "202506"
 
     # 读取CSV文件
     df = pd.read_csv(csv_path)

@@ -74,8 +74,36 @@ def calculate_metrics_for_interval(
     factors = np.array(factors)
     returns = np.array(returns)
 
+    # 在计算IC之前先对时序因子值做ADF稳定性检验
+    from statsmodels.tsa.stattools import adfuller
+
+    # 检查每个股票的因子时序是否平稳
+    # for stock_idx in range(factors.shape[1]):
+    factor_series = factors[:, 0]
+
+    # 去除NaN值
+    factor_series_clean = factor_series[~np.isnan(factor_series)]
+
+    try:
+        # 执行ADF检验
+        adf_result = adfuller(factor_series_clean)
+        p_value = adf_result[1]
+
+        # 如果p值大于0.05，认为序列非平稳，直接返回0
+        if p_value > 0.05:
+            logger.warning(f"因子时序非平稳 (ADF p-value: {p_value:.6f})，返回IC=0")
+            return [0], 0, [0 for _ in range(config.segregate_num)], 1.0, 0
+
+    except Exception as e:
+        logger.warning(f"ADF检验失败: {e}，跳过平稳性检验")
+
+    logger.info(f"因子{expression}的时序稳定性检验通过，开始计算IC和IR")
+
     ic_values, nan_num = calculate_ic(
-        factors, returns, timeserise=config.timeserise_ic, rankic=config.rank_ic
+        factors=factors,
+        returns=returns,
+        timeserise=config.timeserise_ic,
+        rankic=config.rank_ic,
     )
     ret = calculate_return(
         factors=factors, returns=returns, top_ratio=0.15, ret_steps=ret_steps

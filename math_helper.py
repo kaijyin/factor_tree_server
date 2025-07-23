@@ -432,7 +432,6 @@ def calculate_return(
     returns: np.ndarray,
     ret_steps: int,
     top_ratio: float,
-    frequency: str = "1m",
 ) -> float:
     """
     计算收益率
@@ -447,15 +446,15 @@ def calculate_return(
         return: 收益率
     """
     #
-    days, stocks = factors.shape
-    if days < ret_steps or stocks == 0:
+    timestamps, stocks = factors.shape
+    if timestamps < ret_steps or stocks == 0:
         return 0.0  # 如果数据不足，返回0
     top_count = int(stocks * top_ratio)  # 计算每次选取的股票数量
     total_return = 0.0
-    for day in range(0, days - ret_steps, ret_steps):
+    for timestamp in range(0, timestamps - ret_steps, ret_steps):
         # 获取当前时间点的因子值和收益率
-        factor_values = factors[day, :]
-        return_values = returns[day, :]
+        factor_values = factors[timestamp, :]
+        return_values = returns[timestamp, :]
 
         # 去除 NaN 值
         valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))

@@ -342,6 +342,9 @@ def get_factor_data_by_month(
 
     combined_df = pd.concat(all_factor_dfs, ignore_index=True)
 
+    if not combined_df["timestamp"].is_monotonic_increasing:
+        logger.error("合并后的数据时间戳不是单调递增的，可能存在问题")
+
     # 获取成功加载的因子列表
     loaded_factors = set()
     for col in combined_df.columns:

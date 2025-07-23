@@ -1,59 +1,13 @@
-编写斜率算子,ts_slope
-2025-04-11 19:16:41,388 - INFO - Testing performance of expression: divide(ts_slope(ts_ema(@close,34),5), ts_std(@close,34))
-2025-04-11 19:16:41,388 - INFO - Reason: 均线斜率动量：34周期EMA的5周期斜率经波动率标准化，捕捉趋势加速度
-2025-04-11 19:16:42,737 - ERROR - Error in calculating metrics: Unknown operator name: ts_slope
-
 编写算子ts_atr(@high,@low,@close,30),默认顺序就好了
 
 紧急***
 编写算子if_else(a,b,c,d),如果a>b,输出c，否则输出d,适合做条件筛选
 
-***实现ts_rank的优化
 
-***ts_zscore和ts_std的mincount都是2,
-如果我用ts_zscore来标准化，前10000个因子值都应该设置为nan吧，
-因为前面均值和方差都还没有稳定，这些时候的这个特征的因子值是不具备预测效果的。
-只有之后的样本是有预测能力的，如果对这些样本和之后的样本做相同的训练权重，
-可能会引入不小的误差。
-可以在训练集上删除掉这部分数据，反正dump的时候保证只有前一段时间是未正确标准化的。
+每次因子计算之前，先对因子数据做时序平稳性检验。
+VDF，如果是平稳的，才能作为长期的因子。
 
-实现ts_atr
-1.实现min_max归一化，测试一下效果.
+可以测试，有些均线没有时序zscore的话，是不平稳的。
 
-3.直接把当前所有因子外面套一个z_score的ic，和原本的ic都重新计算一下。
-找出哪些有异常的再单独处理。
+因子筛选，通过逐步回归的方式标准化。
 
-问题：
-有一个问题，就是算sharpe的时候，采用的是按照数量分组的方式计算sharpe
-而不是按照数值大小分组。
-但实际我们标准化是zscore，丢给模型的是数值，并不是总排名ts_rank。
-这样选择出来的因子和实际喂用数模型分类，训练效果是否有差距。
-因为如果zscore标准化的话，树模型是在用因子的值做分组
-应该试一试zscore标准化，按照数值大小分组。
-rank标准化，就按照排名分组。
-有的因子就是极端值很多，有的因子就是很平滑。
-是否应该根据两种标准化分别计算sharpe来判断其盈利能力
-
-不过树模型应该不怕这种，因为他是找一个分割点，只要分割点的右边是信号很强，左边信号弱就行。
-数值本身和数值排名之后，都有这样的数值点的相对位置是没变的。
-
-写测试，测试所有k线文件的、1.条数(1440)，2.起止时间(0.00,12.59)
-有可能些文件没下载全
-
-230324日期的k线数据有问题
-ValueError: 任务失败: 获取 BTC/USDT frequency:1m date:2023-03-24 数据失败: 获取的数据量 (1360) 不如预期 (1440)，可能数据不完整
-
-
-factor_tree没有namespace,如果作为第三方库使用就很不合理,比如行情系统
-为factor_tree添加namespace
-
-
-编写ts_percentage
-2025-04-12 23:23:35,783 - INFO - Testing performance of expression: ts_rank(divide(subtract(ts_mean(@close,10),ts_percentile(@close,20)),add(ts_std(@close,5),#0.001)),8)
-2025-04-12 23:23:35,783 - INFO - Reason: 极端超卖：10日均线与20%分位差标准化排名
-2025-04-12 23:23:52,788 - INFO - Testing performance of expression: multiply(sign(ts_diff(ts_percentile(@close,90),5),ts_rank(ts_diff(@volume,5),10))
-2025-04-12 23:23:52,788 - INFO - Reason: 超买背离：价格触及90%分位但成交量下降
-
-
-可能需要重新调整的因子,relu和那些收益高，但是ic低的因子
-0.0272,1.9301,-0.1337,0.8651,True,"ts_zscore(multiply(relu(subtract(#0.15,ts_rank(@close,45))),relu(subtract(ts_sum(@volume,5),multiply(ts_mean(@volume,30),#2.2)))),10000)",量价背离理论（Granville）+ 波动率压缩（Bollinger）：将价格窗口扩展至45分钟捕捉中期趋势，成交量阈值提升至2.2倍并增加90分钟波动率<2%条件，根据《市场微观结构》理论，更严格的波动过滤可减少假突破,20230101,20240101,1m,30m,60,2025-04-26 21:53:22

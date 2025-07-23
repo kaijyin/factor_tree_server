@@ -348,6 +348,7 @@ class FactorDataLoader:
         # 计算收益率的时间步长
         from load_data.kline_loader import get_target_price_by_month
 
+        logger.info("Loading target price data...")
         price_df = get_target_price_by_month(
             symbols=self.train_symbols,
             start_month=self.start_month,
@@ -362,6 +363,8 @@ class FactorDataLoader:
 
         # 准备所有列的数据字典
         columns_data = {"timestamp": price_df["timestamp"]}
+
+        logger.info("Calculating returns for each symbol...")
 
         # 为每个品种计算收益率
         for symbol in self.train_symbols:

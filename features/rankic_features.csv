@@ -332,7 +332,7 @@ ic,ir,bot_sharpe,top_sharpe,nan_ratio,delete,expression,reason,start_date,end_da
 -0.0129,-1.6034,1.0106,-0.035,0.0002,False,"ts_zscore(ts_zscore(divide(subtract(@close,ts_min(@low,15)),subtract(ts_max(@high,15),ts_min(@low,15))),30),10000)",15分钟通道突破Z值：价格在15分钟通道内的相对位置经30周期标准化，识别突破强度,20231201,20250401,1m,30m,90,2025-05-20 06:30:35
 -0.0414,-4.6943,2.7164,0.7126,0.5955,False,"ts_zscore(subtract(ts_filter_top_ratio(ts_zscore(@close,21),ts_rank(@volume,13),21,0.382),ts_filter_top_ratio(imbalance(@high,@low),@volume,21,0.382)),10000)",多空力量博弈：前38.2%价格强势股与同比例多空失衡强势股差值，应用索罗斯反身性识别资金偏好转变,20221201,20250401,1m,30m,90,2025-05-27 16:33:07
 -0.0143,-1.4483,1.1315,0.0344,0.0002,False,"ts_zscore(ts_zscore(ts_rs(@close,20),45),10000)","Standardized momentum: 20-period relative strength eliminates market noise, 45-period zscore identifies extremes. References standardization methods from Turtle Trading rules.",20231201,20250401,1m,30m,90,2025-05-20 05:23:05
--0.0356,-0.2323,0.0,0.0,0.0004,False,"ts_zscore(divide(subtract(@close,ts_ema(@close,10)),@close),10000)",RS改进版-20周期平滑处理,20240501,20241001,1m,30m,30,2025-06-17 10:09:51
+-0.0181,-0.11,0.0,0.0,0.0007,False,"ts_zscore(divide(subtract(@close,ts_ema(@close,10)),@close),10000)",RS改进版-20周期平滑处理,20240501,20240801,5m,2h,120,2025-07-12 21:26:19
 -0.0289,-0.1635,0.0,0.0,0.0001,False,"ts_zscore(subtract(ts_ema(@close,8),ts_ema(ts_ema(@close,8),5)),10000)",双EMA差分因子：8分钟EMA与5分钟EMA的差值，识别短期趋势强度。基于佩里·考夫曼自适应移动平均理论,20240101,20250501,1m,30m,180,2025-06-15 18:43:26
 -0.0251,-2.1225,1.0954,0.5668,0.0003,False,"ts_zscore(ts_diff(@close,10),10000)",10日价格动量因子,20231201,20250401,1m,30m,90,2025-05-20 04:10:02
 -0.0444,-2.6014,0.6217,0.3153,0.0,False,"ts_zscore(divide(ts_wmean(ts_ret(@close,30),ts_ema(@volume,30),60),add(ts_std(@close,30),#0.001)),10000)",量价协同动量：30分钟成交量加权收益率经同期波动率调整,20230101,20240101,1m,30m,60,2025-04-27 00:57:33
@@ -872,3 +872,5 @@ ic,ir,bot_sharpe,top_sharpe,nan_ratio,delete,expression,reason,start_date,end_da
 0.0725,0.6078,0.4682,1.5434,0.9978,False,"divide(multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),ts_std(multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),10000))",test,20221201,20250401,1m,30m,90,2025-05-30 22:38:12
 -0.0303,-0.1838,0.0,0.0,0.0004,False,"ts_zscore(divide(subtract(@close,ts_ema(@close,30)),@close),10000)",test,20240501,20241001,1m,30m,30,2025-06-17 10:37:02
 -0.0316,-0.1599,0.0,0.0,0.0003,False,"divide(subtract(@close,ts_ema(@close,30)),@close)",test,20240501,20241001,1m,30m,30,2025-06-17 10:38:24
+-0.0032,-0.0206,0.0,0.0,0.0008,False,"multiply(ts_mean(@volume,10),ts_diff(@close,5))",test,20240501,20240801,5m,2h,120,2025-07-12 21:28:36
+-0.0003,-0.0057,0.0,0.0,0.0008,False,"ts_diff(@close,5)",test,20240501,20240801,5m,2h,120,2025-07-12 21:29:18

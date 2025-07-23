@@ -518,7 +518,7 @@ if __name__ == "__main__":
     input_csv_path = config.normalized_features_file_path
     correlation_threshold = config.correlation_threshold  # 相关性阈值
 
-    to_remove = filter_corr_features(input_csv_path, correlation_threshold, force=False)
+    to_remove = filter_corr_features(input_csv_path, correlation_threshold, force=True)
 
     df = pd.read_csv(input_csv_path)
     logger.info(

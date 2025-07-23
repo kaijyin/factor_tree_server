@@ -73,7 +73,7 @@ market_type = "futures"  # 交易类型,futures或者spot
 timeserise_ic = False
 rank_ic = False  # 是否采用RankIC
 
-expression = "divide(subtract(@close,ts_ema(@close,30)),@close)"
+expression = "ts_mean(@close,5)"
 # expression = (
 #     "multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30))))/"
 #     "ts_std(multiply(positive(subtract(divide(ts_max(@high,30),multiply(@close,1.03)),1)),positive(subtract(ts_mean(@volume,5),ts_mean(@volume,30)))),10000)"
@@ -92,7 +92,7 @@ start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
 start_month = "202405"  # Start date
-end_month = "202410"  # End date
+end_month = "202408"  # End date
 
 # 最大线程数
 max_workers = 12
@@ -108,10 +108,10 @@ filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
-force_download = True
+force_download = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.1
+correlation_threshold = 0.5
 
 # NOTE:如果需要dump因子数据，且其中有一部分日期的因子数据已经存在，
 # 则需要在dump结束之后，从这些开始日期，重新强制dump一段时间，
@@ -129,17 +129,18 @@ correlation_threshold = 0.1
 # factor_start_date = "20231201"  # Start date
 # factor_end_date = "20250501"  # End date
 
-factor_start_month = "202404"  # Start date
+factor_start_month = "202401"  # Start date
 factor_end_month = "202505"  # End date
 
 # 固定每个月的01号 保存上一个月的checkpoint
 # 以后生成新数据也必须从01开始重新计算
 
 # 回测数据频率
-frequency = "1m"  # Time frequency
+frequency = "5m"  # Time frequency
 
+train_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "30m"  # Return frequency
+ret_frequency = "2h"  # Return frequency
 
 # 因子收益率分层层数,例如segregate_num=5时，因子值前20%和后20%的收益率会被计算出来
 segregate_num = 10
@@ -147,7 +148,7 @@ segregate_num = 10
 # backtest
 # 每次计算因子IC的时间间隔
 # bt_interval_days = 60  # compute ic for each interval
-bt_interval_months = 1
+bt_interval_months = 4
 
 # downloading and reading data
 data_format = "parquet"  # Data format for saving, parquet or csv
@@ -167,7 +168,7 @@ target_symbol = "DOGE/USDT"  # Target symbol for training
 # 滚动训练的起始时间
 train_start_month = "202405"  # Start date
 # 滚动训练的结束时间
-train_end_month = "202408"  # End date
+train_end_month = "202410"  # End date
 
 # 一次训练的batch大小
 # train_batch_months = 12

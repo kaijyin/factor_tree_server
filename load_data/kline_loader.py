@@ -247,7 +247,9 @@ def get_kline_by_month(
     if all_data:
         result = pd.concat(all_data)
         # 按时间排序
-        result.sort_index(inplace=True)
+        if not result.index.is_monotonic_increasing:
+            logger.error(f"时间戳列不是递增的，可能存在数据问题。")
+            result.sort_index(inplace=True)
         return result
     else:
         logger.error(f"No data found for {symbol} from {start_month} to {end_month}.")
@@ -270,11 +272,9 @@ def get_target_price_by_month(
         frequency: K线频率，如"5m", "1m"
 
     Returns:
-        对数收益率数据框
+        价格数据框
     """
     kline_base_path = os.path.join(config.datadir, config.market_type, "kline")
-    # 存储所有K线数据，以便按时间排序处理
-    all_klines = []
 
     # 将月份字符串转换为 datetime 对象
     start_time = datetime.strptime(start_month, "%Y%m")
@@ -286,10 +286,15 @@ def get_target_price_by_month(
     )  # 获取该月的最后一天
     end_time = end_time.replace(day=last_day) + timedelta(days=1)  # 下个月的第一天
 
+    # 按月份存储数据
+    monthly_data = []
+
     # 遍历月份范围
     current_date = start_time
     while current_date < end_time:
         month_str = current_date.strftime("%Y%m")
+        month_symbols_data = []
+
         for symbol in symbols:
             try:
                 # 构建K线文件路径
@@ -318,45 +323,42 @@ def get_target_price_by_month(
                     if not pd.api.types.is_datetime64_any_dtype(df["timestamp"]):
                         df["timestamp"] = pd.to_datetime(df["timestamp"])
 
-                    df["symbol"] = symbol
+                    # 直接重命名close列为symbol_close
+                    df = df.rename(
+                        columns={"close": f"{symbol.lower().replace('/', '_')}_close"}
+                    )
 
-                    # 只保留需要的列
-                    all_klines.append(df[["timestamp", "symbol", "close"]])
+                    month_symbols_data.append(
+                        df[["timestamp", f"{symbol.lower().replace('/', '_')}_close"]]
+                    )
 
             except Exception as e:
                 logger.warning(f"读取{symbol} {month_str}的K线数据失败: {e}")
+
+        # 如果该月有数据，按timestamp合并所有symbol的数据
+        if month_symbols_data:
+            month_df = month_symbols_data[0]
+            for symbol_df in month_symbols_data[1:]:
+                month_df = pd.merge(month_df, symbol_df, on="timestamp", how="outer")
+            monthly_data.append(month_df)
 
         # 更新日期为下一个月
         current_date += pd.Timedelta(days=31)
         current_date = current_date.replace(day=1)
 
-    if not all_klines:
+    if not monthly_data:
         raise ValueError("没有加载到任何K线数据")
 
-    # 合并所有K线数据
-    combined_df = pd.concat(all_klines, ignore_index=True)
+    # 直接按月份concat所有数据
+    result_df = pd.concat(monthly_data, ignore_index=True)
 
-    # 按时间戳和品种排序，确保时间序列正确
-    combined_df = combined_df.sort_values(["timestamp", "symbol"]).reset_index(
-        drop=True
-    )
+    # 检查timestamp列是递增的
+    if not result_df["timestamp"].is_monotonic_increasing:
+        logger.error("时间戳列不是递增的，可能存在数据问题。")
 
-    returns_df = pd.DataFrame()
-    returns_df["timestamp"] = combined_df["timestamp"].unique()
-    returns_df = returns_df.sort_values("timestamp").reset_index(drop=True)
+    logger.info(f"成功加载 {len(symbols)} 个品种的收盘价数据, {len(result_df)} 行")
 
-    for symbol in symbols:
-        symbol_data = combined_df[combined_df["symbol"] == symbol].copy()
-
-        # 使用正确排序的时间戳作为基准进行合并
-        symbol_returns = symbol_data[["timestamp", "close"]].rename(
-            columns={"close": f"{symbol.lower().replace('/', '_')}_close"}
-        )
-        returns_df = pd.merge(returns_df, symbol_returns, on="timestamp", how="left")
-
-    logger.info(f"成功加载 {len(symbols)} 个品种的收盘价数据, {len(returns_df)} 行")
-
-    return returns_df
+    return result_df
 
 
 # 示例调用
