@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from scipy.stats import t
 from typing import Tuple
 
@@ -57,6 +58,70 @@ def calculate_cross_sectional_ic_values(
                 cross_sectional_ic.append(ic)
 
     return cross_sectional_ic, nan_count
+
+
+# def calculate_time_series_ic_values(
+#     factors: np.ndarray, returns: np.ndarray, rankic: bool = False
+# ) -> Tuple[list, float]:
+#     """
+#     计算时序 IC
+
+#     参数:
+#         factors: 形状为 [days, stocks] 的因子值数组
+#         returns: 形状为 [days, stocks] 的收益率数组
+#         rankic: 是否使用秩相关
+
+#     返回:
+#         ic_values: 时序 IC 列表
+#         nan_count: NaN 计数
+#     """
+#     from scipy.stats import spearmanr
+
+#     stock_count = factors.shape[1] if factors.ndim > 1 else 1
+#     time_series_ic = []
+#     signal_position = []
+#     nan_count = 0
+
+#     # 处理 NaN 值
+#     factors = np.nan_to_num(factors, nan=0.0)
+#     returns = np.nan_to_num(returns, nan=0.0)
+
+#     print("计算时序IC")
+
+#     for stock in range(stock_count):
+
+#         factor_values = factors[:, stock]
+#         return_values = returns[:, stock]
+
+#         # 设置合理的窗口大小
+#         window = 144000
+
+#         for start in range(0, len(factor_values) - window + 1, 1440):
+#             end = start + window
+#             window_factor = factor_values[start:end]
+#             window_return = return_values[start:end]
+
+#             # 计算相关系数
+#             if rankic:
+#                 ic, _ = spearmanr(window_factor, window_return)
+#             else:
+#                 ic = np.corrcoef(window_factor, window_return)[0, 1]
+
+#             time_series_ic.append(ic)
+#             print(ic)
+
+#         # 画出ic随时间变化的图
+#         import matplotlib.pyplot as plt
+
+#         plt.figure(figsize=(12, 6))
+#         plt.plot(time_series_ic, label=f"Stock {stock} Rolling IC (window={window})")
+#         plt.axhline(y=0, color="red", linestyle="--", alpha=0.5)
+#         plt.ylabel("IC值")
+#         plt.grid(True, alpha=0.3)
+#         plt.legend()
+#         plt.savefig(f"ic_stock_{stock}.png")
+
+#     return time_series_ic, nan_count
 
 
 def calculate_time_series_ic_values(
@@ -507,3 +572,109 @@ def calculate_seg_return(factors: np.ndarray, returns: np.ndarray, seg: int) -> 
         (time_series_return, cross_sectional_return): 时序收益率和截面收益率
     """
     return calculate_time_series_seg_return(factors, returns, seg)
+
+
+def adf_test(factors: np.ndarray, alpha: float = 0.05) -> bool:
+    """
+    进行ADF检验，判断时间序列是否平稳
+
+    参数:
+        series: 时间序列数据
+        alpha: 显著性水平
+
+    返回:
+        bool: 如果p值小于alpha，则返回True，表示序列平稳
+    """
+    from statsmodels.tsa.stattools import adfuller
+
+    factors[np.isnan(factors)] = 0  # 替换NaN值为0
+    stock_count = factors.shape[1]
+
+    factors[np.isnan(factors)] = 0
+
+    for stock in range(stock_count):
+        # 获取单只股票的因子值和收益率
+        factor_values = factors[:, stock]
+        result = adfuller(factor_values)
+        p_value = result[1]
+        if p_value > alpha:
+            return False
+
+    return True
+
+
+def calculate_position(
+    X: np.ndarray, y: np.ndarray, X_pred: np.ndarray, threshold: float = 1e-8
+) -> np.ndarray:
+    """
+    计算仓位
+
+    参数:
+        X: 特征矩阵
+        y: 目标变量
+        threshold: 阈值，低于该值的仓位设为0
+
+    返回:
+        position: 仓位数组
+    """
+    # 不添加截距项，直接使用因子数据
+    X_design = X  # (n_samples, n_factors)
+
+    # 使用正规方程求解线性回归参数: β = (X'X)^(-1)X'y
+    XTX = X_design.T @ X_design
+    XTy = X_design.T @ y.reshape(-1, 1)
+
+    # 检查矩阵是否可逆
+    if np.linalg.det(XTX) == 0:
+        return np.zeros(X_pred.shape[0])  # 返回全0数组
+
+    beta = np.linalg.inv(XTX) @ XTy  # (n_factors, 1)
+    coefficients = beta[:, 0]  # 所有系数，没有截距
+
+    # 计算预测仓位（没有截距项）
+    positions = X_pred @ coefficients
+    # 如果某行的所有因子值绝对值都小于阈值，则该行对应的仓位设为0
+    zero_mask = np.all(np.abs(X_pred) < threshold, axis=1)
+    positions[zero_mask] = 0  # 将对应位置的仓位设为0
+
+    return positions
+
+
+def calculate_position_with_intercept(
+    X: np.ndarray, y: np.ndarray, X_pred: np.ndarray, threshold: float = 1e-8
+):
+    """
+    计算仓位
+
+    参数:
+        X: 特征矩阵
+        y: 目标变量
+        threshold: 阈值，低于该值的仓位设为0
+
+    返回:
+        position: 仓位数组
+        params: 模型参数（系数和截距）
+    """
+    # # 构造设计矩阵（添加截距项）
+    ones = np.ones((len(X), 1))
+    X_design = np.hstack([ones, X])  # (n_samples, n_factors+1)
+
+    # 使用正规方程求解线性回归参数: β = (X'X)^(-1)X'y
+    XTX = X_design.T @ X_design
+    XTy = X_design.T @ y.reshape(-1, 1)
+
+    # 检查矩阵是否可逆
+    # if np.linalg.det(XTX) == 0:
+    #     return np.zeros(X_pred.shape[0])  # 返回全0数组
+
+    beta = np.linalg.inv(XTX) @ XTy  # (n_factors+1, 1)
+    intercept = beta[0, 0]
+    coefficients = beta[1:, 0]
+
+    # 计算预测仓位
+    positions = intercept + X_pred @ coefficients
+    # 如果某行的所有因子值绝对值都小于阈值，则该行对应的仓位设为0
+    zero_mask = np.all(np.abs(X_pred) < threshold, axis=1)  # 检查每行
+    positions[zero_mask] = 0  # 将对应位置的仓位设为0
+
+    return positions, [coefficients, intercept]

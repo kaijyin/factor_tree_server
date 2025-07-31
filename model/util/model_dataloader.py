@@ -655,6 +655,8 @@ class FactorDataLoader:
                 "X_all": train_features,
                 "y_all": train_targets,
                 "timestamp": train_df["timestamp"].values,
+                "actual_return": train_df[actual_return_colname].values,
+                "actual_close": train_df[actual_close_colname].values,
                 "test_data": {
                     "X_test": test_features,
                     "y_test": test_targets,
