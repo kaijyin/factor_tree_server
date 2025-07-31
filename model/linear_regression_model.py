@@ -470,9 +470,9 @@ def main():
     # logger.info("特征名称:", X_all.columns.tolist())
 
     param = {
-        "model_type": "elasticnet",  # 可选择 'sgd', 'lasso', 'ridge', 'elasticnet'
-        "alpha": 1,  # 正则化强度
-        "l1_ratio": 0.0001,  # L1正则化的比例
+        "model_type": "ridge",  # 可选择 'sgd', 'lasso', 'ridge', 'elasticnet'
+        "alpha": 1000,  # 正则化强度
+        # "l1_ratio": 0.0001,  # L1正则化的比例
         "fit_intercept": True,  # 是否拟合截距
     }
 
