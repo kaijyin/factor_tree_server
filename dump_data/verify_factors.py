@@ -128,9 +128,7 @@ def verify_factor_data(
     # 创建重新计算的因子DataFrame
     recalculated_df = pd.DataFrame(
         {
-            symbol.replace("/", "_").lower(): [
-                factor_values[i][j] for i in range(len(factor_values))
-            ]
+            symbol: [factor_values[i][j] for i in range(len(factor_values))]
             for j, symbol in enumerate(symbols)
         },
         index=timestamps,

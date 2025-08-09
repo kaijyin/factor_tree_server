@@ -528,7 +528,7 @@ def prepare_cross_sectional_data(
         timestamp = row["timestamp"]
 
         for symbol in data_loader.train_symbols:
-            symbol_key = symbol.lower().replace("/", "_")
+            symbol_key = symbol
 
             # 构建该股票在该时间点的记录
             record = {"timestamp": timestamp, "symbol": symbol}
@@ -549,7 +549,7 @@ def prepare_cross_sectional_data(
         timestamp = row["timestamp"]
 
         for symbol in data_loader.train_symbols:
-            symbol_key = symbol.lower().replace("/", "_")
+            symbol_key = symbol
             return_col = f"{symbol_key}_next_return"
 
             cross_section_returns.append(

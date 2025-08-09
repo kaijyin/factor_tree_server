@@ -51,25 +51,46 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
 symbols = [
-    # "BTC/USDT",
-    # "ETH/USDT",
-    "BNB/USDT",
-    # "XRP/USDT",
-    "DOGE/USDT",
-    # "SOL/USDT",
-    # "ADA/USDT",
-    "TRX/USDT",
-    "DOT/USDT",
-    # "LTC/USDT",
-    "AVAX/USDT",
-    "UNI/USDT",
-    # "LINK/USDT",
-    # "ATOM/USDT",
-    # "ETC/USDT",
-    # "FIL/USDT",
-    "1000SHIB/USDT",
+    "BTCUSDT",
+    "ETHUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "DOGEUSDT",
+    "SOLUSDT",
+    "ADAUSDT",
+    "TRXUSDT",
+    "DOTUSDT",
+    "LTCUSDT",
+    "AVAXUSDT",
+    "UNIUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ETCUSDT",
+    "FILUSDT",
+    "1000SHIBUSDT",
 ]
+symbol_weights = {
+    "ETHUSDT": 1.0,
+    "BTCUSDT": 1.0,
+    "BNBUSDT": 1.0,
+    "XRPUSDT": 1.0,
+    "DOGEUSDT": 1.0,
+    "SOLUSDT": 1.0,
+    "ADAUSDT": 1.0,
+    "TRXUSDT": 1.0,
+    "DOTUSDT": 1.0,
+    "LTCUSDT": 1.0,
+    "AVAXUSDT": 1.0,
+    "UNIUSDT": 1.0,
+    "LINKUSDT": 1.0,
+    "ATOMUSDT": 1.0,
+    "ETCUSDT": 1.0,
+    "FILUSDT": 1.0,
+    "1000SHIBUSDT": 1.0,
+}
 
+
+plot_output_dir = f"{repositorydir}/plots"
 
 market = "binance"  # 交易所
 market_type = "futures"  # 交易类型,futures或者spot
@@ -94,12 +115,13 @@ auto_normalize = False  # 是否自动标准化因子值
 start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
-# 202201-202506
-start_month = "202201"  # Start date
-end_month = "202506"  # End date
+# 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
+# 202106-202506
+start_month = "202301"  #
+end_month = "202507"  #
 
-factor_start_month = "202201"  # Start date
-factor_end_month = "202401"  # End date
+factor_start_month = "202107"  # Start date
+factor_end_month = "202506"  # End date
 
 # 最大线程数
 max_workers = 12
@@ -111,14 +133,14 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = False
+filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
 force_download = False
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
-correlation_threshold = 0.5
+correlation_threshold = 0.3
 
 # NOTE:如果需要dump因子数据，且其中有一部分日期的因子数据已经存在，
 # 则需要在dump结束之后，从这些开始日期，重新强制dump一段时间，
@@ -169,14 +191,14 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "DOGE/USDT",
+    "ETC/USDT",
 ]
-target_symbol = "DOGE/USDT"  # Target symbol for training
+target_symbol = "ETC/USDT"  # Target symbol for training
 
 # 滚动训练的起始时间
-train_start_month = "202401"  # Start date
+train_start_month = "202107"  # Start date
 # 滚动训练的结束时间
-train_end_month = "202412"  # End date
+train_end_month = "202506"  # End date
 
 # 一次训练的batch大小
 # train_batch_months = 12

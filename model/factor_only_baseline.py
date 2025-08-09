@@ -358,7 +358,7 @@ def prepare_cross_sectional_data(
         # 预先收集所有列，然后一次性构建DataFrame
         factor_columns = {}
         for symbol in data_loader.train_symbols:
-            symbol_key = symbol.lower().replace("/", "_")
+            symbol_key = symbol
             factor_col = f"{data_loader.expression_mapping[factor]}_{symbol_key}"
             factor_columns[symbol] = all_factors_data.pop(factor_col)
 
@@ -383,7 +383,7 @@ def prepare_cross_sectional_data(
     # 预先收集所有收益率列，然后一次性构建DataFrame
     return_columns = {}
     for symbol in data_loader.train_symbols:
-        symbol_key = symbol.lower().replace("/", "_")
+        symbol_key = symbol
         return_col = f"{symbol_key}_next_return"
         return_columns[symbol] = all_returns_data.pop(return_col)
 

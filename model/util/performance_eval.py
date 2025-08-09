@@ -6,141 +6,6 @@ import os
 from scipy import stats
 
 
-def draw_curve(
-    df_close,
-    sig,
-    fee=0.001,
-    if_draw=True,
-    from_dt="2021-01-01",
-    default_shift=1,
-    plot_path="pnl_curve.png",
-    factor_name="",
-):
-    """
-    绘制收益曲线，并在第一张图中显示最大回撤，右侧Y轴显示最大回撤的刻度。
-    :param df_close: 收盘价数据
-    :param sig: 策略信号数据
-    :param fee: 交易手续费
-    :param if_draw: 是否绘制图形
-    :param from_dt: 开始日期
-    :return: pnl 数据的 DataFrame
-    """
-    # 完整曲线和完整的 Sharpe 比率
-    df_sig = sig.copy()
-    d = df_sig.copy()
-    d.fillna(0, inplace=True)
-    d = d.abs().sum(axis=1)
-    d = d[d > 0]
-    first_not_zero_dt = d.index.min()
-
-    # 筛选有效数据
-    df_sig = df_sig[df_sig.index >= first_not_zero_dt]
-    df_close = df_close[df_close.index >= first_not_zero_dt]
-    df_rtn_1h = df_close.shift(-1) / df_close - 1
-    df_sig_delta = df_sig - df_sig.shift(1)
-    df_sig_delta = df_sig_delta.abs()
-    df_rtn_sig = (
-        df_rtn_1h[df_sig.columns] * df_sig.shift(default_shift) - df_sig_delta * fee
-    )
-    pnl = df_rtn_sig[
-        (df_rtn_sig.index > from_dt) & (df_rtn_sig.index < "2050-01-10")
-    ].sum(axis=1)
-    pnl.fillna(0, inplace=True)
-    # 计算累计收益和最大回撤
-    cum_pnl = pnl.cumsum()
-    cumulative_max = cum_pnl.cummax()
-    drawdown = cumulative_max - cum_pnl
-    max_drawdown = drawdown.max()
-    print(f"Maximum Drawdown: {max_drawdown:.2f}")
-
-    if if_draw:
-        plt.figure(figsize=(16, 12))
-
-        # 第一张图：累计收益 + 最大回撤（右轴）
-        plt.subplot(2, 1, 1)
-        ax1 = plt.gca()  # 左侧Y轴
-        ax2 = ax1.twinx()  # 右侧Y轴
-
-        # 左侧Y轴：累计收益
-        sp = round(pnl.mean() / pnl.std() * np.sqrt(365 * 24), 2)
-        ax1.plot(cum_pnl, color="blue", label=f"Complete pnl, sp={sp}")
-        ax1.set_ylabel("Cumulative PnL", color="blue")
-        ax1.tick_params(axis="y", labelcolor="blue")
-
-        # 右侧Y轴：最大回撤
-        ax2.plot(
-            -drawdown, color="gray", label="Max Drawdown", alpha=0.5
-        )  # 显示最大回撤的负值
-        ax2.fill_between(pnl.index, -drawdown, 0, color="gray", alpha=0.2)
-        ax2.tick_params(axis="y", labelcolor="gray")
-
-        # 图例
-        ax1.legend(loc="upper left")
-
-        plt.title(f"Complete PnL Curve with Max Drawdown\nFactor: {factor_name}")
-
-        # 第二张图：近90天的收益曲线
-        # sp_90_days = round(
-        #     pnl[-90 * 24 :].mean() / pnl[-90 * 24 :].std() * np.sqrt(365 * 24), 2
-        # )
-        # plt.subplot(2, 1, 2)
-        # plt.plot(
-        #     pnl[-90 * 24 :].cumsum(),
-        #     color="orange",
-        #     label=f"Last 90 days pnl, sp={sp_90_days}",
-        # )
-        # plt.title("Last 90 Days PnL Curve")
-        # plt.legend()
-        # 第二张图：收盘价格随时间变化的曲线
-        plt.subplot(2, 1, 2)
-
-        # 获取对应时间段的价格数据
-        price_data = df_close[
-            (df_close.index > from_dt) & (df_close.index < "2050-01-10")
-        ]
-
-        # 归一化价格数据到起始点为1
-        normalized_price = price_data / price_data.iloc[0]
-
-        if len(price_data.columns) == 1:
-            # 单个币种
-            coin_name = price_data.columns[0]
-            plt.plot(
-                normalized_price.index,
-                normalized_price[coin_name],
-                color="green",
-                label=f"{coin_name} Normalized Price",
-                linewidth=2,
-            )
-        else:
-            # 多个币种，显示所有币种或前几个
-            colors = ["green", "red", "blue", "orange", "purple"]
-            for i, coin in enumerate(
-                price_data.columns[: min(5, len(price_data.columns))]
-            ):
-                color = colors[i % len(colors)]
-                plt.plot(
-                    normalized_price.index,
-                    normalized_price[coin],
-                    color=color,
-                    label=f"{coin} Normalized Price",
-                    alpha=0.7,
-                )
-
-        plt.ylabel("Normalized Price (Base = 1)")
-        plt.xlabel("Time")
-        plt.title("Price Curves (Normalized)")
-        plt.legend()
-        plt.grid(True, alpha=0.3)
-
-        plt.tight_layout()
-        plt.savefig(plot_path)
-
-        # plt.show()
-
-    return pd.DataFrame(pnl)
-
-
 class PortfolioMetrics:
     def __init__(self, sig: pd.DataFrame, pnl: pd.DataFrame):
         self.sig = sig
@@ -278,3 +143,159 @@ class PortfolioMetrics:
         plt.show()
 
         return pd.DataFrame(pnl)
+
+
+def draw_curve(
+    df_close,
+    sig,
+    fee=0.001,
+    if_draw=True,
+    from_dt="2021-01-01",
+    default_shift=1,
+    plot_path="pnl_curve.png",
+    factor_name="",
+):
+    """
+    绘制收益曲线，并在第一张图中显示最大回撤，右侧Y轴显示最大回撤的刻度。
+    :param df_close: 收盘价数据
+    :param sig: 策略信号数据
+    :param fee: 交易手续费
+    :param if_draw: 是否绘制图形
+    :param from_dt: 开始日期
+    :return: pnl 数据的 DataFrame
+    """
+    # 完整曲线和完整的 Sharpe 比率
+    df_sig = sig.copy()
+    d = df_sig.copy()
+    d.fillna(0, inplace=True)
+    d = d.abs().sum(axis=1)
+    d = d[d > 0]
+    first_not_zero_dt = d.index.min()
+
+    # 筛选有效数据
+    df_sig = df_sig[df_sig.index >= first_not_zero_dt]
+    df_close = df_close[df_close.index >= first_not_zero_dt]
+    df_rtn_1h = df_close.shift(-1) / df_close - 1
+    df_sig_delta = df_sig - df_sig.shift(1)
+    df_sig_delta = df_sig_delta.abs()
+    df_rtn_sig = (
+        df_rtn_1h[df_sig.columns] * df_sig.shift(default_shift) - df_sig_delta * fee
+    )
+    pnl = df_rtn_sig[
+        (df_rtn_sig.index > from_dt) & (df_rtn_sig.index < "2050-01-10")
+    ].sum(axis=1)
+    pnl.fillna(0, inplace=True)
+    # 计算累计收益和最大回撤
+    cum_pnl = pnl.cumsum()
+    cumulative_max = cum_pnl.cummax()
+    drawdown = cumulative_max - cum_pnl
+
+    if if_draw:
+        plt.figure(figsize=(16, 12))
+
+        # 第一张图：累计收益 + 最大回撤（右轴）
+        plt.subplot(2, 1, 1)
+        ax1 = plt.gca()  # 左侧Y轴
+        ax2 = ax1.twinx()  # 右侧Y轴
+
+        # 左侧Y轴：累计收益
+        sp = round(pnl.mean() / pnl.std() * np.sqrt(365 * 24), 2)
+        ax1.plot(cum_pnl, color="blue", label=f"Complete pnl, sp={sp}")
+        ax1.set_ylabel("Cumulative PnL", color="blue")
+        ax1.tick_params(axis="y", labelcolor="blue")
+
+        # 右侧Y轴：最大回撤
+        ax2.plot(
+            -drawdown, color="gray", label="Max Drawdown", alpha=0.5
+        )  # 显示最大回撤的负值
+        ax2.fill_between(pnl.index, -drawdown, 0, color="gray", alpha=0.2)
+        ax2.tick_params(axis="y", labelcolor="gray")
+
+        # 图例
+        ax1.legend(loc="upper left")
+
+        port = PortfolioMetrics(sig=df_sig, pnl=pd.DataFrame(pnl))
+        port.calculate_all_metrics()
+        metrics = port.metrics
+        # 在图的右侧添加指标文本框
+        metrics_text = "\n".join(
+            [
+                (
+                    f"{key}: {value:.3f}"
+                    if isinstance(value, (int, float))
+                    else f"{key}: {value}"
+                )
+                for key, value in metrics.items()
+            ]
+        )
+
+        plt.title(
+            f"Complete PnL Curve with Max Drawdown - Factor: {factor_name}",
+            fontsize=12,
+        )
+
+        # 第二张图：近90天的收益曲线
+        # sp_90_days = round(
+        #     pnl[-90 * 24 :].mean() / pnl[-90 * 24 :].std() * np.sqrt(365 * 24), 2
+        # )
+        # plt.subplot(2, 1, 2)
+        # plt.plot(
+        #     pnl[-90 * 24 :].cumsum(),
+        #     color="orange",
+        #     label=f"Last 90 days pnl, sp={sp_90_days}",
+        # )
+        # plt.title("Last 90 Days PnL Curve")
+        # plt.legend()
+        # 第二张图：收盘价格随时间变化的曲线
+        plt.subplot(2, 1, 2)
+        ax3 = plt.gca()  # 获取第二个子图的轴对象
+
+        # 获取对应时间段的价格数据
+        price_data = df_close[
+            (df_close.index > from_dt) & (df_close.index < "2050-01-10")
+        ]
+
+        # 归一化价格数据到起始点为1
+        normalized_price = price_data / price_data.iloc[0]
+
+        if len(price_data.columns) == 1:
+            # 单个币种
+            coin_name = price_data.columns[0]
+            plt.plot(
+                normalized_price.index,
+                normalized_price[coin_name],
+                color="green",
+                label=f"{coin_name} Normalized Price",
+                linewidth=2,
+            )
+        else:
+            for i, coin in enumerate(price_data.columns):
+                plt.plot(
+                    normalized_price.index,
+                    normalized_price[coin],
+                    label=f"{coin} Normalized Price",
+                    alpha=0.7,
+                )
+        # 在第二个子图的右侧添加指标文本框
+        ax3.text(
+            1.02,
+            0.5,
+            metrics_text,
+            transform=ax3.transAxes,
+            fontsize=12,
+            verticalalignment="center",
+            bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8),
+        )
+
+        plt.ylabel("Normalized Price (Base = 1)")
+        plt.xlabel("Time")
+        plt.title("Price Curves (Normalized)")
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+
+        plt.tight_layout()
+        plt.savefig(plot_path)
+
+        # plt.show()
+
+    return pd.DataFrame(pnl)

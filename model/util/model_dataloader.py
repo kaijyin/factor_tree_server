@@ -362,13 +362,13 @@ class FactorDataLoader:
         )
 
         # 准备所有列的数据字典
-        columns_data = {"timestamp": price_df["timestamp"]}
+        columns_data = {}
 
         logger.info("Calculating returns for each symbol...")
 
         # 为每个品种计算收益率
         for symbol in self.train_symbols:
-            symbol_key = symbol.lower().replace("/", "_")
+            symbol_key = symbol
             price_col = price_df[f"{symbol_key}_close"]
 
             columns_data[f"{symbol_key}_close"] = price_col
@@ -398,7 +398,7 @@ class FactorDataLoader:
             ) / price_col
 
         # 一次性创建DataFrame
-        returns_df = pd.DataFrame(columns_data)
+        returns_df = pd.DataFrame(columns_data, index=price_df.index)
 
         logger.info(
             f"成功加载 {len(self.train_symbols)} 个品种的收益率数据, {len(returns_df)} 行"
@@ -493,12 +493,16 @@ class FactorDataLoader:
                 f"因子数据和收益率数据长度不匹配: {len(factor_df)} vs {len(returns_df)}"
             )
 
+        if not factor_df.index.equals(returns_df.index):
+            logger.warning("因子数据和收益率数据索引不匹配，尝试对齐索引...")
+            raise ValueError("因子数据和收益率数据索引不匹配")
         # 合并因子和收益率数据
-        merged_df = pd.merge(factor_df, returns_df, on=["timestamp"], how="inner")
+        merged_df = pd.concat([factor_df, returns_df], axis=1)
+
         logger.info(f"合并后的数据: {len(merged_df)} 行")
 
         # 目标品种的列名
-        symbol_key = target_symbol.lower().replace("/", "_")
+        symbol_key = target_symbol
         actual_return_colname = f"{symbol_key}_next_return"
         max_return_colname = f"{symbol_key}_max_return"
         min_return_colname = f"{symbol_key}_min_return"
@@ -515,7 +519,6 @@ class FactorDataLoader:
         return_columns = [col for col in merged_df.columns if "next_return" in col]
         max_return_columns = [col for col in merged_df.columns if "max_return" in col]
         min_return_columns = [col for col in merged_df.columns if "min_return" in col]
-        index_columns = [col for col in merged_df.columns if "index" in col]
         close_columns = [col for col in merged_df.columns if col.endswith("_close")]
 
         # 特征列：排除时间戳、收益率相关列、索引列等
@@ -523,14 +526,10 @@ class FactorDataLoader:
             col
             for col in merged_df.columns
             if col
-            not in [
-                "timestamp",
-            ]
-            + return_columns
+            not in return_columns
             + close_columns
             + max_return_columns
             + min_return_columns
-            + index_columns
         ]
 
         # 时间特征
@@ -574,9 +573,9 @@ class FactorDataLoader:
         # feature_columns = feature_columns + time_features
 
         # 检查是否已按时间排序
-        if not merged_df["timestamp"].is_monotonic_increasing:
+        if not merged_df.index.is_monotonic_increasing:
             logger.info("数据未按时间排序，执行排序操作")
-            merged_df = merged_df.sort_values("timestamp")
+            merged_df = merged_df.sort_index()
         else:
             logger.info("数据已按时间排序，跳过排序操作")
 
@@ -599,7 +598,7 @@ class FactorDataLoader:
 
         elif purpose == "model":
             # 使用时间戳判断每条数据所属的月份，将数据集按月份划分
-            merged_df["month"] = merged_df["timestamp"].dt.strftime("%Y%m")
+            merged_df["month"] = merged_df.index.dt.strftime("%Y%m")
 
             # 获取所有月份并排序
             all_months = sorted(merged_df["month"].unique())
@@ -620,12 +619,6 @@ class FactorDataLoader:
             train_features = train_df[feature_columns]
             test_features = test_df[feature_columns]
 
-            # 在模型训练前检查并确保排除index
-            if "index" in train_features.columns:
-                train_features = train_features.drop(columns=["index"])
-            if "index" in test_features.columns:
-                test_features = test_features.drop(columns=["index"])
-
             # 目标变量：包含多种收益率信息的DataFrame
             train_targets = train_df[
                 [actual_return_colname, max_return_colname, min_return_colname]
@@ -634,35 +627,18 @@ class FactorDataLoader:
                 [actual_return_colname, max_return_colname, min_return_colname]
             ]
 
-            # 重命名列以便模型使用
-            train_targets = train_targets.rename(
-                columns={
-                    actual_return_colname: f"{symbol_key}_next_return",
-                    max_return_colname: f"{symbol_key}_max_return",
-                    min_return_colname: f"{symbol_key}_min_return",
-                }
-            )
-
-            test_targets = test_targets.rename(
-                columns={
-                    actual_return_colname: f"{symbol_key}_next_return",
-                    max_return_colname: f"{symbol_key}_max_return",
-                    min_return_colname: f"{symbol_key}_min_return",
-                }
-            )
-
             data = {
                 "X_all": train_features,
                 "y_all": train_targets,
-                "timestamp": train_df["timestamp"].values,
+                "timestamp": train_df.index.values,
                 "actual_return": train_df[actual_return_colname].values,
                 "actual_close": train_df[actual_close_colname].values,
                 "test_data": {
                     "X_test": test_features,
                     "y_test": test_targets,
+                    "timestamp": test_df.index.values,
                     "actual_return": test_df[actual_return_colname].values,
                     "actual_close": test_df[actual_close_colname].values,
-                    "timestamp": test_df["timestamp"].values,
                 },
                 "feature_names": feature_columns,
                 "target_symbol": target_symbol,
@@ -684,20 +660,13 @@ class FactorDataLoader:
             eval_targets = merged_df[
                 [actual_return_colname, max_return_colname, min_return_colname]
             ]
-            eval_targets = eval_targets.rename(
-                columns={
-                    actual_return_colname: f"{symbol_key}_next_return",
-                    max_return_colname: f"{symbol_key}_max_return",
-                    min_return_colname: f"{symbol_key}_min_return",
-                }
-            )
 
             data = {
                 "X_eval": merged_df[feature_columns],
                 "y_eval": eval_targets,
                 "actual_return": merged_df[actual_return_colname].values,
                 "actual_close": merged_df[actual_close_colname].values,
-                "timestamp": merged_df["timestamp"].values,
+                "timestamp": merged_df.index.values,
                 "feature_names": feature_columns,
                 "target_symbol": target_symbol,
             }

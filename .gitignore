@@ -15,5 +15,6 @@ wheels/
 logs/*
 
 output/*
+plots/*
 
 model/current_model/

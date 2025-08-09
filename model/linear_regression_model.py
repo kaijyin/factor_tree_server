@@ -49,6 +49,102 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+
+
+def plot_signal(signal, target_symbol, save_data=True):
+    """
+    绘制信号分析图表，包含时间序列和分布直方图
+
+    Args:
+        signal: 信号数据，DataFrame格式
+        target_symbol: 目标交易对名称
+        save_data: 是否保存数据到CSV文件
+
+    Returns:
+        tuple: (图片保存路径, 数据保存路径)
+    """
+    # 创建包含两个子图的图表
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(20, 6))
+
+    # 第一个子图：signal随时间变化
+    ax1.plot(signal.index, signal[target_symbol], linewidth=1.5, color="blue")
+    ax1.set_title(f"{target_symbol} Signal Over Time", fontsize=14)
+    ax1.set_xlabel("Time", fontsize=12)
+    ax1.set_ylabel("Signal Value", fontsize=12)
+    ax1.grid(True, alpha=0.3)
+
+    # 格式化X轴日期显示
+    ax1.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
+    ax1.xaxis.set_major_locator(mdates.MonthLocator(interval=2))  # 每2个月显示一次
+    plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45)
+
+    # 添加零线参考
+    ax1.axhline(y=0, color="red", linestyle="--", alpha=0.5)
+
+    # 第二个子图：signal分布直方图
+    signal_values = signal[target_symbol].dropna()
+    n_bins = min(50, len(signal_values) // 100 + 10)  # 动态确定bins数量
+
+    ax2.hist(signal_values, bins=n_bins, alpha=0.7, color="skyblue", edgecolor="black")
+    ax2.set_title(f"{target_symbol} Signal Distribution", fontsize=14)
+    ax2.set_xlabel("Signal Value", fontsize=12)
+    ax2.set_ylabel("Frequency", fontsize=12)
+    ax2.grid(True, alpha=0.3)
+
+    # 添加统计信息到分布图
+    mean_val = signal_values.mean()
+    std_val = signal_values.std()
+    median_val = signal_values.median()
+
+    ax2.axvline(
+        mean_val, color="red", linestyle="-", alpha=0.8, label=f"Mean: {mean_val:.2f}"
+    )
+    ax2.axvline(
+        median_val,
+        color="green",
+        linestyle="-",
+        alpha=0.8,
+        label=f"Median: {median_val:.2f}",
+    )
+    ax2.axvline(
+        mean_val + std_val,
+        color="orange",
+        linestyle="--",
+        alpha=0.6,
+        label=f"+1σ: {mean_val + std_val:.2f}",
+    )
+    ax2.axvline(
+        mean_val - std_val,
+        color="orange",
+        linestyle="--",
+        alpha=0.6,
+        label=f"-1σ: {mean_val - std_val:.2f}",
+    )
+
+    ax2.legend(fontsize=10)
+
+    # 添加统计信息文本框
+    stats_text = f"Count: {len(signal_values)}\nMean: {mean_val:.4f}\nStd: {std_val:.4f}\nMin: {signal_values.min():.4f}\nMax: {signal_values.max():.4f}"
+    ax2.text(
+        0.02,
+        0.98,
+        stats_text,
+        transform=ax2.transAxes,
+        verticalalignment="top",
+        bbox=dict(boxstyle="round", facecolor="wheat", alpha=0.8),
+        fontsize=9,
+    )
+
+    plt.tight_layout()
+
+    # 保存图片
+    signal_plot_path = f"{config.plot_output_dir}/{target_symbol.replace('/', '_')}_signal_analysis.png"
+    plt.savefig(signal_plot_path, dpi=300, bbox_inches="tight")
+    # plt.show()
+
+
 def custom_ic_score(y_true, y_pred):
     """
     自定义IC评分函数：计算信息系数(Information Coefficient)
@@ -207,8 +303,6 @@ class LinearFinanceRegressionModel(BaseEstimator, RegressorMixin):
 
         model_params = self._get_model_params(alpha, l1_ratio)
 
-        logger.info(f"创建{self.model_type}回归模型，参数: {model_params}")
-
         if self.model_type == "ols":
             model = LinearRegression(**model_params)
         elif self.model_type == "lasso":
@@ -312,167 +406,24 @@ class LinearFinanceRegressionModel(BaseEstimator, RegressorMixin):
 
         return results
 
-    def save(self, model_dir):
-        """
-        保存模型及相关信息
 
-        Args:
-            model_dir: 模型保存目录
-        """
-        if self.model is None:
-            raise RuntimeError("模型尚未训练，请先调用fit()方法")
-
-        os.makedirs(model_dir, exist_ok=True)
-
-        # 保存模型
-        model_path = os.path.join(model_dir, "linear_regression_model.pkl")
-        joblib.dump(self.model, model_path)
-
-        # 拷贝config.py文件到模型目录
-        try:
-            config_source = os.path.join(config.repositorydir, "config.py")
-            config_dest = os.path.join(model_dir, "config.py")
-            shutil.copy2(config_source, config_dest)
-            logger.info(f"已将config.py拷贝到: {config_dest}")
-        except Exception as e:
-            logger.warning(f"拷贝config.py失败: {e}")
-
-        # 保存模型超参数
-        meta = {
-            "model_type": self.model_type,
-            "alpha": self.alpha,
-            "fit_intercept": self.fit_intercept,
-            "l1_ratio": self.l1_ratio,
-            "max_iter": self.max_iter,
-            "tol": self.tol,
-            "penalty": self.penalty,
-            "feature_names": self.feature_names,
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        }
-
-        with open(os.path.join(model_dir, "model_metadata.json"), "w") as f:
-            json.dump(meta, f, indent=4)
-
-        # 保存特征重要性
-        self.feature_importance_.to_csv(
-            os.path.join(model_dir, "feature_importance.csv")
-        )
-
-        logger.info(f"模型和相关信息已保存到: {model_dir}")
-
-    @classmethod
-    def load(cls, model_dir):
-        """
-        加载模型及相关信息
-
-        Args:
-            model_dir: 模型保存目录
-
-        Returns:
-            加载的模型实例
-        """
-        # 加载元数据
-        with open(os.path.join(model_dir, "model_metadata.json"), "r") as f:
-            meta = json.load(f)
-
-        # 创建模型实例
-        model_instance = cls(
-            model_type=meta["model_type"],
-            alpha=meta["alpha"],
-            fit_intercept=meta["fit_intercept"],
-            l1_ratio=meta["l1_ratio"],
-            max_iter=meta["max_iter"],
-            tol=meta["tol"],
-            penalty=meta["penalty"],
-        )
-
-        # 恢复特征名称和最佳参数
-        model_instance.feature_names = meta["feature_names"]
-
-        # 加载模型
-        model_path = os.path.join(model_dir, "linear_regression_model.pkl")
-        if os.path.exists(model_path):
-            model_instance.model = joblib.load(model_path)
-        else:
-            raise FileNotFoundError(f"模型文件不存在: {model_path}")
-
-        # 加载特征重要性
-        importance_path = os.path.join(model_dir, "feature_importance.csv")
-        if os.path.exists(importance_path):
-            model_instance.feature_importance_ = pd.read_csv(
-                importance_path, index_col=0
-            ).iloc[:, 0]
-
-        logger.info(f"从 {model_dir} 加载模型成功")
-        return model_instance
-
-
-def main():
-    """主函数"""
-
+def calculate_signal(symbol: str, factors_to_use: list):
     # 导入所需模块
     from util.model_dataloader import FactorDataLoader
 
-    # 创建模型目录
-    os.makedirs(config.modeldir, exist_ok=True)
-
-    # 保存模型和结果
-    time_seed = datetime.now().strftime("%Y%m%d_%H%M%S")
-    modeldir = config.modeldir + f"/linear_regression_{time_seed}"
+    logger.info(f"开始计算 {symbol} 的信号")
 
     # 加载数据
     data_loader = FactorDataLoader(
         start_month=config.train_start_month,
         end_month=config.train_end_month,
         frequency=config.frequency,
-        train_symbols=config.train_symbols,
+        train_symbols=[symbol],
     )
-
-    # 读取filtered_features.csv获取有效因子
-    features_file = config.model_feature_path
-    df = pd.read_csv(features_file)
-    # 过滤掉标记为删除的因子
-    if config.filter_deleted and "delete" in df.columns:
-        factors_to_use = df[df["delete"] == False]["expression"].tolist()
-    else:
-        factors_to_use = df["expression"].tolist()
-    logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
-
-    prediction_type = "regression"
-
-    # 准备模型数据
-    data = data_loader.prepare_model_data(
-        factors_to_use=factors_to_use,
-        target_symbol=config.target_symbol,
-        prediction_type=prediction_type,
-        generate_features=False,
-        force_recache=False,
-    )
-
-    # 获取模型训练所需数据
-    X_all, y_all = data["X_all"], data["y_all"]
-    X_test, y_test = data["test_data"]["X_test"], data["test_data"]["y_test"]
-
-    logger.info(f"训练集大小: {X_all.shape}, 测试集大小: {X_test.shape}")
-    logger.info(
-        f"训练集起始时间: {data['timestamp'].min()} 结束时间: {data['timestamp'].max()}"
-    )
-    logger.info(
-        f"测试集起始时间: {data['test_data']['timestamp'].min()} "
-        f"结束时间: {data['test_data']['timestamp'].max()}"
-    )
-    # 0-100，顺序编号
-    # print(f"index {X_all.index} {y_all.index}")
-
-    print(f"训练集大小: {X_all.shape}, 测试集大小: {X_test.shape}")
-
-    # logger.info(X_all.describe(), "\n", y_all.describe())
-    # logger.info("特征名称:", X_all.columns.tolist())
 
     param = {
         "model_type": "ridge",  # 可选择 'sgd', 'lasso', 'ridge', 'elasticnet'
-        "alpha": 1000,  # 正则化强度
-        # "l1_ratio": 0.0001,  # L1正则化的比例
+        "alpha": 0.001,  # 正则化强度,没什么影响，极端过大会有坏的影响
         "fit_intercept": True,  # 是否拟合截距
     }
 
@@ -482,20 +433,28 @@ def main():
         pd.Timedelta(config.ret_frequency).total_seconds()
         / pd.Timedelta(config.frequency).total_seconds()
     )
-    window = 60 * 24 * 30 * 3  # 30天的滚动窗口
+    window = 60 * 24 * 30 * 12  # 30天的滚动窗口
+    # 1个月，3个月，6个月,9个月，其中6个月sharpe最高
     gap = ret_step
-    pred_window = 60 * 24 * 2
+    pred_window = 60 * 24 * 7
+    prediction_type = "regression"
 
-    sample_weight = create_time_decay_weights(window - gap, decay=0.5)
+    sample_weight = create_time_decay_weights(window - gap, decay=0.01)
+    data = data_loader.prepare_model_data(
+        factors_to_use=factors_to_use,
+        target_symbol=symbol,
+        prediction_type=prediction_type,
+        generate_features=False,
+        force_recache=False,
+    )
+
+    # 获取模型训练所需数据
+    X_all, y_all = data["X_all"], data["y_all"]
 
     evaluation_results = []
     positions = []
     window_timestamps = []  # 添加这行来存储每个窗口的时间戳
 
-    # 后续
-    # 1.筛因子，先计算因子之间的相关性，去除相关性高于0.3的因子
-    # 2.滚动训练模型，使用线性回归模型
-    # 3.画出评估变化
     for idx in range(0, len(X_all) - window - pred_window + 1, pred_window):
         # 获取滚动窗口数据
         X_train = X_all.iloc[idx : idx + window - gap]
@@ -523,6 +482,7 @@ def main():
             y=y_current,
             y_pred=y_pred,
         )
+
         evaluation_results.append(evaluation_result)
 
         window_timestamps.append(data["timestamp"][idx + window + pred_window - 1])
@@ -536,118 +496,131 @@ def main():
 
     signal = pd.DataFrame(
         {
-            config.target_symbol: positions,
+            symbol: positions,
         },
         index=data["timestamp"][window : len(positions) + window],
     )
+    # win = 60 * 24 * 30 * 6
+    # signal = (signal - signal.rolling(win).mean()) / signal.rolling(win).std()
+    # 不能用这个方法，除非方差是平稳序列，才可以用来标准化,否则必然带来问题
+    # 但是只要窗口足够长，那么波动率就表示这个币本身的量的信息，就不会受到短期的干扰
+    # 如果波动率突然变大，但信号却缩小了，就不能利用波动率挣钱了
+    # 因子已经标准化了，仓位不需要再标准化
+    # signal = signal / signal.abs().rolling(window=win).max()
+    # 这个方法也是傻逼，如果这段时间就是很平稳，震荡期，但你仓位还强制开很大，不是很傻逼
+    # 对因子标准化，对仓位标准化个毛线啊，仓位认为现在波动率很大，提高仓位，您还把波动率给丢掉吗
+    # 后续，把多个标的组合成一个投资组合时，才考虑标准化,
+    # 这里的标准化不是为了提高预测能力，而是为了组合均衡，不随机过分暴露
 
-    signal = np.clip(signal * 1000, -1, 1)
-    # signal = signal / signal.abs().rolling(window=window).max()
+    # signal = signal / signal.rolling(win).std()
 
     def mean_fn(signal):
-        return signal.ewm(alpha=0.1, adjust=False).mean().fillna(0)
+        # signal_weight = create_time_decay_weights(
+        #     ret_step, decay=0.5
+        # )  # 使用时间衰减权重
+        # # 使用时间衰减平均
+        # return (
+        #     signal.rolling(window=ret_step)
+        #     .apply(
+        #         lambda x: np.sum(x * signal_weight) / np.sum(signal_weight), raw=True
+        #     )
+        #     .fillna(0)
+        # )
+        return signal.ewm(alpha=0.01, adjust=False).mean().fillna(0)
+
         # return signal.rolling(window=ret_step).mean().fillna(0)
 
     signal = mean_fn(signal)
+    # signal = np.clip(signal, -2, 2)
+
+    # 去调因子，看看因子的影响
+
+    # signal = signal * 500
+    # 打印signal的skew和kurt
+    # for col in signal.columns:
+    #     # 计算滚动分位数
+    #     rolling_lower = signal[col].rolling(window=win, min_periods=win).quantile(0.001)
+    #     rolling_upper = signal[col].rolling(window=win, min_periods=win).quantile(0.999)
+
+    #     # 使用滚动分位数进行裁剪
+    #     signal[col] = signal[col].clip(lower=rolling_lower, upper=rolling_upper)
+
+    plot_signal(signal=signal, target_symbol=symbol, save_data=True)
 
     close_df = pd.DataFrame(
         {
-            config.target_symbol: data["actual_close"][
-                window : len(positions) + window
-            ],
+            symbol: data["actual_close"][window : len(positions) + window],
         },
         index=data["timestamp"][window : len(positions) + window],
     )
 
-    pnl = draw_curve(
+    draw_curve(
         df_close=close_df,
         sig=signal,
         fee=0.000,
         if_draw=True,
         from_dt="2021-01-01",
         default_shift=1,
-        plot_path="pnl_curve.png",
+        plot_path=f"{config.plot_output_dir}/{symbol.replace('/', '_')}_pnl_curve.png",
         factor_name="",
     )
 
-    portfolio = PortfolioMetrics(sig=signal, pnl=pnl)
-    portfolio.calculate_all_metrics()
-    logger.info("模型评估结果:")
-    for key, value in portfolio.metrics.items():
-        logger.info(f"{key}: {value}")
+    return signal, close_df
 
-    from matplotlib import pyplot as plt
 
-    evaluation_results = pd.DataFrame(evaluation_results, index=window_timestamps)
-    # 绘制评估指标随时间变化的图
-    plt.figure(figsize=(16, 12))
+def main():
+    """主函数"""
 
-    # IC随时间变化
-    plt.subplot(2, 2, 1)
-    plt.plot(
-        evaluation_results.index, evaluation_results["ic"], color="blue", linewidth=2
-    )
-    plt.title("IC (Information Coefficient) Over Time")
-    plt.xlabel("Time")
-    plt.ylabel("IC")
-    plt.grid(True, alpha=0.3)
-    plt.axhline(y=0, color="red", linestyle="--", alpha=0.5)
+    # 创建模型目录
+    os.makedirs(config.modeldir, exist_ok=True)
 
-    # Rank IC随时间变化
-    plt.subplot(2, 2, 2)
-    plt.plot(
-        evaluation_results.index,
-        evaluation_results["rank_ic"],
-        color="green",
-        linewidth=2,
-    )
-    plt.title("Rank IC Over Time")
-    plt.xlabel("Time")
-    plt.ylabel("Rank IC")
-    plt.grid(True, alpha=0.3)
-    plt.axhline(y=0, color="red", linestyle="--", alpha=0.5)
+    # 保存模型和结果
+    time_seed = datetime.now().strftime("%Y%m%d_%H%M%S")
+    plot_path = f"{config.plot_output_dir}/linear_regression_{time_seed}.png"
 
-    # R²随时间变化
-    plt.subplot(2, 2, 3)
-    plt.plot(
-        evaluation_results.index, evaluation_results["r2"], color="orange", linewidth=2
-    )
-    plt.title("R² Score Over Time")
-    plt.xlabel("Time")
-    plt.ylabel("R²")
-    plt.grid(True, alpha=0.3)
-    plt.axhline(y=0, color="red", linestyle="--", alpha=0.5)
+    # 读取filtered_features.csv获取有效因子
+    features_file = config.model_feature_path
+    df = pd.read_csv(features_file)
+    # 过滤掉标记为删除的因子
+    if config.filter_deleted and "delete" in df.columns:
+        factors_to_use = df[df["delete"] == False]["expression"].tolist()
+    else:
+        factors_to_use = df["expression"].tolist()
+    logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
 
-    # RMSE随时间变化
-    plt.subplot(2, 2, 4)
-    plt.plot(
-        evaluation_results.index,
-        evaluation_results["rmse"],
-        color="purple",
-        linewidth=2,
-    )
-    plt.title("RMSE Over Time")
-    plt.xlabel("Time")
-    plt.ylabel("RMSE")
-    plt.grid(True, alpha=0.3)
+    # 准备模型数据
 
-    plt.tight_layout()
-    plt.savefig("evaluation_metrics_over_time.png", dpi=300, bbox_inches="tight")
+    # logger.info(X_all.describe(), "\n", y_all.describe())
+    # logger.info("特征名称:", X_all.columns.tolist())
 
-    # 打印评估指标的统计信息
-    logger.info("\n评估指标统计:")
-    logger.info(
-        f"IC - 均值: {evaluation_results['ic'].mean():.4f}, 标准差: {evaluation_results['ic'].std():.4f}"
+    signal = {}
+    close_df = {}
+
+    for symbol in config.symbols:
+        sig, close = calculate_signal(symbol=symbol, factors_to_use=factors_to_use)
+        signal[symbol] = sig[symbol]
+        close_df[symbol] = close[symbol]
+
+    signal = pd.DataFrame(signal)
+    close_df = pd.DataFrame(close_df)
+
+    draw_curve(
+        df_close=close_df,
+        sig=signal,
+        fee=0.000,
+        if_draw=True,
+        from_dt="2021-01-01",
+        default_shift=1,
+        plot_path=plot_path,
+        factor_name="linear_model",
     )
-    logger.info(
-        f"Rank IC - 均值: {evaluation_results['rank_ic'].mean():.4f}, 标准差: {evaluation_results['rank_ic'].std():.4f}"
-    )
-    logger.info(
-        f"R² - 均值: {evaluation_results['r2'].mean():.4f}, 标准差: {evaluation_results['r2'].std():.4f}"
-    )
-    logger.info(
-        f"RMSE - 均值: {evaluation_results['rmse'].mean():.4f}, 标准差: {evaluation_results['rmse'].std():.4f}"
-    )
+
+    # portfolio = PortfolioMetrics(sig=sig, pnl=pnl)
+    # portfolio.calculate_all_metrics()
+    # logger.info("模型评估结果:")
+    # for key, value in portfolio.metrics.items():
+    #     logger.info(f"{key}: {value}")
+
     # 分析特征重要性
     # if model.feature_importance_ is not None:
     #     # 获取因子表达式映射

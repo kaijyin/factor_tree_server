@@ -6,10 +6,7 @@ from tqdm import tqdm
 from load_data.factor_loader import (
     load_factor_mapping,
     get_factor_data_by_month,
-    get_factor_data_by_day,
 )
-from factor_helper import calculate_new_factor_corr
-from dump_data.factors import sync_factors_by_month
 import logging
 
 # 配置日志
@@ -24,64 +21,6 @@ logging.basicConfig(
     ],
 )
 logger = logging.getLogger(__name__)
-
-
-def filter_new_feature(
-    new_expression: str, input_csv_path: str, correlation_threshold: float = 0.8
-) -> str:
-    """
-    检查新因子与现有因子的相关性是否低于阈值。
-
-    参数:
-        new_expression: 新因子表达式。
-        input_csv_path: 包含现有因子表达式的 CSV 文件路径。
-        correlation_threshold: 相关性阈值，低于该值则认为相关性较低。
-
-    返回:
-      str:success 表示通过,否则返回和那个表达式的相关性
-    """
-    # 读取现有因子表达式
-    df = pd.read_csv(input_csv_path)
-    existing_expressions = df["expression"].tolist()
-
-    # 配置参数
-    symbols = config.symbols
-    start_date = config.factor_start_month
-    end_date = config.factor_end_month
-    frequency = config.frequency
-    base_path = os.path.join(
-        config.datadir, config.market_type, "kline"
-    )  # 因子文件路径
-
-    msg = "success"
-    # 调用 calculate_new_factor_corr 计算新因子与现有因子的相关性
-    correlation_results = calculate_new_factor_corr(
-        new_expression,
-        symbols,
-        existing_expressions,
-        start_date,
-        end_date,
-        frequency,
-        base_path,
-    )
-
-    if not correlation_results:
-        msg = f"无法计算新因子 {new_expression} 的相关性，可能是数据不足。"
-        logger.warning(msg)
-        return msg
-
-    # 检查相关性是否低于阈值
-    for expression, corr in correlation_results.items():
-        # 排除本身的相关性,只计算和其他因子的相关性
-        if expression != new_expression and abs(corr) >= correlation_threshold:
-            msg = f"新因子 {new_expression} 与因子 {expression} 的相关性为 {corr}，高于阈值 {correlation_threshold}。"
-            logger.info(msg)
-            return msg
-
-    logger.info(
-        f"新因子 {new_expression} 与所有现有因子的相关性均低于阈值 {correlation_threshold}。"
-    )
-    return msg
 
 
 def remove_feature(
@@ -346,7 +285,7 @@ def calculate_factors_corr_by_month(
         logger.info(f"正在计算symbol {symbol} 的因子相关性矩阵...")
 
         # 获取当前symbol的列名格式
-        symbol_col_suffix = symbol.lower().replace("/", "_")
+        symbol_col_suffix = symbol
 
         # 提取当前symbol的所有因子列
         symbol_factor_cols = []
@@ -369,8 +308,7 @@ def calculate_factors_corr_by_month(
         # 提取当前symbol的因子数据
         symbol_data = df[symbol_factor_cols].copy()
 
-        # 删除包含NaN的行
-        symbol_data = symbol_data.dropna()
+        symbol_data = symbol_data.fillna(0)
 
         if len(symbol_data) == 0:
             logger.warning(f"Symbol {symbol} 删除NaN后数据为空，跳过")
