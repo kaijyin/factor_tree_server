@@ -1,6 +1,6 @@
 # datadir = "/root/code/data/"
 # diskdir = "/home/yin"
-diskdir = "/media/yin/20501"
+diskdir = "/home/yin/data"
 datadir = f"{diskdir}/crypto_data"
 
 repositorydir = "/home/yin/code/agent/factor_tree_server"
@@ -479,3 +479,14 @@ validatedir = "/home/yin/code/agent/factor_tree_server/model/current_model/lgbm_
 # ]
 
 # train_symbols = symbols
+
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler(f"{logdir}/factor_tree.log"),
+    ],
+)

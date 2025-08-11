@@ -34,15 +34,6 @@ from util.model_helper import (
 )
 from util.model_dataloader import FactorDataLoader
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/classification_model_validation.log"),
-        logging.StreamHandler(),
-    ],
-)
 logger = logging.getLogger(__name__)
 
 

@@ -23,15 +23,6 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
-        # logging.StreamHandler(),  # 输出到终端
-    ],
-)
-# 配置日志
 logger = logging.getLogger(__name__)
 
 

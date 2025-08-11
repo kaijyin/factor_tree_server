@@ -20,14 +20,6 @@ from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/xgb_finance_training.log"),
-    ],
-)
 logger = logging.getLogger(__name__)
 
 

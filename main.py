@@ -2,16 +2,7 @@ from mcp.server.fastmcp import FastMCP
 from typing import Tuple, List
 from feature_bt import caculate_ic_ir_sharpe
 import config
-import logging
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
-        logging.StreamHandler(),  # 输出到终端
-    ],
-)
 
 mcp = FastMCP("factor_tree_server")
 

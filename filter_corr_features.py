@@ -9,17 +9,7 @@ from load_data.factor_loader import (
 )
 import logging
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.StreamHandler(),  # 输出到终端
-        logging.FileHandler(
-            os.path.join(config.logdir, "feature_bt.log")
-        ),  # 输出到日志文件
-    ],
-)
+
 logger = logging.getLogger(__name__)
 
 

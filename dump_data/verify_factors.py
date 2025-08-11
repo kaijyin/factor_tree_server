@@ -1,32 +1,27 @@
 import os
 import sys
 import json
-import logging
-import argparse
 import numpy as np
+import datetime
+import logging
 import pandas as pd
 import factor_tree_py as ft
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
-from load_data.kline_loader import get_kline
+from load_data.kline_loader import get_kline_by_month
+from load_data.factor_loader import get_factor_data_by_month
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/factor_verification.log"),
-        logging.StreamHandler(),
-    ],
-)
+
 logger = logging.getLogger(__name__)
 
 
 def verify_factor_data(
-    day: str,
-    expression: str,
-    symbols: list,
+    start_month: str,
+    end_month: str,
+    factor_idx: int,
+    symbol: str,
     frequency: str,
     data_format: str = "parquet",
 ):
@@ -34,9 +29,10 @@ def verify_factor_data(
     验证已下载的因子数据是否与重新计算的结果一致
 
     Args:
-        day: 日期（格式：YYYYMMDD）
-        expression: 因子表达式
-        symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
+        start_month: 起始月份（格式：YYYYMM）
+        end_month: 结束月份（格式：YYYYMM）
+        factor_idx: 因子索引
+        symbol: 交易对，例如 "BTC/USDT"
         frequency: 时间频率，例如 "5m"
         data_format: 文件格式，支持 "csv" 或 "parquet"
 
@@ -45,31 +41,16 @@ def verify_factor_data(
         dict: 包含详细比较结果的字典
     """
     base_path = os.path.join(config.datadir, config.market_type, "kline")
-    # 步骤1: 查找因子ID
-    mapping_file = os.path.join(base_path, "expression_mapping.json")
-    with open(mapping_file, "r", encoding="utf-8") as f:
-        expression_mapping = json.load(f)
 
-    if expression not in expression_mapping:
-        logger.error(f"因子表达式 '{expression}' 不在映射文件中")
-        return False, {"error": "表达式不存在于映射文件"}
-
-    factor_idx = expression_mapping[expression]
-
+    # 步骤1: 解析月份范围
+    start_time = datetime.strptime(start_month, "%Y%m")
+    end_time = datetime.strptime(end_month, "%Y%m")
     # 步骤2: 读取已下载的因子数据
     factor_file = os.path.join(
         base_path,
-        day,
+        start_month,
         frequency,
         f"factor_{factor_idx}.{data_format}",
-    )
-
-    prev_day = (pd.to_datetime(day) - pd.Timedelta(days=1)).strftime("%Y%m%d")
-    factor_prev_state_file = os.path.join(
-        base_path,
-        prev_day,
-        frequency,
-        f"factor_{factor_idx}.state",
     )
 
     if not os.path.exists(factor_file):
@@ -219,42 +200,24 @@ def verify_factor_data(
     return all_match, result_summary
 
 
-def verify_all_factors_for_day(
-    day: str,
-    symbols: list,
-    frequency: str,
-    data_format: str = "parquet",
-    expression_filter: list = None,
-):
-    """
-    验证一天内所有因子的数据一致性
-    """
+if __name__ == "__main__":
     base_dir = os.path.join(config.datadir, config.market_type, "kline")
     # 读取表达式映射
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
     with open(mapping_file, "r", encoding="utf-8") as f:
         expression_mapping = json.load(f)
 
-    # 确定要验证的表达式
-    if expression_filter:
-        expressions_to_verify = [
-            expr for expr in expression_filter if expr in expression_mapping
-        ]
-    else:
-        expressions_to_verify = list(expression_mapping.keys())
-
-    logger.info(f"开始验证{day}日期的{len(expressions_to_verify)}个因子数据")
+    expressions_to_verify = [expression]
 
     results = {}
     all_match = True
     matched_factors = 0
 
     for i, expression in enumerate(expressions_to_verify):
-        logger.info(f"验证因子[{i+1}/{len(expressions_to_verify)}]: {expression}")
         match, details = verify_factor_data(
             day=day,
             expression=expression,
-            symbols=symbols,
+            symbols=symbol,
             frequency=frequency,
             data_format=data_format,
         )
@@ -266,34 +229,12 @@ def verify_all_factors_for_day(
         else:
             all_match = False
 
-    logger.info(
-        f"验证完成: {matched_factors}/{len(expressions_to_verify)}个因子数据一致"
-    )
-
-    return {
+    results = {
         "all_match": all_match,
         "matched_factors": matched_factors,
         "total_factors": len(expressions_to_verify),
         "details": results,
     }
-
-
-if __name__ == "__main__":
-
-    # 确定要验证的表达式
-    expression_filter = None
-    df = pd.read_csv(config.filtered_features_file_path)
-    if "expression" in df.columns:
-        expression_filter = df["expression"].dropna().tolist()
-
-    # 执行验证
-    results = verify_all_factors_for_day(
-        day=config.factor_start_date,
-        symbols=config.symbols,
-        frequency=config.frequency,
-        data_format=config.data_format,
-        expression_filter=expression_filter,
-    )
 
     # 输出结果摘要
     print("\n========== 验证结果摘要 ==========")

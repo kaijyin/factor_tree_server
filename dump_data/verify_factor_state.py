@@ -25,10 +25,6 @@ import config
 # 导入K线加载函数
 from load_data.kline_loader import get_kline
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
 logger = logging.getLogger(__name__)
 
 

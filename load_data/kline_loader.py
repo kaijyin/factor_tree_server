@@ -4,15 +4,15 @@ import pandas as pd
 from typing import List
 from datetime import datetime, timedelta
 from tqdm import tqdm
-import calendar
 import logging
-
-
-logger = logging.getLogger(__name__)
+import calendar
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
+
+
+logger = logging.getLogger(__name__)
 
 
 def get_kline_by_month(
@@ -82,6 +82,7 @@ def get_kline_by_month(
     if not result.index.is_monotonic_increasing:
         logger.error(f"时间戳列不是递增的，可能存在数据问题。")
         raise ValueError("时间戳列不是递增的，可能存在数据问题。")
+    logger.info(f"成功加载 {symbol} 的 K 线数据, 共 {len(result)} 行")
     return result
 
 
@@ -186,5 +187,4 @@ if __name__ == "__main__":
     df = get_kline_by_month(
         symbol=symbol, start_month=start_month, end_month=end_month, frequency=frequency
     )
-    start_date = "20240101"
-    end_date = "20240101"
+    print(df.head())

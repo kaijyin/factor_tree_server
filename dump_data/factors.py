@@ -14,14 +14,6 @@ import config
 from load_data.kline_loader import get_kline_by_month
 from load_data.factor_loader import load_factor_mapping
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/feature_bt.log"),  # 输出到日志文件
-        logging.StreamHandler(),  # 输出到终端
-    ],
-)
 logger = logging.getLogger(__name__)
 
 

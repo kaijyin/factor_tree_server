@@ -32,15 +32,6 @@ from util.model_helper import (
     analyze_binary_confidence_accuracy,
 )
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/binary_classify_training.log"),
-        logging.StreamHandler(),  # 输出到终端
-    ],
-)
 logger = logging.getLogger(__name__)
 
 

@@ -33,15 +33,6 @@ import config
 # 忽略LightGBM的警告
 warnings.filterwarnings("ignore", category=UserWarning)
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/lgbm_rank_model_training.log"),
-        logging.StreamHandler(),
-    ],
-)
 logger = logging.getLogger(__name__)
 
 

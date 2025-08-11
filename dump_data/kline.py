@@ -12,15 +12,6 @@ from tqdm import tqdm
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-# 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(f"{config.logdir}/dump_data.log"),  # 输出到日志文件
-        logging.StreamHandler(),  # 输出到终端
-    ],
-)
 logger = logging.getLogger(__name__)
 
 
