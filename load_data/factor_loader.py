@@ -20,6 +20,8 @@ logger = logging.getLogger(__name__)
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
+from util.helper import get_month_range, get_previous_month
+
 
 def load_factor_mapping():
     """加载因子表达式与ID的映射关系"""
@@ -71,26 +73,7 @@ def get_factor_data_by_month(
     # 准备符号列名
     symbol_cols = symbols
 
-    # 生成月份范围
-    start_year = int(start_month[:4])
-    start_month_num = int(start_month[4:6])
-    end_year = int(end_month[:4])
-    end_month_num = int(end_month[4:6])
-
-    months = []
-    current_year = start_year
-    current_month = start_month_num
-
-    while current_year < end_year or (
-        current_year == end_year and current_month <= end_month_num
-    ):
-        months.append(f"{current_year}{current_month:02d}")
-        # 更新到下一个月
-        if current_month == 12:
-            current_year += 1
-            current_month = 1
-        else:
-            current_month += 1
+    months = get_month_range(start_month, end_month)
 
     # 定义加载单个因子数据的函数
     def load_factor_data(month, idx):
@@ -99,8 +82,8 @@ def get_factor_data_by_month(
             # 构建因子文件路径
             factor_path = os.path.join(
                 base_dir,
-                month,
                 frequency,
+                month,
                 symbol,
                 f"factor_{idx}.{data_format}",
             )
@@ -165,7 +148,7 @@ def get_factor_data_by_month(
 
     combined_df = pd.concat(all_factor_dfs, axis=0)
 
-    if not combined_df["timestamp"].is_monotonic_increasing:
+    if not combined_df.index.is_monotonic_increasing:
         logger.error("合并后的数据时间戳不是单调递增的，可能存在问题")
 
     # 获取成功加载的因子列表

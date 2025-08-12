@@ -1,11 +1,14 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import factor_tree_py as ft
 import json
 import os
 import pandas as pd
 import numpy as np
 import logging
 import sys
+import datetime
+
+
+import factor_tree_py as ft
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,6 +16,7 @@ import config
 
 from load_data.kline_loader import get_kline_by_month
 from load_data.factor_loader import load_factor_mapping
+from util.helper import get_previous_month, get_month_range
 
 logger = logging.getLogger(__name__)
 
@@ -95,27 +99,15 @@ def process_factor_for_symbol(
     factor_tree = ft.FactorTree(1)
     factor_tree.create_tree(expression)
     columns = ft.FactorTree.get_input_names(expression)
-    # 处理前一个月的状态（如果有），暂时默认不加载startmonth前的状态
-    # if months:
-    #     prev_month = None
-    #     current_month = months[0]
-    #     # 尝试查找前一个月
-    #     year = int(current_month[:4])
-    #     month_num = int(current_month[4:6])
-    #     if month_num == 1:
-    #         prev_month = f"{year-1}12"
-    #     else:
-    #         prev_month = f"{year}{month_num-1:02d}"
-    #     # 尝试加载前一个月的状态
-    #     prev_state_file = os.path.join(
-    #         base_dir, prev_month, frequency, f"factor_{factor_idx}.state"
-    #     )
-    # if not force_download and os.path.exists(prev_state_file):
-    # logger.info(f"Loading state from {prev_state_file}")
-    # factor_tree.load_checkpoint(prev_state_file)
+    prev_month = get_previous_month(months[0])
+    prev_state_file = os.path.join(
+        base_dir, frequency, prev_month, symbol, f"factor_{factor_idx}.state"
+    )
+    if not force_download and os.path.exists(prev_state_file):
+        logger.info(f"Loading state from {prev_state_file}")
+        factor_tree.load_checkpoint(prev_state_file)
     # 构造输出文件路径
     for month in months:
-        # 1m/202401/BTCUSDT/factor_1.parquet
         output_dir = os.path.join(base_dir, frequency, month, symbol)
         os.makedirs(output_dir, exist_ok=True)
         factor_file = os.path.join(output_dir, f"factor_{factor_idx}.{data_format}")
@@ -159,7 +151,7 @@ def process_factor_for_symbol(
 
         factors = []
         # 计算因子值
-        for i, (timestamp, row) in enumerate(df.iterrows()):
+        for timestamp, row in df.iterrows():
             data = {col: np.array([row[col]], dtype=np.float64) for col in columns}
             factor_value = factor_tree.update(data)
             factors.append(factor_value[0])
@@ -223,26 +215,7 @@ def dump_factors_by_month(
     base_dir = os.path.join(config.datadir, config.market_type, "factors")
     os.makedirs(base_dir, exist_ok=True)
 
-    # 生成月份范围
-    start_year = int(start_month[:4])
-    start_month_num = int(start_month[4:6])
-    end_year = int(end_month[:4])
-    end_month_num = int(end_month[4:6])
-
-    months = []
-    current_year = start_year
-    current_month = start_month_num
-
-    while current_year < end_year or (
-        current_year == end_year and current_month <= end_month_num
-    ):
-        months.append(f"{current_year}{current_month:02d}")
-        # 更新到下一个月
-        if current_month == 12:
-            current_year += 1
-            current_month = 1
-        else:
-            current_month += 1
+    months = get_month_range(start_month, end_month)
 
     # 加载或初始化表达式映射
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
@@ -280,11 +253,10 @@ def dump_factors_by_month(
     # 使用线程池按因子并行处理
     with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
         futures = []
-
         # 为每个因子表达式创建一个任务
-        for expression in expressions:
-            factor_idx = expression_mapping[expression]
-            for symbol in symbols:
+        for symbol in symbols:
+            for expression in expressions:
+                factor_idx = expression_mapping[expression]
                 # 提交任务到线程池
                 futures.append(
                     executor.submit(

@@ -598,7 +598,7 @@ class FactorDataLoader:
 
         elif purpose == "model":
             # 使用时间戳判断每条数据所属的月份，将数据集按月份划分
-            merged_df["month"] = merged_df.index.dt.strftime("%Y%m")
+            merged_df["month"] = merged_df.index.strftime("%Y%m")
 
             # 获取所有月份并排序
             all_months = sorted(merged_df["month"].unique())

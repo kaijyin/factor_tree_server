@@ -414,7 +414,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
 
     param = {
         "model_type": "ridge",  # 可选择 'sgd', 'lasso', 'ridge', 'elasticnet'
-        "alpha": 0.001,  # 正则化强度,没什么影响，极端过大会有坏的影响
+        "alpha": 1,  # 正则化强度,没什么影响，极端过大会有坏的影响
         "fit_intercept": True,  # 是否拟合截距
     }
 
@@ -424,7 +424,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
         pd.Timedelta(config.ret_frequency).total_seconds()
         / pd.Timedelta(config.frequency).total_seconds()
     )
-    window = 60 * 24 * 30 * 12  # 30天的滚动窗口
+    window = 60 * 24 * 30 * 6  # 30天的滚动窗口
     # 1个月，3个月，6个月,9个月，其中6个月sharpe最高
     gap = ret_step
     pred_window = 60 * 24 * 7
@@ -517,7 +517,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
         #     )
         #     .fillna(0)
         # )
-        return signal.ewm(alpha=0.01, adjust=False).mean().fillna(0)
+        return signal.ewm(alpha=0.1, adjust=False).mean().fillna(0)
 
         # return signal.rolling(window=ret_step).mean().fillna(0)
 
@@ -587,7 +587,7 @@ def main():
     signal = {}
     close_df = {}
 
-    for symbol in config.symbols:
+    for symbol in config.train_symbols:
         sig, close = calculate_signal(symbol=symbol, factors_to_use=factors_to_use)
         signal[symbol] = sig[symbol]
         close_df[symbol] = close[symbol]

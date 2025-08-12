@@ -191,9 +191,13 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "ETC/USDT",
+    "DOGEUSDT",
+    "BTCUSDT",
+    "ETHUSDT",
+    # "BNBUSDT",
+    # "XRPUSDT",
 ]
-target_symbol = "ETC/USDT"  # Target symbol for training
+target_symbol = "DOGEUSDT"  # Target symbol for training
 
 # 滚动训练的起始时间
 train_start_month = "202107"  # Start date
