@@ -103,7 +103,7 @@ def download_and_convert_trades_for_month(
         logger.info(f"成功保存trades数据到 {file_path}")
 
     except requests.exceptions.RequestException as e:
-        logger.error(f"下载 {symbol} {month} trades数据失败: {e}")
+        logger.error(f"网络下载 {symbol} {month} trades数据失败: {e}")
         raise
     except Exception as e:
         logger.error(f"处理 {symbol} {month} trades数据失败: {e}")
@@ -186,7 +186,7 @@ def download_trades_by_month(
 
 if __name__ == "__main__":
     # 构建保存路径
-    base_path = os.path.join(config.datadir, config.market_type, "trades")
+    base_path = os.path.join(config.datadir, config.market_type, "trades", "origin")
 
     logger.info(f"开始下载trades数据")
     logger.info(f"保存路径: {base_path}")
