@@ -11,9 +11,9 @@ import sys
 import pandas as pd
 import json
 import logging
-from typing import List, Dict
+import time
 from tqdm import tqdm
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor,
 
 logger = logging.getLogger(__name__)
 # 将上层目录添加到模块搜索路径
@@ -37,9 +37,57 @@ def load_factor_mapping():
     return expression_mapping
 
 
+# 定义加载单个因子数据的函数
+def load_factor_data(
+    base_dir: str, frequency: str, symbols: list[str], month: str, idx: int
+):
+    """加载单个因子数据
+    Args:
+        base_dir: 因子数据的基础目录
+        frequency: 数据频率 (如 "1m")
+        symbols: 交易标的列表
+        month: 月份 (格式: YYYYMM)
+        idx: 因子索引
+    Returns:
+        包含指定月份和因子索引的因子数据的 Pandas DataFrame
+    """
+    month_symbols_factors = []
+    for symbol in symbols:
+        # 构建因子文件路径
+        factor_path = os.path.join(
+            base_dir,
+            frequency,
+            month,
+            symbol,
+            f"factor_{idx}.{data_format}",
+        )
+        if not os.path.exists(factor_path):
+            raise FileNotFoundError(
+                f"文件不存在: {factor_path}. 请检查数据是否已下载。"
+            )
+        # 读取数据
+        if data_format == "parquet":
+            df = pd.read_parquet(factor_path)
+            if df.index.name != "timestamp" and "timestamp" in df.columns:
+                df.set_index("timestamp", inplace=True)
+        else:
+            df = pd.read_csv(
+                factor_path,
+                index_col="timestamp",
+            )
+        df.index = pd.to_datetime(df.index, unit="ms")
+        # 重命名列，使其包含因子信息
+        for col in df.columns:
+            df = df.rename(columns={col: f"{idx}_{col}"})
+        month_symbols_factors.append(df)
+    df = pd.concat(month_symbols_factors, axis=1, join="outer")
+    logger.info(f"因子{idx} 加载月份 {month} 的因子数据成功")
+    return df
+
+
 def get_factor_data_by_month(
-    factors_to_use: List[str],
-    symbols: List[str],
+    factors_to_use: list[str],
+    symbols: list[str],
     start_month: str,
     end_month: str,
     frequency: str,
@@ -59,6 +107,7 @@ def get_factor_data_by_month(
     Returns:
         合并后的因子数据框
     """
+    start_ts = time.perf_counter()
     base_dir = os.path.join(config.datadir, config.market_type, "factors")
     expression_mapping = load_factor_mapping()
 
@@ -70,51 +119,10 @@ def get_factor_data_by_month(
     if not factor_indices:
         raise ValueError("没有有效的因子可加载")
 
-    # 准备符号列名
-    symbol_cols = symbols
-
     months = get_month_range(start_month, end_month)
 
-    # 定义加载单个因子数据的函数
-    def load_factor_data(month, idx):
-        month_symbols_factors = []
-        for symbol in symbols:
-            # 构建因子文件路径
-            factor_path = os.path.join(
-                base_dir,
-                frequency,
-                month,
-                symbol,
-                f"factor_{idx}.{data_format}",
-            )
-            if not os.path.exists(factor_path):
-                raise FileNotFoundError(
-                    f"文件不存在: {factor_path}. 请检查数据是否已下载。"
-                )
-            # 读取数据
-            if data_format == "parquet":
-                df = pd.read_parquet(factor_path, columns=symbol_cols)
-                if df.index.name != "timestamp" and "timestamp" in df.columns:
-                    df.set_index("timestamp", inplace=True)
-            else:
-                df = pd.read_csv(
-                    factor_path,
-                    index_col="timestamp",
-                    usecols=["timestamp"] + symbol_cols,
-                )
-            df.index = pd.to_datetime(df.index, unit="ms")
-            # 重命名列，使其包含因子信息
-            for col in df.columns:
-                df = df.rename(columns={col: f"{idx}_{col}"})
-            month_symbols_factors.append(df)
-        df = pd.concat(month_symbols_factors, axis=1, join="outer")
-        logger.info(f"因子{idx} 加载月份 {month} 的因子数据成功")
-        return df
-
     # 并行加载所有月份的数据
-    with ThreadPoolExecutor(
-        max_workers=min(len(months), config.max_workers)
-    ) as executor:
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         # 提交所有任务但保存映射关系
         futures_dict = {}
         for month in months:
@@ -122,10 +130,14 @@ def get_factor_data_by_month(
                 # 使用表达式作为键，避免重复提交
                 if month not in futures_dict:
                     futures_dict[month] = {}
-                if expr not in futures_dict[month]:
-                    futures_dict[month][expr] = executor.submit(
-                        load_factor_data, month=month, idx=idx
-                    )
+                futures_dict[month][expr] = executor.submit(
+                    load_factor_data,
+                    base_dir=base_dir,
+                    frequency=frequency,
+                    symbols=symbols,
+                    month=month,
+                    idx=idx,
+                )
 
         # 按照原始月份顺序获取结果
         all_factor_dfs = []
@@ -157,8 +169,9 @@ def get_factor_data_by_month(
         col_idx = col.split("_")[0]
         loaded_factors.add(col_idx)
 
+    elapse = time.perf_counter() - start_ts
     logger.info(
-        f"成功加载 {len(factors_to_use)}个表达式，共 {len(loaded_factors)}/{len(factors_to_use)} 个因子, {len(combined_df)} 行数据"
+        f"成功加载 {len(factors_to_use)}个表达式，共 {len(loaded_factors)}/{len(factors_to_use)} 个因子, {len(combined_df)} 行数据,耗时{elapse:.2f}秒"
     )
     # 如果表达式个数和因子个数不一致，日志记录哪个因子没有加载成功
     if len(loaded_factors) < len(factors_to_use):
@@ -168,3 +181,23 @@ def get_factor_data_by_month(
                 logger.warning(f"表达式 {expr} 没有加载成功")
 
     return combined_df
+
+
+if __name__ == "__main__":
+    # 示例调用
+    factors = ["ts_zscore(ts_rsi(@close,14),10000)"]
+    symbols = ["BTCUSDT", "ETHUSDT", "DOGEUSDT", "BNBUSDT"]
+    start_month = "202201"
+    end_month = "202506"
+    frequency = "1m"
+    data_format = "parquet"
+
+    df = get_factor_data_by_month(
+        factors_to_use=factors,
+        symbols=symbols,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        data_format=data_format,
+    )
+    print(df.head())

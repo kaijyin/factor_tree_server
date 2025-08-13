@@ -11,7 +11,7 @@ import logging
 import sys
 import glob
 from tqdm import tqdm
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 # 将上层目录添加到模块搜索路径
 sys.path.append("/home/yin/code/agent/factor_tree_server")
@@ -3239,7 +3239,7 @@ def evaluate_daily_binary_classification_trading_strategy(
     all_results = []
     all_stats = []
 
-    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         # 提交所有日期的计算任务
         future_to_date = {
             executor.submit(
@@ -3637,7 +3637,7 @@ def evaluate_daily_classification_trading_strategy(
     elif config.use_strategy == "s3":
         func = process_single_day_hybrid
 
-    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         # 提交所有日期的计算任务
         future_to_date = {
             executor.submit(func, df[df["date"] == date], transaction_cost): date
@@ -3846,7 +3846,7 @@ def evaluate_daily_regression_trading_strategy(prediction_df, transaction_cost=0
     all_results = []
     all_stats = []
 
-    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         # 提交所有日期的计算任务
         future_to_date = {
             executor.submit(

@@ -82,7 +82,9 @@ def get_kline_by_month(
     if not result.index.is_monotonic_increasing:
         logger.error(f"时间戳列不是递增的，可能存在数据问题。")
         raise ValueError("时间戳列不是递增的，可能存在数据问题。")
-    logger.info(f"成功加载 {symbol} 的 K 线数据, 共 {len(result)} 行")
+    logger.info(
+        f"成功加载 {symbol} 的 K 线数据 {start_month}-{end_month}, 共 {len(result)} 行"
+    )
     return result
 
 

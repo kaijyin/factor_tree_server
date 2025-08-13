@@ -3,7 +3,7 @@ import pandas as pd
 import time
 import ccxt
 from datetime import datetime, timedelta, timezone
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import sys, os
 import logging
 from tqdm import tqdm
@@ -200,7 +200,7 @@ def download_by_month(
             f"Unsupported market type: {config.market_type}. Supported types are 'futures' and 'spot'."
         )
 
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    with ProcessPoolExecutor(max_workers=3) as executor:
         futures = []
         for month in months:
             for symbol in symbols:

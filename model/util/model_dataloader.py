@@ -11,7 +11,7 @@ import seaborn as sns
 from typing import List, Tuple, Optional
 from tqdm import tqdm
 from datetime import datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from load_data.factor_loader import load_factor_mapping
 import factor_tree_py as ft
 
@@ -151,7 +151,7 @@ class FactorDataLoader:
 
         # 并行计算所有因子的特征
         new_features = {}
-        with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+        with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
             futures = []
             for factor in factor_columns:
                 if "btc" in factor and (not config.generate_beta):

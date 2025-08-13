@@ -5,7 +5,7 @@ import requests
 import zipfile
 import io
 from datetime import datetime, timedelta
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import sys
 import logging
 from tqdm import tqdm
@@ -155,7 +155,7 @@ def download_trades_by_month(
     logger.info(f"月份范围: {months}")
     logger.info(f"交易对: {symbols}")
 
-    with ThreadPoolExecutor(max_workers=1) as executor:  # 降低并发数避免被限制
+    with ProcessPoolExecutor(max_workers=1) as executor:  # 降低并发数避免被限制
         futures = []
         for month in months:
             for symbol in symbols:

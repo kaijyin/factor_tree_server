@@ -1,4 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
 import os
 import pandas as pd
@@ -250,8 +250,8 @@ def dump_factors_by_month(
         json.dump(expression_mapping, f, ensure_ascii=False, indent=4)
     logger.info(f"Expression mapping updated and saved to: {mapping_file}")
 
-    # 使用线程池按因子并行处理
-    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+    # 使用进程池按因子并行处理
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         futures = []
         # 为每个因子表达式创建一个任务
         for symbol in symbols:

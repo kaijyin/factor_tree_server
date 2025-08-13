@@ -4,7 +4,7 @@ import logging
 import pandas as pd
 import numpy as np
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from tqdm import tqdm
 
 # 将上层目录添加到模块搜索路径
@@ -465,7 +465,7 @@ def process_trades_fields_by_month(
     )
 
     futures = []
-    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         for symbol in symbols:
             for month in months:
                 futures.append(

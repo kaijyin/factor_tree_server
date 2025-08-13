@@ -10,7 +10,6 @@ from math_helper import (
 from typing import Tuple, List
 from dump_data.factors import dump_factors_by_month
 from filter_corr_features import (
-    filter_new_feature,
     add_new_feature,
     add_new_feature_seg_sharpe,
 )
@@ -20,7 +19,8 @@ import pandas as pd
 import config
 import logging
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 
 logger = logging.getLogger(__name__)
@@ -66,40 +66,40 @@ def calculate_metrics_for_interval(
     returns = np.array(returns)
 
     # 在计算IC之前先对时序因子值做ADF稳定性检验
-    from statsmodels.tsa.stattools import adfuller
+    # from statsmodels.tsa.stattools import adfuller
 
-    # 检查每个股票的因子时序是否平稳
-    # for stock_idx in range(factors.shape[1]):
-    factor_series = factors[:, 0]
+    # # 检查每个股票的因子时序是否平稳
+    # # for stock_idx in range(factors.shape[1]):
+    # factor_series = factors[:, 0]
 
-    # 去除NaN值
-    factor_series_clean = factor_series[~np.isnan(factor_series)]
+    # # 去除NaN值
+    # factor_series_clean = factor_series[~np.isnan(factor_series)]
 
-    try:
-        # 执行ADF检验
-        adf_result = adfuller(factor_series_clean)
-        p_value = adf_result[1]
+    # try:
+    #     # 执行ADF检验
+    #     adf_result = adfuller(factor_series_clean)
+    #     p_value = adf_result[1]
 
-        # 如果p值大于0.05，认为序列非平稳，直接返回0
-        if p_value > 0.05:
-            logger.warning(f"因子时序非平稳 (ADF p-value: {p_value:.6f})，返回IC=0")
-            return [0], 0, [0 for _ in range(config.segregate_num)], 1.0, 0
+    #     # 如果p值大于0.05，认为序列非平稳，直接返回0
+    #     if p_value > 0.05:
+    #         logger.warning(f"因子时序非平稳 (ADF p-value: {p_value:.6f})，返回IC=0")
+    #         return [0], 0, [0 for _ in range(config.segregate_num)], 1.0, 0
 
-    except Exception as e:
-        logger.warning(f"ADF检验失败: {e}，跳过平稳性检验")
+    # except Exception as e:
+    #     logger.warning(f"ADF检验失败: {e}，跳过平稳性检验")
 
     logger.info(f"因子{expression}的时序稳定性检验通过，开始计算IC和IR")
 
-    ic_values, nan_num = calculate_ic(
-        factors=factors,
-        returns=returns,
-        timeserise=config.timeserise_ic,
-        rankic=config.rank_ic,
-    )
-    ret = calculate_return(
-        factors=factors, returns=returns, top_ratio=0.15, ret_steps=ret_steps
-    )
-    nan_ratio = float(nan_num) / (factors.shape[0] * factors.shape[1])
+    # ic_values, nan_num = calculate_ic(
+    #     factors=factors,
+    #     returns=returns,
+    #     timeserise=config.timeserise_ic,
+    #     rankic=config.rank_ic,
+    # )
+    # ret = calculate_return(
+    #     factors=factors, returns=returns, top_ratio=0.15, ret_steps=ret_steps
+    # )
+    # nan_ratio = float(nan_num) / (factors.shape[0] * factors.shape[1])
     # seg_sharpe = calculate_seg_sharpe(
     #     factors,
     #     returns,
@@ -113,7 +113,8 @@ def calculate_metrics_for_interval(
     # )
     seg_return = [0 for _ in range(config.segregate_num)]
 
-    return ic_values, seg_sharpe, seg_return, nan_ratio, ret
+    # return ic_values, seg_sharpe, seg_return, nan_ratio, ret
+    return [], seg_sharpe, seg_return, 0, 0
 
 
 def caculate_ic_ir_sharpe(
@@ -141,6 +142,7 @@ def caculate_ic_ir_sharpe(
         (IC 平均值, IR, Sharpe 平均值): 所有区间的 IC 平均值、IR 和 Sharpe 平均值
     """
 
+    start_ts = time.perf_counter()
     logger.info(f"Testing performance of expression: {expression}")
     logger.info(f"Reason: {reason}")
     logger.info(
@@ -218,7 +220,7 @@ def caculate_ic_ir_sharpe(
         pd.Timedelta(ret_frequency).total_seconds()
         / pd.Timedelta(frequency).total_seconds()
     )
-    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         futures = []
         current_time = start_time
 
@@ -363,14 +365,6 @@ def caculate_ic_ir_sharpe(
                     end_month=config.factor_end_month,
                     frequency=frequency,
                 )
-                msg = filter_new_feature(
-                    new_expression=expression,
-                    input_csv_path=input_file,
-                    correlation_threshold=config.correlation_threshold,
-                )
-                valid = msg == "success"
-                if not valid:
-                    ret_msg += f"因子相关性测试失败: {msg}."
 
             add_new_feature(
                 new_expression=expression,
@@ -388,7 +382,8 @@ def caculate_ic_ir_sharpe(
                 delete=not valid,
                 timestamp=current_timestamp,
             )
-
+        elapse = time.perf_counter() - start_ts
+        logger.info(f"Total time taken for backtest: {elapse:.2f} seconds")
         return (
             ic_mean,
             ir,

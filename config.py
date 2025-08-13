@@ -99,7 +99,7 @@ market_type = "futures"  # 交易类型,futures或者spot
 timeserise_ic = True
 rank_ic = False  # 是否采用RankIC
 
-expression = "ts_zscore(divide(subtract(ts_ema(@close,8),ts_ema(@close,30)),ts_std(@close,30)),10000)"
+expression = "ts_zscore(ts_rsi(@close,14),10000)"
 # expression = "ts_zscore(divide(subtract(ts_ema(@close,8),ts_ema(@close,30)),ts_std(@close,30)),10000)"
 # expression = "ts_rsi(@close,30)"
 reason = "test"
@@ -117,7 +117,7 @@ end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 # 202106-202506
-start_month = "202301"  #
+start_month = "202409"  #
 end_month = "202507"  #
 
 factor_start_month = "202107"  # Start date
@@ -170,7 +170,7 @@ frequency = "1m"  # Time frequency
 
 train_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "30m"  # Return frequency
+ret_frequency = "10m"  # Return frequency
 
 # 因子收益率分层层数,例如segregate_num=5时，因子值前20%和后20%的收益率会被计算出来
 segregate_num = 10
@@ -178,7 +178,7 @@ segregate_num = 10
 # backtest
 # 每次计算因子IC的时间间隔
 # bt_interval_days = 60  # compute ic for each interval
-bt_interval_months = 30
+bt_interval_months = 1
 
 # downloading and reading data
 data_format = "parquet"  # Data format for saving, parquet or csv
