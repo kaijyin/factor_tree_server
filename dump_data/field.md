@@ -1,61 +1,137 @@
-# Trades 字段说明
+# Trades Fields 字段文档
 
-本文档对应 dump_data/trades_fileld.py 中 _aggregate_to_frequency 生成的字段，按输出顺序分组说明。若分母为 0，结果记为 NaN。
+## 基础价量数据 (Base OHLCV & Counts)
 
-## 1) 基础 OHLCV 与计数
-- open/high/low/close：周期内第一/最高/最低/最后成交价。
-- volume：周期内成交量之和（sum qty）。
-- amount：周期内成交额之和（sum quote_qty）。
-- count：周期内成交笔数。
-- buy_cnt/sell_cnt：按 is_buyer_maker 划分的主买/主卖笔数。
-- buy_vol/sell_vol：主买/主卖的成交量之和。
-- buy_amt/sell_amt：主买/主卖的成交额之和。
+### 价格指标
+- **open**: 期间首笔交易价格
+- **high**: 期间最高交易价格
+- **low**: 期间最低交易价格
+- **close**: 期间末笔交易价格
 
-## 2) 期内描述统计
-- price_mean/price_std：成交价均值、标准差（逐笔）。
-- vol_mean/vol_std：每笔成交量的均值、标准差。
-- amt_mean/amt_std：每笔成交额的均值、标准差。
-- twap：时间加权均价，按成交顺序 1..n 加权的加权平均。
-- vwap：交易量加权均价
+### 成交量额指标
+- **volume**: 期间总成交量
+- **amount**: 期间总成交额
+- **count**: 期间总交易笔数
 
-## 3) 相关性
-- price_vol_corr：周期内价格与成交量的皮尔逊相关系数。
-- price_autocorr：价格与时间顺序(1..n)的相关，反映单周期内单调趋势。
-- vol_autocorr：成交量与时间顺序(1..n)的相关。
+### 买卖分解指标
+- **buy_cnt**: 期间主动买入笔数 (is_buyer_maker=False)
+- **sell_cnt**: 期间主动卖出笔数 (is_buyer_maker=True)
+- **buy_vol**: 期间主动买入成交量
+- **sell_vol**: 期间主动卖出成交量
+- **buy_amt**: 期间主动买入成交额
+- **sell_amt**: 期间主动卖出成交额
 
-## 4) 均价/占比/不平衡
-- buy_vol_ratio：主买量 / 总量。
-- buy_amt_ratio：主买额 / 总额。
-- vol_imb, amt_imb：方向不平衡度 (买-卖)/(买+卖)，分别基于量与额。
-- cnt_imb：笔数不平衡度 (buy_cnt - sell_cnt)/(buy_cnt + sell_cnt)。
-- buy_vol_mean/sell_vol_mean：主买/主卖的平均单笔成交量。
+## 价格统计指标 (Price Statistics)
 
-## 5) 波动/收益/价差
-- hl_spread_pct：(high - low)/close，相对价差。
-- ret_oc：收开收益 close/open - 1。
-- close_to_vwap_pct：(close - vwap)/vwap，收盘相对 VWAP 偏离。
+### 加权平均价
+- **vwap**: 成交量加权平均价格 = amount / volume
+  - 反映期间真实平均交易价格
+- **twap**: 时间加权平均价格 (按交易顺序1,2,3...加权)
+  - 衡量价格趋势强度，权重递增体现后期价格影响
 
-## 6) 速度/流动性/离散度
-- trades_per_sec：count / period_seconds，单位时间成交笔数。
-- amihud_illiquidity：|ret_oc| / amount，Amihud 非流动性度量。
-- vol_cv：每笔成交量的变异系数 vol_std / vol_mean。
+### 成交量分布
+- **vol_mean**: 期间单笔成交量均值
+- **vol_std**: 期间单笔成交量标准差
+- **vol_cv**: 成交量变异系数 = vol_std / vol_mean
+  - 衡量交易规模的离散程度，越小越均匀
 
-## 7) 尺寸分桶相关
-分桶依据：以 amount 的分位数阈值 [0.20, 0.50, 0.80, 0.95] 构造边界 [-inf, q20, q50, q80, q95, inf]，标签默认为：
+## 相关性指标 (Correlations)
+
+- **pv_corr**: 价格与成交量相关系数
+  - 正相关：量价齐升/齐跌，负相关：价涨量缩
+- **p_acorr**: 价格与时间序列相关系数
+  - 正相关：上涨趋势，负相关：下跌趋势，接近0：震荡
+
+## 订单流指标 (Order Flow)
+
+### 不平衡度 (Imbalance)
+- **amt_imb**: 成交额不平衡度 = (买额-卖额)/(买额+卖额)
+- **vol_imb**: 成交量不平衡度 = (买量-卖量)/(买量+卖量)
+- **cnt_imb**: 交易笔数不平衡度 = (买笔-卖笔)/(买笔+卖笔)
+  - 范围[-1,1]，正值表示买方占优，负值表示卖方占优
+
+### 信息指标
+- **pin**: 知情交易概率 = |vol_imb| / (1 + tps)
+  - 衡量市场中知情交易者的比例，越高表示信息不对称越严重
+
+## 波动率指标 (Volatility & Returns)
+
+### 价差指标
+- **hl_spread_pct**: 高低价差百分比 = (high-low)/close
+  - 衡量期间价格波动幅度
+
+### 收益率指标
+- **ret_oc**: 期间收益率 = close/open - 1
+  - 期间价格变动百分比
+- **ret_rv**: 已实现波动率 = sqrt(sum(ret²))
+  - 基于逐笔价格变动的波动率测量
+
+## 微观结构指标 (Microstructure)
+
+### 交易时间指标
+- **itv_mean**: 平均交易间隔时间(秒)
+- **itv_std**: 交易间隔时间标准差
+  - 衡量交易节奏的规律性，std越小越规律
+- **tps**: 每秒交易数 = count / period_seconds
+  - 衡量市场活跃程度
+
+### 流动性指标
+- **amihud_illq**: Amihud非流动性指标 = |ret_oc| / amount
+  - 单位成交额引起的价格影响，越大流动性越差
+- **p_impact**: 价格冲击 = mean(|ret| / sqrt(volume))
+  - 单位成交量的平均价格影响
+
+## 分桶指标 (Size Bucket Features)
+
+分桶依据：以 amount 的分位数阈值 [0.10, 0.30, 0.80, 0.95] 构造边界 [-inf, q10, q30, q80, q95, inf]，标签默认为：
 tiny, small, mid, large, huge。以下每个 b 表示其中一个桶。
-举例：cnt_b　实际存储字段名为 cnt_tiny,cnt_small,cnt_mid,cnt_large,cnt_huge．
+举例：{b}_cnt　实际存储字段名为 tiny_cnt,small_cnt,mid_cnt,large_cnt,huge_cnt．
 
-汇总指标：
-- cnt_b/vol_b/amt_b：该桶的笔数/量/额。
-- buy_cnt_b/sell_cnt_b：该桶的主买/主卖笔数。
-- buy_vol_b/sell_vol_b：该桶的主买/主卖成交量。
-- buy_amt_b/sell_amt_b：该桶的主买/主卖成交额。
+### 各桶基础指标 (每个桶b都有以下字段)
+- **{b}_cnt**: 该桶交易笔数
+- **{b}_vol**: 该桶成交量
+- **{b}_amt**: 该桶成交额
+- **{b}_buy_cnt**: 该桶主动买入笔数
+- **{b}_sell_cnt**: 该桶主动卖出笔数
+- **{b}_buy_vol**: 该桶主动买入成交量
+- **{b}_sell_vol**: 该桶主动卖出成交量
+- **{b}_buy_amt**: 该桶主动买入成交额
+- **{b}_sell_amt**: 该桶主动卖出成交额
 
-派生指标：
-- vwap_b：该桶成交量加权均价，即：（amt_b/vol_b）。
-- vol_ratio_b/amt_ratio_b/cnt_ratio_b：该桶的量/额/笔数占总体的比例。
-- buy_vol_ratio_b/buy_amt_ratio_b/buy_cnt_ratio_b：桶内主买相对桶总量/总额/总笔数的占比。
-- vol_imb_b/amt_imb_b/cnt_imb_b：桶内方向不平衡度 (买-卖)/(买+卖)，基于量/额/笔数。
+### 各桶衍生指标
+- **{b}_vwap**: 该桶成交量加权平均价
+- **{b}_vol_rt**: 该桶成交量占比 = {b}_vol / volume
+- **{b}_amt_rt**: 该桶成交额占比 = {b}_amt / amount
+- **{b}_cnt_rt**: 该桶笔数占比 = {b}_cnt / count
+- **{b}_vol_imb**: 该桶成交量不平衡度
+- **{b}_amt_imb**: 该桶成交额不平衡度
+- **{b}_cnt_imb**: 该桶交易笔数不平衡度
 
-## 8) 跨桶集中度
-- bucket_vol_entropy：对各桶的 vol_ratio_b 计算熵：-Σ p_b ln p_b（p_b 为 vol_ratio_b，0 视为 0）。数值越小，成交越集中于少数桶。
+## 跨桶集中度指标 (Cross-Bucket Concentration)
+
+- **bkt_vol_entropy**: 桶间成交量熵 = -sum(vol_rt_i * log(vol_rt_i))
+  - 衡量成交量在不同规模桶间的分布集中度
+  - 值越小表示交易越集中于某些规模桶，越大表示分布越均匀
+
+## 字段分类总结
+
+1. **基础数据**(13个): OHLCV + 买卖分解
+2. **统计描述**(5个): 均值、标准差、变异系数、加权平均价
+3. **关系指标**(2个): 量价相关、价格自相关
+4. **订单流**(4个): 三类不平衡度 + PIN
+5. **波动率**(3个): 价差、收益率、已实现波动率
+6. **微观结构**(5个): 交易间隔、频率、流动性、冲击
+7. **分桶指标**(85个): 5桶×17指标/桶
+8. **集中度**(1个): 跨桶熵
+
+**总计**: 118个字段
+
+## 使用建议
+
+- **基础分析**: 使用基础价量数据
+- **趋势判断**: 关注价格自相关、量价相关
+- **资金流向**: 重点看订单流不平衡度指标
+- **波动特征**: 结合已实现波动率和价差指标
+- **流动性分析**: 使用Amihud指标和价格冲击
+- **微观结构**: 交易间隔和频率指标
+- **资金规模**: 大中小单分桶指标分析不同资金行为

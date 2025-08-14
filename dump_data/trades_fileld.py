@@ -45,7 +45,7 @@ FREQUENCY_MAP = {
 
 # 尺寸分桶配置
 SIZE_BUCKET_LABELS = ["tiny", "small", "mid", "large", "huge"]
-SIZE_BUCKET_QUANTILES = [0.20, 0.50, 0.80, 0.95]  # 分位阈值
+SIZE_BUCKET_QUANTILES = [0.10, 0.30, 0.80, 0.95]  # 分位阈值
 
 
 def _base_output_columns() -> list[str]:
@@ -67,44 +67,42 @@ def _base_output_columns() -> list[str]:
     ]
     # 2) 期内描述统计
     stats = [
-        "price_mean",
-        "price_std",
+        "vwap",  # 成交量加权平均价
+        "twap",  # 按成交顺序(1..n)加权的TWAP
         "vol_mean",
         "vol_std",
-        "amt_mean",
-        "amt_std",
-        "twap",  # 按成交顺序(1..n)加权的TWAP
-        "vwap",  # 成交量加权平均价
+        "vol_cv",  # vol_std / vol_mean 变异系数(Coefficient of variation)，越小越平稳，越大越集中
     ]
     # 3) 相关性
     corrs = [
-        "price_vol_corr",  # 价格-成交量相关
-        "price_autocorr",  # 价格与时间顺序(1..n)相关
-        "vol_autocorr",  # 成交量与时间顺序(1..n)相关
+        "pv_corr",  # 价格-成交量相关
+        "p_acorr",  # 价格与时间顺序(1..n)相关,如果相关性强，说明趋势强,相关性弱，说明在震荡
     ]
     # 4) 均价/占比/不平衡
     mix = [
-        "buy_vol_ratio",  # 主买量 / 总量
-        "buy_amt_ratio",  # 主买额 / 总额
-        "buy_cnt_ratio",  # 主买笔数 / 总笔数
-        "vol_imb",
+        # 订单流不平衡ofi(order flow imbalance)
         "amt_imb",  # (买-卖)/(买+卖)
+        "vol_imb",  # (买量-卖量)/(买量+卖量)
         "cnt_imb",  # (买笔-卖笔)/(买笔+卖笔)
-        "buy_vol_mean",  # 主买平均单笔量
-        "sell_vol_mean",  # 主卖平均单笔量
+        # 信息相关
+        "pin",  # PIN (知情交易概率), (vol_imb/(1+trades_persecond))
     ]
     # 5) 波动/收益/价差
     vola = [
         "hl_spread_pct",  # (high-low)/close
         "ret_oc",  # close/open - 1
-        "close_to_vwap_pct",  # (close - vwap)/vwap
+        "ret_rv",  # 已实现波动率
     ]
     # 6) 速度/流动性/离散度
     micro = [
-        "trades_per_sec",  # count / period_seconds
-        "amihud_illiquidity",  # |ret_oc| / amount
-        "vol_cv",  # vol_std / vol_mean
+        # 交易间隔相关
+        "itv_mean",  # 平均交易间隔
+        "itv_std",  # 交易间隔标准差,越大表示交易越集中，越小表示市场越平稳
+        "tps",  # count / period_seconds
+        "amihud_illq",  # |ret_oc| / amount
+        "p_impact",  # 价格冲击 = |ret| / sqrt(volume)
     ]
+
     return base + stats + corrs + mix + vola + micro
 
 
@@ -112,27 +110,24 @@ def _extend_output_columns_for_buckets() -> list[str]:
     cols: list[str] = []
     for b in SIZE_BUCKET_LABELS:
         cols += [
-            # 汇总
-            f"cnt_{b}",
-            f"vol_{b}",
-            f"amt_{b}",
-            f"buy_cnt_{b}",
-            f"sell_cnt_{b}",
-            f"buy_vol_{b}",
-            f"sell_vol_{b}",
-            f"buy_amt_{b}",
-            f"sell_amt_{b}",
-            # 派生(分桶内或相对全体的比率/不平衡)
-            f"vwap_{b}",
-            f"vol_ratio_{b}",
-            f"amt_ratio_{b}",
-            f"cnt_ratio_{b}",
-            f"buy_vol_ratio_{b}",
-            f"buy_amt_ratio_{b}",
-            f"buy_cnt_ratio_{b}",
-            f"vol_imb_{b}",
-            f"amt_imb_{b}",
-            f"cnt_imb_{b}",
+            # 汇总 - 桶名前置
+            f"{b}_cnt",
+            f"{b}_vol",
+            f"{b}_amt",
+            f"{b}_buy_cnt",
+            f"{b}_sell_cnt",
+            f"{b}_buy_vol",
+            f"{b}_sell_vol",
+            f"{b}_buy_amt",
+            f"{b}_sell_amt",
+            # 派生(分桶内或相对全体的比率/不平衡) - 桶名前置
+            f"{b}_vwap",
+            f"{b}_vol_rt",
+            f"{b}_amt_rt",
+            f"{b}_cnt_rt",
+            f"{b}_vol_imb",
+            f"{b}_amt_imb",
+            f"{b}_cnt_imb",
         ]
     return cols
 
@@ -143,7 +138,7 @@ OUTPUT_COLUMNS: list[str] = (
     + _extend_output_columns_for_buckets()
     + [
         # 跨桶集中度：对各桶成交量占比做熵
-        "bucket_vol_entropy",
+        "bkt_vol_entropy",
     ]
 )
 
@@ -188,9 +183,6 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
     df["buy_amt"] = np.where(df["is_buyer_maker"] == False, df["amount"], 0.0)
     df["sell_amt"] = np.where(df["is_buyer_maker"] == True, df["amount"], 0.0)
 
-    df["buy_price_vol"] = df["buy_price"] * df["volume"]
-    df["sell_price_vol"] = df["sell_price"] * df["volume"]
-
     return df
 
 
@@ -208,6 +200,10 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
     period_seconds = int(
         pd.tseries.frequencies.to_offset(pandas_freq).delta.total_seconds()
     )
+
+    df["ret"] = df["price"].pct_change()
+    # 计算交易间隔时间 (秒)
+    df["interarrival"] = df.index.to_series().diff().dt.total_seconds()
 
     # 对齐到指定频率
     period = df.index.floor(pandas_freq)
@@ -232,14 +228,10 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
 
         df[f"buy_cnt_{b}"] = df["buy_cnt"] * mask
         df[f"sell_cnt_{b}"] = df["sell_cnt"] * mask
-        df[f"buy_price_{b}"] = df["buy_price"] * mask
-        df[f"sell_price_{b}"] = df["sell_price"] * mask
         df[f"buy_vol_{b}"] = df["buy_vol"] * mask
         df[f"sell_vol_{b}"] = df["sell_vol"] * mask
         df[f"buy_amt_{b}"] = df["buy_amt"] * mask
         df[f"sell_amt_{b}"] = df["sell_amt"] * mask
-
-        df[f"price_{b}"] = df["price"] * mask
 
     grp = df.groupby("period", sort=False)
     # 只扫描一遍，计算metadata
@@ -258,14 +250,8 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
         sell_vol=("sell_vol", "sum"),
         buy_amt=("buy_amt", "sum"),
         sell_amt=("sell_amt", "sum"),
-        price_mean=("price", "mean"),
-        price_std=("price", "std"),
         vol_mean=("volume", "mean"),
         vol_std=("volume", "std"),
-        amt_mean=("amount", "mean"),
-        amt_std=("amount", "std"),
-        # price_skew=("price", "skew"),
-        # price_kurt=("price", lambda s: s.kurt() if s.size > 1 else np.nan),
         twap=(
             "price",
             lambda s: (
@@ -276,16 +262,16 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
             ),
         ),
         # 各桶聚合
-        **{f"cnt_{b}": (f"is_{b}", "sum") for b in SIZE_BUCKET_LABELS},
-        **{f"vol_{b}": (f"vol_{b}", "sum") for b in SIZE_BUCKET_LABELS},
-        **{f"amt_{b}": (f"amt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_cnt": (f"is_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_vol": (f"vol_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_amt": (f"amt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
         # 买卖
-        **{f"buy_vol_{b}": (f"buy_vol_{b}", "sum") for b in SIZE_BUCKET_LABELS},
-        **{f"sell_vol_{b}": (f"sell_vol_{b}", "sum") for b in SIZE_BUCKET_LABELS},
-        **{f"buy_amt_{b}": (f"buy_amt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
-        **{f"sell_amt_{b}": (f"sell_amt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
-        **{f"buy_cnt_{b}": (f"buy_cnt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
-        **{f"sell_cnt_{b}": (f"sell_cnt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_buy_vol": (f"buy_vol_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_sell_vol": (f"sell_vol_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_buy_amt": (f"buy_amt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_sell_amt": (f"sell_amt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_buy_cnt": (f"buy_cnt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
+        **{f"{b}_sell_cnt": (f"sell_cnt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
     )
 
     # 慢一倍
@@ -294,39 +280,30 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
     # agg_base.set_index("period", inplace=True)
 
     # 量价相关系数
-    agg_base["price_vol_corr"] = grp.apply(lambda g: g["price"].corr(g["volume"]))
-    agg_base["price_autocorr"] = grp.apply(
+    agg_base["pv_corr"] = grp.apply(lambda g: g["price"].corr(g["volume"]))
+    agg_base["p_acorr"] = grp.apply(
         lambda g: g["price"].corr(pd.Series(np.arange(1, len(g) + 1), index=g.index))
-    )
-    agg_base["vol_autocorr"] = grp.apply(
-        lambda g: g["volume"].corr(pd.Series(np.arange(1, len(g) + 1), index=g.index))
     )
 
     # 价格加权平均价（VWAP）
     agg_base["vwap"] = agg_base["amount"] / agg_base["volume"].replace(0.0, np.nan)
 
     # 派生指标（向量化安全除法）
-    vt = agg_base["volume"].replace(0.0, np.nan)
-    va = agg_base["amount"].replace(0.0, np.nan)
-    cnt = agg_base["count"].replace(0, np.nan)
-    vb = agg_base["buy_vol"].fillna(0.0)
-    vs = agg_base["sell_vol"].fillna(0.0)
-    ab = agg_base["buy_amt"].fillna(0.0)
-    as_ = agg_base["sell_amt"].fillna(0.0)
-    cb = agg_base["buy_cnt"].fillna(0.0)
-    cs = agg_base["sell_cnt"].fillna(0.0)
+    # 量/额/数占比与订单流不平衡度 - 直接计算
+    buy_amt = agg_base["buy_amt"].fillna(0.0)
+    sell_amt = agg_base["sell_amt"].fillna(0.0)
+    buy_vol = agg_base["buy_vol"].fillna(0.0)
+    sell_vol = agg_base["sell_vol"].fillna(0.0)
+    buy_cnt = agg_base["buy_cnt"].fillna(0.0)
+    sell_cnt = agg_base["sell_cnt"].fillna(0.0)
 
-    # 量/额/数占比与不平衡度
-    agg_base["buy_vol_ratio"] = vb / vt
-    agg_base["buy_amt_ratio"] = ab / va
-    agg_base["buy_cnt_ratio"] = cb / cnt
-    agg_base["vol_imb"] = (vb - vs) / (vb + vs).replace(0.0, np.nan)
-    agg_base["amt_imb"] = (ab - as_) / (ab + as_).replace(0.0, np.nan)
-    agg_base["cnt_imb"] = (cb - cs) / (cb + cs).replace(0, np.nan)
-
-    # 主买/主卖平均单笔
-    agg_base["buy_vol_mean"] = vb / agg_base["buy_cnt"].replace(0, np.nan)
-    agg_base["sell_vol_mean"] = vs / agg_base["sell_cnt"].replace(0, np.nan)
+    agg_base["amt_imb"] = (buy_amt - sell_amt) / (buy_amt + sell_amt).replace(
+        0.0, np.nan
+    )
+    agg_base["vol_imb"] = (buy_vol - sell_vol) / (buy_vol + sell_vol).replace(
+        0.0, np.nan
+    )
+    agg_base["cnt_imb"] = (buy_cnt - sell_cnt) / (buy_cnt + sell_cnt).replace(0, np.nan)
 
     # 价差与波动相关
     agg_base["hl_spread_pct"] = (agg_base["high"] - agg_base["low"]) / agg_base[
@@ -337,58 +314,60 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
         agg_base["close"] / agg_base["open"].replace(0.0, np.nan)
     ) - 1.0
 
-    # 收盘相对VWAP偏离
-    agg_base["close_to_vwap_pct"] = (agg_base["close"] - agg_base["vwap"]) / agg_base[
-        "vwap"
-    ].replace(0.0, np.nan)
-
     # 速度/流动性/冲击
-    agg_base["trades_per_sec"] = agg_base["count"] / float(period_seconds)
-    agg_base["amihud_illiquidity"] = agg_base["ret_oc"].abs() / va
-
+    agg_base["ret_rv"] = grp.apply(
+        lambda g: np.sqrt((g["ret"] ** 2).sum()) if len(g) > 1 else np.nan
+    )
+    agg_base["tps"] = agg_base["count"] / float(period_seconds)
+    agg_base["itv_mean"] = grp["interarrival"].mean()
+    agg_base["itv_std"] = grp["interarrival"].std()
+    agg_base["amihud_illq"] = agg_base["ret_oc"].abs() / agg_base["amount"].replace(
+        0.0, np.nan
+    )
+    agg_base["p_impact"] = grp.apply(
+        lambda g: (
+            (g["ret"].abs() / np.sqrt(g["volume"])).mean() if len(g) > 0 else np.nan
+        )
+    )
     # 交易体量离散度相对化
     agg_base["vol_cv"] = agg_base["vol_std"] / agg_base["vol_mean"].replace(0.0, np.nan)
 
+    # 6. 信息因子 PIN:知情交易概率
+    agg_base["pin"] = agg_base["vol_imb"].abs() / (1 + agg_base["tps"])
+
     # 各桶的字段
     for b in SIZE_BUCKET_LABELS:
-        vb = agg_base[f"vol_{b}"].replace(0.0, np.nan)
-        ab = agg_base[f"amt_{b}"].replace(0.0, np.nan)
-        cb = agg_base[f"cnt_{b}"].replace(0, np.nan)
         # vwap
-        agg_base[f"vwap_{b}"] = (agg_base[f"amt_{b}"] / vb).replace(
-            [np.inf, -np.inf], np.nan
-        )
+        agg_base[f"{b}_vwap"] = (
+            agg_base[f"{b}_amt"] / agg_base[f"{b}_vol"].replace(0.0, np.nan)
+        ).replace([np.inf, -np.inf], np.nan)
         # 占比
-        agg_base[f"vol_ratio_{b}"] = agg_base[f"vol_{b}"] / agg_base["volume"].replace(
+        agg_base[f"{b}_vol_rt"] = agg_base[f"{b}_vol"] / agg_base["volume"].replace(
             0.0, np.nan
         )
-        agg_base[f"amt_ratio_{b}"] = agg_base[f"amt_{b}"] / agg_base["amount"].replace(
+        agg_base[f"{b}_amt_rt"] = agg_base[f"{b}_amt"] / agg_base["amount"].replace(
             0.0, np.nan
         )
-        agg_base[f"cnt_ratio_{b}"] = agg_base[f"cnt_{b}"] / agg_base["count"].replace(
+        agg_base[f"{b}_cnt_rt"] = agg_base[f"{b}_cnt"] / agg_base["count"].replace(
             0, np.nan
         )
 
-        agg_base[f"buy_vol_ratio_{b}"] = agg_base[f"buy_vol_{b}"] / vb
-        agg_base[f"buy_amt_ratio_{b}"] = agg_base[f"buy_amt_{b}"] / ab
-        agg_base[f"buy_cnt_ratio_{b}"] = agg_base[f"buy_cnt_{b}"] / cb
-
         # 方向不平衡
-        agg_base[f"vol_imb_{b}"] = (
-            agg_base[f"buy_vol_{b}"] - agg_base[f"sell_vol_{b}"]
-        ) / (agg_base[f"buy_vol_{b}"] + agg_base[f"sell_vol_{b}"]).replace(0.0, np.nan)
-        agg_base[f"amt_imb_{b}"] = (
-            agg_base[f"buy_amt_{b}"] - agg_base[f"sell_amt_{b}"]
-        ) / (agg_base[f"buy_amt_{b}"] + agg_base[f"sell_amt_{b}"]).replace(0.0, np.nan)
-        agg_base[f"cnt_imb_{b}"] = (
-            agg_base[f"buy_cnt_{b}"] - agg_base[f"sell_cnt_{b}"]
-        ) / (agg_base[f"buy_cnt_{b}"] + agg_base[f"sell_cnt_{b}"]).replace(0.0, np.nan)
+        agg_base[f"{b}_vol_imb"] = (
+            agg_base[f"{b}_buy_vol"] - agg_base[f"{b}_sell_vol"]
+        ) / (agg_base[f"{b}_buy_vol"] + agg_base[f"{b}_sell_vol"]).replace(0.0, np.nan)
+        agg_base[f"{b}_amt_imb"] = (
+            agg_base[f"{b}_buy_amt"] - agg_base[f"{b}_sell_amt"]
+        ) / (agg_base[f"{b}_buy_amt"] + agg_base[f"{b}_sell_amt"]).replace(0.0, np.nan)
+        agg_base[f"{b}_cnt_imb"] = (
+            agg_base[f"{b}_buy_cnt"] - agg_base[f"{b}_sell_cnt"]
+        ) / (agg_base[f"{b}_buy_cnt"] + agg_base[f"{b}_sell_cnt"]).replace(0.0, np.nan)
 
     # 跨桶的熵，衡量成交在不同桶下的集中度,越小越集中
-    vol_ratio_cols = [f"vol_ratio_{b}" for b in SIZE_BUCKET_LABELS]
-    S_a = agg_base[vol_ratio_cols].fillna(0.0)
+    vol_rt_cols = [f"{b}_vol_rt" for b in SIZE_BUCKET_LABELS]
+    S_a = agg_base[vol_rt_cols].fillna(0.0)
     S_a_pos = S_a.replace(0.0, np.nan)
-    agg_base["bucket_vol_entropy"] = -(S_a_pos * np.log(S_a_pos)).sum(axis=1)
+    agg_base["bkt_vol_entropy"] = -(S_a_pos * np.log(S_a_pos)).sum(axis=1)
 
     # 选定输出列并排序
     agg_base = agg_base[OUTPUT_COLUMNS]
