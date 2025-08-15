@@ -15,12 +15,13 @@ from util.helper import get_month_range
 
 logger = logging.getLogger(__name__)
 
+# 全局忽略 divide / invalid 的 RuntimeWarning
+np.seterr(divide='ignore', invalid='ignore')
+
+
 
 #     """自定义聚合函数，处理单个period的所有数据"""
 #     result = {}
-#     # 价格相关
-#     result["price_q25"] = prices.quantile(0.25)
-#     result["price_q75"] = prices.quantile(0.75)
 #     # TWAP计算（基于订单序号权重）
 #     if len(prices) > 0:
 #         weights = np.arange(1, len(prices) + 1, dtype=float)
@@ -174,8 +175,6 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
     df["is_buyer_maker"] = df[maker_col].astype(bool)
     # 衍生列
 
-    df["buy_price"] = np.where(df["is_buyer_maker"] == False, df["price"], 0.0)
-    df["sell_price"] = np.where(df["is_buyer_maker"] == True, df["price"], 0.0)
     df["buy_cnt"] = np.where(df["is_buyer_maker"] == False, 1, 0)
     df["sell_cnt"] = np.where(df["is_buyer_maker"] == True, 1, 0)
     df["buy_vol"] = np.where(df["is_buyer_maker"] == False, df["volume"], 0.0)
@@ -188,13 +187,14 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
 
 # 如果我不知道这个字段有什么用，就不要加入进去
 # 等我未来知道其他的再加，而不是一股脑把AI认为有用的都加进去，徒增计算
-def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
+def _aggregate_to_frequency(month:str,symbol:str, frequency: str) -> pd.DataFrame:
     """按指定频率聚合trades数据"""
     if frequency not in FREQUENCY_MAP:
         raise ValueError(
             f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
         )
 
+    df = _load_trades_df(month, symbol)
     pandas_freq = FREQUENCY_MAP[frequency]
     # 计算该频率对应的秒数，用于速度类指标
     period_seconds = int(
@@ -207,7 +207,6 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
 
     # 对齐到指定频率
     period = df.index.floor(pandas_freq)
-    df = df.copy()
     df["period"] = period
 
     # 计算对数成交额并基于分位数打桶
@@ -274,16 +273,30 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
         **{f"{b}_sell_cnt": (f"sell_cnt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
     )
 
+    agg_base["p_impact"] = grp.apply(
+        lambda g: (
+            (g["ret"].abs() / np.sqrt(g["volume"])).mean() if len(g) > 0 else np.nan
+        )
+    )
+    # 量价相关系数
+    agg_base["pv_corr"] = grp.apply(
+        lambda g: g["price"].corr(g["volume"]) if len(g) > 2 else np.nan
+    )
+    agg_base["p_acorr"] = grp.apply(
+        lambda g: (
+            g["price"].corr(pd.Series(np.arange(1, len(g) + 1), index=g.index))
+            if len(g) > 2
+            else np.nan
+        )
+    )
+    agg_base = agg_base.copy()
+    # 内存不够用,gc一下
+    del df
+    import gc; gc.collect()
     # 慢一倍
     # 使用apply进行自定义聚合
     # agg_base = df.groupby("period", sort=False).apply(_custom_agg_func).reset_index()
     # agg_base.set_index("period", inplace=True)
-
-    # 量价相关系数
-    agg_base["pv_corr"] = grp.apply(lambda g: g["price"].corr(g["volume"]))
-    agg_base["p_acorr"] = grp.apply(
-        lambda g: g["price"].corr(pd.Series(np.arange(1, len(g) + 1), index=g.index))
-    )
 
     # 价格加权平均价（VWAP）
     agg_base["vwap"] = agg_base["amount"] / agg_base["volume"].replace(0.0, np.nan)
@@ -324,11 +337,7 @@ def _aggregate_to_frequency(df: pd.DataFrame, frequency: str) -> pd.DataFrame:
     agg_base["amihud_illq"] = agg_base["ret_oc"].abs() / agg_base["amount"].replace(
         0.0, np.nan
     )
-    agg_base["p_impact"] = grp.apply(
-        lambda g: (
-            (g["ret"].abs() / np.sqrt(g["volume"])).mean() if len(g) > 0 else np.nan
-        )
-    )
+
     # 交易体量离散度相对化
     agg_base["vol_cv"] = agg_base["vol_std"] / agg_base["vol_mean"].replace(0.0, np.nan)
 
@@ -409,8 +418,7 @@ def aggregate_and_save_trades_field_for_month(
     logger.info(f"开始聚合 {symbol} {month} {frequency} 到 {out_path}")
     start_ts = time.perf_counter()
     try:
-        df = _load_trades_df(month, symbol)
-        agg = _aggregate_to_frequency(df, frequency)
+        agg = _aggregate_to_frequency(month=month,symbol=symbol,frequency=frequency)
 
         agg.to_parquet(out_path, compression="zstd", index=True)
 
@@ -472,8 +480,8 @@ def process_trades_fields_by_month(
 
 if __name__ == "__main__":
     process_trades_fields_by_month(
-        start_month="202401",
-        end_month="202401",
+        start_month=config.start_month,
+        end_month=config.end_month,
         symbols=config.symbols,
         frequency=config.frequency,
         force=config.force_download,

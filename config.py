@@ -1,10 +1,9 @@
-# datadir = "/root/code/data/"
-# diskdir = "/home/yin"
-diskdir = "/home/yin/data"
+# diskdir = "/home/yin/data"
+diskdir = "/mnt/nas/yinqiang"
 datadir = f"{diskdir}/crypto_data"
 
-repositorydir = "/home/yin/code/agent/factor_tree_server"
-# repositorydir = "/root/code/factor_tree_server"
+# repositorydir = "/home/yin/code/agent/factor_tree_server"
+repositorydir = "/home/yinqiang/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"
@@ -51,12 +50,12 @@ prompt = "目前的市场是加密货币合约k线数据,输入的基本字段�
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
 symbols = [
-    # "BTCUSDT",
-    # "ETHUSDT",
-    # "BNBUSDT",
-    # "XRPUSDT",
+    "BTCUSDT",
+    "ETHUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
     "DOGEUSDT",
-    # "SOLUSDT",
+    "SOLUSDT",
     # "ADAUSDT",
     # "TRXUSDT",
     # "DOTUSDT",
@@ -117,14 +116,14 @@ end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 # 202106-202506
-start_month = "202409"  #
+start_month = "202301"  #
 end_month = "202507"  #
 
 factor_start_month = "202107"  # Start date
 factor_end_month = "202506"  # End date
 
 # 最大线程数
-max_workers = 12
+max_workers = 5
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False

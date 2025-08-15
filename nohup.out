@@ -1,0 +1,539 @@
+2025-08-15 03:36:32,402 - INFO - 开始聚合 trades->fields: months=['202301', '202302', '202303', '202304', '202305', '202306', '202307', '202308', '202309', '202310', '202311', '202312', '202401', '202402', '202403', '202404', '202405', '202406', '202407', '202408', '202409', '202410', '202411', '202412', '202501', '202502', '202503', '202504', '202505', '202506', '202507'], symbols=['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'SOLUSDT'], freq=1m
+聚合进度:   0%|          | 0/186 [00:00<?, ?it/s]2025-08-15 03:36:32,420 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/BTCUSDT.parquet
+2025-08-15 03:36:32,421 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/BTCUSDT.parquet
+2025-08-15 03:36:32,421 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/BTCUSDT.parquet
+2025-08-15 03:36:32,422 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/BTCUSDT.parquet
+2025-08-15 03:36:32,422 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/BTCUSDT.parquet
+2025-08-15 03:36:32,423 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/BTCUSDT.parquet
+2025-08-15 03:36:32,423 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/BTCUSDT.parquet
+2025-08-15 03:36:32,424 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/BTCUSDT.parquet
+2025-08-15 03:36:32,424 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/BTCUSDT.parquet
+2025-08-15 03:36:32,425 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/BTCUSDT.parquet
+2025-08-15 03:36:32,425 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/BTCUSDT.parquet
+2025-08-15 03:36:32,426 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/BTCUSDT.parquet
+2025-08-15 03:36:32,426 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/BTCUSDT.parquet
+2025-08-15 03:36:32,434 - INFO - 开始聚合 BTCUSDT 202402 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/BTCUSDT.parquet
+2025-08-15 03:36:32,434 - INFO - 开始聚合 BTCUSDT 202403 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/BTCUSDT.parquet
+2025-08-15 03:36:32,435 - INFO - 开始聚合 BTCUSDT 202404 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/BTCUSDT.parquet
+2025-08-15 03:36:32,436 - INFO - 开始聚合 BTCUSDT 202405 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/BTCUSDT.parquet
+2025-08-15 03:36:32,437 - INFO - 开始聚合 BTCUSDT 202406 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/BTCUSDT.parquet
+2025-08-15 03:36:32,438 - INFO - 开始聚合 BTCUSDT 202407 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/BTCUSDT.parquet
+2025-08-15 03:36:32,438 - INFO - 开始聚合 BTCUSDT 202408 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/BTCUSDT.parquet
+2025-08-15 03:39:10,696 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/BTCUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 158.26秒
+聚合进度:   8%|▊         | 14/186 [02:38<32:24, 11.31s/it]2025-08-15 03:39:10,701 - INFO - 开始聚合 BTCUSDT 202409 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/BTCUSDT.parquet
+2025-08-15 03:40:05,870 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 213.43秒
+聚合进度:   8%|▊         | 15/186 [03:33<43:47, 15.37s/it]2025-08-15 03:40:05,876 - INFO - 开始聚合 BTCUSDT 202410 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/BTCUSDT.parquet
+2025-08-15 03:40:12,952 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 220.52秒
+聚合进度:   9%|▊         | 16/186 [03:40<40:47, 14.40s/it]2025-08-15 03:40:12,958 - INFO - 开始聚合 BTCUSDT 202411 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/BTCUSDT.parquet
+2025-08-15 03:40:24,286 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/BTCUSDT.parquet, 行数: 41760, 频率: 1m, 耗时: 231.85秒
+聚合进度:   9%|▉         | 17/186 [03:51<39:19, 13.96s/it]2025-08-15 03:40:24,291 - INFO - 开始聚合 BTCUSDT 202412 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/BTCUSDT.parquet
+2025-08-15 03:40:40,411 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 247.97秒
+聚合进度:  10%|▉         | 18/186 [04:07<40:07, 14.33s/it]2025-08-15 03:40:40,417 - INFO - 开始聚合 BTCUSDT 202501 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/BTCUSDT.parquet
+2025-08-15 03:41:07,280 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/BTCUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 274.84秒
+聚合进度:  10%|█         | 19/186 [04:34<46:41, 16.77s/it]2025-08-15 03:41:07,286 - INFO - 开始聚合 BTCUSDT 202502 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/BTCUSDT.parquet
+2025-08-15 03:41:52,118 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 319.68秒
+聚合进度:  11%|█         | 20/186 [05:19<1:03:19, 22.89s/it]2025-08-15 03:41:52,124 - INFO - 开始聚合 BTCUSDT 202503 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/BTCUSDT.parquet
+2025-08-15 03:42:15,391 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/BTCUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 184.69秒
+聚合进度:  11%|█▏        | 21/186 [05:42<1:03:11, 22.98s/it]2025-08-15 03:42:15,396 - INFO - 开始聚合 BTCUSDT 202504 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/BTCUSDT.parquet
+2025-08-15 03:43:25,515 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/BTCUSDT.parquet, 行数: 44625, 频率: 1m, 耗时: 199.64秒
+聚合进度:  12%|█▏        | 22/186 [06:53<1:35:27, 34.92s/it]2025-08-15 03:43:25,520 - INFO - 开始聚合 BTCUSDT 202505 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/BTCUSDT.parquet
+2025-08-15 03:44:33,342 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 249.05秒
+聚合进度:  12%|█▏        | 23/186 [08:00<1:58:37, 43.66s/it]2025-08-15 03:44:33,347 - INFO - 开始聚合 BTCUSDT 202506 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/BTCUSDT.parquet
+2025-08-15 03:44:35,959 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/BTCUSDT.parquet, 行数: 40320, 频率: 1m, 耗时: 208.67秒
+聚合进度:  13%|█▎        | 24/186 [08:03<1:27:24, 32.37s/it]2025-08-15 03:44:35,967 - INFO - 开始聚合 BTCUSDT 202507 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/BTCUSDT.parquet
+2025-08-15 03:44:39,919 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/BTCUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 266.96秒
+聚合进度:  13%|█▎        | 25/186 [08:07<1:05:21, 24.35s/it]2025-08-15 03:44:39,925 - INFO - 开始聚合 ETHUSDT 202301 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/ETHUSDT.parquet
+2025-08-15 03:44:46,553 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 246.14秒
+聚合进度:  14%|█▍        | 26/186 [08:14<51:22, 19.26s/it]  2025-08-15 03:44:46,559 - INFO - 开始聚合 ETHUSDT 202302 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/ETHUSDT.parquet
+2025-08-15 03:45:55,276 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/BTCUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 219.88秒
+聚合进度:  15%|█▍        | 27/186 [09:22<1:29:11, 33.66s/it]2025-08-15 03:45:55,282 - INFO - 开始聚合 ETHUSDT 202303 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/ETHUSDT.parquet
+2025-08-15 03:45:58,690 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 246.57秒
+聚合进度:  15%|█▌        | 28/186 [09:26<1:05:14, 24.78s/it]2025-08-15 03:45:58,695 - INFO - 开始聚合 ETHUSDT 202304 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/ETHUSDT.parquet
+2025-08-15 03:46:46,980 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 201.46秒
+聚合进度:  16%|█▌        | 29/186 [10:14<1:23:00, 31.72s/it]2025-08-15 03:46:46,985 - INFO - 开始聚合 ETHUSDT 202305 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/ETHUSDT.parquet
+2025-08-15 03:47:13,019 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/ETHUSDT.parquet, 行数: 43457, 频率: 1m, 耗时: 153.09秒
+聚合进度:  16%|█▌        | 30/186 [10:40<1:18:05, 30.04s/it]2025-08-15 03:47:13,024 - INFO - 开始聚合 ETHUSDT 202306 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/ETHUSDT.parquet
+2025-08-15 03:47:24,845 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/BTCUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 171.50秒
+聚合进度:  17%|█▋        | 31/186 [10:52<1:03:35, 24.61s/it]2025-08-15 03:47:24,852 - INFO - 开始聚合 ETHUSDT 202307 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/ETHUSDT.parquet
+2025-08-15 03:47:25,783 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/BTCUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 169.82秒
+聚合进度:  17%|█▋        | 32/186 [10:53<45:03, 17.56s/it]  2025-08-15 03:47:25,819 - INFO - 开始聚合 ETHUSDT 202308 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/ETHUSDT.parquet
+2025-08-15 03:47:30,691 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/ETHUSDT.parquet, 行数: 40313, 频率: 1m, 耗时: 164.13秒
+聚合进度:  18%|█▊        | 33/186 [10:58<35:06, 13.77s/it]2025-08-15 03:47:30,696 - INFO - 开始聚合 ETHUSDT 202309 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/ETHUSDT.parquet
+2025-08-15 03:49:11,724 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/ETHUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 193.03秒
+聚合进度:  18%|█▊        | 34/186 [12:39<1:41:01, 39.88s/it]2025-08-15 03:49:11,730 - INFO - 开始聚合 ETHUSDT 202310 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/ETHUSDT.parquet
+2025-08-15 03:49:26,178 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/ETHUSDT.parquet, 行数: 43181, 频率: 1m, 耗时: 115.48秒
+聚合进度:  19%|█▉        | 35/186 [12:53<1:21:12, 32.27s/it]2025-08-15 03:49:26,184 - INFO - 开始聚合 ETHUSDT 202311 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/ETHUSDT.parquet
+2025-08-15 03:49:30,397 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 124.58秒
+聚合进度:  19%|█▉        | 36/186 [12:57<59:39, 23.86s/it]  2025-08-15 03:49:30,403 - INFO - 开始聚合 ETHUSDT 202312 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/ETHUSDT.parquet
+2025-08-15 03:49:32,971 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/ETHUSDT.parquet, 行数: 44359, 频率: 1m, 耗时: 217.69秒
+聚合进度:  20%|█▉        | 37/186 [13:00<43:24, 17.48s/it]2025-08-15 03:49:32,977 - INFO - 开始聚合 ETHUSDT 202401 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/ETHUSDT.parquet
+2025-08-15 03:49:37,634 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 132.78秒
+聚合进度:  20%|██        | 38/186 [13:05<33:38, 13.64s/it]2025-08-15 03:49:37,639 - INFO - 开始聚合 ETHUSDT 202402 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/ETHUSDT.parquet
+2025-08-15 03:49:46,568 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 179.58秒
+聚合进度:  21%|██        | 39/186 [13:14<29:57, 12.23s/it]2025-08-15 03:49:46,574 - INFO - 开始聚合 ETHUSDT 202403 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/ETHUSDT.parquet
+2025-08-15 03:50:03,473 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/ETHUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 170.45秒
+聚合进度:  22%|██▏       | 40/186 [13:31<33:10, 13.63s/it]2025-08-15 03:50:03,479 - INFO - 开始聚合 ETHUSDT 202404 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/ETHUSDT.parquet
+2025-08-15 03:51:44,456 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 152.73秒
+聚合进度:  22%|██▏       | 41/186 [15:12<1:36:15, 39.83s/it]2025-08-15 03:51:44,461 - INFO - 开始聚合 ETHUSDT 202405 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/ETHUSDT.parquet
+2025-08-15 03:52:15,247 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/ETHUSDT.parquet, 行数: 42825, 频率: 1m, 耗时: 169.06秒
+聚合进度:  23%|██▎       | 42/186 [15:42<1:29:05, 37.12s/it]2025-08-15 03:52:15,252 - INFO - 开始聚合 ETHUSDT 202406 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/ETHUSDT.parquet
+2025-08-15 03:52:21,387 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 170.98秒
+聚合进度:  23%|██▎       | 43/186 [15:48<1:06:19, 27.83s/it]2025-08-15 03:52:21,392 - INFO - 开始聚合 ETHUSDT 202407 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/ETHUSDT.parquet
+2025-08-15 03:52:58,484 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/ETHUSDT.parquet, 行数: 41760, 频率: 1m, 耗时: 200.84秒
+聚合进度:  24%|██▎       | 44/186 [16:26<1:12:26, 30.61s/it]2025-08-15 03:52:58,489 - INFO - 开始聚合 ETHUSDT 202408 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/ETHUSDT.parquet
+2025-08-15 03:53:04,709 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 211.73秒
+聚合进度:  24%|██▍       | 45/186 [16:32<54:44, 23.29s/it]  2025-08-15 03:53:04,715 - INFO - 开始聚合 ETHUSDT 202409 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/ETHUSDT.parquet
+2025-08-15 03:54:12,368 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/ETHUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 248.89秒
+聚合进度:  25%|██▍       | 46/186 [17:39<1:25:24, 36.60s/it]2025-08-15 03:54:12,373 - INFO - 开始聚合 ETHUSDT 202410 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/ETHUSDT.parquet
+2025-08-15 03:54:26,652 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 280.08秒
+聚合进度:  25%|██▌       | 47/186 [17:54<1:09:17, 29.91s/it]2025-08-15 03:54:26,657 - INFO - 开始聚合 ETHUSDT 202411 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/ETHUSDT.parquet
+2025-08-15 03:55:09,854 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/ETHUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 174.60秒
+聚合进度:  26%|██▌       | 48/186 [18:37<1:17:57, 33.90s/it]2025-08-15 03:55:09,861 - INFO - 开始聚合 ETHUSDT 202412 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/ETHUSDT.parquet
+2025-08-15 03:55:38,677 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 234.22秒
+聚合进度:  26%|██▋       | 49/186 [19:06<1:13:55, 32.37s/it]2025-08-15 03:55:38,682 - INFO - 开始聚合 ETHUSDT 202501 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/ETHUSDT.parquet
+2025-08-15 03:55:49,256 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 207.86秒
+聚合进度:  27%|██▋       | 50/186 [19:16<58:33, 25.84s/it]  2025-08-15 03:55:49,261 - INFO - 开始聚合 ETHUSDT 202502 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/ETHUSDT.parquet
+2025-08-15 03:56:09,867 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/ETHUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 185.15秒
+聚合进度:  27%|██▋       | 51/186 [19:37<54:36, 24.27s/it]2025-08-15 03:56:09,873 - INFO - 开始聚合 ETHUSDT 202503 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/ETHUSDT.parquet
+2025-08-15 03:56:59,259 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 240.77秒
+聚合进度:  28%|██▊       | 52/186 [20:26<1:11:01, 31.81s/it]2025-08-15 03:56:59,266 - INFO - 开始聚合 ETHUSDT 202504 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/ETHUSDT.parquet
+2025-08-15 03:57:42,581 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/ETHUSDT.parquet, 行数: 44625, 频率: 1m, 耗时: 210.21秒
+聚合进度:  28%|██▊       | 53/186 [21:10<1:18:09, 35.26s/it]2025-08-15 03:57:42,586 - INFO - 开始聚合 ETHUSDT 202505 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/ETHUSDT.parquet
+2025-08-15 04:00:32,170 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+聚合进度:  29%|██▉       | 54/186 [23:59<2:46:13, 75.56s/it]2025-08-15 04:00:32,187 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,187 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,187 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,187 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,187 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,187 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,187 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,188 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,189 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,190 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,191 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,192 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,192 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+2025-08-15 04:00:32,192 - ERROR - 任务失败: A process in the process pool was terminated abruptly while the future was running or pending.
+聚合进度: 100%|██████████| 186/186 [23:59<00:00,  7.74s/it] 
+2025-08-15 04:00:32,192 - INFO - 聚合完成: 成功 53 个，失败 133 个
+2025-08-15 04:07:20,411 - INFO - 开始聚合 trades->fields: months=['202301', '202302', '202303', '202304', '202305', '202306', '202307', '202308', '202309', '202310', '202311', '202312', '202401', '202402', '202403', '202404', '202405', '202406', '202407', '202408', '202409', '202410', '202411', '202412', '202501', '202502', '202503', '202504', '202505', '202506', '202507'], symbols=['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'SOLUSDT'], freq=1m
+聚合进度:   0%|          | 0/186 [00:00<?, ?it/s]2025-08-15 04:07:20,424 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/BTCUSDT.parquet
+2025-08-15 04:07:20,425 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/BTCUSDT.parquet
+2025-08-15 04:07:20,425 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/BTCUSDT.parquet
+2025-08-15 04:07:20,426 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/BTCUSDT.parquet
+2025-08-15 04:07:20,426 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/BTCUSDT.parquet
+2025-08-15 04:07:20,427 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/BTCUSDT.parquet
+2025-08-15 04:07:20,428 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/BTCUSDT.parquet
+2025-08-15 04:07:20,428 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/BTCUSDT.parquet
+2025-08-15 04:07:20,429 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/BTCUSDT.parquet
+2025-08-15 04:07:20,429 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/BTCUSDT.parquet
+2025-08-15 04:07:20,430 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/BTCUSDT.parquet
+2025-08-15 04:07:20,430 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/BTCUSDT.parquet
+2025-08-15 04:07:20,431 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/BTCUSDT.parquet
+2025-08-15 04:07:20,431 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/BTCUSDT.parquet
+2025-08-15 04:07:20,432 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/BTCUSDT.parquet
+2025-08-15 04:07:20,432 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/BTCUSDT.parquet
+2025-08-15 04:07:20,433 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/BTCUSDT.parquet
+2025-08-15 04:07:20,434 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/BTCUSDT.parquet
+2025-08-15 04:07:20,434 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/BTCUSDT.parquet
+2025-08-15 04:07:20,435 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/BTCUSDT.parquet
+2025-08-15 04:07:20,435 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/BTCUSDT.parquet
+2025-08-15 04:07:20,436 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/BTCUSDT.parquet
+2025-08-15 04:07:20,436 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/BTCUSDT.parquet
+2025-08-15 04:07:20,437 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/BTCUSDT.parquet
+2025-08-15 04:07:20,437 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/BTCUSDT.parquet
+2025-08-15 04:07:20,438 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/BTCUSDT.parquet
+2025-08-15 04:07:20,439 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/BTCUSDT.parquet
+2025-08-15 04:07:20,439 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/BTCUSDT.parquet
+2025-08-15 04:07:20,440 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/BTCUSDT.parquet
+2025-08-15 04:07:20,440 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/ETHUSDT.parquet
+2025-08-15 04:07:20,441 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/BTCUSDT.parquet
+2025-08-15 04:07:20,441 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/BTCUSDT.parquet
+2025-08-15 04:07:20,441 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/ETHUSDT.parquet
+2025-08-15 04:07:20,442 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/ETHUSDT.parquet
+2025-08-15 04:07:20,442 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/ETHUSDT.parquet
+2025-08-15 04:07:20,442 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/ETHUSDT.parquet
+2025-08-15 04:07:20,442 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/ETHUSDT.parquet
+2025-08-15 04:07:20,443 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/ETHUSDT.parquet
+2025-08-15 04:07:20,443 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/ETHUSDT.parquet
+2025-08-15 04:07:20,444 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/ETHUSDT.parquet
+2025-08-15 04:07:20,444 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/ETHUSDT.parquet
+2025-08-15 04:07:20,444 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/ETHUSDT.parquet
+2025-08-15 04:07:20,445 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/ETHUSDT.parquet
+2025-08-15 04:07:20,445 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/ETHUSDT.parquet
+2025-08-15 04:07:20,446 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/ETHUSDT.parquet
+2025-08-15 04:07:20,446 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/ETHUSDT.parquet
+2025-08-15 04:07:20,446 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/ETHUSDT.parquet
+2025-08-15 04:07:20,446 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/ETHUSDT.parquet
+2025-08-15 04:07:20,447 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/ETHUSDT.parquet
+2025-08-15 04:07:20,447 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/ETHUSDT.parquet
+2025-08-15 04:07:20,448 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/ETHUSDT.parquet
+2025-08-15 04:07:20,448 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/ETHUSDT.parquet
+2025-08-15 04:07:20,448 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/ETHUSDT.parquet
+2025-08-15 04:07:20,453 - INFO - 开始聚合 ETHUSDT 202411 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/ETHUSDT.parquet
+2025-08-15 04:07:20,453 - INFO - 开始聚合 ETHUSDT 202412 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/ETHUSDT.parquet
+2025-08-15 04:07:20,453 - INFO - 开始聚合 ETHUSDT 202501 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/ETHUSDT.parquet
+2025-08-15 04:07:20,454 - INFO - 开始聚合 ETHUSDT 202503 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/ETHUSDT.parquet
+2025-08-15 04:07:20,454 - INFO - 开始聚合 ETHUSDT 202502 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/ETHUSDT.parquet
+2025-08-15 04:12:27,974 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 307.52秒
+聚合进度:  29%|██▉       | 54/186 [05:07<12:31,  5.70s/it]2025-08-15 04:12:27,979 - INFO - 开始聚合 ETHUSDT 202504 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/ETHUSDT.parquet
+2025-08-15 04:12:28,303 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 307.85秒
+聚合进度:  30%|██▉       | 55/186 [05:07<12:08,  5.56s/it]2025-08-15 04:12:28,331 - INFO - 开始聚合 ETHUSDT 202505 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/ETHUSDT.parquet
+2025-08-15 04:12:48,204 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/ETHUSDT.parquet, 行数: 40320, 频率: 1m, 耗时: 327.75秒
+聚合进度:  30%|███       | 56/186 [05:27<13:08,  6.07s/it]2025-08-15 04:12:48,208 - INFO - 开始聚合 ETHUSDT 202506 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/ETHUSDT.parquet
+2025-08-15 04:13:05,044 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 344.59秒
+聚合进度:  31%|███       | 57/186 [05:44<14:09,  6.59s/it]2025-08-15 04:13:05,049 - INFO - 开始聚合 ETHUSDT 202507 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/ETHUSDT.parquet
+2025-08-15 04:13:21,480 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/ETHUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 361.03秒
+聚合进度:  31%|███       | 58/186 [06:01<15:24,  7.22s/it]2025-08-15 04:13:21,485 - INFO - 开始聚合 BNBUSDT 202301 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/BNBUSDT.parquet
+2025-08-15 04:14:38,743 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/BNBUSDT.parquet, 行数: 43457, 频率: 1m, 耗时: 77.26秒
+聚合进度:  32%|███▏      | 59/186 [07:18<27:47, 13.13s/it]2025-08-15 04:14:38,749 - INFO - 开始聚合 BNBUSDT 202302 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/BNBUSDT.parquet
+2025-08-15 04:15:56,082 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/BNBUSDT.parquet, 行数: 40313, 频率: 1m, 耗时: 77.33秒
+聚合进度:  32%|███▏      | 60/186 [08:35<42:05, 20.04s/it]2025-08-15 04:15:56,088 - INFO - 开始聚合 BNBUSDT 202303 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/BNBUSDT.parquet
+2025-08-15 04:17:11,916 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/ETHUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 283.94秒
+聚合进度:  33%|███▎      | 61/186 [09:51<57:14, 27.47s/it]2025-08-15 04:17:11,922 - INFO - 开始聚合 BNBUSDT 202304 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/BNBUSDT.parquet
+2025-08-15 04:17:26,349 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/ETHUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 278.14秒
+聚合进度:  33%|███▎      | 62/186 [10:05<52:28, 25.39s/it]2025-08-15 04:17:26,352 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/BNBUSDT.parquet
+2025-08-15 04:17:26,354 - INFO - 开始聚合 BNBUSDT 202306 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/BNBUSDT.parquet
+2025-08-15 04:17:26,648 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/BNBUSDT.parquet, 行数: 44359, 频率: 1m, 耗时: 90.56秒
+聚合进度:  34%|███▍      | 64/186 [10:06<35:32, 17.48s/it]2025-08-15 04:17:26,683 - INFO - 开始聚合 BNBUSDT 202307 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/BNBUSDT.parquet
+2025-08-15 04:18:04,191 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 335.86秒
+聚合进度:  35%|███▍      | 65/186 [10:43<42:38, 21.15s/it]2025-08-15 04:18:04,195 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/BNBUSDT.parquet
+2025-08-15 04:18:04,196 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/BNBUSDT.parquet
+2025-08-15 04:18:04,197 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/BNBUSDT.parquet
+2025-08-15 04:18:04,199 - INFO - 开始聚合 BNBUSDT 202311 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/BNBUSDT.parquet
+2025-08-15 04:18:25,668 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/BNBUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 73.75秒
+聚合进度:  37%|███▋      | 69/186 [11:05<25:30, 13.08s/it]2025-08-15 04:18:25,673 - INFO - 开始聚合 BNBUSDT 202312 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/BNBUSDT.parquet
+2025-08-15 04:18:40,516 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 73.83秒
+聚合进度:  38%|███▊      | 70/186 [11:20<25:49, 13.35s/it]2025-08-15 04:18:40,522 - INFO - 开始聚合 BNBUSDT 202401 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/BNBUSDT.parquet
+2025-08-15 04:18:44,964 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/ETHUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 339.92秒
+聚合进度:  38%|███▊      | 71/186 [11:24<22:30, 11.75s/it]2025-08-15 04:18:44,970 - INFO - 开始聚合 BNBUSDT 202402 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/BNBUSDT.parquet
+2025-08-15 04:18:56,525 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/BNBUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 90.17秒
+聚合进度:  39%|███▊      | 72/186 [11:36<22:14, 11.71s/it]2025-08-15 04:18:56,530 - INFO - 开始聚合 BNBUSDT 202403 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/BNBUSDT.parquet
+2025-08-15 04:19:30,836 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/BNBUSDT.parquet, 行数: 42825, 频率: 1m, 耗时: 86.64秒
+聚合进度:  39%|███▉      | 73/186 [12:10<31:41, 16.83s/it]2025-08-15 04:19:30,841 - INFO - 开始聚合 BNBUSDT 202404 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/BNBUSDT.parquet
+2025-08-15 04:20:00,265 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 94.59秒
+聚合进度:  40%|███▉      | 74/186 [12:39<37:10, 19.91s/it]2025-08-15 04:20:00,272 - INFO - 开始聚合 BNBUSDT 202405 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/BNBUSDT.parquet
+2025-08-15 04:20:02,585 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/BNBUSDT.parquet, 行数: 41760, 频率: 1m, 耗时: 77.61秒
+聚合进度:  40%|████      | 75/186 [12:42<28:24, 15.36s/it]2025-08-15 04:20:02,591 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/BNBUSDT.parquet
+2025-08-15 04:20:02,593 - INFO - 开始聚合 BNBUSDT 202407 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/BNBUSDT.parquet
+2025-08-15 04:20:07,853 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 87.33秒
+聚合进度:  41%|████▏     | 77/186 [12:47<18:04,  9.95s/it]2025-08-15 04:20:07,859 - INFO - 开始聚合 BNBUSDT 202408 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/BNBUSDT.parquet
+2025-08-15 04:21:20,330 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 143.80秒
+聚合进度:  42%|████▏     | 78/186 [13:59<44:07, 24.51s/it]2025-08-15 04:21:20,336 - INFO - 开始聚合 BNBUSDT 202409 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/BNBUSDT.parquet
+2025-08-15 04:21:23,280 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/BNBUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 112.44秒
+聚合进度:  42%|████▏     | 79/186 [14:02<34:06, 19.13s/it]2025-08-15 04:21:23,286 - INFO - 开始聚合 BNBUSDT 202410 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/BNBUSDT.parquet
+2025-08-15 04:21:26,799 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 84.21秒
+聚合进度:  43%|████▎     | 80/186 [14:06<26:32, 15.02s/it]2025-08-15 04:21:26,804 - INFO - 开始聚合 BNBUSDT 202411 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/BNBUSDT.parquet
+2025-08-15 04:21:27,339 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 87.07秒
+聚合进度:  44%|████▎     | 81/186 [14:06<19:22, 11.07s/it]2025-08-15 04:21:27,361 - INFO - 开始聚合 BNBUSDT 202412 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/BNBUSDT.parquet
+2025-08-15 04:21:48,763 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 100.90秒
+聚合进度:  44%|████▍     | 82/186 [14:28<24:13, 13.97s/it]2025-08-15 04:21:48,769 - INFO - 开始聚合 BNBUSDT 202501 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/BNBUSDT.parquet
+2025-08-15 04:22:45,657 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/BNBUSDT.parquet, 行数: 44625, 频率: 1m, 耗时: 82.37秒
+聚合进度:  45%|████▍     | 83/186 [15:25<45:04, 26.26s/it]2025-08-15 04:22:45,662 - INFO - 开始聚合 BNBUSDT 202502 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/BNBUSDT.parquet
+2025-08-15 04:22:45,982 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/BNBUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 85.65秒
+聚合进度:  45%|████▌     | 84/186 [15:25<31:50, 18.73s/it]2025-08-15 04:22:45,987 - INFO - 开始聚合 BNBUSDT 202503 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/BNBUSDT.parquet
+2025-08-15 04:23:23,967 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/BNBUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 117.16秒
+聚合进度:  46%|████▌     | 85/186 [16:03<41:01, 24.37s/it]2025-08-15 04:23:23,972 - INFO - 开始聚合 BNBUSDT 202504 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/BNBUSDT.parquet
+2025-08-15 04:23:26,731 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 97.96秒
+聚合进度:  46%|████▌     | 86/186 [16:06<29:59, 18.00s/it]2025-08-15 04:23:26,738 - INFO - 开始聚合 BNBUSDT 202505 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/BNBUSDT.parquet
+2025-08-15 04:23:41,665 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 134.30秒
+聚合进度:  47%|████▋     | 87/186 [16:21<28:11, 17.09s/it]2025-08-15 04:23:41,670 - INFO - 开始聚合 BNBUSDT 202506 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/BNBUSDT.parquet
+2025-08-15 04:24:33,906 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 107.92秒
+聚合进度:  47%|████▋     | 88/186 [17:13<44:59, 27.55s/it]2025-08-15 04:24:33,911 - INFO - 开始聚合 BNBUSDT 202507 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/BNBUSDT.parquet
+2025-08-15 04:24:42,457 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/BNBUSDT.parquet, 行数: 40320, 频率: 1m, 耗时: 116.79秒
+聚合进度:  48%|████▊     | 89/186 [17:22<35:22, 21.88s/it]2025-08-15 04:24:42,463 - INFO - 开始聚合 XRPUSDT 202301 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/XRPUSDT.parquet
+2025-08-15 04:24:52,745 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/BNBUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 88.77秒
+聚合进度:  48%|████▊     | 90/186 [17:32<29:28, 18.42s/it]2025-08-15 04:24:52,754 - INFO - 开始聚合 XRPUSDT 202302 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/XRPUSDT.parquet
+2025-08-15 04:24:57,916 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/BNBUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 76.25秒
+聚合进度:  49%|████▉     | 91/186 [17:37<22:53, 14.45s/it]2025-08-15 04:24:57,922 - INFO - 开始聚合 XRPUSDT 202303 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/XRPUSDT.parquet
+2025-08-15 04:24:59,486 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 92.75秒
+聚合进度:  49%|████▉     | 92/186 [17:39<16:36, 10.60s/it]2025-08-15 04:24:59,492 - INFO - 开始聚合 XRPUSDT 202304 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/XRPUSDT.parquet
+2025-08-15 04:25:59,215 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/XRPUSDT.parquet, 行数: 43457, 频率: 1m, 耗时: 76.75秒
+聚合进度:  50%|█████     | 93/186 [18:38<39:14, 25.32s/it]2025-08-15 04:25:59,221 - INFO - 开始聚合 XRPUSDT 202305 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/XRPUSDT.parquet
+2025-08-15 04:26:00,526 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/XRPUSDT.parquet, 行数: 40313, 频率: 1m, 耗时: 67.77秒
+聚合进度:  51%|█████     | 94/186 [18:40<27:47, 18.12s/it]2025-08-15 04:26:00,532 - INFO - 开始聚合 XRPUSDT 202306 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/XRPUSDT.parquet
+2025-08-15 04:26:04,609 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/BNBUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 90.70秒
+聚合进度:  51%|█████     | 95/186 [18:44<21:06, 13.91s/it]2025-08-15 04:26:04,615 - INFO - 开始聚合 XRPUSDT 202307 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/XRPUSDT.parquet
+2025-08-15 04:26:21,756 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/XRPUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 82.26秒
+聚合进度:  52%|█████▏    | 96/186 [19:01<22:19, 14.88s/it]2025-08-15 04:26:21,763 - INFO - 开始聚合 XRPUSDT 202308 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/XRPUSDT.parquet
+2025-08-15 04:26:51,196 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/XRPUSDT.parquet, 行数: 44359, 频率: 1m, 耗时: 113.27秒
+聚合进度:  52%|█████▏    | 97/186 [19:30<28:33, 19.25s/it]2025-08-15 04:26:51,201 - INFO - 开始聚合 XRPUSDT 202309 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/XRPUSDT.parquet
+2025-08-15 04:27:18,238 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 79.02秒
+聚合进度:  53%|█████▎    | 98/186 [19:57<31:39, 21.59s/it]2025-08-15 04:27:18,245 - INFO - 开始聚合 XRPUSDT 202310 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/XRPUSDT.parquet
+2025-08-15 04:27:31,642 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/XRPUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 91.11秒
+聚合进度:  53%|█████▎    | 99/186 [20:11<27:44, 19.13s/it]2025-08-15 04:27:31,648 - INFO - 开始聚合 XRPUSDT 202311 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/XRPUSDT.parquet
+2025-08-15 04:27:47,739 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 85.98秒
+聚合进度:  54%|█████▍    | 100/186 [20:27<26:07, 18.22s/it]2025-08-15 04:27:47,744 - INFO - 开始聚合 XRPUSDT 202312 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/XRPUSDT.parquet
+2025-08-15 04:28:00,296 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/XRPUSDT.parquet, 行数: 43181, 频率: 1m, 耗时: 69.09秒
+聚合进度:  54%|█████▍    | 101/186 [20:39<23:24, 16.52s/it]2025-08-15 04:28:00,302 - INFO - 开始聚合 XRPUSDT 202401 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/XRPUSDT.parquet
+2025-08-15 04:28:16,937 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 132.32秒
+聚合进度:  55%|█████▍    | 102/186 [20:56<23:10, 16.56s/it]2025-08-15 04:28:16,942 - INFO - 开始聚合 XRPUSDT 202402 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/XRPUSDT.parquet
+2025-08-15 04:28:39,621 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 81.38秒
+聚合进度:  55%|█████▌    | 103/186 [21:19<25:26, 18.40s/it]2025-08-15 04:28:39,627 - INFO - 开始聚合 XRPUSDT 202403 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/XRPUSDT.parquet
+2025-08-15 04:29:11,659 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 83.91秒
+聚合进度:  56%|█████▌    | 104/186 [21:51<30:44, 22.49s/it]2025-08-15 04:29:11,666 - INFO - 开始聚合 XRPUSDT 202404 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/XRPUSDT.parquet
+2025-08-15 04:29:14,544 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/XRPUSDT.parquet, 行数: 42825, 频率: 1m, 耗时: 102.90秒
+聚合进度:  56%|█████▋    | 105/186 [21:54<22:25, 16.61s/it]2025-08-15 04:29:14,549 - INFO - 开始聚合 XRPUSDT 202405 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/XRPUSDT.parquet
+2025-08-15 04:29:20,968 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 80.67秒
+聚合进度:  57%|█████▋    | 106/186 [22:00<18:04, 13.55s/it]2025-08-15 04:29:20,973 - INFO - 开始聚合 XRPUSDT 202406 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/XRPUSDT.parquet
+2025-08-15 04:29:34,712 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/XRPUSDT.parquet, 行数: 41760, 频率: 1m, 耗时: 77.77秒
+聚合进度:  58%|█████▊    | 107/186 [22:14<17:55, 13.61s/it]2025-08-15 04:29:34,717 - INFO - 开始聚合 XRPUSDT 202407 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/XRPUSDT.parquet
+2025-08-15 04:30:29,160 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 74.61秒
+聚合进度:  58%|█████▊    | 108/186 [23:08<33:37, 25.86s/it]2025-08-15 04:30:29,167 - INFO - 开始聚合 XRPUSDT 202408 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/XRPUSDT.parquet
+2025-08-15 04:30:32,063 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/XRPUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 71.09秒
+聚合进度:  59%|█████▊    | 109/186 [23:11<24:20, 18.97s/it]2025-08-15 04:30:32,068 - INFO - 开始聚合 XRPUSDT 202409 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/XRPUSDT.parquet
+2025-08-15 04:30:45,048 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/XRPUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 93.38秒
+聚合进度:  59%|█████▉    | 110/186 [23:24<21:45, 17.18s/it]2025-08-15 04:30:45,054 - INFO - 开始聚合 XRPUSDT 202410 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/XRPUSDT.parquet
+2025-08-15 04:30:48,393 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 128.77秒
+聚合进度:  60%|█████▉    | 111/186 [23:27<16:17, 13.03s/it]2025-08-15 04:30:48,398 - INFO - 开始聚合 XRPUSDT 202411 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/XRPUSDT.parquet
+2025-08-15 04:31:17,631 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 102.91秒
+聚合进度:  60%|██████    | 112/186 [23:57<22:03, 17.89s/it]2025-08-15 04:31:17,636 - INFO - 开始聚合 XRPUSDT 202412 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/XRPUSDT.parquet
+2025-08-15 04:31:54,528 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/XRPUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 82.46秒
+聚合进度:  61%|██████    | 113/186 [24:34<28:42, 23.59s/it]2025-08-15 04:31:54,533 - INFO - 开始聚合 XRPUSDT 202501 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/XRPUSDT.parquet
+2025-08-15 04:32:06,748 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/XRPUSDT.parquet, 行数: 44625, 频率: 1m, 耗时: 81.69秒
+聚合进度:  61%|██████▏   | 114/186 [24:46<24:13, 20.18s/it]2025-08-15 04:32:06,752 - INFO - 开始聚合 XRPUSDT 202502 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/XRPUSDT.parquet
+2025-08-15 04:32:19,150 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 109.98秒
+聚合进度:  62%|██████▏   | 115/186 [24:58<21:07, 17.85s/it]2025-08-15 04:32:19,156 - INFO - 开始聚合 XRPUSDT 202503 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/XRPUSDT.parquet
+2025-08-15 04:34:37,711 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/XRPUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 229.31秒
+聚合进度:  62%|██████▏   | 116/186 [27:17<1:03:04, 54.06s/it]2025-08-15 04:34:37,716 - INFO - 开始聚合 XRPUSDT 202504 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/XRPUSDT.parquet
+2025-08-15 04:35:30,435 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 191.28秒
+聚合进度:  63%|██████▎   | 117/186 [28:10<1:01:42, 53.66s/it]2025-08-15 04:35:30,440 - INFO - 开始聚合 XRPUSDT 202505 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/XRPUSDT.parquet
+2025-08-15 04:35:31,403 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/XRPUSDT.parquet, 行数: 40320, 频率: 1m, 耗时: 204.65秒
+聚合进度:  63%|██████▎   | 118/186 [28:10<42:53, 37.85s/it]  2025-08-15 04:35:31,409 - INFO - 开始聚合 XRPUSDT 202506 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/XRPUSDT.parquet
+2025-08-15 04:35:55,618 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 241.08秒
+聚合进度:  64%|██████▍   | 119/186 [28:35<37:42, 33.76s/it]2025-08-15 04:35:55,623 - INFO - 开始聚合 XRPUSDT 202507 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/XRPUSDT.parquet
+2025-08-15 04:37:02,974 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 345.34秒
+聚合进度:  65%|██████▍   | 120/186 [29:42<48:13, 43.84s/it]2025-08-15 04:37:02,978 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/DOGEUSDT.parquet
+2025-08-15 04:37:02,979 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/DOGEUSDT.parquet
+2025-08-15 04:37:02,980 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/DOGEUSDT.parquet
+2025-08-15 04:37:02,982 - INFO - 开始聚合 DOGEUSDT 202304 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/DOGEUSDT.parquet
+2025-08-15 04:37:20,050 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/XRPUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 162.33秒
+聚合进度:  67%|██████▋   | 124/186 [29:59<19:28, 18.85s/it]2025-08-15 04:37:20,053 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/DOGEUSDT.parquet
+2025-08-15 04:37:20,055 - INFO - 开始聚合 DOGEUSDT 202306 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/DOGEUSDT.parquet
+2025-08-15 04:37:37,939 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/XRPUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 126.53秒
+聚合进度:  68%|██████▊   | 126/186 [30:17<15:46, 15.77s/it]2025-08-15 04:37:37,944 - INFO - 开始聚合 DOGEUSDT 202307 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/DOGEUSDT.parquet
+2025-08-15 04:38:04,933 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 154.49秒
+聚合进度:  68%|██████▊   | 127/186 [30:44<17:30, 17.81s/it]2025-08-15 04:38:04,938 - INFO - 开始聚合 DOGEUSDT 202308 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/DOGEUSDT.parquet
+2025-08-15 04:38:26,758 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/DOGEUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 66.70秒
+聚合进度:  69%|██████▉   | 128/186 [31:06<18:00, 18.64s/it]2025-08-15 04:38:26,762 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/DOGEUSDT.parquet
+2025-08-15 04:38:26,764 - INFO - 开始聚合 DOGEUSDT 202310 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/DOGEUSDT.parquet
+2025-08-15 04:38:57,758 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/DOGEUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 114.78秒
+聚合进度:  70%|██████▉   | 130/186 [31:37<16:18, 17.47s/it]2025-08-15 04:38:57,764 - INFO - 开始聚合 DOGEUSDT 202311 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/DOGEUSDT.parquet
+2025-08-15 04:38:58,161 - ERROR - 聚合失败 DOGEUSDT 202308 1m: unsupported type: <class 'float'>
+2025-08-15 04:38:58,182 - ERROR - 任务失败: unsupported type: <class 'float'>
+聚合进度:  70%|███████   | 131/186 [31:37<12:44, 13.90s/it]2025-08-15 04:38:58,185 - INFO - 开始聚合 DOGEUSDT 202312 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/DOGEUSDT.parquet
+2025-08-15 04:39:02,800 - ERROR - 聚合失败 DOGEUSDT 202310 1m: unsupported type: <class 'float'>
+2025-08-15 04:39:02,816 - ERROR - 任务失败: unsupported type: <class 'float'>
+聚合进度:  71%|███████   | 132/186 [31:42<10:35, 11.77s/it]2025-08-15 04:39:02,819 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/DOGEUSDT.parquet
+2025-08-15 04:39:02,821 - INFO - 开始聚合 DOGEUSDT 202402 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/DOGEUSDT.parquet
+2025-08-15 04:39:08,338 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 90.39秒
+聚合进度:  72%|███████▏  | 134/186 [31:47<07:06,  8.20s/it]2025-08-15 04:39:08,343 - INFO - 开始聚合 DOGEUSDT 202403 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/DOGEUSDT.parquet
+2025-08-15 04:39:29,582 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/XRPUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 213.96秒
+聚合进度:  73%|███████▎  | 135/186 [32:09<09:24, 11.08s/it]2025-08-15 04:39:29,587 - INFO - 开始聚合 DOGEUSDT 202404 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/DOGEUSDT.parquet
+2025-08-15 04:40:27,420 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/DOGEUSDT.parquet, 行数: 41760, 频率: 1m, 耗时: 84.60秒
+聚合进度:  73%|███████▎  | 136/186 [33:06<18:34, 22.29s/it]2025-08-15 04:40:27,425 - INFO - 开始聚合 DOGEUSDT 202405 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/DOGEUSDT.parquet
+2025-08-15 04:40:35,114 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 96.93秒
+聚合进度:  74%|███████▎  | 137/186 [33:14<15:09, 18.57s/it]2025-08-15 04:40:35,121 - INFO - 开始聚合 DOGEUSDT 202406 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/DOGEUSDT.parquet
+2025-08-15 04:40:40,241 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/DOGEUSDT.parquet, 行数: 42825, 频率: 1m, 耗时: 102.48秒
+聚合进度:  74%|███████▍  | 138/186 [33:19<11:58, 14.98s/it]2025-08-15 04:40:40,246 - INFO - 开始聚合 DOGEUSDT 202407 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/DOGEUSDT.parquet
+2025-08-15 04:42:08,932 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/DOGEUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 93.81秒
+聚合进度:  75%|███████▍  | 139/186 [34:48<27:40, 35.34s/it]2025-08-15 04:42:08,938 - INFO - 开始聚合 DOGEUSDT 202408 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/DOGEUSDT.parquet
+2025-08-15 04:42:17,868 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 97.62秒
+聚合进度:  75%|███████▌  | 140/186 [34:57<21:21, 27.87s/it]2025-08-15 04:42:17,873 - INFO - 开始聚合 DOGEUSDT 202409 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/DOGEUSDT.parquet
+2025-08-15 04:42:24,901 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/DOGEUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 175.31秒
+聚合进度:  76%|███████▌  | 141/186 [35:04<16:24, 21.87s/it]2025-08-15 04:42:24,906 - INFO - 开始聚合 DOGEUSDT 202410 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/DOGEUSDT.parquet
+2025-08-15 04:42:42,935 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 135.51秒
+聚合进度:  76%|███████▋  | 142/186 [35:22<15:13, 20.75s/it]2025-08-15 04:42:42,942 - INFO - 开始聚合 DOGEUSDT 202411 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/DOGEUSDT.parquet
+2025-08-15 04:43:47,779 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 279.44秒
+聚合进度:  77%|███████▋  | 143/186 [36:27<24:09, 33.71s/it]2025-08-15 04:43:47,784 - INFO - 开始聚合 DOGEUSDT 202412 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/DOGEUSDT.parquet
+2025-08-15 04:43:48,609 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/DOGEUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 90.74秒
+聚合进度:  77%|███████▋  | 144/186 [36:28<16:47, 23.99s/it]2025-08-15 04:43:48,636 - INFO - 开始聚合 DOGEUSDT 202501 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/DOGEUSDT.parquet
+2025-08-15 04:43:50,669 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 101.73秒
+聚合进度:  78%|███████▊  | 145/186 [36:30<11:56, 17.48s/it]2025-08-15 04:43:50,861 - INFO - 开始聚合 DOGEUSDT 202502 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/DOGEUSDT.parquet
+2025-08-15 04:44:38,437 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/DOGEUSDT.parquet, 行数: 44625, 频率: 1m, 耗时: 133.53秒
+聚合进度:  78%|███████▊  | 146/186 [37:18<17:39, 26.50s/it]2025-08-15 04:44:38,443 - INFO - 开始聚合 DOGEUSDT 202503 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/DOGEUSDT.parquet
+2025-08-15 04:46:36,940 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/DOGEUSDT.parquet, 行数: 40320, 频率: 1m, 耗时: 166.08秒
+聚合进度:  79%|███████▉  | 147/186 [39:16<35:04, 53.96s/it]2025-08-15 04:46:36,946 - INFO - 开始聚合 DOGEUSDT 202504 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/DOGEUSDT.parquet
+2025-08-15 04:47:04,098 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 145.65秒
+聚合进度:  80%|███████▉  | 148/186 [39:43<29:06, 45.95s/it]2025-08-15 04:47:04,104 - INFO - 开始聚合 DOGEUSDT 202505 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/DOGEUSDT.parquet
+2025-08-15 04:47:43,551 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 234.92秒
+聚合进度:  80%|████████  | 149/186 [40:23<27:08, 44.00s/it]2025-08-15 04:47:43,556 - INFO - 开始聚合 DOGEUSDT 202506 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/DOGEUSDT.parquet
+2025-08-15 04:48:30,796 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 283.01秒
+聚合进度:  81%|████████  | 150/186 [41:10<26:59, 44.97s/it]2025-08-15 04:48:30,801 - INFO - 开始聚合 DOGEUSDT 202507 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/DOGEUSDT.parquet
+2025-08-15 04:48:52,848 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/DOGEUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 135.90秒
+聚合进度:  81%|████████  | 151/186 [41:32<22:13, 38.11s/it]2025-08-15 04:48:52,853 - INFO - 开始聚合 SOLUSDT 202301 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/SOLUSDT.parquet
+2025-08-15 04:49:21,906 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/DOGEUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 398.96秒
+聚合进度:  82%|████████▏ | 152/186 [42:01<20:03, 35.39s/it]2025-08-15 04:49:21,910 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202302/SOLUSDT.parquet
+2025-08-15 04:49:21,911 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202303/SOLUSDT.parquet
+2025-08-15 04:49:21,912 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202304/SOLUSDT.parquet
+2025-08-15 04:49:21,913 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202305/SOLUSDT.parquet
+2025-08-15 04:49:21,914 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202306/SOLUSDT.parquet
+2025-08-15 04:49:21,915 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202307/SOLUSDT.parquet
+2025-08-15 04:49:21,916 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202308/SOLUSDT.parquet
+2025-08-15 04:49:21,917 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202309/SOLUSDT.parquet
+2025-08-15 04:49:21,920 - INFO - 开始聚合 SOLUSDT 202310 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/SOLUSDT.parquet
+2025-08-15 04:49:49,929 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/DOGEUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 126.37秒
+聚合进度:  87%|████████▋ | 161/186 [42:29<04:04,  9.76s/it]2025-08-15 04:49:49,934 - INFO - 开始聚合 SOLUSDT 202311 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/SOLUSDT.parquet
+2025-08-15 04:49:58,605 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 174.50秒
+聚合进度:  87%|████████▋ | 162/186 [42:38<03:51,  9.64s/it]2025-08-15 04:49:58,611 - INFO - 开始聚合 SOLUSDT 202312 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/SOLUSDT.parquet
+2025-08-15 04:51:05,800 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202301/SOLUSDT.parquet, 行数: 43457, 频率: 1m, 耗时: 132.95秒
+聚合进度:  88%|████████▊ | 163/186 [43:45<06:44, 17.58s/it]2025-08-15 04:51:05,805 - INFO - 开始聚合 SOLUSDT 202401 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/SOLUSDT.parquet
+2025-08-15 04:51:21,044 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202310/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 119.12秒
+聚合进度:  88%|████████▊ | 164/186 [44:00<06:18, 17.19s/it]2025-08-15 04:51:21,050 - INFO - 开始聚合 SOLUSDT 202402 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/SOLUSDT.parquet
+2025-08-15 04:51:40,042 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/DOGEUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 189.24秒
+聚合进度:  89%|████████▊ | 165/186 [44:19<06:08, 17.54s/it]2025-08-15 04:51:40,047 - INFO - 开始聚合 SOLUSDT 202403 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/SOLUSDT.parquet
+2025-08-15 04:53:06,200 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202311/SOLUSDT.parquet, 行数: 42825, 频率: 1m, 耗时: 196.27秒
+聚合进度:  89%|████████▉ | 166/186 [45:45<10:44, 32.20s/it]2025-08-15 04:53:06,205 - INFO - 开始聚合 SOLUSDT 202404 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/SOLUSDT.parquet
+2025-08-15 04:53:19,298 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202312/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 200.69秒
+聚合进度:  90%|████████▉ | 167/186 [45:58<08:46, 27.73s/it]2025-08-15 04:53:19,303 - INFO - 开始聚合 SOLUSDT 202405 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/SOLUSDT.parquet
+2025-08-15 04:53:51,542 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202402/SOLUSDT.parquet, 行数: 41760, 频率: 1m, 耗时: 150.49秒
+聚合进度:  90%|█████████ | 168/186 [46:31<08:39, 28.87s/it]2025-08-15 04:53:51,549 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202406/SOLUSDT.parquet
+2025-08-15 04:53:51,552 - INFO - 开始聚合 SOLUSDT 202407 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/SOLUSDT.parquet
+2025-08-15 04:54:31,385 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202401/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 205.58秒
+聚合进度:  91%|█████████▏| 170/186 [47:10<06:42, 25.13s/it]2025-08-15 04:54:31,390 - INFO - 开始聚合 SOLUSDT 202408 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/SOLUSDT.parquet
+2025-08-15 04:55:16,612 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202403/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 216.56秒
+聚合进度:  92%|█████████▏| 171/186 [47:56<07:26, 29.75s/it]2025-08-15 04:55:16,617 - INFO - 开始聚合 SOLUSDT 202409 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/SOLUSDT.parquet
+2025-08-15 04:55:36,175 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202405/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 136.87秒
+聚合进度:  92%|█████████▏| 172/186 [48:15<06:21, 27.23s/it]2025-08-15 04:55:36,179 - INFO - 已存在: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202410/SOLUSDT.parquet
+2025-08-15 04:55:36,181 - INFO - 开始聚合 SOLUSDT 202411 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/SOLUSDT.parquet
+2025-08-15 04:55:56,883 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202404/SOLUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 170.68秒
+聚合进度:  94%|█████████▎| 174/186 [48:36<04:02, 20.25s/it]2025-08-15 04:55:56,888 - INFO - 开始聚合 SOLUSDT 202412 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/SOLUSDT.parquet
+2025-08-15 04:56:06,079 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202407/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 134.53秒
+聚合进度:  94%|█████████▍| 175/186 [48:45<03:15, 17.73s/it]2025-08-15 04:56:06,085 - INFO - 开始聚合 SOLUSDT 202501 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/SOLUSDT.parquet
+2025-08-15 04:57:10,409 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202408/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 159.02秒
+聚合进度:  95%|█████████▍| 176/186 [49:49<04:51, 29.18s/it]2025-08-15 04:57:10,415 - INFO - 开始聚合 SOLUSDT 202502 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/SOLUSDT.parquet
+2025-08-15 04:57:12,561 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202409/SOLUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 115.94秒
+聚合进度:  95%|█████████▌| 177/186 [49:52<03:19, 22.16s/it]2025-08-15 04:57:12,566 - INFO - 开始聚合 SOLUSDT 202503 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/SOLUSDT.parquet
+2025-08-15 04:58:02,841 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202411/SOLUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 146.66秒
+聚合进度:  96%|█████████▌| 178/186 [50:42<03:58, 29.77s/it]2025-08-15 04:58:02,846 - INFO - 开始聚合 SOLUSDT 202504 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/SOLUSDT.parquet
+2025-08-15 04:58:22,804 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202412/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 145.92秒
+聚合进度:  96%|█████████▌| 179/186 [51:02<03:09, 27.04s/it]2025-08-15 04:58:22,809 - INFO - 开始聚合 SOLUSDT 202505 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/SOLUSDT.parquet
+2025-08-15 04:59:03,374 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202501/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 177.29秒
+聚合进度:  97%|█████████▋| 180/186 [51:42<03:05, 30.89s/it]2025-08-15 04:59:03,379 - INFO - 开始聚合 SOLUSDT 202506 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/SOLUSDT.parquet
+2025-08-15 04:59:38,634 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202502/SOLUSDT.parquet, 行数: 40320, 频率: 1m, 耗时: 148.22秒
+聚合进度:  97%|█████████▋| 181/186 [52:18<02:40, 32.16s/it]2025-08-15 04:59:38,640 - INFO - 开始聚合 SOLUSDT 202507 1m 到 /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/SOLUSDT.parquet
+2025-08-15 04:59:42,708 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202503/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 150.14秒
+聚合进度:  98%|█████████▊| 182/186 [52:22<01:35, 23.94s/it]2025-08-15 05:00:56,960 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202504/SOLUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 174.11秒
+聚合进度:  98%|█████████▊| 183/186 [53:36<01:56, 38.77s/it]2025-08-15 05:01:21,830 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202505/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 179.02秒
+聚合进度:  99%|█████████▉| 184/186 [54:01<01:09, 34.65s/it]2025-08-15 05:01:43,871 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202506/SOLUSDT.parquet, 行数: 43200, 频率: 1m, 耗时: 160.49秒
+聚合进度:  99%|█████████▉| 185/186 [54:23<00:30, 30.90s/it]2025-08-15 05:02:36,584 - INFO - 保存完成: /mnt/nas/yinqiang/crypto_data/futures/trades/field/1m/202507/SOLUSDT.parquet, 行数: 44640, 频率: 1m, 耗时: 177.94秒
+聚合进度: 100%|██████████| 186/186 [55:16<00:00, 37.40s/it]聚合进度: 100%|██████████| 186/186 [55:16<00:00, 17.83s/it]
+2025-08-15 05:02:36,587 - INFO - 聚合完成: 成功 184 个，失败 2 个
