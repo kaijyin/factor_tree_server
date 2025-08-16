@@ -1,9 +1,4 @@
-from performance_eval import draw_curve, PortfolioMetrics
-from math_helper import calculate_position_with_intercept, calculate_position
-from load_data.kline_loader import get_kline_by_month
 
-from typing import Tuple, List
-import factor_tree_py as ft
 import numpy as np
 import pandas as pd
 import config
@@ -11,13 +6,19 @@ import logging
 import os
 import json
 
+import factor_tree_py as ft
+
+
+from performance_eval import draw_curve, PortfolioMetrics
+from math_helper import calculate_position_with_intercept, calculate_position
+from load_data.trades_field_loader import get_trade_field_by_month
 
 # 配置日志
 logger = logging.getLogger(__name__)
 
 
 def caculate_ic_ir_sharpe(
-    symbols: List[str],
+    symbols: list[str],
     expression: str,
     reason: str,
     start_month: str,
@@ -85,7 +86,7 @@ def caculate_ic_ir_sharpe(
     signals = {}
     closes = {}
     for symbol in symbols:
-        df = get_kline_by_month(
+        df = get_trade_field_by_month(
             symbol=symbol,
             start_month=start_month,
             end_month=end_month,

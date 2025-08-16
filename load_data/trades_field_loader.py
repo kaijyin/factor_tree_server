@@ -1,10 +1,7 @@
 import os
 import sys
 import logging
-from typing import List, Optional
 import pandas as pd
-from datetime import datetime, timedelta
-import calendar
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -18,12 +15,12 @@ logger = logging.getLogger(__name__)
 SUPPORTED_FREQUENCIES = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 
 
-def get_trade_filed_by_month(
+def get_trade_field_by_month(
     symbol: str,
     start_month: str,
     end_month: str,
     frequency: str,
-    columns: Optional[List[str]] = None,
+    columns: list[str]= None,
 ) -> pd.DataFrame:
     """
     读取按月聚合的 trade fields 数据，并按时间拼接返回。
@@ -61,7 +58,7 @@ def get_trade_filed_by_month(
         df = pd.read_parquet(file_path, columns=columns)
 
         if df.index.name != "timestamp":
-            raise ValueError(f"数据文件 {file_path} 中没有 'timestamp' 作为索引")
+            df.index.name = "timestamp"
 
         # 索引为毫秒整数 => 转为 datetime
         df.index = pd.to_datetime(df.index, unit="ms")
@@ -80,11 +77,11 @@ def get_trade_filed_by_month(
 
 
 def get_multiple_symbols_trade_fields(
-    symbols: List[str],
+    symbols: list[str],
     start_month: str,
     end_month: str,
     frequency: str,
-    columns: Optional[List[str]] = None,
+    columns: list[str] = None,
 ) -> pd.DataFrame:
     """
     读取多个交易对的trade fields数据，按列拼接
@@ -107,7 +104,7 @@ def get_multiple_symbols_trade_fields(
     symbol_data = []
     for symbol in symbols:
         try:
-            df = get_trade_filed_by_month(
+            df = get_trade_field_by_month(
                 symbol, start_month, end_month, frequency, columns
             )
             # 为列名添加symbol前缀
@@ -131,11 +128,14 @@ def get_multiple_symbols_trade_fields(
 if __name__ == "__main__":
     # 示例：加载5m频率的数据
     sym = "BTCUSDT"
-    df = get_trade_filed_by_month(
+    start_month = "202401"
+    end_month = "202402"
+    frequency = "1m"
+    df = get_trade_field_by_month(
         symbol=sym,
-        start_month=config.start_month,
-        end_month=config.end_month,
-        frequency="5m",  # 支持多种频率
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,  # 支持多种频率
         columns=None,
     )
     print(f"加载的数据形状: {df.shape}")
@@ -145,10 +145,10 @@ if __name__ == "__main__":
     symbols = ["BTCUSDT", "ETHUSDT"]
     multi_df = get_multiple_symbols_trade_fields(
         symbols=symbols,
-        start_month=config.start_month,
-        end_month=config.end_month,
-        frequency="1m",
-        columns=["vol_total", "price_close", "buyer_ratio"],
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        columns=["vwap","twap"],
     )
     print(f"多品种数据形状: {multi_df.shape}")
     print(multi_df.head())

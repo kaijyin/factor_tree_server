@@ -56,17 +56,17 @@ symbols = [
     "XRPUSDT",
     "DOGEUSDT",
     "SOLUSDT",
-    # "ADAUSDT",
-    # "TRXUSDT",
-    # "DOTUSDT",
-    # "LTCUSDT",
-    # "AVAXUSDT",
-    # "UNIUSDT",
-    # "LINKUSDT",
-    # "ATOMUSDT",
-    # "ETCUSDT",
-    # "FILUSDT",
-    # "1000SHIBUSDT",
+    "ADAUSDT",
+    "TRXUSDT",
+    "DOTUSDT",
+    "LTCUSDT",
+    "AVAXUSDT",
+    "UNIUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ETCUSDT",
+    "FILUSDT",
+    "1000SHIBUSDT",
 ]
 symbol_weights = {
     "ETHUSDT": 1.0,
@@ -98,7 +98,7 @@ market_type = "futures"  # 交易类型,futures或者spot
 timeserise_ic = True
 rank_ic = False  # 是否采用RankIC
 
-expression = "ts_zscore(ts_rsi(@close,14),10000)"
+expression = "ts_rsi(@close,14)"
 # expression = "ts_zscore(divide(subtract(ts_ema(@close,8),ts_ema(@close,30)),ts_std(@close,30)),10000)"
 # expression = "ts_rsi(@close,30)"
 reason = "test"

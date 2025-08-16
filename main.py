@@ -1,5 +1,4 @@
 from mcp.server.fastmcp import FastMCP
-from typing import Tuple, List
 from feature_bt import caculate_ic_ir_sharpe
 import config
 
@@ -56,8 +55,8 @@ def factor_performance(expression: str, reason: str):
     "有金融理论，量价理论，金融行为学理论，或统计理论组成等其他可以有效描述这个因子的先验信息,要求表达式的每一个算子都需要说明。",
 )
 def factors_performance(
-    expressions: List[str], reasons: List[str]
-) -> List[Tuple[float, float, float, float, str]]:
+    expressions: list[str], reasons: list[str]
+) -> list[tuple[float, float, float, float, str]]:
     """
     批量计算因子性能。
 
