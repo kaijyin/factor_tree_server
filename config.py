@@ -46,16 +46,16 @@ symbols = [
     "DOGEUSDT",
     "SOLUSDT",
     "ADAUSDT",
-    "TRXUSDT",
+    # "TRXUSDT",  # TRX纯纯操盘币,但是我还是先拿来测试吧，等下给你踢了
     "DOTUSDT",
     "LTCUSDT",
     "AVAXUSDT",
     "UNIUSDT",
-    "LINKUSDT",
-    "ATOMUSDT",
-    "ETCUSDT",
-    "FILUSDT",
-    "1000SHIBUSDT",
+    # "LINKUSDT",
+    # "ATOMUSDT",
+    # "ETCUSDT",
+    # "FILUSDT",
+    # "1000SHIBUSDT",
 ]
 symbol_weights = {
     "ETHUSDT": 1.0,
@@ -65,7 +65,7 @@ symbol_weights = {
     "DOGEUSDT": 1.0,
     "SOLUSDT": 1.0,
     "ADAUSDT": 1.0,
-    "TRXUSDT": 1.0,
+    # "TRXUSDT": 1.0,
     "DOTUSDT": 1.0,
     "LTCUSDT": 1.0,
     "AVAXUSDT": 1.0,
@@ -99,12 +99,12 @@ windows = [
     1440 * 30,  # 一个月
 ]
 
-expression = "ts_rsi(@close,10)"
+expression = "-relu(ts_rsi(@close,20)-0.5)"
 reason = "test"
 
 # 标准化时回看窗口大小
 normalize_function = "ts_zscore"  # 标准化函数
-normalize_window = 10000
+normalize_window = 1440 * 30
 auto_normalize = False  # 是否自动标准化因子值
 # generate_feature_windows = [15, 30]  # 生成特征的窗口大小
 
@@ -119,7 +119,7 @@ start_month = "202301"  #
 end_month = "202507"  #
 
 factor_start_month = "202301"  # Start date
-factor_end_month = "202401"  # End date
+factor_end_month = "202507"  # End date
 
 # 最大线程数
 max_workers = 12

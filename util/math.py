@@ -202,49 +202,35 @@ def calculate_ic(
     return ic_values, nan_count
 
 
-def calculate_ir(ic_mean: float, ic_std: float) -> float:
+def calculate_cross_secitonal_seg_metrics(
+    factors: pd.DataFrame, returns: pd.DataFrame, segregate_num: int
+) -> dict:
     """
-    计算信息比率(IR)
+    计算截面分层指标
 
     参数:
-        ic_mean: IC均值
-        ic_std: IC标准差
-
-    返回:
-        ir: 信息比率
-    """
-    return ic_mean / ic_std if ic_std > 0 else 0
-
-
-def calculate_cross_secitonal_seg_sharpe(
-    factors: np.ndarray, returns: np.ndarray, segregate_num: int
-) -> list:
-    """
-    计算截面分层收益率
-
-    参数:
-        factors: 形状为 [days, stocks] 的因子值数组
-        returns: 形状为 [days, stocks] 的收益率数组
+        factors: 因子值DataFrame
+        returns: 收益率DataFrame
         segregate_num: 分组数量
 
     返回:
         各组的收益率列表，从低因子值组到高因子值组排序
     """
-    days = factors.shape[0]
     group_returns = [[] for _ in range(segregate_num)]  # 每组的收益序列
-
+    # 这个函数需要检查是否正确
     # 对每个时间点进行截面分析
-    for day in range(days - 1):  # 最后一天没有后续收益率
-        # 获取当前日期的因子值和下一日期的收益率
-        day_factors = factors[day, :]
-        next_returns = returns[day + 1, :]
+    for (_, factor_row), (_, next_return_row) in zip(
+        factors.iterrows(), returns.iterrows()
+    ):
+        next_returns = next_return_row[factor_row.index].values
+        factors = factor_row.values
 
         # 过滤掉NaN值
-        valid_mask = ~(np.isnan(day_factors) | np.isnan(next_returns))
+        valid_mask = ~(np.isnan(factors) | np.isnan(next_returns))
         if np.sum(valid_mask) <= segregate_num:  # 确保有足够的数据点
             continue
 
-        valid_factors = day_factors[valid_mask]
+        valid_factors = factors[valid_mask]
         valid_returns = next_returns[valid_mask]
 
         # 按因子值排序
@@ -254,98 +240,64 @@ def calculate_cross_secitonal_seg_sharpe(
 
         # 分组
         group_size = len(sorted_factors) // segregate_num
-        remainder = len(sorted_factors) % segregate_num
 
-        # 计算各组的加权收益
-        start_idx = 0
         for g in range(segregate_num):
-            # 计算当前组的结束索引
-            end_idx = start_idx + group_size
-            if g < remainder:  # 处理不能整除的情况
-                end_idx += 1
+            start_idx = g * group_size
+            end_idx = (
+                (g + 1) * group_size if g < segregate_num - 1 else len(sorted_factors)
+            )
+            group_return_list = sorted_returns[start_idx:end_idx]
 
-            if start_idx >= end_idx:  # 避免空组
-                group_returns[g].append(0)
-                start_idx = end_idx
-                continue
+            # 等权平均
+            group_return = np.mean(group_return_list)
+            group_returns[g].append(group_return)
 
-            # 获取当前组的因子和收益
-            group_factor = sorted_factors[start_idx:end_idx]
-            group_return = sorted_returns[start_idx:end_idx]
+    seg_return = []
+    for returns_list in group_returns:
+        seg_return.append(np.mean(returns_list))
 
-            # 使用因子值作为权重计算加权收益
-            # 对于多头: 因子值越高，权重越大
-            weights = group_factor - np.min(group_factor) + 1e-6  # 确保权重为正
-            weights = weights / np.sum(weights)  # 归一化权重
-
-            # 计算加权收益率
-            weighted_return = np.sum(group_return * weights)
-            group_returns[g].append(weighted_return)
-
-            start_idx = end_idx
-
-    # 计算各组的Sharpe比率
-    sharpe_ratios = []
-
-    for group_ret in group_returns:
-        if len(group_ret) > 1:
-            mean_return = np.mean(group_ret)
-            std_return = np.std(group_ret)
-
-            if std_return > 0:
-                sharpe = mean_return / std_return
-            else:
-                sharpe = 0
-        else:
-            sharpe = 0
-
-        sharpe_ratios.append(sharpe)
-
-    return sharpe_ratios
+    result = {"seg_return": seg_return}
+    return result
 
 
-def calculate_time_series_seg_sharpe(
-    factors: np.ndarray, returns: np.ndarray, segregate_num: int
-) -> list:
+def calculate_timeseries_seg_metrics(
+    factors: pd.DataFrame, returns: pd.DataFrame, segregate_num: int
+) -> dict:
     """
     计算时序分组收益率
-
-    将每只股票的因子值分成segregate_num组，计算每组的收益率
-
+    将因子值分成segregate_num组，计算每组的收益率
     Args:
-        factors: 因子值矩阵，形状为 [time_steps, stock_count]
-        returns: 收益率矩阵，形状为 [time_steps, stock_count]
+        factors: 因子值DataFrame
+        returns: 收益率DataFrame
         segregate_num: 分组数量
-
     Returns:
-        list: 每个分组的收益率列表
+        dict: 每个分组的收益率和夏普比率
     """
-    stock_count = factors.shape[1]
-    group_returns = [[] for _ in range(segregate_num)]  # 每个分组的收益率列表
+    group_sharpes = [[] for _ in range(segregate_num)]
+    group_returns = [[] for _ in range(segregate_num)]
+    seg_sharpe = {}
+    seg_return = {}
 
     # 对每只股票单独处理
-    for stock in range(stock_count):
+    for symbol in factors.columns:
         # 获取单只股票的因子值和收益率序列
-        factor_values = factors[:, stock]
-        return_values = returns[:, stock]
-
+        factor_values = factors[symbol].values
+        return_values = returns[symbol].values
         # 过滤NaN值
-        # TODO:这里应该过滤无信号时的数据吗?
         valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
         valid_factors = factor_values[valid_mask]
         valid_returns = return_values[valid_mask]
 
-        if len(valid_factors) < segregate_num * 2:  # 确保每组至少有2个样本
+        if len(valid_factors) < segregate_num * 100:  # 确保每组至少有10个样本
             continue
 
-        # 按因子值大小排序
+        # 按因子值大小排序,argsort:返回排序后的索引，sort:返回排序后的值
         sorted_indices = np.argsort(valid_factors)
         sorted_factors = valid_factors[sorted_indices]
         sorted_returns = valid_returns[sorted_indices]
 
         # 计算每组的大小
         group_size = len(sorted_factors) // segregate_num
-        # 这里是每组平分数据量，比按照因子绝对值区分，避免极端值影响，效果更稳定
 
         # 为每个分组计算平均收益率
         for g in range(segregate_num):
@@ -353,94 +305,21 @@ def calculate_time_series_seg_sharpe(
             end_idx = (
                 (g + 1) * group_size if g < segregate_num - 1 else len(sorted_factors)
             )
+            group_return_list = sorted_returns[start_idx:end_idx]
 
-            if start_idx >= len(sorted_factors):
-                continue
+            # 等权平均
+            group_return = np.mean(group_return_list)
+            group_sharpe = group_return / np.std(group_return_list)
+            group_returns[g].append(group_return)
+            group_sharpes[g].append(group_sharpe)
 
-            group_return = sorted_returns[start_idx:end_idx]
+    for g in range(segregate_num):
+        seg_sharpe[g] = np.mean(group_sharpes[g])
+        seg_return[g] = np.mean(group_returns[g])
 
-            # 简单等权平均，不考虑因子值作为权重
-            weighted_return = np.mean(group_return)
-            group_returns[g].append(weighted_return)
-    # 计算每个分组的Sharpe比率
-    group_sharpes = []
+    result = {"seg_sharpe": seg_sharpe, "seg_return": seg_return}
 
-    for g, returns_list in enumerate(group_returns):
-        if len(returns_list) > 1 and np.nansum(np.abs(returns_list)) > 0:
-            mean_return = np.nanmean(returns_list)
-            std_return = np.nanstd(returns_list)
-
-            if std_return > 0:
-                sharpe = mean_return / std_return
-            else:
-                sharpe = 0.0
-        else:
-            sharpe = 0.0
-
-        group_sharpes.append(sharpe)
-
-    return group_sharpes
-
-
-def calculate_time_series_seg_return(
-    factors: np.ndarray, returns: np.ndarray, segregate_num: int
-) -> list:
-    """
-    计算时序分组收益率
-
-    将每只股票的因子值分成segregate_num组，计算每组的收益率
-
-    Args:
-        factors: 因子值矩阵，形状为 [time_steps, stock_count]
-        returns: 收益率矩阵，形状为 [time_steps, stock_count]
-        segregate_num: 分组数量
-
-    Returns:
-        list: 每个分组的收益率列表
-    """
-    stock_count = factors.shape[1]
-    group_returns = [[] for _ in range(segregate_num)]  # 每个分组的收益率列表
-
-    # 对每只股票单独处理
-    for stock in range(stock_count):
-        # 获取单只股票的因子值和收益率序列
-        factor_values = factors[:, stock]
-        return_values = returns[:, stock]
-
-        # 过滤NaN值
-        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
-        valid_factors = factor_values[valid_mask]
-        valid_returns = return_values[valid_mask]
-
-        if len(valid_factors) < segregate_num * 2:  # 确保每组至少有2个样本
-            continue
-
-        # 按因子值大小排序
-        sorted_indices = np.argsort(valid_factors)
-        sorted_factors = valid_factors[sorted_indices]
-        sorted_returns = valid_returns[sorted_indices]
-
-        # 计算每组的大小
-        group_size = len(sorted_factors) // segregate_num
-        # 这里是每组平分数据量，比按照因子绝对值区分，避免极端值影响，效果更稳定
-
-        # 为每个分组计算平均收益率
-        for g in range(segregate_num):
-            start_idx = g * group_size
-            end_idx = (
-                (g + 1) * group_size if g < segregate_num - 1 else len(sorted_factors)
-            )
-
-            if start_idx >= len(sorted_factors):
-                continue
-
-            group_return = sorted_returns[start_idx:end_idx]
-
-            # 简单等权平均，不考虑因子值作为权重
-            weighted_return = np.mean(group_return)
-            group_returns[g].append(weighted_return)
-
-    return [np.nanmean(returns) for returns in group_returns]
+    return result
 
 
 def calculate_cross_sectional_sharpe(factors: np.ndarray, returns: np.ndarray) -> float:
@@ -640,41 +519,33 @@ def calculate_position(
     return positions
 
 
-def calculate_position_with_intercept(
-    X: np.ndarray, y: np.ndarray, X_pred: np.ndarray, threshold: float = 1e-8
-):
+def ols(X, y, fit_intercept=True, sample_weight=None):
     """
-    计算仓位
-
-    参数:
-        X: 特征矩阵
-        y: 目标变量
-        threshold: 阈值，低于该值的仓位设为0
-
-    返回:
-        position: 仓位数组
-        params: 模型参数（系数和截距）
+    普通最小二乘法（OLS）回归
+    :param X: 特征矩阵
+    :param y: 目标变量
+    :param sample_weight: 样本权重（可选）
+    :param fit_intercept: 是否拟合截距项
+    :return: 回归系数
     """
-    # # 构造设计矩阵（添加截距项）
-    ones = np.ones((len(X), 1))
-    X_design = np.hstack([ones, X])  # (n_samples, n_factors+1)
 
-    # 使用正规方程求解线性回归参数: β = (X'X)^(-1)X'y
-    XTX = X_design.T @ X_design
-    XTy = X_design.T @ y.reshape(-1, 1)
+    if fit_intercept:
+        # 如果需要截距项，则在 X 中添加一列全 1
+        ones = np.ones((X.shape[0], 1))
+        X_design = np.hstack([ones, X])
+    else:
+        X_design = X
 
-    # 检查矩阵是否可逆
-    # if np.linalg.det(XTX) == 0:
-    #     return np.zeros(X_pred.shape[0])  # 返回全0数组
-
-    beta = np.linalg.inv(XTX) @ XTy  # (n_factors+1, 1)
-    intercept = beta[0, 0]
-    coefficients = beta[1:, 0]
-
-    # 计算预测仓位
-    positions = intercept + X_pred @ coefficients
-    # 如果某行的所有因子值绝对值都小于阈值，则该行对应的仓位设为0
-    zero_mask = np.all(np.abs(X_pred) < threshold, axis=1)  # 检查每行
-    positions[zero_mask] = 0  # 将对应位置的仓位设为0
-
-    return positions, [coefficients, intercept]
+    # 加权最小二乘法求解 beta（含截距）
+    if sample_weight is not None:
+        # 如果有样本权重，则构造加权矩阵 W
+        W = np.diag(sample_weight)
+        # 使用加权最小二乘法公式
+        XTW = X_design.T @ W
+    else:
+        XTW = X_design.T
+    XTWX = XTW @ X_design
+    XTWy = XTW @ y.reshape(-1, 1)
+    # 最小二乘法解：(X^T W X)^(-1) X^T W y
+    beta = np.linalg.inv(XTWX) @ XTWy
+    return beta.flatten()

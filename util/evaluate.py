@@ -142,9 +142,283 @@ class PortfolioMetrics:
         return pd.DataFrame(pnl)
 
 
+def draw_seg_curve(
+    df_close: pd.DataFrame,
+    sig: pd.DataFrame,
+    fee=0.001,
+    if_draw=True,
+    from_dt="2021-01-01",
+    end_dt="2050-01-10",
+    default_shift=1,
+    plot_path="pnl_curve.png",
+    factor_name="none",
+    seg_num=5,
+    quantile_window=60 * 24 * 7,
+):
+    """
+    绘制分组收益曲线，正负信号分别按分位数分组展示。
+    每一列（标的）单独计算分位数，然后汇总每组的PnL。
+    """
+    # 筛选有效数据
+    df_sig = sig.copy()
+    d = df_sig.copy()
+    d.fillna(0, inplace=True)
+    d = d.abs().sum(axis=1)
+    d = d[d > 0]
+    if len(d) == 0:
+        raise ValueError("信号数据为空，无法计算收益。")
+
+    first_not_zero_dt = d.index.min()
+    df_sig = df_sig[df_sig.index >= first_not_zero_dt]
+    df_close = df_close[df_close.index >= first_not_zero_dt]
+
+    # 分离正负信号
+    pos_sig = df_sig.copy()
+    neg_sig = df_sig.copy()
+    pos_sig[pos_sig <= 0] = 0
+    neg_sig[neg_sig >= 0] = 0
+    print(f"正向信号数量: {pos_sig[pos_sig > 0].count().sum()}")
+    print(f"负向信号数量: {neg_sig[neg_sig < 0].count().sum()}")
+    # 计算收益率
+    df_rtn_1h = df_close.shift(-1) / df_close - 1
+    df_sig_delta = df_sig - df_sig.shift(1)
+    df_sig_delta = df_sig_delta.abs()
+
+    from_dt_parsed = pd.to_datetime(from_dt, utc=True)
+    end_dt_parsed = pd.to_datetime(end_dt, utc=True)
+
+    def calculate_group_pnl(signal_df, signal_name):
+        """为每一列单独计算分位数，然后汇总每组的PnL，使用PortfolioMetrics计算指标"""
+        if signal_df.abs().sum().sum() == 0:
+            return {}, {}
+
+        group_pnls = {}
+        group_metrics = {}
+
+        # 初始化每组的PnL累积
+        for i in range(seg_num):
+            group_pnls[f"{signal_name}_Group_{i+1}"] = pd.Series(
+                0.0, index=signal_df.index
+            )
+
+        # 存储每组的信号用于计算指标
+        group_signals = {}
+        for i in range(seg_num):
+            group_signals[f"{signal_name}_Group_{i+1}"] = pd.DataFrame(
+                0.0, index=signal_df.index, columns=signal_df.columns
+            )
+
+        # 计算分位数阈值
+        quantiles = np.linspace(0, 1, seg_num + 1)
+
+        # 为每一列（标的）单独处理
+        for col in signal_df.columns:
+            col_signal = signal_df[col].copy()
+
+            # 创建有效信号DataFrame（只保留非0值）
+            valid_signal_df = col_signal[col_signal.abs() > 1e-8]
+            if len(valid_signal_df) == 0:
+                continue
+
+            # 对有效信号的绝对值进行分位数计算
+            abs_valid_signal = valid_signal_df.abs()
+
+            for i in range(seg_num):
+                q_low = quantiles[i]
+                q_high = quantiles[i + 1]
+
+                # 计算有效信号的滚动分位数阈值
+                threshold_low = abs_valid_signal.rolling(
+                    window=quantile_window, min_periods=quantile_window // 4
+                ).quantile(q_low)
+                threshold_high = abs_valid_signal.rolling(
+                    window=quantile_window, min_periods=quantile_window // 4
+                ).quantile(q_high)
+
+                # 将阈值扩展到原始信号的时间索引上
+                threshold_low_full = threshold_low.reindex(
+                    col_signal.index, method="ffill"
+                )
+                threshold_high_full = threshold_high.reindex(
+                    col_signal.index, method="ffill"
+                )
+
+                # 创建该分组的信号掩码（只针对有效信号进行分组）
+                abs_signal = col_signal.abs()
+                if i == 0:  # 第一组包含下边界
+                    mask = (
+                        (abs_signal >= threshold_low_full)
+                        & (abs_signal <= threshold_high_full)
+                        & (abs_signal > 1e-8)
+                    )
+                else:
+                    mask = (
+                        (abs_signal > threshold_low_full)
+                        & (abs_signal <= threshold_high_full)
+                        & (abs_signal > 1e-8)
+                    )
+
+                # 创建该列在该组的信号
+                group_col_signal = col_signal.copy()
+                group_col_signal[~mask] = 0
+
+                if group_col_signal.abs().sum() == 0:
+                    continue
+
+                # 存储该组的信号
+                group_signals[f"{signal_name}_Group_{i+1}"][col] = group_col_signal
+
+                # 计算该列在该组的PnL
+                col_rtn = df_rtn_1h[col] * group_col_signal.shift(default_shift)
+                col_turnover = (
+                    group_col_signal - group_col_signal.shift(1)
+                ).abs() * fee
+                col_pnl = col_rtn - col_turnover
+
+                # 筛选时间范围
+                col_pnl_filtered = col_pnl[
+                    (col_pnl.index > from_dt_parsed) & (col_pnl.index < end_dt_parsed)
+                ]
+                col_pnl_filtered.fillna(0, inplace=True)
+
+                # 累加到该组的总PnL中
+                group_pnls[f"{signal_name}_Group_{i+1}"] = group_pnls[
+                    f"{signal_name}_Group_{i+1}"
+                ].add(col_pnl_filtered, fill_value=0)
+
+        # 使用PortfolioMetrics计算每组的指标
+        for i in range(seg_num):
+            group_name = f"{signal_name}_Group_{i+1}"
+            pnl = group_pnls[group_name]
+            group_sig = group_signals[group_name]
+
+            # 筛选时间范围的信号
+            group_sig_filtered = group_sig[
+                (group_sig.index > from_dt_parsed) & (group_sig.index < end_dt_parsed)
+            ]
+
+            try:
+                # 使用PortfolioMetrics计算指标
+                port = PortfolioMetrics(sig=group_sig_filtered, pnl=pd.DataFrame(pnl))
+                port.calculate_sharpe_ratio()
+                port.calculate_BPs_return()
+                # 获取计算的指标
+                sharpe = port.metrics.get("Sharpe Ratio", 0)
+                bps_return = port.metrics.get("BPs Return", 0)
+                # 转换为累计PnL用于绘图
+                group_pnls[group_name] = pnl.cumsum()
+                group_metrics[group_name] = {
+                    "sharpe": sharpe,
+                    "bps_return": bps_return,
+                }
+            except Exception as e:
+                print(f"Error calculating metrics for {group_name}: {e}")
+                # 如果PortfolioMetrics计算失败，从结果中移除该组
+                del group_pnls[group_name]
+
+        return group_pnls, group_metrics
+
+    # 计算正向信号各组的PnL
+    pos_pnls, pos_metrics = calculate_group_pnl(pos_sig, "Positive")
+
+    # 计算负向信号各组的PnL
+    neg_pnls, neg_metrics = calculate_group_pnl(neg_sig, "Negative")
+
+    if if_draw and (pos_pnls or neg_pnls):
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(16, 12))
+
+        # 颜色映射
+        colors = plt.cm.Set1(np.linspace(0, 1, seg_num))
+
+        # 上图：正向信号分组收益
+        if pos_pnls:
+            for i, (group_name, cum_pnl) in enumerate(pos_pnls.items()):
+                metrics = pos_metrics[group_name]
+                label = f"{group_name} (Sharpe: {metrics['sharpe']:.2f}, BPs: {metrics['bps_return']:.2f})"
+                ax1.plot(
+                    cum_pnl, color=colors[i % len(colors)], label=label, linewidth=2
+                )
+
+            ax1.set_title(
+                f"Positive Signals Grouped PnL - Factor: {factor_name}",
+                fontsize=14,
+                fontweight="bold",
+            )
+            ax1.set_ylabel("Cumulative PnL", fontsize=12)
+            ax1.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
+            ax1.grid(True, alpha=0.3)
+        else:
+            ax1.text(
+                0.5,
+                0.5,
+                "No Positive Signals",
+                transform=ax1.transAxes,
+                ha="center",
+                va="center",
+                fontsize=16,
+                color="gray",
+            )
+            ax1.set_title(
+                f"Positive Signals Grouped PnL - Factor: {factor_name}",
+                fontsize=14,
+                fontweight="bold",
+            )
+
+        # 下图：负向信号分组收益
+        if neg_pnls:
+            for i, (group_name, cum_pnl) in enumerate(neg_pnls.items()):
+                metrics = neg_metrics[group_name]
+                label = f"{group_name} (Sharpe: {metrics['sharpe']:.2f}, BPs: {metrics['bps_return']:.2f})"
+                ax2.plot(
+                    cum_pnl,
+                    color=colors[i % len(colors)],
+                    label=label,
+                    linewidth=2,
+                    linestyle="--",
+                )
+
+            ax2.set_title(
+                "Negative Signals Grouped PnL", fontsize=14, fontweight="bold"
+            )
+            ax2.set_ylabel("Cumulative PnL", fontsize=12)
+            ax2.set_xlabel("Time", fontsize=12)
+            ax2.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
+            ax2.grid(True, alpha=0.3)
+        else:
+            ax2.text(
+                0.5,
+                0.5,
+                "No Negative Signals",
+                transform=ax2.transAxes,
+                ha="center",
+                va="center",
+                fontsize=16,
+                color="gray",
+            )
+            ax2.set_title(
+                "Negative Signals Grouped PnL", fontsize=14, fontweight="bold"
+            )
+            ax2.set_xlabel("Time", fontsize=12)
+
+        plt.tight_layout()
+        plt.savefig(plot_path, dpi=300, bbox_inches="tight")
+
+    # 返回结果
+    result = {
+        "positive_groups": pos_metrics,
+        "negative_groups": neg_metrics,
+        "positive_pnls": pos_pnls,
+        "negative_pnls": neg_pnls,
+        "total_positive_signals": pos_sig[pos_sig > 0].count().sum(),
+        "total_negative_signals": neg_sig[neg_sig < 0].count().sum(),
+    }
+
+    return result
+
+
 def draw_curve(
-    df_close,
-    sig,
+    df_close: pd.DataFrame,
+    sig: pd.DataFrame,
     fee=0.001,
     if_draw=True,
     from_dt="2021-01-01",
@@ -179,6 +453,7 @@ def draw_curve(
     df_rtn_1h = df_close.shift(-1) / df_close - 1
     df_sig_delta = df_sig - df_sig.shift(1)
     df_sig_delta = df_sig_delta.abs()
+    # 计算上一根k线的收益率,上一信号* 收益率 - 下一轮新的交易的手续费
     df_rtn_sig = (
         df_rtn_1h[df_sig.columns] * df_sig.shift(default_shift) - df_sig_delta * fee
     )
