@@ -1,12 +1,13 @@
-# diskdir = "/home/yin/data"
-diskdir = "/mnt/nas/yinqiang"
+diskdir = "/home/yin/data"
+# diskdir = "/mnt/nas/yinqiang"
 datadir = f"{diskdir}/crypto_data"
 
-# repositorydir = "/home/yin/code/agent/factor_tree_server"
-repositorydir = "/home/yinqiang/code/factor_tree_server"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/home/yinqiang/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"
+outputdir = f"{repositorydir}/output"
 # cachedir = f"{repositorydir}/.cache"
 
 # ----------------------------------------------------------------------
@@ -20,12 +21,9 @@ normalized_features_file_path = (
 )
 
 # normalized_features_file_path = f"{repositorydir}/features/single_feature.csv"
-gen_normalized_features_file_path = (
-    f"{repositorydir}/features/gen_normalized_features.csv"
-)
+
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
-# feature_file_path = f"{repositorydir}/features/features.csv"
 
 featuresdir = f"{repositorydir}/features"
 feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
@@ -35,17 +33,8 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 # windows wsl
 # proxy_url = "http://172.29.80.1:7890"
 # proxy_url = "http://172.19.144.1:7890"
-
 # ubuntu
 proxy_url = "http://127.0.0.1:7890"
-
-prompt = "目前的市场是加密货币合约k线数据,输入的基本字段有ohlcv\n"
-"表达式中只能包含\n"
-"1.基础字段：@open,@high,@low,@close,@volume\n"
-"2.回测框架支持的算子函数: 如ts_mean,sign,power2\n"
-"3.常数算子:如#0.001\n"
-"\n"
-
 
 # TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
 # 不要随意变，现在因子都是默认symbols不变的
@@ -89,8 +78,6 @@ symbol_weights = {
 }
 
 
-plot_output_dir = f"{repositorydir}/plots"
-
 market = "binance"  # 交易所
 market_type = "futures"  # 交易类型,futures或者spot
 
@@ -98,9 +85,21 @@ market_type = "futures"  # 交易类型,futures或者spot
 timeserise_ic = True
 rank_ic = False  # 是否采用RankIC
 
-expression = "ts_rsi(@close,14)"
-# expression = "ts_zscore(divide(subtract(ts_ema(@close,8),ts_ema(@close,30)),ts_std(@close,30)),10000)"
-# expression = "ts_rsi(@close,30)"
+# 因子组合回看窗口大小
+windows = [
+    1,  # 1分钟
+    5,  # 5分钟
+    10,  # 10分钟
+    20,  # 20分钟
+    30,  # 30分钟
+    60,  # 1小时
+    240,  # 4小时
+    1440,  # 一天
+    1440 * 7,  # 一周
+    1440 * 30,  # 一个月
+]
+
+expression = "ts_rsi(@close,10)"
 reason = "test"
 
 # 标准化时回看窗口大小
@@ -119,11 +118,11 @@ end_date = "20250501"  # End date
 start_month = "202301"  #
 end_month = "202507"  #
 
-factor_start_month = "202107"  # Start date
-factor_end_month = "202506"  # End date
+factor_start_month = "202301"  # Start date
+factor_end_month = "202401"  # End date
 
 # 最大线程数
-max_workers = 5
+max_workers = 12
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -226,16 +225,13 @@ model_feature_path = normalized_features_file_path
 transaction_cost = 0.0002  # Transaction cost
 
 # 模型设计
-
 # 分类Label特征选取
 # Label信号的最低收益率限制
 min_return = 0.01
 min_returns = [0.01]  # 最低收益率限制列表
 # Label信号发出到最大收益期间，允许的最大亏损限制
 max_loss = 0.01
-
 binary_direction = "bull"  # 单向预测的label方向
-
 # 回归:label就是30分钟收益率
 
 

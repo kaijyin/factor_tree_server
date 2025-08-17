@@ -1,6 +1,72 @@
 import pandas as pd
-from datetime import datetime
+import numpy as np
+import datetime as dt
 import os
+
+
+# 转化为可以dump为json字符串的格式
+def serialize_for_json(obj, decimals=4):
+    if isinstance(obj, pd.DataFrame):
+        return obj.round(decimals).to_dict()
+    elif isinstance(obj, pd.Series):
+        return obj.round(decimals).to_list()
+    elif isinstance(obj, np.ndarray):
+        return np.round(obj, decimals).tolist()
+    elif isinstance(obj, pd.Timestamp):
+        return obj.isoformat()
+    elif isinstance(obj, (np.int64, np.int32)):
+        return int(obj)
+    elif isinstance(obj, (np.float64, np.float32, float)):
+        return round(float(obj), decimals)
+    elif isinstance(obj, dict):
+        return {k: serialize_for_json(v, decimals) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [serialize_for_json(v, decimals) for v in obj]
+    else:
+        return obj
+
+
+def trades_loss_ratio(df: pd.DataFrame) -> float:
+    df["id_diff"] = df["id"].diff().fillna(1).astype(int)
+    trade_loss = 0
+    not_equal_df = df[~df["id_diff"].eq(1)]
+    trade_loss += not_equal_df["id_diff"].sum() - len(not_equal_df)
+    loss_ratio = trade_loss / len(df) if len(df) > 0 else 0
+    return loss_ratio
+
+
+def create_complete_time_index(
+    start_month: str, end_month: str, frequency: str
+) -> pd.DatetimeIndex:
+    """创建完整的时间索引，覆盖指定时间范围内的所有周期"""
+    FREQUENCY_MAP = {
+        "1m": "1min",
+        "5m": "5min",
+        "15m": "15min",
+        "30m": "30min",
+        "1h": "1H",
+        "4h": "4H",
+        "1d": "1D",
+    }
+    if frequency not in FREQUENCY_MAP:
+        raise ValueError(
+            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
+        )
+    start_time = pd.to_datetime(f"{start_month}01", format="%Y%m%d", utc=True)
+    end_time = pd.to_datetime(
+        f"{end_month}01", format="%Y%m%d", utc=True
+    ) + pd.DateOffset(months=1)
+
+    # 生成完整的时间索引
+    complete_index = pd.date_range(
+        start=start_time,
+        end=end_time,
+        freq=FREQUENCY_MAP[frequency],
+        tz=start_time.tz,
+        inclusive="left",
+    )
+
+    return complete_index
 
 
 def get_month_range(start_month: str, end_month: str):
@@ -14,8 +80,8 @@ def get_month_range(start_month: str, end_month: str):
     Returns:
         list: 包含所有月份的列表
     """
-    start = datetime.strptime(start_month, "%Y%m")
-    end = datetime.strptime(end_month, "%Y%m")
+    start = dt.datetime.strptime(start_month, "%Y%m")
+    end = dt.datetime.strptime(end_month, "%Y%m")
     months = pd.date_range(start=start, end=end, freq="MS").strftime("%Y%m").tolist()
     return months
 
@@ -30,7 +96,7 @@ def get_previous_month(month: str) -> str:
     Returns:
         str: 前一个月份（格式：YYYYMM）
     """
-    date = datetime.strptime(month, "%Y%m")
+    date = dt.datetime.strptime(month, "%Y%m")
     previous_date = date - pd.DateOffset(months=1)
     return previous_date.strftime("%Y%m")
 

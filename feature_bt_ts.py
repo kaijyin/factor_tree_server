@@ -1,23 +1,202 @@
-
 import numpy as np
 import pandas as pd
-import config
 import logging
 import os
 import json
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import factor_tree_py as ft
 
+from util.evaluate import draw_curve, PortfolioMetrics
+from util.math import calculate_position_with_intercept, calculate_position
+from util.helper import serialize_for_json
 
-from performance_eval import draw_curve, PortfolioMetrics
-from math_helper import calculate_position_with_intercept, calculate_position
 from load_data.trades_field_loader import get_trade_field_by_month
+
+import config
 
 # 配置日志
 logger = logging.getLogger(__name__)
 
 
-def caculate_ic_ir_sharpe(
+def evaluate_symbol_metrics(
+    expression: str,
+    symbol: str,
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    ret_frequency: str,
+    input_columns: list[str],
+    if_draw: bool = True,
+    output_dir: str = config.outputdir,
+):
+    """评估单个交易对的因子表达式性能
+    Args:
+        expression: 因子表达式
+        symbol: 交易对
+        start_month: 起始月份
+        end_month: 结束月份
+        frequency: 数据频率
+        ret_frequency: 回测频率
+        input_columns: 输入特征列
+        if_draw: 是否绘制图表
+        output_dir: 输出目录
+    """
+    # 能否一个因子同时测多个预测周期
+    ret_step = int(
+        pd.Timedelta(ret_frequency).total_seconds()
+        / pd.Timedelta(frequency).total_seconds()
+    )
+    df = get_trade_field_by_month(
+        symbol=symbol,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        columns=(
+            input_columns + ["close"] if "close" not in input_columns else input_columns
+        ),
+    )
+    df.ffill(inplace=True)
+    init_args = ft.InitArgs(1)
+    factor_tree = ft.FactorTree(init_args)
+    factor_tree.create_tree(expression)
+    factors = []
+    for timestamp, row in df.iterrows():
+        data = {col: np.array([row[col]], dtype=np.float64) for col in input_columns}
+        factor_value = factor_tree.update(data)
+        factors.append(factor_value[0])
+    factor_df = pd.DataFrame({symbol: factors}, index=df.index)
+    return_df = df["close"].shift(-ret_step) / df["close"] - 1
+    factor_df.fillna(0, inplace=True)
+    return_df.fillna(0, inplace=True)
+
+    window = 60 * 24 * 7 * 2  # 回看窗口大小
+    # 取一个月比取三个月收益明显更好,能更快监控到趋势的变化
+    # 取一周收益更多，但是波动更大，两周或许是一个综合的窗口
+    predicate_window = 60 * 24  # 预测窗口大小
+    # 取60非常垃圾，直接负收益，因为太收短期波动影响了
+    # 取24小时收益更好，12小时其次，48小时其次
+    gap = ret_step
+    all_positions = []  # 存储所有预测的仓位
+    all_timestamps = []  # 存储对应的时间戳
+    coefs = []
+    # 问题，能否对越近的时间权重更大
+    for i in range(0, len(factor_df) - window - predicate_window + 1, predicate_window):
+        X = factor_df.iloc[i : i + window - gap].values
+        y = return_df.iloc[i : i + window - gap].values
+
+        # 预测窗口数据
+        X_pred = factor_df.iloc[i + window : i + window + predicate_window].values
+        pred_timestamps = factor_df.iloc[
+            i + window : i + window + predicate_window
+        ].index
+
+        positions, [coef, intercept] = calculate_position_with_intercept(X, y, X_pred)
+        # # 存储结果
+        coefs.append([coef, intercept])
+        all_positions.extend(positions)
+        all_timestamps.extend(pred_timestamps)
+
+    # import matplotlib.pyplot as plt
+
+    # symbol_name = symbol.replace("/", "_")  # 替换斜杠以适应文件名
+    # 绘制coefficients变化图
+    # coefs_df = pd.DataFrame(coefs, columns=["coef", "intercept"])
+    # coefs_df.index = all_timestamps[: len(coefs_df)]
+    # coefs_df.plot(title=f"Coefficients for {symbol}", figsize=(12, 6))
+    # plt.savefig(f"coefficients_{symbol_name}.png")
+    # plt.close()
+    # logger.info(f"平均系数: {coefs_df['coef'].mean()}")
+
+    sig_df = pd.DataFrame({"timestamp": all_timestamps, symbol: all_positions})
+    sig_df.set_index("timestamp", inplace=True)
+
+    # 对仓位进行标准化处理
+    # 这个取一周还是一个月，对整体收益曲线影响不大
+    # 取一周比一个月sharpe更好
+    sig_df = sig_df / sig_df.abs().rolling(60 * 24 * 7).max()
+
+    sig_df = sig_df.reindex(df.index, fill_value=0)
+    df_close = pd.DataFrame({symbol: df["close"]})
+    # print(df_close.info())
+
+    def mean_method(x):
+        # 缩小alpha确实可以提高bp，但收益下降
+        return x.ewm(alpha=0.05, adjust=False).mean().fillna(0)
+        # return x
+        # return x.rolling(ret_step).mean().fillna(0)
+
+    mean_sig = mean_method(sig_df)
+    result = {}
+    result["signal"] = mean_sig[symbol]
+    result["close"] = df_close[symbol]
+    fee = 0.00
+
+    sig_res = draw_curve(
+        df_close=df_close,
+        sig=mean_sig,
+        fee=fee,
+        if_draw=if_draw,
+        default_shift=1,
+        plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
+        factor_name=expression,
+    )
+    result["pnl"] = sig_res["pnl"]
+    result["metrics"] = sig_res["metrics"]
+
+    # 降低换手率：缩短交易频率,
+    # 降低exposure: 仓位-之前的仓位的滚动mean
+    print(f"{symbol}:")
+    for key, value in sig_res["metrics"].items():
+        if isinstance(value, (int, float)):
+            print(f"{key}: {value:.4f}")
+        else:
+            print(f"{key}: {value}")
+    # pos_sig = sig_df.copy()
+    # neg_sig = sig_df.copy()
+    # print(f"正向信号数量: {pos_sig[pos_sig > 0].count().sum()}")
+    # print(f"负向信号数量: {neg_sig[neg_sig < 0].count().sum()}")
+    # pos_sig[pos_sig <= 0] = 0
+    # neg_sig[neg_sig >= 0] = 0
+    # mean_pos_sig = mean_method(pos_sig)
+    # mean_neg_sig = mean_method(neg_sig)
+
+    # 正向信号回测
+    # pnl_pos = draw_curve(
+    #     df_close=df_close,
+    #     sig=mean_pos_sig,
+    #     fee=fee,
+    #     if_draw=True,
+    #     from_dt="2021-01-01",
+    #     default_shift=1,
+    #     plot_path=f"pnl_curve_pos_{symbol_name}.png",  # 保存正向信号的图表
+    # )
+
+    # plt.show()
+    # # 负向信号回测
+    # pnl_neg = draw_curve(
+    #     df_close=df_close,
+    #     sig=mean_neg_sig,
+    #     fee=fee,
+    #     if_draw=True,
+    #     from_dt="2021-01-01",
+    #     default_shift=1,
+    #     plot_path=f"pnl_curve_neg_{symbol_name}.png",  # 保存负向信号的图表
+    # )
+
+    # # 计算并展示正/负信号的各项指标
+    # P_pos = PortfolioMetrics(mean_pos_sig, pnl_pos)
+    # P_pos.calculate_all_metrics()
+    # print("正向信号回测指标：", P_pos.metrics)
+
+    # P_neg = PortfolioMetrics(mean_neg_sig, pnl_neg)
+    # P_neg.calculate_all_metrics()
+    # print("负向信号回测指标：", P_neg.metrics)
+
+    return result
+
+
+def evaluate_factor(
     symbols: list[str],
     expression: str,
     reason: str,
@@ -25,11 +204,10 @@ def caculate_ic_ir_sharpe(
     end_month: str,
     frequency: str,
     ret_frequency: str,
-    interval_months: int = 1,
     idx: int = 0,
 ):
     """
-    按照 interval_days 分段回测，计算 IC、IR 和 Sharpe 比率。
+    按照 interval_days 分段回测，计算 Sharpe 比率。
 
     参数:
         symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
@@ -43,7 +221,7 @@ def caculate_ic_ir_sharpe(
     logger.info(f"Testing performance of expression: {expression}")
     logger.info(f"Reason: {reason}")
     logger.info(
-        f"Start month: {start_month}, End month: {end_month}, frequency: {frequency}, ret_frequency: {ret_frequency}, interval_months: {interval_months}"
+        f"Start month: {start_month}, End month: {end_month}, frequency: {frequency}, ret_frequency: {ret_frequency}"
     )
     logger.info(f"Backtesting symbols: {symbols}")
 
@@ -76,176 +254,37 @@ def caculate_ic_ir_sharpe(
         expression = f"ts_zscore({expression},{config.normalize_window})"
         is_normalized = True
 
-    # 计算收益率的时间步长
-    ret_step = int(
-        pd.Timedelta(ret_frequency).total_seconds()
-        / pd.Timedelta(frequency).total_seconds()
-    )
+    base_output_dir = config.outputdir + "/feature_bt_ts"
+    os.makedirs(base_output_dir, exist_ok=True)
 
     # 单独读取每个 interval 的数据
     signals = {}
     closes = {}
-    for symbol in symbols:
-        df = get_trade_field_by_month(
-            symbol=symbol,
-            start_month=start_month,
-            end_month=end_month,
-            frequency=frequency,
-            columns=(
-                input_columes + ["close"]
-                if "close" not in input_columes
-                else input_columes
-            ),
-        )
-        # logger.info(
-        #     f"Loaded data for {symbol} with shape: {df.shape},length: {len(df)}"
-        # )
-        init_args = ft.InitArgs(1)
-        factor_tree = ft.FactorTree(init_args)
-        factor_tree.create_tree(expression)
-        factors = []
-        for i, (timestamp, row) in enumerate(df.iterrows()):
-            data = {
-                col: np.array([row[col]], dtype=np.float64) for col in input_columes
-            }
-            factor_value = factor_tree.update(data)
-            factors.append(factor_value[0])
-        factor_df = pd.DataFrame({symbol: factors}, index=df.index)
-        return_df = df["close"].pct_change(ret_step).shift(-ret_step)
-        factor_df.fillna(0, inplace=True)
-        return_df.fillna(0, inplace=True)
-
-        window = 60 * 24 * 7 * 2  # 回看窗口大小
-        # 取一个月比取三个月收益明显更好,能更快监控到趋势的变化
-        # 取一周收益更多，但是波动更大，两周或许是一个综合的窗口
-        predicate_window = 60 * 24  # 预测窗口大小
-        # 取60非常垃圾，直接负收益，因为太收短期波动影响了
-        # 取24小时收益更好，12小时其次，48小时其次
-        gap = ret_step
-        all_positions = []  # 存储所有预测的仓位
-        all_timestamps = []  # 存储对应的时间戳
-        coefs = []
-        # 问题，能否对越近的时间权重更大
-        for i in range(
-            0, len(factor_df) - window - predicate_window + 1, predicate_window
-        ):
-            X = factor_df.iloc[i : i + window - gap].values
-            y = return_df.iloc[i : i + window - gap].values
-
-            # 预测窗口数据
-            X_pred = factor_df.iloc[i + window : i + window + predicate_window].values
-            pred_timestamps = factor_df.iloc[
-                i + window : i + window + predicate_window
-            ].index
-
-            positions, [coef, intercept] = calculate_position_with_intercept(
-                X, y, X_pred
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
+        futures = []
+        for symbol in symbols:
+            futures.append(
+                executor.submit(
+                    evaluate_symbol_metrics,
+                    expression=expression,
+                    symbol=symbol,
+                    start_month=start_month,
+                    end_month=end_month,
+                    frequency=frequency,
+                    ret_frequency=ret_frequency,
+                    input_columns=input_columes,
+                    if_draw=True,
+                    output_dir=base_output_dir,
+                )
             )
-            # # 存储结果
-            coefs.append([coef, intercept])
-            all_positions.extend(positions)
-            all_timestamps.extend(pred_timestamps)
-
-        # import matplotlib.pyplot as plt
-
-        # symbol_name = symbol.replace("/", "_")  # 替换斜杠以适应文件名
-        # 绘制coefficients变化图
-        # coefs_df = pd.DataFrame(coefs, columns=["coef", "intercept"])
-        # coefs_df.index = all_timestamps[: len(coefs_df)]
-        # coefs_df.plot(title=f"Coefficients for {symbol}", figsize=(12, 6))
-        # plt.savefig(f"coefficients_{symbol_name}.png")
-        # plt.close()
-        # logger.info(f"平均系数: {coefs_df['coef'].mean()}")
-
-        sig_df = pd.DataFrame({"timestamp": all_timestamps, symbol: all_positions})
-        sig_df.set_index("timestamp", inplace=True)
-
-        # 对仓位进行标准化处理
-        # 这个取一周还是一个月，对整体收益曲线影响不大
-        # 取一周比一个月sharpe更好
-        sig_df = sig_df / sig_df.abs().rolling(60 * 24 * 7).max()
-
-        sig_df = sig_df.reindex(df.index, fill_value=0)
-        df_close = pd.DataFrame({symbol: df["close"]})
-        # print(df_close.info())
-
-        def mean_method(x):
-            # 缩小alpha确实可以提高bp，但收益下降
-            return x.ewm(alpha=0.05, adjust=False).mean().fillna(0)
-            # return x
-            # return x.rolling(ret_step).mean().fillna(0)
-
-        mean_sig = mean_method(sig_df)
-        signals[symbol] = mean_sig[symbol]
-        closes[symbol] = df_close[symbol]
-        fee = 0.00
-
-        # 每ret_step个时间单位计算一次pnl
-        # 缩小sig的频率为ret_step
-        # mean_sig = mean_sig.iloc[::10].copy()
-        # df_close = df_close.iloc[::10].copy()
-
-        # pnl = draw_curve(
-        #     df_close=df_close,
-        #     sig=mean_sig,
-        #     fee=fee,
-        #     if_draw=True,
-        #     from_dt="2021-01-01",
-        #     default_shift=1,
-        #     plot_path=f"pnl_curve_{symbol_name}.png",  # 保存每个品种的图表
-        # )
-        # 计算详细的策略指标
-        # P1 = PortfolioMetrics(mean_sig, pnl)
-        # P1.calculate_all_metrics()
-
-        # 降低换手率：缩短交易频率,
-        # 降低exposure: 仓位-之前的仓位的滚动mean
-        # print(f"{symbol_name}:")
-        # for key, value in P1.metrics.items():
-        #     if isinstance(value, (int, float)):
-        #         print(f"{key}: {value:.4f}")
-        #     else:
-        #         print(f"{key}: {value}")
-        # pos_sig = sig_df.copy()
-        # neg_sig = sig_df.copy()
-        # print(f"正向信号数量: {pos_sig[pos_sig > 0].count().sum()}")
-        # print(f"负向信号数量: {neg_sig[neg_sig < 0].count().sum()}")
-        # pos_sig[pos_sig <= 0] = 0
-        # neg_sig[neg_sig >= 0] = 0
-        # mean_pos_sig = mean_method(pos_sig)
-        # mean_neg_sig = mean_method(neg_sig)
-
-        # 正向信号回测
-        # pnl_pos = draw_curve(
-        #     df_close=df_close,
-        #     sig=mean_pos_sig,
-        #     fee=fee,
-        #     if_draw=True,
-        #     from_dt="2021-01-01",
-        #     default_shift=1,
-        #     plot_path=f"pnl_curve_pos_{symbol_name}.png",  # 保存正向信号的图表
-        # )
-
-        # plt.show()
-        # # 负向信号回测
-        # pnl_neg = draw_curve(
-        #     df_close=df_close,
-        #     sig=mean_neg_sig,
-        #     fee=fee,
-        #     if_draw=True,
-        #     from_dt="2021-01-01",
-        #     default_shift=1,
-        #     plot_path=f"pnl_curve_neg_{symbol_name}.png",  # 保存负向信号的图表
-        # )
-
-        # # 计算并展示正/负信号的各项指标
-        # P_pos = PortfolioMetrics(mean_pos_sig, pnl_pos)
-        # P_pos.calculate_all_metrics()
-        # print("正向信号回测指标：", P_pos.metrics)
-
-        # P_neg = PortfolioMetrics(mean_neg_sig, pnl_neg)
-        # P_neg.calculate_all_metrics()
-        # print("负向信号回测指标：", P_neg.metrics)
+        for future in as_completed(futures):
+            try:
+                result = future.result()
+                signals[symbol] = result["signal"]
+                closes[symbol] = result["close"]
+            except Exception as e:
+                logger.error(f"Error processing symbol {symbol}: {e}")
+                ret_msg += f"Error processing symbol {symbol}: {e}. "
 
     # 检查所有signals的索引是否一致
     # for symbol, sig in signals.items():
@@ -262,73 +301,46 @@ def caculate_ic_ir_sharpe(
     closes_df.fillna(0, inplace=True)
 
     fee = 0
-    os.mkdir(f"output/{idx}") if not os.path.exists(f"output/{idx}") else None
-    pnl = draw_curve(
+    res = draw_curve(
         df_close=closes_df,
         sig=signals_df,
         fee=fee,
         if_draw=True,
-        from_dt="2021-01-01",
-        default_shift=1,
-        plot_path=f"output/{idx}/pnl_curve_all.png",  # 保存所有品种的图表
+        plot_path=f"{base_output_dir}/pnl_curve_all.png",  # 保存所有品种的图表
         factor_name=expression,
     )
+    metric = res["metrics"]
     # 计算详细的策略指标
-    P_all = PortfolioMetrics(signals_df, pnl)
-    P_all.calculate_all_metrics()
-    metric = P_all.metrics.copy()
-
     for key, value in metric.items():
-        logger.info(f"{key}: {value}")
+        if isinstance(value, (float)):
+            print(f"{key}: {value:.4f}")
+        else:
+            print(f"{key}: {value}")
 
-    metric["expression"] = expression
+    metric["args"] = {
+        "symbols": symbols,
+        "start_month": start_month,
+        "end_month": end_month,
+        "expression": expression,
+        "reason": reason,
+        "frequency": frequency,
+        "ret_frequency": ret_frequency,
+    }
 
-    metric_df = pd.DataFrame([[metric]])
-    metric_df.to_csv(f"output/{idx}/metrics.csv", index=False)
+    metric = serialize_for_json(metric, decimals=4)
+    # 保存到 JSON 文件
+    with open(f"{base_output_dir}/{idx}_grid_search_results.json", "w") as f:
+        json.dump(metric, f, indent=4, ensure_ascii=False)
 
 
 if __name__ == "__main__":
 
-    df = pd.read_csv(
-        config.normalized_features_file_path,
+    evaluate_factor(
+        symbols=config.symbols,
+        expression=config.expression,
+        reason=config.reason,
+        start_month=config.factor_start_month,
+        end_month=config.factor_end_month,
+        frequency=config.frequency,
+        ret_frequency=config.ret_frequency,
     )
-
-    sharpe_ratios = {}
-    os.mkdir("output") if not os.path.exists("output") else None
-    pre_exp = "ts_zscore(divide(subtract(@close,ts_max(@high,60)),add(ts_std(@close,60),0.001)),10000)"
-    new_exp = "ts_zscore(divide(subtract(@close,ts_min(@low,40)),multiply(ts_std(@close,40),add(ts_rank(@volume,10),0.5))),10000)"
-    find = False
-    idx = 0
-    for expression, reason in zip(df["expression"], df["reason"]):
-        if not find and expression != pre_exp:
-            continue
-        find = True
-        logger.info(f"Testing expression: {expression}, reason: {reason}")
-        idx += 1
-        # 计算每个因子的IC、IR和Sharpe比率
-        # sharpe_ratio = 0
-        caculate_ic_ir_sharpe(
-            symbols=config.symbols,
-            expression=expression,
-            reason=reason,
-            start_month=config.factor_start_month,
-            end_month=config.factor_end_month,
-            frequency=config.frequency,
-            ret_frequency=config.ret_frequency,
-            interval_months=config.bt_interval_months,
-            idx=idx,
-        )
-
-    # df = pd.DataFrame(sharpe_ratios.items(), columns=["expression", "sharpe_ratio"])
-    # df.to_csv("sharpe_ratios.csv", index=False)
-
-    # caculate_ic_ir_sharpe(
-    #     symbols=config.symbols,
-    #     expression=config.expression,
-    #     reason=config.reason,
-    #     start_month=config.factor_start_month,
-    #     end_month=config.factor_end_month,
-    #     frequency=config.frequency,
-    #     ret_frequency=config.ret_frequency,
-    #     interval_months=config.bt_interval_months,
-    # )

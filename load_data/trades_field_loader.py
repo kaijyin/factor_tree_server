@@ -7,7 +7,7 @@ import pandas as pd
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from util.helper import get_month_range
+from util.helper import get_month_range, create_complete_time_index
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ def get_trade_field_by_month(
     start_month: str,
     end_month: str,
     frequency: str,
-    columns: list[str]= None,
+    columns: list[str] = None,
 ) -> pd.DataFrame:
     """
     读取按月聚合的 trade fields 数据，并按时间拼接返回。
@@ -66,12 +66,20 @@ def get_trade_field_by_month(
 
     result = pd.concat(parts, axis=0)
 
+    full_index = create_complete_time_index(
+        start_month=start_month, end_month=end_month, frequency=frequency
+    )
     if not result.index.is_monotonic_increasing:
-        logger.error("时间戳列不是递增的，可能存在数据问题。")
         raise ValueError("时间戳列不是递增的，可能存在数据问题。")
 
+    if not result.index.equals(full_index):
+        logger.warning(
+            f"数据时间索引不完整: {len(result)}，期望: {len(full_index)}替换为完整索引"
+        )
+        result = result.reindex(full_index)
+
     logger.info(
-        f"成功加载 {symbol} 的 trade fields 数据 ({frequency}), 共 {len(result)} 行, 列: {list(result.columns)}"
+        f"成功加载 {symbol} 的 trade fields 数据 ({frequency}), 从 {start_month} 到 {end_month} 共 {len(result)} 行, 列: {list(result.columns)}"
     )
     return result
 
@@ -148,7 +156,7 @@ if __name__ == "__main__":
         start_month=start_month,
         end_month=end_month,
         frequency=frequency,
-        columns=["vwap","twap"],
+        columns=["vwap", "twap"],
     )
     print(f"多品种数据形状: {multi_df.shape}")
     print(multi_df.head())

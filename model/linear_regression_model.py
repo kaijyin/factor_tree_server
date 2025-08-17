@@ -27,7 +27,7 @@ from sklearn.metrics import (
     mean_squared_error,
     r2_score,
 )
-from util.performance_eval import draw_curve, PortfolioMetrics
+from util.evaluate import draw_curve, PortfolioMetrics
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -131,7 +131,9 @@ def plot_signal(signal, target_symbol, save_data=True):
     plt.tight_layout()
 
     # 保存图片
-    signal_plot_path = f"{config.plot_output_dir}/{target_symbol.replace('/', '_')}_signal_analysis.png"
+    signal_plot_path = (
+        f"{config.outputdir}/{target_symbol.replace('/', '_')}_signal_analysis.png"
+    )
     plt.savefig(signal_plot_path, dpi=300, bbox_inches="tight")
     # plt.show()
 
@@ -552,7 +554,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
         if_draw=True,
         from_dt="2021-01-01",
         default_shift=1,
-        plot_path=f"{config.plot_output_dir}/{symbol.replace('/', '_')}_pnl_curve.png",
+        plot_path=f"{config.outputdir}/{symbol.replace('/', '_')}_pnl_curve.png",
         factor_name="",
     )
 
@@ -567,7 +569,7 @@ def main():
 
     # 保存模型和结果
     time_seed = datetime.now().strftime("%Y%m%d_%H%M%S")
-    plot_path = f"{config.plot_output_dir}/linear_regression_{time_seed}.png"
+    plot_path = f"{config.outputdir}/linear_regression_{time_seed}.png"
 
     # 读取filtered_features.csv获取有效因子
     features_file = config.model_feature_path

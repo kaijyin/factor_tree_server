@@ -13,7 +13,7 @@ import json
 import logging
 import time
 from tqdm import tqdm
-from concurrent.futures import ProcessPoolExecutor,
+from concurrent.futures import ProcessPoolExecutor
 
 logger = logging.getLogger(__name__)
 # 将上层目录添加到模块搜索路径

@@ -11,13 +11,12 @@ from tqdm import tqdm
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from util.helper import get_month_range
+from util.helper import get_month_range, create_complete_time_index
 
 logger = logging.getLogger(__name__)
 
 # 全局忽略 divide / invalid 的 RuntimeWarning
-np.seterr(divide='ignore', invalid='ignore')
-
+np.seterr(divide="ignore", invalid="ignore")
 
 
 #     """自定义聚合函数，处理单个period的所有数据"""
@@ -187,7 +186,7 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
 
 # 如果我不知道这个字段有什么用，就不要加入进去
 # 等我未来知道其他的再加，而不是一股脑把AI认为有用的都加进去，徒增计算
-def _aggregate_to_frequency(month:str,symbol:str, frequency: str) -> pd.DataFrame:
+def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataFrame:
     """按指定频率聚合trades数据"""
     if frequency not in FREQUENCY_MAP:
         raise ValueError(
@@ -292,7 +291,9 @@ def _aggregate_to_frequency(month:str,symbol:str, frequency: str) -> pd.DataFram
     agg_base = agg_base.copy()
     # 内存不够用,gc一下
     del df
-    import gc; gc.collect()
+    import gc
+
+    gc.collect()
     # 慢一倍
     # 使用apply进行自定义聚合
     # agg_base = df.groupby("period", sort=False).apply(_custom_agg_func).reset_index()
@@ -381,6 +382,18 @@ def _aggregate_to_frequency(month:str,symbol:str, frequency: str) -> pd.DataFram
     # 选定输出列并排序
     agg_base = agg_base[OUTPUT_COLUMNS]
 
+    agg_base.index.name = "timestamp"
+    if not isinstance(agg_base.index, pd.DatetimeIndex):
+        agg_base.index = pd.to_datetime(agg_base.index, unit="ms")
+
+    # 用完整的时间索引重新对齐
+    full_index = create_complete_time_index(
+        start_month=month,
+        end_month=month,
+        frequency=frequency,
+    )
+    agg_base = agg_base.reindex(full_index)
+
     return agg_base
 
 
@@ -418,7 +431,7 @@ def aggregate_and_save_trades_field_for_month(
     logger.info(f"开始聚合 {symbol} {month} {frequency} 到 {out_path}")
     start_ts = time.perf_counter()
     try:
-        agg = _aggregate_to_frequency(month=month,symbol=symbol,frequency=frequency)
+        agg = _aggregate_to_frequency(month=month, symbol=symbol, frequency=frequency)
 
         agg.to_parquet(out_path, compression="zstd", index=True)
 
@@ -479,10 +492,15 @@ def process_trades_fields_by_month(
 
 
 if __name__ == "__main__":
+
     process_trades_fields_by_month(
         start_month=config.start_month,
         end_month=config.end_month,
         symbols=config.symbols,
         frequency=config.frequency,
         force=config.force_download,
+    )
+
+    logger.info(
+        f"trades字段聚合完成: {config.start_month} - {config.end_month}, symbols: {config.symbols}, frequency: {config.frequency}"
     )
