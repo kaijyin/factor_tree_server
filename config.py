@@ -85,9 +85,10 @@ windows = [
     1440 * 30,  # 一个月
 ]
 
-expression = "relu(0.4-ts_rsi(@close,60))"
-expression = "-(ts_ema(@close,8)-ts_ema(@close,30))/ts_ema(@close,30)"
-expression = "ts_demeanmax(ts_std(@close,20),10080)"
+expression = "ts_demeanmax(ts_mean(-@huge_amt_imb,20),10080)"
+expression = "relu(0.5-ts_rsi(@close,20))"
+expression = "ts_demeanmax(positive(0.5-ts_rsi(@close,20)),100800)"
+# expression = "ts_demeanmax(ts_mean(@large_amt_rt,20),10080)"
 reason = "test"
 # 回测数据频率
 frequency = "1m"  # Time frequency
@@ -98,7 +99,7 @@ ret_frequency = "10m"  # Return frequency
 # 标准化时回看窗口大小
 normalize_function = "ts_demeanmax"  # 标准化函数
 normalize_window = 24 * 60 * 7
-auto_normalize = True  # 是否自动标准化因子值
+auto_normalize = False  # 是否自动标准化因子值
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
@@ -108,7 +109,7 @@ end_date = "20250501"  # End date
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 # 202106-202506
 start_month = "202301"  #
-end_month = "202507"  #
+end_month = "202412"  #
 
 factor_start_month = "202301"  # Start date
 factor_end_month = "202501"  # End date

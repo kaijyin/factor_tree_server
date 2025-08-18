@@ -1,0 +1,14 @@
+{
+    "folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../binquant/yahoo_analytics"
+		},
+		{
+			"path": "../factor_tree"
+		}
+	],
+    "settings": {}
+}

@@ -35,6 +35,42 @@ def trades_loss_ratio(df: pd.DataFrame) -> float:
     return loss_ratio
 
 
+def filter_top_bottom_signals(
+    signal_series, window=60 * 24 * 7, top_ratio=0.1, bottom_ratio=0.1
+):
+    """
+    保留信号的前10%和后10%，中间80%设置为0
+
+    Args:
+        signal_series: 信号序列
+        window: 滚动窗口大小
+        top_ratio: 保留顶部信号的比例
+        bottom_ratio: 保留底部信号的比例
+
+    Returns:
+        过滤后的信号序列
+    """
+
+    # 计算滚动的上下分位数
+    rolling_top_threshold = signal_series.rolling(
+        window=window, min_periods=window // 2
+    ).quantile(1 - top_ratio)
+    rolling_bottom_threshold = signal_series.rolling(
+        window=window, min_periods=window // 2
+    ).quantile(bottom_ratio)
+
+    # 创建过滤后的信号
+    filtered_signal = signal_series.copy()
+
+    # 中间80%的信号设置为0
+    mask = (signal_series <= rolling_top_threshold) & (
+        signal_series >= rolling_bottom_threshold
+    )
+    filtered_signal[mask] = 0
+
+    return filtered_signal
+
+
 def create_complete_time_index(
     start_month: str, end_month: str, frequency: str
 ) -> pd.DatetimeIndex:

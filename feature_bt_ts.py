@@ -4,7 +4,6 @@ import logging
 import os
 import json
 import shutil
-import matplotlib.pyplot as plt
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import factor_tree_py as ft
@@ -19,41 +18,6 @@ import config
 
 # 配置日志
 logger = logging.getLogger(__name__)
-
-
-def filter_top_bottom_signals(signal_series, top_ratio=0.1, bottom_ratio=0.1):
-    """
-    保留信号的前10%和后10%，中间80%设置为0
-
-    Args:
-        signal_series: 信号序列
-        top_ratio: 保留顶部信号的比例
-        bottom_ratio: 保留底部信号的比例
-
-    Returns:
-        过滤后的信号序列
-    """
-    # 计算滚动分位数阈值
-    window = 60 * 24 * 7  # 一周窗口
-
-    # 计算滚动的上下分位数
-    rolling_top_threshold = signal_series.rolling(
-        window=window, min_periods=window // 2
-    ).quantile(1 - top_ratio)
-    rolling_bottom_threshold = signal_series.rolling(
-        window=window, min_periods=window // 2
-    ).quantile(bottom_ratio)
-
-    # 创建过滤后的信号
-    filtered_signal = signal_series.copy()
-
-    # 中间80%的信号设置为0
-    mask = (signal_series <= rolling_top_threshold) & (
-        signal_series >= rolling_bottom_threshold
-    )
-    filtered_signal[mask] = 0
-
-    return filtered_signal
 
 
 def calculate_ols_signals(
@@ -158,7 +122,7 @@ def evaluate_symbol_metrics(
     sig_df = factor_df.copy()
 
     # 对仓位进行标准化处理,这个取一周还是一个月，对整体收益曲线影响不大
-    # sig_df = sig_df / sig_df.abs().rolling(60 * 24 * 7).max()
+    sig_df = sig_df / sig_df.abs().rolling(60 * 24 * 7).max()
 
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
@@ -219,7 +183,6 @@ def evaluate_factor(
     end_month: str,
     frequency: str,
     ret_frequency: str,
-    idx: int = 0,
 ):
     """
     按照 interval_days 分段回测，计算 Sharpe 比率。
@@ -239,6 +202,8 @@ def evaluate_factor(
         f"Start month: {start_month}, End month: {end_month}, frequency: {frequency}, ret_frequency: {ret_frequency}"
     )
     logger.info(f"Backtesting symbols: {symbols}")
+
+    origin_expression = expression
 
     ret_msg = ""
     # 大模型生成的因子有很多都不完整但能够解析计算，先将因子表达式统一成完整的表达式
@@ -282,7 +247,7 @@ def evaluate_factor(
     with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         futures = {}
         for symbol in symbols:
-            futures[symbol] = executor.submit(
+            future = executor.submit(
                 evaluate_symbol_metrics,
                 expression=expression,
                 symbol=symbol,
@@ -294,11 +259,15 @@ def evaluate_factor(
                 if_draw=True,
                 output_dir=base_output_dir,
             )
-        for symbol, future in futures.items():
+            futures[future] = symbol
+
+        for future in as_completed(futures):
+            symbol = futures[future]
             try:
                 result = future.result()
                 signals[symbol] = result["signal"]
                 closes[symbol] = result["close"]
+                logger.info(f"Completed processing symbol: {symbol}")
             except Exception as e:
                 logger.error(f"Error processing symbol {symbol}: {e}")
                 ret_msg += f"Error processing symbol {symbol}: {e}. "
@@ -331,6 +300,7 @@ def evaluate_factor(
         "start_month": start_month,
         "end_month": end_month,
         "expression": expression,
+        "origin_expression": origin_expression,
         "reason": reason,
         "frequency": frequency,
         "ret_frequency": ret_frequency,
@@ -338,8 +308,9 @@ def evaluate_factor(
 
     metric = serialize_for_json(metric, decimals=4)
     # 保存到 JSON 文件
-    with open(f"{base_output_dir}/{idx}_grid_search_results.json", "w") as f:
+    with open(f"{base_output_dir}/grid_search_results.json", "w") as f:
         json.dump(metric, f, indent=4, ensure_ascii=False)
+    return metric
 
 
 if __name__ == "__main__":

@@ -535,7 +535,7 @@ def draw_curve(
         metrics_text = "\n".join(
             [
                 (
-                    f"{key}: {value:.3f}"
+                    f"{key}: {value:.5f}"
                     if isinstance(value, (int, float))
                     else f"{key}: {value}"
                 )
