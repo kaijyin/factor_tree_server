@@ -3,6 +3,7 @@ import pandas as pd
 import logging
 import os
 import json
+import shutil
 import matplotlib.pyplot as plt
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
@@ -157,10 +158,11 @@ def evaluate_symbol_metrics(
     sig_df = factor_df.copy()
 
     # 对仓位进行标准化处理,这个取一周还是一个月，对整体收益曲线影响不大
-    sig_df = sig_df / sig_df.abs().rolling(60 * 24 * 7).max()
+    # sig_df = sig_df / sig_df.abs().rolling(60 * 24 * 7).max()
 
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
+    # 观察收益和rv波动率的关系,怀疑波动率大时收益会更好
     def mean_method(x):
         # 不平稳化的话，收益不一定会好，但bps一定很垃圾。ewm比rolling稍好一些
         return x.ewm(span=ret_step, adjust=False).mean().fillna(0)
@@ -185,7 +187,7 @@ def evaluate_symbol_metrics(
         df_close=df_close,
         sig=sig,
         fee=fee,
-        if_draw=if_draw,
+        if_draw=True,
         plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
         factor_name=expression,
     )
@@ -200,39 +202,12 @@ def evaluate_symbol_metrics(
         plot_path=f"{output_dir}/pnl_curve_seg_{symbol}.png",  # 保存每个品种的分组图表
         factor_name=expression,
     )
-    # 降低换手率：缩短交易频率,
-    # 降低exposure: 仓位-之前的仓位的滚动mean
     # print(f"{symbol}:")
     # for key, value in sig_res["metrics"].items():
     #     if isinstance(value, (int, float)):
     #         print(f"{key}: {value:.4f}")
     #     else:
     #         print(f"{key}: {value}")
-    # pos_sig = sig.copy()
-    # neg_sig = sig.copy()
-    # print(f"正向信号数量: {pos_sig[pos_sig > 0].count().sum()}")
-    # print(f"负向信号数量: {neg_sig[neg_sig < 0].count().sum()}")
-    # pos_sig[pos_sig <= 0] = 0
-    # neg_sig[neg_sig >= 0] = 0
-
-    # 正向信号回测
-    # _ = draw_curve(
-    #     df_close=df_close,
-    #     sig=pos_sig,
-    #     fee=fee,
-    #     if_draw=if_draw,
-    #     plot_path=f"{output_dir}/pnl_curve_pos_{symbol}.png",  # 保存正向信号的图表
-    # )
-
-    # 负向信号回测
-    # _ = draw_curve(
-    #     df_close=df_close,
-    #     sig=neg_sig,
-    #     fee=fee,
-    #     if_draw=if_draw,
-    #     plot_path=f"{output_dir}/pnl_curve_neg_{symbol}.png",  # 保存负向信号的图表
-    # )
-
     return result
 
 
@@ -284,17 +259,22 @@ def evaluate_factor(
         return 0, 0, 0, 0, ret_msg
     logger.info(f"input_columns: {input_columns}")
 
-    is_normalized = (
-        expression.startswith("ts_zscore")
-        or expression.startswith("ts_rank")
-        or expression.startswith("ts_minmax")
-    )
+    is_normalized = expression.startswith(config.normalize_function)
     if config.auto_normalize and not is_normalized:
-        expression = f"ts_zscore({expression},{config.normalize_window})"
+        expression = (
+            f"{config.normalize_function}({expression},{config.normalize_window})"
+        )
         is_normalized = True
 
-    base_output_dir = config.outputdir + "/feature_bt_ts"
+    random_timestamp = pd.Timestamp.now().strftime("%Y%m%d%H%M%S")
+    base_output_dir = config.outputdir + "/feature_bt_ts/" + random_timestamp
     os.makedirs(base_output_dir, exist_ok=True)
+    # 拷贝配置文件和脚本到输出目录
+    shutil.copy2(config.repositorydir + "/config.py", base_output_dir + "/config.py")
+    shutil.copy2(
+        config.repositorydir + "/feature_bt_ts.py",
+        base_output_dir + "/feature_bt_ts.py",
+    )
 
     # 单独读取每个 interval 的数据
     signals = {}
@@ -368,8 +348,8 @@ if __name__ == "__main__":
         symbols=config.symbols,
         expression=config.expression,
         reason=config.reason,
+        ret_frequency=config.ret_frequency,
         start_month=config.factor_start_month,
         end_month=config.factor_end_month,
         frequency=config.frequency,
-        ret_frequency=config.ret_frequency,
     )

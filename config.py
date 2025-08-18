@@ -36,46 +36,32 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 # ubuntu
 proxy_url = "http://127.0.0.1:7890"
 
-# TODO: 如果有的币种在回测时间内没有数据，可能会导致计算错误
-# 不要随意变，现在因子都是默认symbols不变的
+# 后面计算因子的相关性，可以用一天的btc和eth共同的pnl去晒。1天的比1m的要稳定些。如果btc+eth有收益，其他大概率也都有收益，相反不行，所以用btc去晒肯定是够了。
+# 让大模型不仅生成因子，还要生成因子的预测区间和因子分类。我们只管sharpe>2且bts_return>1
+# cta五大因子
+# 基差因子
+# 时序动量趋势因子
+# 偏度因子
+# 突破因子
+# 反转因子
 symbols = [
     "BTCUSDT",
     "ETHUSDT",
-    "BNBUSDT",
-    "XRPUSDT",
-    "DOGEUSDT",
-    "SOLUSDT",
-    "ADAUSDT",
-    # "TRXUSDT",  # TRX纯纯操盘币,但是我还是先拿来测试吧，等下给你踢了
-    "DOTUSDT",
-    "LTCUSDT",
-    "AVAXUSDT",
-    "UNIUSDT",
+    # "BNBUSDT",
+    # "XRPUSDT",
+    # "DOGEUSDT",
+    # "SOLUSDT",
+    # "ADAUSDT",
+    # "DOTUSDT",
+    # "LTCUSDT",
+    # "AVAXUSDT",
+    # "UNIUSDT",
     # "LINKUSDT",
     # "ATOMUSDT",
     # "ETCUSDT",
     # "FILUSDT",
     # "1000SHIBUSDT",
 ]
-symbol_weights = {
-    "ETHUSDT": 1.0,
-    "BTCUSDT": 1.0,
-    "BNBUSDT": 1.0,
-    "XRPUSDT": 1.0,
-    "DOGEUSDT": 1.0,
-    "SOLUSDT": 1.0,
-    "ADAUSDT": 1.0,
-    # "TRXUSDT": 1.0,
-    "DOTUSDT": 1.0,
-    "LTCUSDT": 1.0,
-    "AVAXUSDT": 1.0,
-    "UNIUSDT": 1.0,
-    "LINKUSDT": 1.0,
-    "ATOMUSDT": 1.0,
-    "ETCUSDT": 1.0,
-    "FILUSDT": 1.0,
-    "1000SHIBUSDT": 1.0,
-}
 
 
 market = "binance"  # 交易所
@@ -99,14 +85,20 @@ windows = [
     1440 * 30,  # 一个月
 ]
 
-expression = "-relu(ts_rsi(@close,20)-0.5)"
+expression = "relu(0.4-ts_rsi(@close,60))"
+expression = "-(ts_ema(@close,8)-ts_ema(@close,30))/ts_ema(@close,30)"
+expression = "ts_demeanmax(ts_std(@close,20),10080)"
 reason = "test"
+# 回测数据频率
+frequency = "1m"  # Time frequency
+# 回测预测收益率的频率
+ret_frequency = "10m"  # Return frequency
+
 
 # 标准化时回看窗口大小
-normalize_function = "ts_zscore"  # 标准化函数
-normalize_window = 1440 * 30
-auto_normalize = False  # 是否自动标准化因子值
-# generate_feature_windows = [15, 30]  # 生成特征的窗口大小
+normalize_function = "ts_demeanmax"  # 标准化函数
+normalize_window = 24 * 60 * 7
+auto_normalize = True  # 是否自动标准化因子值
 
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
@@ -119,10 +111,10 @@ start_month = "202301"  #
 end_month = "202507"  #
 
 factor_start_month = "202301"  # Start date
-factor_end_month = "202507"  # End date
+factor_end_month = "202501"  # End date
 
 # 最大线程数
-max_workers = 12
+max_workers = 3
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -163,12 +155,7 @@ correlation_threshold = 0.3
 # 固定每个月的01号 保存上一个月的checkpoint
 # 以后生成新数据也必须从01开始重新计算
 
-# 回测数据频率
-frequency = "1m"  # Time frequency
-
 train_frequency = "1m"
-# 回测预测收益率的频率
-ret_frequency = "10m"  # Return frequency
 
 # 因子收益率分层层数,例如segregate_num=5时，因子值前20%和后20%的收益率会被计算出来
 segregate_num = 10

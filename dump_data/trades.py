@@ -76,9 +76,9 @@ def download_and_convert_trades_for_day(
                 "http": config.proxy_url,
                 "https": config.proxy_url,
             }
-
+        # TODO:加入重试机制
         # 下载文件
-        response = requests.get(url, proxies=proxies, timeout=300)
+        response = requests.get(url, proxies=proxies, timeout=600)
         response.raise_for_status()
 
         # 解压并读取CSV数据
