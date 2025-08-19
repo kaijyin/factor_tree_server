@@ -4,7 +4,7 @@ import logging
 import os
 import json
 import shutil
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
 
 import factor_tree_py as ft
 
@@ -91,6 +91,7 @@ def evaluate_symbol_metrics(
         if_draw: 是否绘制图表
         output_dir: 输出目录
     """
+    logger.info(f"Evaluating symbol: {symbol} with expression: {expression}")
     # 能否一个因子同时测多个预测周期
     ret_step = int(
         pd.Timedelta(ret_frequency).total_seconds()
@@ -183,7 +184,7 @@ def evaluate_factor(
     end_month: str,
     frequency: str,
     ret_frequency: str,
-):
+) -> dict:
     """
     按照 interval_days 分段回测，计算 Sharpe 比率。
 
@@ -221,7 +222,7 @@ def evaluate_factor(
     except Exception as e:
         msg = f"Error in parsing expression: {e}"
         logger.error(msg)
-        return 0, 0, 0, 0, ret_msg
+        return {"error": ret_msg}
     logger.info(f"input_columns: {input_columns}")
 
     is_normalized = expression.startswith(config.normalize_function)
@@ -244,7 +245,7 @@ def evaluate_factor(
     # 单独读取每个 interval 的数据
     signals = {}
     closes = {}
-    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
+    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
         futures = {}
         for symbol in symbols:
             future = executor.submit(
@@ -271,7 +272,7 @@ def evaluate_factor(
             except Exception as e:
                 logger.error(f"Error processing symbol {symbol}: {e}")
                 ret_msg += f"Error processing symbol {symbol}: {e}. "
-                return 0, 0, 0, 0, ret_msg
+                return {"error": ret_msg}
 
     signals_df = pd.DataFrame(signals)
     closes_df = pd.DataFrame(closes)

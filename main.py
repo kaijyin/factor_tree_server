@@ -22,7 +22,7 @@ def evaluate_timeserise_factor(
     return evaluate_factor(
         expression=expression,
         reason=reason,
-        ret_frequency=ret_frequency,
+        ret_frequency=ret_frequency + "m",
         symbols=config.symbols,
         start_month=config.start_month,
         end_month=config.end_month,
