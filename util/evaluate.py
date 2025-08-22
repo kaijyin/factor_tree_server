@@ -1,6 +1,9 @@
 import pandas as pd
 import numpy as np
+import logging
 from matplotlib import pyplot as plt
+
+logger = logging.getLogger(__name__)
 
 
 class PortfolioMetrics:
@@ -142,15 +145,438 @@ class PortfolioMetrics:
         return pd.DataFrame(pnl)
 
 
+def draw_rolling_ic(
+    df_close: pd.DataFrame,
+    sig: pd.DataFrame,
+    plot_path="rolling_ic.png",
+    factor_name="none",
+    rolling_window=60 * 24 * 30,
+):
+    """
+    Plot rolling IC (Information Coefficient) between signals and returns over time
+
+    Parameters:
+    -----------
+    df_close : pd.DataFrame
+        Close price data
+    sig : pd.DataFrame
+        Strategy signal data
+    plot_path : str
+        Path to save the plot
+    factor_name : str
+        Factor name
+    rolling_window : int
+        Rolling window size (minutes), default 30 days
+
+    Returns:
+    --------
+    dict : Dictionary containing IC statistics
+    """
+
+    logger.info(
+        f"Starting rolling IC calculation, factor: {factor_name}, window: {rolling_window} minutes"
+    )
+
+    # Data preprocessing: find first non-zero signal timestamp
+    df_sig = sig.copy()
+    d = df_sig.copy()
+    d.fillna(0, inplace=True)
+    d = d.abs().sum(axis=1)
+    d = d[d > 0]
+
+    if len(d) == 0:
+        raise ValueError("Signal data is empty, cannot calculate IC.")
+
+    first_not_zero_dt = d.index.min()
+    df_sig = df_sig[df_sig.index >= first_not_zero_dt]
+    df_close = df_close[df_close.index >= first_not_zero_dt]
+
+    # Calculate future returns
+    df_return = df_close.shift(-1) / df_close - 1
+
+    # Align signal and return data
+    common_index = df_sig.index.intersection(df_return.index)
+    df_sig_aligned = df_sig.loc[common_index]
+    df_return_aligned = df_return.loc[common_index]
+
+    # If multiple columns, take mean
+    if len(df_sig_aligned.columns) > 1:
+        sig_series = df_sig_aligned.mean(axis=1)
+        return_series = df_return_aligned.mean(axis=1)
+    else:
+        sig_series = df_sig_aligned.iloc[:, 0]
+        return_series = df_return_aligned.iloc[:, 0]
+
+    # Calculate rolling IC using pandas rolling correlation
+    rolling_ic = sig_series.rolling(
+        window=rolling_window, min_periods=rolling_window // 4
+    ).corr(return_series)
+
+    # Remove NaN values
+    rolling_ic = rolling_ic.dropna()
+
+    if len(rolling_ic) == 0:
+        raise ValueError("Cannot calculate valid rolling IC values")
+
+    # Calculate cumulative IC
+    cumulative_ic = rolling_ic.cumsum()
+
+    # Calculate statistics
+    ic_mean = rolling_ic.mean()
+    ic_std = rolling_ic.std()
+    ic_ir = ic_mean / ic_std if ic_std > 0 else 0
+    ic_win_rate = (rolling_ic > 0).sum() / len(rolling_ic)
+
+    # Plotting
+    fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(16, 10))
+
+    # Top-left: Rolling IC time series
+    ax1.plot(
+        rolling_ic.index,
+        rolling_ic,
+        color="blue",
+        alpha=0.7,
+        linewidth=1,
+        label="Rolling IC",
+    )
+    ax1.axhline(y=0, color="red", linestyle="--", alpha=0.7)
+    ax1.axhline(
+        y=ic_mean, color="green", linestyle="-", alpha=0.7, label=f"Mean: {ic_mean:.4f}"
+    )
+    ax1.fill_between(
+        rolling_ic.index,
+        ic_mean - ic_std,
+        ic_mean + ic_std,
+        color="green",
+        alpha=0.1,
+        label=f"±1 Std Dev",
+    )
+    ax1.set_title(
+        f"Rolling IC Time Series - {factor_name}", fontsize=12, fontweight="bold"
+    )
+    ax1.set_ylabel("IC Value")
+    ax1.legend()
+    ax1.grid(True, alpha=0.3)
+
+    # Top-right: Cumulative IC
+    ax2.plot(
+        cumulative_ic.index,
+        cumulative_ic,
+        color="orange",
+        linewidth=2,
+        label="Cumulative IC",
+    )
+    ax2.axhline(y=0, color="red", linestyle="--", alpha=0.7)
+    ax2.set_title("Cumulative IC", fontsize=12, fontweight="bold")
+    ax2.set_ylabel("Cumulative IC")
+    ax2.legend()
+    ax2.grid(True, alpha=0.3)
+
+    # Bottom-left: IC distribution histogram
+    ax3.hist(rolling_ic, bins=30, alpha=0.7, color="skyblue", edgecolor="black")
+    ax3.axvline(
+        x=ic_mean, color="red", linestyle="-", linewidth=2, label=f"Mean: {ic_mean:.4f}"
+    )
+    ax3.axvline(x=0, color="gray", linestyle="--", alpha=0.7)
+    ax3.set_title("IC Distribution Histogram", fontsize=12, fontweight="bold")
+    ax3.set_xlabel("IC Value")
+    ax3.set_ylabel("Frequency")
+    ax3.legend()
+    ax3.grid(True, alpha=0.3)
+
+    # Bottom-right: Statistics text
+    stats_text = f"""Rolling IC Statistics:
+
+IC Mean: {ic_mean:.6f}
+IC Std Dev: {ic_std:.6f}
+IC Information Ratio: {ic_ir:.6f}
+IC Win Rate: {ic_win_rate:.2%}
+Observations: {len(rolling_ic)}
+Rolling Window: {rolling_window} minutes
+
+Data Range:
+Start Time: {rolling_ic.index.min()}
+End Time: {rolling_ic.index.max()}"""
+
+    ax4.text(
+        0.05,
+        0.95,
+        stats_text,
+        transform=ax4.transAxes,
+        fontsize=11,
+        verticalalignment="top",
+        bbox=dict(boxstyle="round,pad=0.3", facecolor="lightgray", alpha=0.8),
+    )
+    ax4.axis("off")  # Hide axes
+
+    plt.tight_layout()
+    plt.savefig(plot_path, dpi=300, bbox_inches="tight")
+    plt.close()
+
+    # Return statistical results
+    result = {
+        "factor_name": factor_name,
+        "rolling_ic": rolling_ic,
+        "cumulative_ic": cumulative_ic,
+        "statistics": {
+            "ic_mean": ic_mean,
+            "ic_std": ic_std,
+            "ic_ir": ic_ir,
+            "ic_win_rate": ic_win_rate,
+            "observation_count": len(rolling_ic),
+            "rolling_window": rolling_window,
+        },
+    }
+
+    return result
+
+
+def draw_seg_return(
+    df_close: pd.DataFrame,
+    sig: pd.DataFrame,
+    plot_path="seg_return.png",
+    factor_name="none",
+    seg_num=5,
+):
+    """
+    计算分组平均收益并绘制柱状图，将空头和多头信号分开分组计算
+
+    Parameters:
+    -----------
+    df_close : pd.DataFrame
+        收盘价数据
+    sig : pd.DataFrame
+        策略信号数据
+    plot_path : str
+        图片保存路径
+    factor_name : str
+        因子名称
+    seg_num : int
+        分组数量
+
+    Returns:
+    --------
+    dict : 包含多头和空头各组平均收益的字典
+    """
+
+    logger.info(f"开始绘制分组收益柱状图，因子: {factor_name}, 分组数: {seg_num}")
+    # 数据预处理：找到第一个非零信号时间点
+    df_sig = sig.copy()
+    d = df_sig.copy()
+    d.fillna(0, inplace=True)
+    d = d.abs().sum(axis=1)
+    d = d[d > 0]
+
+    if len(d) == 0:
+        raise ValueError("信号数据为空，无法计算收益。")
+
+    first_not_zero_dt = d.index.min()
+    df_sig = df_sig[df_sig.index >= first_not_zero_dt]
+    df_close = df_close[df_close.index >= first_not_zero_dt]
+
+    # 分离多头和空头信号
+    long_sig = df_sig.copy()
+    short_sig = df_sig.copy()
+    long_sig[long_sig <= 0] = 0  # 保留正信号（多头）
+    short_sig[short_sig >= 0] = 0  # 保留负信号（空头）
+
+    # 计算收益率
+    df_rtn = df_close.shift(-1) / df_close - 1
+
+    def calculate_segmented_returns(signal_df, signal_type):
+        """计算分组平均收益"""
+        if signal_df.abs().sum().sum() == 0:
+            return {}
+
+        # 获取有效信号（非零）
+        valid_signals = signal_df[signal_df.abs() > 1e-8].stack()
+        if len(valid_signals) == 0:
+            return {}
+
+        # 计算信号强度的分位数阈值
+        signal_abs = valid_signals.abs()
+        quantiles = np.linspace(0, 1, seg_num + 1)
+        thresholds = [signal_abs.quantile(q) for q in quantiles]
+
+        group_results = {}
+
+        # 按分位数分组
+        for i in range(seg_num):
+            group_name = f"Group_{i+1}"
+
+            # 确定当前组的阈值范围
+            if i == 0:
+                mask = (signal_df.abs() >= thresholds[i]) & (
+                    signal_df.abs() <= thresholds[i + 1]
+                )
+            else:
+                mask = (signal_df.abs() > thresholds[i]) & (
+                    signal_df.abs() <= thresholds[i + 1]
+                )
+
+            # 创建当前组的信号
+            group_signal = signal_df.copy()
+            group_signal[~mask] = 0
+
+            if group_signal.abs().sum().sum() == 0:
+                continue
+
+            # 计算当前组的收益
+            group_returns = []
+            for col in group_signal.columns:
+                col_signal = group_signal[col]
+                col_return = df_rtn[col] * col_signal.shift(1)  # 使用前一期信号
+                group_returns.append(col_return)
+
+            # 合并所有标的的收益
+            total_group_return = pd.concat(group_returns, axis=1).sum(axis=1)
+            total_group_return.fillna(0, inplace=True)
+
+            # 计算平均收益
+            if len(total_group_return[total_group_return != 0]) > 0:
+                mean_return = total_group_return.mean()
+                signal_count = (group_signal.abs() > 1e-8).sum().sum()
+
+                group_results[group_name] = {
+                    "mean_return": mean_return,
+                    "signal_count": signal_count,
+                }
+
+        return group_results
+
+    # 计算多头和空头分组收益
+    long_results = calculate_segmented_returns(long_sig, "Long")
+    short_results = calculate_segmented_returns(short_sig, "Short")
+
+    # 绘制柱状图
+    if long_results or short_results:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+
+        # 左图：多头分组平均收益柱状图
+        if long_results:
+            groups = list(long_results.keys())
+            mean_returns = [long_results[g]["mean_return"] for g in groups]
+
+            bars1 = ax1.bar(groups, mean_returns, color="skyblue", alpha=0.8)
+            ax1.set_title(
+                f"Long Groups - Mean Return\n{factor_name}",
+                fontsize=12,
+                fontweight="bold",
+            )
+            ax1.set_ylabel("Mean Return")
+            ax1.set_xlabel("Groups")
+            ax1.grid(True, alpha=0.3)
+
+            # 在柱子上标注数值
+            for bar, value in zip(bars1, mean_returns):
+                height = bar.get_height()
+                ax1.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    (
+                        height + max(mean_returns) * 0.01
+                        if height >= 0
+                        else height - max(mean_returns) * 0.01
+                    ),
+                    f"{value:.5f}",
+                    ha="center",
+                    va="bottom" if height >= 0 else "top",
+                    fontsize=10,
+                )
+        else:
+            ax1.text(
+                0.5,
+                0.5,
+                "No Long Signals",
+                transform=ax1.transAxes,
+                ha="center",
+                va="center",
+                fontsize=16,
+                color="gray",
+            )
+            ax1.set_title(
+                f"Long Groups - Mean Return\n{factor_name}",
+                fontsize=12,
+                fontweight="bold",
+            )
+
+        # 右图：空头分组平均收益柱状图
+        if short_results:
+            groups = list(short_results.keys())
+            mean_returns = [short_results[g]["mean_return"] for g in groups]
+
+            bars2 = ax2.bar(groups, mean_returns, color="lightcoral", alpha=0.8)
+            ax2.set_title("Short Groups - Mean Return", fontsize=12, fontweight="bold")
+            ax2.set_ylabel("Mean Return")
+            ax2.set_xlabel("Groups")
+            ax2.grid(True, alpha=0.3)
+
+            # 在柱子上标注数值
+            for bar, value in zip(bars2, mean_returns):
+                height = bar.get_height()
+                ax2.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    (
+                        height + max(mean_returns) * 0.01
+                        if height >= 0
+                        else height - max(mean_returns) * 0.01
+                    ),
+                    f"{value:.5f}",
+                    ha="center",
+                    va="bottom" if height >= 0 else "top",
+                    fontsize=10,
+                )
+        else:
+            ax2.text(
+                0.5,
+                0.5,
+                "No Short Signals",
+                transform=ax2.transAxes,
+                ha="center",
+                va="center",
+                fontsize=16,
+                color="gray",
+            )
+            ax2.set_title("Short Groups - Mean Return", fontsize=12, fontweight="bold")
+
+        plt.tight_layout()
+        plt.savefig(plot_path, dpi=300, bbox_inches="tight")
+        plt.close()
+
+    # 组织返回结果
+    result = {
+        "factor_name": factor_name,
+        "long_groups": long_results,
+        "short_groups": short_results,
+        "total_long_signals": long_sig[long_sig > 0].count().sum(),
+        "total_short_signals": short_sig[short_sig < 0].count().sum(),
+        "summary": {
+            "long_group_count": len(long_results),
+            "short_group_count": len(short_results),
+            "best_long_return": (
+                max([stats["mean_return"] for stats in long_results.values()])
+                if long_results
+                else 0
+            ),
+            "best_short_return": (
+                max([stats["mean_return"] for stats in short_results.values()])
+                if short_results
+                else 0
+            ),
+        },
+    }
+
+    return result
+
+
 def draw_seg_curve(
     df_close: pd.DataFrame,
     sig: pd.DataFrame,
-    fee=0.001,
+    fee=0.0,
     if_draw=True,
     from_dt="2021-01-01",
     end_dt="2050-01-10",
     default_shift=1,
-    plot_path="pnl_curve.png",
+    plot_path="pnl_sel_curve.png",
     factor_name="none",
     seg_num=5,
     quantile_window=60 * 24 * 7,
@@ -261,6 +687,8 @@ def draw_seg_curve(
                 # 创建该列在该组的信号
                 group_col_signal = col_signal.copy()
                 group_col_signal[~mask] = 0
+                # 标准化处理，每个分组权重统一平均，避免组间信号强度差异过大
+                group_col_signal /= i + 1
 
                 if group_col_signal.abs().sum() == 0:
                     continue
@@ -419,7 +847,7 @@ def draw_seg_curve(
 def draw_curve(
     df_close: pd.DataFrame,
     sig: pd.DataFrame,
-    fee=0.001,
+    fee=0.0,
     if_draw=True,
     from_dt="2021-01-01",
     end_dt="2050-01-10",

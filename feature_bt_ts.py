@@ -4,13 +4,14 @@ import logging
 import os
 import json
 import shutil
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import factor_tree_py as ft
 
-from util.evaluate import draw_curve, PortfolioMetrics, draw_seg_curve
-from util.math import ols
-from util.helper import serialize_for_json
+from util.evaluate import draw_curve, draw_seg_curve, draw_seg_return, draw_rolling_ic
+from util.helper import (
+    serialize_for_json,
+)
 
 from load_data.trades_field_loader import get_trade_field_by_month
 
@@ -20,52 +21,125 @@ import config
 logger = logging.getLogger(__name__)
 
 
-def calculate_ols_signals(
-    symbol: str,
-    factor_df: pd.DataFrame,
-    return_df: pd.Series,
-    ret_step: int,
-    window: int = 60 * 24 * 30 * 6,
-    predicate_window: int = 60 * 24 * 7,
-) -> pd.DataFrame:
+def save_factors(output_file: str = None, clean_file: bool = False):
     """
-    根据因子序列和收益率序列生成预测仓位及对应时间戳。
-    参数:
-      factor_df: 因子值DataFrame，index为时间戳，columns为品种
-      return_df: 收益率Series，对应factor_df.index
-      ret_step: 预测步长(bar数)
-      window: 回看窗口大小(bar数)
-      predicate_window: 预测窗口大小(bar数)
-    返回:
-      dict:
-      positions: 一维数组，每个元素为一次预测的仓位
-      timestamps: 对应的时间戳索引
+    读取所有保存的因子回测结果，筛选出优秀的因子并保存到CSV文件
     """
-    gap = ret_step
-    all_positions = []
-    all_timestamps = []
+    import os
+    import json
+    import pandas as pd
+    import re
+    import datetime as dt
 
-    for i in range(0, len(factor_df) - window - predicate_window + 1, predicate_window):
-        # 预测窗口因子
-        X = factor_df.iloc[i : i + window - gap].values
-        y = return_df.iloc[i : i + window - gap].values
+    # 获取feature_bt_ts目录
+    feature_bt_ts_dir = os.path.join(config.outputdir, "feature_bt_ts")
 
-        # 预测窗口数据
-        X_pred = factor_df.iloc[i + window : i + window + predicate_window].values
-        pred_timestamps = factor_df.iloc[
-            i + window : i + window + predicate_window
-        ].index
+    if not os.path.exists(feature_bt_ts_dir):
+        logger.warning(f"Directory {feature_bt_ts_dir} does not exist")
+        return
 
-        beta = ols(X, y, fit_intercept=False)
-        intercept = beta[0]  # 截取截距
-        coef = beta[-1]  # 截取系数
-        positions = X_pred * coef + intercept
-        # # 存储结果
-        all_positions.extend(positions.flatten())
-        all_timestamps.extend(pred_timestamps)
+    all_factors = []
 
-    sig_df = pd.DataFrame({symbol: all_positions}, index=all_timestamps)
-    return sig_df
+    def filter_func(factor_data: dict) -> bool:
+        try:
+            sortino_ratio = abs(factor_data.get("sortino_ratio", 0))
+            bps_return = abs(factor_data.get("bps_return", 0))
+            return sortino_ratio > 2 and bps_return > 0.1
+        except Exception as e:
+            logger.error(f"Error in filter_func: {e}")
+            return False
+
+    # 遍历所有数字命名的文件夹
+    for folder_name in os.listdir(feature_bt_ts_dir):
+        folder_path = os.path.join(feature_bt_ts_dir, folder_name)
+        # 检查是否为目录且文件夹名全为数字
+        if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
+            json_file = os.path.join(folder_path, "grid_search_results.json")
+            if os.path.exists(json_file):
+                # 读取JSON文件
+                with open(json_file, "r", encoding="utf-8") as f:
+                    factor_data = json.load(f)
+
+                # 创建一行数据
+                row_data = {}
+
+                # 复制所有基础指标
+                for key, value in factor_data.items():
+                    if key != "args":
+                        key = key.replace(" ", "_").lower().strip()
+                        row_data[key] = value
+
+                # 提取args中的特定字段
+                if "args" in factor_data:
+                    args = factor_data["args"]
+                    row_data["expression"] = args.get("expression", "")
+                    row_data["origin_expression"] = args.get("origin_expression", "")
+                    row_data["reason"] = args.get("reason", "")
+                    row_data["frequency"] = args.get("frequency", "")
+                    row_data["ret_frequency"] = args.get("ret_frequency", "")
+                    row_data["symbols"] = str(args.get("symbols", []))  # 转为字符串
+
+                row_data["save_time"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                if filter_func(row_data):
+                    all_factors.append(row_data)
+
+    # 转换为DataFrame并保存
+    if all_factors:
+        df = pd.DataFrame(all_factors)
+        if output_file and os.path.exists(output_file):
+            existing_df = pd.read_csv(output_file)
+            df = pd.concat([existing_df, df], ignore_index=True)
+
+        # 按照expression去重，保留save_time最新的一条记录
+        df = df.sort_values("save_time", ascending=False).drop_duplicates(
+            subset=["expression"], keep="first"
+        )
+
+        # 按Sortino Ratio绝对值降序排序
+        df["abs_sortino"] = df["sortino_ratio"].abs()
+        df = df.sort_values("abs_sortino", ascending=False)
+        df = df.drop("abs_sortino", axis=1)
+
+        columns = [
+            "sharpe_ratio",
+            "sortino_ratio",
+            "bps_return",
+            "ret_frequency",
+            "frequency",
+            "expression",
+            "reason",
+            "annualized_return",
+            "calmar_ratio",
+            "leverage",
+            "exposure",
+            "not_empty_days",
+            "daily_turnover",
+            "total_turnover",
+            "max_drawdown",
+            "max_drawdown_days",
+            "std",
+            "skew",
+            "kurt",
+            "mean_traded_coins",
+            "origin_expression",
+            "symbols",
+            "begin_dt",
+            "end_dt",
+            "run_days",
+            "save_time",
+        ]
+        df.to_csv(output_file, columns=columns, index=False, encoding="utf-8")
+        logger.info(
+            f"Successfully saved {len(all_factors)} qualified factors to {output_file}"
+        )
+        if clean_file:
+            for folder_name in os.listdir(feature_bt_ts_dir):
+                folder_path = os.path.join(feature_bt_ts_dir, folder_name)
+                if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
+                    shutil.rmtree(folder_path)
+                    logger.info(f"Deleted folder {folder_path}")
+    else:
+        logger.info("No factors found meeting the criteria.")
 
 
 def evaluate_symbol_metrics(
@@ -120,60 +194,115 @@ def evaluate_symbol_metrics(
     factor_df.fillna(0, inplace=True)
     return_df.fillna(0, inplace=True)
 
+    # 线性回归只有噪声
     sig_df = factor_df.copy()
 
-    # 对仓位进行标准化处理,这个取一周还是一个月，对整体收益曲线影响不大
+    sig_df = sig_df - sig_df.rolling(60 * 24 * 7).mean()
     sig_df = sig_df / sig_df.abs().rolling(60 * 24 * 7).max()
 
+    mean_sig = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
+
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
-
-    # 观察收益和rv波动率的关系,怀疑波动率大时收益会更好
-    def mean_method(x):
-        # 不平稳化的话，收益不一定会好，但bps一定很垃圾。ewm比rolling稍好一些
-        return x.ewm(span=ret_step, adjust=False).mean().fillna(0)
-
-    mean_sig = mean_method(sig_df)
-
-    # 对信号进行过滤
-    # 去计算每个分组的收益率指标
-    # filtered_mean_sig = mean_sig.copy()
-    # for col in filtered_mean_sig.columns:
-    #     filtered_mean_sig[col] = filter_top_bottom_signals(
-    #         filtered_mean_sig[col], top_ratio=0.1, bottom_ratio=0.0
-    #     )
 
     sig = mean_sig
     result = {}
     result["signal"] = sig[symbol]
     result["close"] = df_close[symbol]
-    fee = 0.00
-
-    sig_res = draw_curve(
-        df_close=df_close,
-        sig=sig,
-        fee=fee,
-        if_draw=True,
-        plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
-        factor_name=expression,
-    )
-    result["pnl"] = sig_res["pnl"]
-    result["metrics"] = sig_res["metrics"]
-
-    _ = draw_seg_curve(
-        df_close=df_close,
-        sig=sig,
-        fee=fee,
-        if_draw=if_draw,
-        plot_path=f"{output_dir}/pnl_curve_seg_{symbol}.png",  # 保存每个品种的分组图表
-        factor_name=expression,
-    )
-    # print(f"{symbol}:")
-    # for key, value in sig_res["metrics"].items():
-    #     if isinstance(value, (int, float)):
-    #         print(f"{key}: {value:.4f}")
-    #     else:
-    #         print(f"{key}: {value}")
+    # draw_curve(
+    #     df_close=df_close,
+    #     sig=sig,
+    #     if_draw=True,
+    #     plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
+    #     factor_name=expression,
+    # )
+    # draw_seg_return(
+    #     df_close=df_close,
+    #     sig=sig,
+    #     plot_path=f"{output_dir}/seg_return_{symbol}.png",  # 保存每个品种的分组收益图
+    #     factor_name=expression,
+    # )
+    # draw_rolling_ic(
+    #     df_close=df_close,
+    #     sig=sig,
+    #     plot_path=f"{output_dir}/rolling_ic_{symbol}.png",
+    #     factor_name=expression,
+    # )
+    # draw_seg_curve(
+    #     df_close=df_close,
+    #     sig=sig,
+    #     fee=fee,
+    #     if_draw=if_draw,
+    #     plot_path=f"{output_dir}/pnl_curve_seg_{symbol}.png",  # 保存每个品种的分组图表
+    #     factor_name=expression,
+    # )
     return result
+
+
+def evaluate_factor_symbols(
+    symbols: list[str],
+    expression: str,
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    ret_frequency: str,
+    input_columns: list[str],
+    output_dir: str,
+    parallel: bool = True,
+):
+
+    signals = {}
+    closes = {}
+    if parallel:
+        import multiprocessing as mp
+
+        mp.set_start_method("spawn", force=True)
+        ret_msg = ""
+        with ProcessPoolExecutor(max_workers=1) as executor:
+            futures = {}
+            for symbol in symbols:
+                future = executor.submit(
+                    evaluate_symbol_metrics,
+                    expression=expression,
+                    symbol=symbol,
+                    start_month=start_month,
+                    end_month=end_month,
+                    frequency=frequency,
+                    ret_frequency=ret_frequency,
+                    input_columns=input_columns,
+                    if_draw=True,
+                    output_dir=output_dir,
+                )
+
+                futures[future] = symbol
+
+            for future in as_completed(futures):
+                symbol = futures[future]
+                try:
+                    result = future.result()
+                    signals[symbol] = result["signal"]
+                    closes[symbol] = result["close"]
+                    logger.info(f"Completed processing symbol: {symbol}")
+                except Exception as e:
+                    logger.error(f"Error processing symbol {symbol}: {e}")
+                    ret_msg += f"Error processing symbol {symbol}: {e}. "
+                    return {"error": ret_msg}
+    else:
+        for symbol in symbols:
+            result = evaluate_symbol_metrics(
+                expression=expression,
+                symbol=symbol,
+                start_month=start_month,
+                end_month=end_month,
+                frequency=frequency,
+                ret_frequency=ret_frequency,
+                input_columns=input_columns,
+                if_draw=True,
+                output_dir=output_dir,
+            )
+            signals[symbol] = result["signal"]
+            closes[symbol] = result["close"]
+            logger.info(f"Completed processing symbol: {symbol}")
+    return {"signals": signals, "closes": closes}
 
 
 def evaluate_factor(
@@ -184,6 +313,7 @@ def evaluate_factor(
     end_month: str,
     frequency: str,
     ret_frequency: str,
+    parallel: bool = False,
 ) -> dict:
     """
     按照 interval_days 分段回测，计算 Sharpe 比率。
@@ -231,8 +361,14 @@ def evaluate_factor(
             f"{config.normalize_function}({expression},{config.normalize_window})"
         )
         is_normalized = True
+    import random
+    import time
 
-    random_timestamp = pd.Timestamp.now().strftime("%Y%m%d%H%M%S")
+    time.sleep(random.uniform(0, 1.0))  # 模拟处理延迟
+
+    random_timestamp = pd.Timestamp.now().strftime("%Y%m%d%H%M%S") + str(
+        random.randint(10000, 99999)
+    )
     base_output_dir = config.outputdir + "/feature_bt_ts/" + random_timestamp
     os.makedirs(base_output_dir, exist_ok=True)
     # 拷贝配置文件和脚本到输出目录
@@ -242,40 +378,20 @@ def evaluate_factor(
         base_output_dir + "/feature_bt_ts.py",
     )
 
-    # 单独读取每个 interval 的数据
-    signals = {}
-    closes = {}
-    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
-        futures = {}
-        for symbol in symbols:
-            future = executor.submit(
-                evaluate_symbol_metrics,
-                expression=expression,
-                symbol=symbol,
-                start_month=start_month,
-                end_month=end_month,
-                frequency=frequency,
-                ret_frequency=ret_frequency,
-                input_columns=input_columns,
-                if_draw=True,
-                output_dir=base_output_dir,
-            )
-            futures[future] = symbol
+    result = evaluate_factor_symbols(
+        symbols=symbols,
+        expression=expression,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        ret_frequency=ret_frequency,
+        parallel=parallel,
+        output_dir=base_output_dir,
+        input_columns=input_columns,
+    )
 
-        for future in as_completed(futures):
-            symbol = futures[future]
-            try:
-                result = future.result()
-                signals[symbol] = result["signal"]
-                closes[symbol] = result["close"]
-                logger.info(f"Completed processing symbol: {symbol}")
-            except Exception as e:
-                logger.error(f"Error processing symbol {symbol}: {e}")
-                ret_msg += f"Error processing symbol {symbol}: {e}. "
-                return {"error": ret_msg}
-
-    signals_df = pd.DataFrame(signals)
-    closes_df = pd.DataFrame(closes)
+    signals_df = pd.DataFrame(result["signals"])
+    closes_df = pd.DataFrame(result["closes"])
     signals_df.fillna(0, inplace=True)
     closes_df.fillna(0, inplace=True)
 
@@ -284,10 +400,16 @@ def evaluate_factor(
         df_close=closes_df,
         sig=signals_df,
         fee=fee,
-        if_draw=True,
+        if_draw=False,
         plot_path=f"{base_output_dir}/pnl_curve_all.png",  # 保存所有品种的图表
         factor_name=expression,
     )
+    # draw_seg_return(
+    #     df_close=closes_df,
+    #     sig=signals_df,
+    #     plot_path=f"{base_output_dir}/seg_return_all.png",  # 保存所有品种的分组收益图
+    #     factor_name=expression,
+    # )
     metric = res["metrics"]
     # 计算详细的策略指标
     for key, value in metric.items():
@@ -316,12 +438,41 @@ def evaluate_factor(
 
 if __name__ == "__main__":
 
-    evaluate_factor(
-        symbols=config.symbols,
-        expression=config.expression,
-        reason=config.reason,
-        ret_frequency=config.ret_frequency,
-        start_month=config.factor_start_month,
-        end_month=config.factor_end_month,
-        frequency=config.frequency,
-    )
+    save_factors(output_file=f"all_factors.csv", clean_file=False)
+    # factor_df = pd.read_csv(f"{config.outputdir}/all_factors.csv")
+    # print(f"Loaded {len(factor_df)} factors from all_factors.csv")
+    # with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
+    #     futures = []
+    #     for idx, row in factor_df.iterrows():
+    #         expr = row["expression"]
+    #         reason = row["reason"]
+    #         ret_freq = row["ret_frequency"]
+    #         futures.append(
+    #             executor.submit(
+    #                 evaluate_factor,
+    #                 symbols=config.symbols,
+    #                 expression=expr,
+    #                 reason=reason,
+    #                 ret_frequency=ret_freq,
+    #                 start_month=config.start_month,
+    #                 end_month=config.end_month,
+    #                 frequency=config.frequency,
+    #                 parallel=False,
+    #             )
+    #         )
+    #     for future in as_completed(futures):
+    #         try:
+    #             result = future.result()
+    #             logger.info(f"Re-evaluated factor: {result}")
+    #         except Exception as e:
+    #             logger.error(f"Error re-evaluating factor: {e}")
+    # evaluate_factor(
+    #     symbols=config.symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     ret_frequency=config.ret_frequency,
+    #     start_month=config.factor_start_month,
+    #     end_month=config.factor_end_month,
+    #     frequency=config.frequency,
+    #     parallel=False,
+    # )

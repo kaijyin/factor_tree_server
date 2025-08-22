@@ -1,14 +1,17 @@
 {
     "folders": [
-		{
-			"path": "."
-		},
-		{
-			"path": "../binquant/yahoo_analytics"
-		},
-		{
-			"path": "../factor_tree"
-		}
-	],
+        {
+            "path": "."
+        },
+        {
+            "path": "../binquant/yahoo_analytics"
+        },
+        {
+            "path": "../factor_tree"
+        },
+        {
+            "path": "../binquant/cta-spider"
+        }
+    ],
     "settings": {}
 }

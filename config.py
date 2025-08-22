@@ -20,8 +20,6 @@ normalized_features_file_path = (
     f"{repositorydir}/features/normalized_filtered_features_train.csv"
 )
 
-# normalized_features_file_path = f"{repositorydir}/features/single_feature.csv"
-
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
 
@@ -31,13 +29,10 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 
 # 代理地址，方便国内访问Binance接口
 # windows wsl
-# proxy_url = "http://172.29.80.1:7890"
 # proxy_url = "http://172.19.144.1:7890"
 # ubuntu
 proxy_url = "http://127.0.0.1:7890"
 
-# 后面计算因子的相关性，可以用一天的btc和eth共同的pnl去晒。1天的比1m的要稳定些。如果btc+eth有收益，其他大概率也都有收益，相反不行，所以用btc去晒肯定是够了。
-# 让大模型不仅生成因子，还要生成因子的预测区间和因子分类。我们只管sharpe>2且bts_return>1
 # cta五大因子
 # 基差因子
 # 时序动量趋势因子
@@ -46,7 +41,7 @@ proxy_url = "http://127.0.0.1:7890"
 # 反转因子
 symbols = [
     "BTCUSDT",
-    "ETHUSDT",
+    # "ETHUSDT",
     # "BNBUSDT",
     # "XRPUSDT",
     # "DOGEUSDT",
@@ -72,7 +67,7 @@ timeserise_ic = True
 rank_ic = False  # 是否采用RankIC
 
 # 因子组合回看窗口大小
-windows = [
+valid_frequencies = [
     1,  # 1分钟
     5,  # 5分钟
     10,  # 10分钟
@@ -88,12 +83,15 @@ windows = [
 expression = "ts_demeanmax(ts_mean(-@huge_amt_imb,20),10080)"
 expression = "relu(0.5-ts_rsi(@close,20))"
 # expression = "ts_demeanmax(positive(0.5-ts_rsi(@close,20)),100800)"
-expression = "ts_mean(@large_amt_imb,20)"
-reason = "test"
-# 回测数据频率
+expression = "minus(ts_mean(@large_amt_imb,20))"
+expression = "minus(ts_rank(@large_amt_imb,240))"
+# expression = "minus(ts_rsi(@close,20))"
+reason = "基于大单成交额不平衡度的反转策略组合"
+# 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
-ret_frequency = "10m"  # Return frequency
+ret_frequency = "240m"  # Return frequency
+# 其实调仓频率也可以作为参数
 
 
 # 标准化时回看窗口大小
@@ -115,7 +113,7 @@ factor_start_month = "202301"  # Start date
 factor_end_month = "202501"  # End date
 
 # 最大线程数
-max_workers = 1
+max_workers = 12
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False

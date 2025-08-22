@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import datetime as dt
 import os
+from util.math import ols
 
 
 # 转化为可以dump为json字符串的格式
@@ -33,6 +34,58 @@ def trades_loss_ratio(df: pd.DataFrame) -> float:
     trade_loss += not_equal_df["id_diff"].sum() - len(not_equal_df)
     loss_ratio = trade_loss / len(df) if len(df) > 0 else 0
     return loss_ratio
+
+
+def calculate_ols_signals(
+    symbol: str,
+    factor_df: pd.DataFrame,
+    return_df: pd.Series,
+    ret_step: int,
+    window: int = 60 * 24 * 30 * 6,
+    predicate_window: int = 60 * 24 * 7,
+    fit_intercept: bool = True,
+) -> pd.DataFrame:
+    """
+    根据因子序列和收益率序列生成预测仓位及对应时间戳。
+    参数:
+      factor_df: 因子值DataFrame，index为时间戳，columns为品种
+      return_df: 收益率Series，对应factor_df.index
+      ret_step: 预测步长(bar数)
+      window: 回看窗口大小(bar数)
+      predicate_window: 预测窗口大小(bar数)
+      fit_intercept: 是否拟合截距
+    返回:
+      dict:
+      positions: 一维数组，每个元素为一次预测的仓位
+      timestamps: 对应的时间戳索引
+    """
+    gap = ret_step
+    all_positions = []
+    all_timestamps = []
+
+    for i in range(0, len(factor_df) - window - predicate_window + 1, predicate_window):
+        # 预测窗口因子
+        X = factor_df.iloc[i : i + window - gap].values
+        y = return_df.iloc[i : i + window - gap].values
+
+        # 预测窗口数据
+        X_pred = factor_df.iloc[i + window : i + window + predicate_window].values
+        pred_timestamps = factor_df.iloc[
+            i + window : i + window + predicate_window
+        ].index
+
+        beta = ols(X, y, fit_intercept=fit_intercept)
+        intercept = beta[0] if fit_intercept else 0
+        coef = beta[-1]
+        positions = X_pred * coef + intercept
+        # # 存储结果
+        all_positions.extend(positions.flatten())
+        all_timestamps.extend(pred_timestamps)
+
+    sig_df = pd.DataFrame({symbol: all_positions}, index=all_timestamps)
+    sig_df.reindex(factor_df.index).fillna(0)
+    sig_df = sig_df * 1000
+    return sig_df
 
 
 def filter_top_bottom_signals(
