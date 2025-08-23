@@ -49,7 +49,7 @@ def evaluate_timeserise_factors(
 ) -> list[dict]:
     mp.set_start_method("spawn", force=True)
     results = []
-    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
+    with ProcessPoolExecutor(max_workers=min(config.max_workers,len(expressions))) as executor:
         futures = {
             executor.submit(evaluate_timeserise_factor, expr, reason, ret_freq): (
                 expr,

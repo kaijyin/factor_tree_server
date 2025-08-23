@@ -44,7 +44,7 @@ def save_factors(output_file: str = None, clean_file: bool = False):
         try:
             sortino_ratio = abs(factor_data.get("sortino_ratio", 0))
             bps_return = abs(factor_data.get("bps_return", 0))
-            return sortino_ratio > 2 and bps_return > 0.1
+            return sortino_ratio > 1.5 and bps_return > 0.1
         except Exception as e:
             logger.error(f"Error in filter_func: {e}")
             return False
@@ -388,8 +388,6 @@ def evaluate_factor(
 
     signals_df = pd.DataFrame(result["signals"])
     closes_df = pd.DataFrame(result["closes"])
-    signals_df.fillna(0, inplace=True)
-    closes_df.fillna(0, inplace=True)
 
     fee = 0
     res = draw_curve(
@@ -440,7 +438,7 @@ def evaluate_factor(
 
 if __name__ == "__main__":
 
-    save_factors(output_file=f"all_factors.csv", clean_file=True)
+    save_factors(output_file=f"all_factors.csv", clean_file=False)
     # factor_df = pd.read_csv(f"{config.outputdir}/all_factors.csv")
     # print(f"Loaded {len(factor_df)} factors from all_factors.csv")
     # with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
