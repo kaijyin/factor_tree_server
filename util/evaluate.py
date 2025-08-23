@@ -339,28 +339,31 @@ def draw_seg_return(
     seg_num=5,
 ):
     """
-    计算分组平均收益并绘制柱状图，将空头和多头信号分开分组计算
+    Calculate segmented returns and plot bar charts with factor and return distributions
 
     Parameters:
     -----------
     df_close : pd.DataFrame
-        收盘价数据
+        Close price data
     sig : pd.DataFrame
-        策略信号数据
+        Strategy signal data
     plot_path : str
-        图片保存路径
+        Path to save the plot
     factor_name : str
-        因子名称
+        Factor name
     seg_num : int
-        分组数量
+        Number of segments
 
     Returns:
     --------
-    dict : 包含多头和空头各组平均收益的字典
+    dict : Dictionary containing long and short group mean returns
     """
 
-    logger.info(f"开始绘制分组收益柱状图，因子: {factor_name}, 分组数: {seg_num}")
-    # 数据预处理：找到第一个非零信号时间点
+    logger.info(
+        f"Starting segmented return analysis, factor: {factor_name}, segments: {seg_num}"
+    )
+
+    # Data preprocessing: find first non-zero signal timestamp
     df_sig = sig.copy()
     d = df_sig.copy()
     d.fillna(0, inplace=True)
@@ -368,43 +371,72 @@ def draw_seg_return(
     d = d[d > 0]
 
     if len(d) == 0:
-        raise ValueError("信号数据为空，无法计算收益。")
+        raise ValueError("Signal data is empty, cannot calculate returns.")
 
     first_not_zero_dt = d.index.min()
     df_sig = df_sig[df_sig.index >= first_not_zero_dt]
     df_close = df_close[df_close.index >= first_not_zero_dt]
 
-    # 分离多头和空头信号
-    long_sig = df_sig.copy()
-    short_sig = df_sig.copy()
-    long_sig[long_sig <= 0] = 0  # 保留正信号（多头）
-    short_sig[short_sig >= 0] = 0  # 保留负信号（空头）
-
-    # 计算收益率
+    # Calculate returns
     df_rtn = df_close.shift(-1) / df_close - 1
 
+    # Align data and get factor values and returns for distribution analysis
+    common_index = df_sig.index.intersection(df_rtn.index)
+    df_sig_aligned = df_sig.loc[common_index]
+    df_rtn_aligned = df_rtn.loc[common_index]
+
+    # Get factor and return values for distribution (flatten all values)
+    factor_values = df_sig_aligned.values.flatten()
+    return_values = df_rtn_aligned.values.flatten()
+
+    # Remove NaN values
+    valid_mask = ~(pd.isna(factor_values) | pd.isna(return_values))
+    factor_values = factor_values[valid_mask]
+    return_values = return_values[valid_mask]
+
+    # Calculate statistics for factor and returns
+    factor_stats = {
+        "mean": np.mean(factor_values),
+        "std": np.std(factor_values),
+        "skew": pd.Series(factor_values).skew(),
+        "kurt": pd.Series(factor_values).kurt(),
+    }
+
+    return_stats = {
+        "mean": np.mean(return_values),
+        "std": np.std(return_values),
+        "skew": pd.Series(return_values).skew(),
+        "kurt": pd.Series(return_values).kurt(),
+    }
+
+    # Separate long and short signals
+    long_sig = df_sig.copy()
+    short_sig = df_sig.copy()
+    long_sig[long_sig <= 0] = 0  # Keep positive signals (long)
+    short_sig[short_sig >= 0] = 0  # Keep negative signals (short)
+
     def calculate_segmented_returns(signal_df, signal_type):
-        """计算分组平均收益"""
+        """Calculate segmented mean returns"""
         if signal_df.abs().sum().sum() == 0:
             return {}
 
-        # 获取有效信号（非零）
+        # Get valid signals (non-zero)
         valid_signals = signal_df[signal_df.abs() > 1e-8].stack()
         if len(valid_signals) == 0:
             return {}
 
-        # 计算信号强度的分位数阈值
+        # Calculate quantile thresholds for signal strength
         signal_abs = valid_signals.abs()
         quantiles = np.linspace(0, 1, seg_num + 1)
         thresholds = [signal_abs.quantile(q) for q in quantiles]
 
         group_results = {}
 
-        # 按分位数分组
+        # Group by quantiles
         for i in range(seg_num):
             group_name = f"Group_{i+1}"
 
-            # 确定当前组的阈值范围
+            # Determine threshold range for current group
             if i == 0:
                 mask = (signal_df.abs() >= thresholds[i]) & (
                     signal_df.abs() <= thresholds[i + 1]
@@ -414,25 +446,25 @@ def draw_seg_return(
                     signal_df.abs() <= thresholds[i + 1]
                 )
 
-            # 创建当前组的信号
+            # Create signal for current group
             group_signal = signal_df.copy()
             group_signal[~mask] = 0
 
             if group_signal.abs().sum().sum() == 0:
                 continue
 
-            # 计算当前组的收益
+            # Calculate returns for current group
             group_returns = []
             for col in group_signal.columns:
                 col_signal = group_signal[col]
-                col_return = df_rtn[col] * col_signal.shift(1)  # 使用前一期信号
+                col_return = df_rtn[col] * col_signal.shift(1)  # Use previous signal
                 group_returns.append(col_return)
 
-            # 合并所有标的的收益
+            # Combine returns from all assets
             total_group_return = pd.concat(group_returns, axis=1).sum(axis=1)
             total_group_return.fillna(0, inplace=True)
 
-            # 计算平均收益
+            # Calculate mean return
             if len(total_group_return[total_group_return != 0]) > 0:
                 mean_return = total_group_return.mean()
                 signal_count = (group_signal.abs() > 1e-8).sum().sum()
@@ -444,33 +476,100 @@ def draw_seg_return(
 
         return group_results
 
-    # 计算多头和空头分组收益
+    # Calculate long and short group returns
     long_results = calculate_segmented_returns(long_sig, "Long")
     short_results = calculate_segmented_returns(short_sig, "Short")
 
-    # 绘制柱状图
+    # Create plots
     if long_results or short_results:
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+        # Create 2x2 subplot layout
+        fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(20, 12))
 
-        # 左图：多头分组平均收益柱状图
+        # Top-left: Factor distribution histogram
+        ax1.hist(
+            factor_values, bins=10, alpha=0.7, color="lightblue", edgecolor="black"
+        )
+        ax1.axvline(
+            x=factor_stats["mean"],
+            color="red",
+            linestyle="-",
+            linewidth=2,
+            label=f"Mean: {factor_stats['mean']:.5f}",
+        )
+        ax1.set_title(
+            f"Factor Distribution - {factor_name}", fontsize=12, fontweight="bold"
+        )
+        ax1.set_xlabel("Factor Value")
+        ax1.set_ylabel("Frequency")
+        ax1.legend()
+        ax1.grid(True, alpha=0.3)
+
+        # Add factor statistics text
+        factor_stats_text = f"""Factor Statistics:
+Mean: {factor_stats['mean']:.6f}
+Std: {factor_stats['std']:.6f}
+Skew: {factor_stats['skew']:.4f}
+Kurt: {factor_stats['kurt']:.4f}"""
+
+        ax1.text(
+            0.02,
+            0.98,
+            factor_stats_text,
+            transform=ax1.transAxes,
+            fontsize=10,
+            verticalalignment="top",
+            bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8),
+        )
+
+        # Top-right: Return distribution histogram
+        ax2.hist(
+            return_values, bins=10, alpha=0.7, color="lightgreen", edgecolor="black"
+        )
+        ax2.axvline(
+            x=return_stats["mean"],
+            color="red",
+            linestyle="-",
+            linewidth=2,
+            label=f"Mean: {return_stats['mean']:.5f}",
+        )
+        ax2.set_title("Return Distribution", fontsize=12, fontweight="bold")
+        ax2.set_xlabel("Return Value")
+        ax2.set_ylabel("Frequency")
+        ax2.legend()
+        ax2.grid(True, alpha=0.3)
+
+        # Add return statistics text
+        return_stats_text = f"""Return Statistics:
+Mean: {return_stats['mean']:.6f}
+Std: {return_stats['std']:.6f}
+Skew: {return_stats['skew']:.4f}
+Kurt: {return_stats['kurt']:.4f}"""
+
+        ax2.text(
+            0.02,
+            0.98,
+            return_stats_text,
+            transform=ax2.transAxes,
+            fontsize=10,
+            verticalalignment="top",
+            bbox=dict(boxstyle="round,pad=0.3", facecolor="lightcyan", alpha=0.8),
+        )
+
+        # Bottom-left: Long groups mean return bar chart
         if long_results:
             groups = list(long_results.keys())
             mean_returns = [long_results[g]["mean_return"] for g in groups]
 
-            bars1 = ax1.bar(groups, mean_returns, color="skyblue", alpha=0.8)
-            ax1.set_title(
-                f"Long Groups - Mean Return\n{factor_name}",
-                fontsize=12,
-                fontweight="bold",
-            )
-            ax1.set_ylabel("Mean Return")
-            ax1.set_xlabel("Groups")
-            ax1.grid(True, alpha=0.3)
+            bars1 = ax3.bar(groups, mean_returns, color="skyblue", alpha=0.8)
+            ax3.set_title("Long Groups - Mean Return", fontsize=12, fontweight="bold")
+            ax3.set_ylabel("Mean Return")
+            ax3.set_xlabel("Groups")
+            ax3.grid(True, alpha=0.3)
 
-            # 在柱子上标注数值
+            # Add value labels on bars
             for bar, value in zip(bars1, mean_returns):
                 height = bar.get_height()
-                ax1.text(
+                ax3.text(
                     bar.get_x() + bar.get_width() / 2,
                     (
                         height + max(mean_returns) * 0.01
@@ -483,37 +582,33 @@ def draw_seg_return(
                     fontsize=10,
                 )
         else:
-            ax1.text(
+            ax3.text(
                 0.5,
                 0.5,
                 "No Long Signals",
-                transform=ax1.transAxes,
+                transform=ax3.transAxes,
                 ha="center",
                 va="center",
                 fontsize=16,
                 color="gray",
             )
-            ax1.set_title(
-                f"Long Groups - Mean Return\n{factor_name}",
-                fontsize=12,
-                fontweight="bold",
-            )
+            ax3.set_title("Long Groups - Mean Return", fontsize=12, fontweight="bold")
 
-        # 右图：空头分组平均收益柱状图
+        # Bottom-right: Short groups mean return bar chart
         if short_results:
             groups = list(short_results.keys())
             mean_returns = [short_results[g]["mean_return"] for g in groups]
 
-            bars2 = ax2.bar(groups, mean_returns, color="lightcoral", alpha=0.8)
-            ax2.set_title("Short Groups - Mean Return", fontsize=12, fontweight="bold")
-            ax2.set_ylabel("Mean Return")
-            ax2.set_xlabel("Groups")
-            ax2.grid(True, alpha=0.3)
+            bars2 = ax4.bar(groups, mean_returns, color="lightcoral", alpha=0.8)
+            ax4.set_title("Short Groups - Mean Return", fontsize=12, fontweight="bold")
+            ax4.set_ylabel("Mean Return")
+            ax4.set_xlabel("Groups")
+            ax4.grid(True, alpha=0.3)
 
-            # 在柱子上标注数值
+            # Add value labels on bars
             for bar, value in zip(bars2, mean_returns):
                 height = bar.get_height()
-                ax2.text(
+                ax4.text(
                     bar.get_x() + bar.get_width() / 2,
                     (
                         height + max(mean_returns) * 0.01
@@ -526,25 +621,27 @@ def draw_seg_return(
                     fontsize=10,
                 )
         else:
-            ax2.text(
+            ax4.text(
                 0.5,
                 0.5,
                 "No Short Signals",
-                transform=ax2.transAxes,
+                transform=ax4.transAxes,
                 ha="center",
                 va="center",
                 fontsize=16,
                 color="gray",
             )
-            ax2.set_title("Short Groups - Mean Return", fontsize=12, fontweight="bold")
+            ax4.set_title("Short Groups - Mean Return", fontsize=12, fontweight="bold")
 
         plt.tight_layout()
         plt.savefig(plot_path, dpi=300, bbox_inches="tight")
         plt.close()
 
-    # 组织返回结果
+    # Organize return results
     result = {
         "factor_name": factor_name,
+        "factor_statistics": factor_stats,
+        "return_statistics": return_stats,
         "long_groups": long_results,
         "short_groups": short_results,
         "total_long_signals": long_sig[long_sig > 0].count().sum(),
@@ -564,7 +661,6 @@ def draw_seg_return(
             ),
         },
     }
-
     return result
 
 

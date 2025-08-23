@@ -27,6 +27,19 @@ def serialize_for_json(obj, decimals=4):
         return obj
 
 
+def norm_signals(signals, window=24 * 60 * 7, norm_func="demean_absmax"):
+    """归一化信号"""
+    if norm_func == "demean_absmax":
+        demean_signals = signals - signals.rolling(window).mean()
+        max_abs_value = demean_signals.abs().rolling(window).max()
+        normalized_signals = demean_signals / max_abs_value
+    elif norm_func == "zscore":
+        mean = signals.rolling(window).mean()
+        std = signals.rolling(window).std()
+        normalized_signals = (signals - mean) / std
+    return normalized_signals.fillna(0)
+
+
 def trades_loss_ratio(df: pd.DataFrame) -> float:
     df["id_diff"] = df["id"].diff().fillna(1).astype(int)
     trade_loss = 0

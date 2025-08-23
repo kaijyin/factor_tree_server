@@ -41,7 +41,7 @@ proxy_url = "http://127.0.0.1:7890"
 # 反转因子
 symbols = [
     "BTCUSDT",
-    # "ETHUSDT",
+    "ETHUSDT",
     # "BNBUSDT",
     # "XRPUSDT",
     # "DOGEUSDT",
@@ -84,13 +84,14 @@ expression = "ts_demeanmax(ts_mean(-@huge_amt_imb,20),10080)"
 expression = "relu(0.5-ts_rsi(@close,20))"
 # expression = "ts_demeanmax(positive(0.5-ts_rsi(@close,20)),100800)"
 expression = "minus(ts_mean(@large_amt_imb,20))"
-expression = "minus(ts_rank(@large_amt_imb,240))"
+expression = "ts_zscore(-ts_accelerate(@close,5),60)"
 # expression = "minus(ts_rsi(@close,20))"
-reason = "基于大单成交额不平衡度的反转策略组合"
+reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
-ret_frequency = "240m"  # Return frequency
+ret_frequency = "30m"  # Return frequency
+draw = False
 # 其实调仓频率也可以作为参数
 
 
@@ -110,7 +111,7 @@ start_month = "202301"  #
 end_month = "202412"  #
 
 factor_start_month = "202301"  # Start date
-factor_end_month = "202501"  # End date
+factor_end_month = "202507"  # End date
 
 # 最大线程数
 max_workers = 12

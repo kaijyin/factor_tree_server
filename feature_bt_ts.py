@@ -4,14 +4,14 @@ import logging
 import os
 import json
 import shutil
+import time
+import random
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import factor_tree_py as ft
 
 from util.evaluate import draw_curve, draw_seg_curve, draw_seg_return, draw_rolling_ic
-from util.helper import (
-    serialize_for_json,
-)
+from util.helper import serialize_for_json, norm_signals
 
 from load_data.trades_field_loader import get_trade_field_by_month
 
@@ -150,7 +150,6 @@ def evaluate_symbol_metrics(
     frequency: str,
     ret_frequency: str,
     input_columns: list[str],
-    if_draw: bool = True,
     output_dir: str = config.outputdir,
 ):
     """评估单个交易对的因子表达式性能
@@ -162,7 +161,6 @@ def evaluate_symbol_metrics(
         frequency: 数据频率
         ret_frequency: 回测频率
         input_columns: 输入特征列
-        if_draw: 是否绘制图表
         output_dir: 输出目录
     """
     logger.info(f"Evaluating symbol: {symbol} with expression: {expression}")
@@ -190,51 +188,51 @@ def evaluate_symbol_metrics(
         factor_value = factor_tree.update(data)
         factors.append(factor_value[0])
     factor_df = pd.DataFrame({symbol: factors}, index=df.index)
-    return_df = df["close"].shift(-ret_step) / df["close"] - 1
     factor_df.fillna(0, inplace=True)
-    return_df.fillna(0, inplace=True)
 
-    # 线性回归只有噪声
+    # 线性回归只会引入噪声
     sig_df = factor_df.copy()
 
-    sig_df = sig_df - sig_df.rolling(60 * 24 * 7).mean()
-    sig_df = sig_df / sig_df.abs().rolling(60 * 24 * 7).max()
+    norm_window = 60 * 24 * 7
+    sig_df = norm_signals(signals=sig_df, window=norm_window, norm_func="demean_absmax")
 
-    mean_sig = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
+    # 如果不加平滑，就相当于预测1m
+    sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
 
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
-    sig = mean_sig
+    sig = sig_df
     result = {}
     result["signal"] = sig[symbol]
     result["close"] = df_close[symbol]
-    # draw_curve(
-    #     df_close=df_close,
-    #     sig=sig,
-    #     if_draw=True,
-    #     plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
-    #     factor_name=expression,
-    # )
-    # draw_seg_return(
-    #     df_close=df_close,
-    #     sig=sig,
-    #     plot_path=f"{output_dir}/seg_return_{symbol}.png",  # 保存每个品种的分组收益图
-    #     factor_name=expression,
-    # )
-    # draw_rolling_ic(
-    #     df_close=df_close,
-    #     sig=sig,
-    #     plot_path=f"{output_dir}/rolling_ic_{symbol}.png",
-    #     factor_name=expression,
-    # )
-    # draw_seg_curve(
-    #     df_close=df_close,
-    #     sig=sig,
-    #     fee=fee,
-    #     if_draw=if_draw,
-    #     plot_path=f"{output_dir}/pnl_curve_seg_{symbol}.png",  # 保存每个品种的分组图表
-    #     factor_name=expression,
-    # )
+    if config.draw:
+        # draw_curve(
+        #     df_close=df_close,
+        #     sig=sig,
+        #     if_draw=True,
+        #     plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
+        #     factor_name=expression,
+        # )
+        draw_seg_return(
+            df_close=df_close,
+            sig=sig,
+            plot_path=f"{output_dir}/seg_return_{symbol}.png",  # 保存每个品种的分组收益图
+            factor_name=expression,
+        )
+        draw_rolling_ic(
+            df_close=df_close,
+            sig=sig,
+            plot_path=f"{output_dir}/rolling_ic_{symbol}.png",
+            factor_name=expression,
+        )
+        # draw_seg_curve(
+        #     df_close=df_close,
+        #     sig=sig,
+        #     fee=fee,
+        #     if_draw=if_draw,
+        #     plot_path=f"{output_dir}/pnl_curve_seg_{symbol}.png",  # 保存每个品种的分组图表
+        #     factor_name=expression,
+        # )
     return result
 
 
@@ -269,7 +267,6 @@ def evaluate_factor_symbols(
                     frequency=frequency,
                     ret_frequency=ret_frequency,
                     input_columns=input_columns,
-                    if_draw=True,
                     output_dir=output_dir,
                 )
 
@@ -296,7 +293,6 @@ def evaluate_factor_symbols(
                 frequency=frequency,
                 ret_frequency=ret_frequency,
                 input_columns=input_columns,
-                if_draw=True,
                 output_dir=output_dir,
             )
             signals[symbol] = result["signal"]
@@ -334,6 +330,8 @@ def evaluate_factor(
     )
     logger.info(f"Backtesting symbols: {symbols}")
 
+    start_ts = time.perf_counter()
+
     origin_expression = expression
 
     ret_msg = ""
@@ -361,8 +359,6 @@ def evaluate_factor(
             f"{config.normalize_function}({expression},{config.normalize_window})"
         )
         is_normalized = True
-    import random
-    import time
 
     time.sleep(random.uniform(0, 1.0))  # 模拟处理延迟
 
@@ -400,7 +396,7 @@ def evaluate_factor(
         df_close=closes_df,
         sig=signals_df,
         fee=fee,
-        if_draw=False,
+        if_draw=config.draw,
         plot_path=f"{base_output_dir}/pnl_curve_all.png",  # 保存所有品种的图表
         factor_name=expression,
     )
@@ -433,12 +429,18 @@ def evaluate_factor(
     # 保存到 JSON 文件
     with open(f"{base_output_dir}/grid_search_results.json", "w") as f:
         json.dump(metric, f, indent=4, ensure_ascii=False)
+    pnl = res["pnl"]
+    pnl.to_csv(f"{base_output_dir}/pnl.csv", index=True, encoding="utf-8")
+
+    elapsed = time.perf_counter() - start_ts
+    logger.info(f"Evaluation completed in {elapsed:.2f} seconds.")
+
     return metric
 
 
 if __name__ == "__main__":
 
-    save_factors(output_file=f"all_factors.csv", clean_file=False)
+    save_factors(output_file=f"all_factors.csv", clean_file=True)
     # factor_df = pd.read_csv(f"{config.outputdir}/all_factors.csv")
     # print(f"Loaded {len(factor_df)} factors from all_factors.csv")
     # with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
