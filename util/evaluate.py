@@ -967,7 +967,11 @@ def draw_curve(
     d = d.abs().sum(axis=1)
     d = d[d > 0]
     if len(d) == 0:
-        raise ValueError("信号数据为空，无法计算收益。")
+        logger.warning("信号数据为空，无法计算收益。")
+        return {
+            "pnl": pd.Series(dtype=float, index=df_sig.index).fillna(0),
+            "metrics": {},
+        }
 
     first_not_zero_dt = d.index.min()
 

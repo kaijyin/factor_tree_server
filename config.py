@@ -85,13 +85,14 @@ expression = "relu(0.5-ts_rsi(@close,20))"
 # expression = "ts_demeanmax(positive(0.5-ts_rsi(@close,20)),100800)"
 expression = "minus(ts_mean(@large_amt_imb,20))"
 expression = "ts_zscore(-ts_accelerate(@close,5),60)"
-# expression = "minus(ts_rsi(@close,20))"
+expression = "relu(minus(ts_zscore(@close,60)))"
+expression = "divide(subtract(ts_ema(@close,55),ts_wmean(ts_ema(@close,34),ts_rank(@volume,55),144)),ts_std(@close,144))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
 ret_frequency = "30m"  # Return frequency
-draw = False
+draw = True
 # 其实调仓频率也可以作为参数
 
 
