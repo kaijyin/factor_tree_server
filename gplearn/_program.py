@@ -55,8 +55,8 @@ class _Program(object):
     random_state : RandomState instance
         随机数生成器。请注意，不允许使用 ints 或 None。传递此参数的原因是，在并行进化期间，多个并行进程可能会访问同一因子对象。
 
-    feature_names : list, optional (default=None)
-        可选的特征名称列表，仅用于 `print` 操作或 `export_graphviz` 中的表示。如果为 None，则用 X0、X1... 表示。
+    feature_names : list[str]
+        可选的特征名称列表，仅用于 `print` 操作或 `export_graphviz` 中的表示。
 
     program : list, optional (default=None)
         因子的前缀表达式列表。如果为 None，将生成一个新的朴素随机树。如果提供，将对其进行验证。
@@ -98,7 +98,7 @@ class _Program(object):
         p_point_replace,
         parsimony_coefficient,
         random_state,
-        feature_names=None,
+        feature_names,
         program=None,
     ):
 
@@ -215,6 +215,7 @@ class _Program(object):
         """重载对象的 `print` 输出以类似于 LISP 树。"""
         # 后期可以定制化,直接print返回factor_tree可以解析的表达式
         fields = [0]
+        # TODO:转换为因子表达式在这里实现
         output = ""
         # 将前缀表达式列表转化为因子表达式，示例：[add,0,sub,2,1],转化为 "add(f0,sub(f2,f1))”,其中f0是字段名
         for i, node in enumerate(self.program):
@@ -223,10 +224,7 @@ class _Program(object):
                 output += node.name + "("
             else:
                 if isinstance(node, int):
-                    if self.feature_names is None:
-                        output += "X%s" % node
-                    else:
-                        output += self.feature_names[node]
+                    output += "@" + self.feature_names[node]
                 else:
                     # 如果是常数参数，保留三位小数
                     output += "%.3f" % node
@@ -268,10 +266,7 @@ class _Program(object):
                 if i not in fade_nodes:
                     fill = "#60a6f6"
                 if isinstance(node, int):
-                    if self.feature_names is None:
-                        feature_name = "X%s" % node
-                    else:
-                        feature_name = self.feature_names[node]
+                    feature_name = self.feature_names[node]
                     output += '%d [label="%s", fillcolor="%s"] ;\n' % (
                         i,
                         feature_name,
@@ -317,125 +312,8 @@ class _Program(object):
         """计算因子中函数和字段的数量。"""
         return len(self.program)
 
-    def execute(self, X):
-        """根据输入字段,计算因子值。
-
-        Parameters
-        ----------
-        X : {array-like}, shape = [n_samples, n_features]
-            训练向量，其中 n_samples 是样本数，n_features 是特征数。
-
-        Returns
-        -------
-        y_hats : array-like, shape = [n_samples]
-            在 X 上执行因子的结果。
-
-        """
-        # 后期可以定制化，用factor_tree来计算
-        node = self.program[0]
-        if isinstance(node, float):
-            return np.repeat(node, X.shape[0])
-        if isinstance(node, int):
-            return X[:, node]
-
-        apply_stack = []
-
-        for node in self.program:
-
-            if isinstance(node, _Function):
-                apply_stack.append([node])
-            else:
-                # 稍后延迟评估
-                apply_stack[-1].append(node)
-
-            while len(apply_stack[-1]) == apply_stack[-1][0].arity + 1:
-                # 应用具有足够参数的函数
-                function = apply_stack[-1][0]
-                fields = [
-                    (
-                        # 三种情况.
-                        # 1.常数，生成并返回常数数组
-                        # 2.字段，返回字段数组
-                        # 3.函数，将函数添加到应用栈,等待下次循环计算
-                        np.repeat(t, X.shape[0])
-                        if isinstance(t, float)
-                        else X[:, t] if isinstance(t, int) else t
-                    )
-                    for t in apply_stack[-1][1:]
-                ]
-                intermediate_result = function(*fields)
-                if len(apply_stack) != 1:
-                    apply_stack.pop()
-                    apply_stack[-1].append(intermediate_result)
-                else:
-                    return intermediate_result
-
-        # 我们不应该到这里
-        return None
-
-    def get_all_indices(self, n_samples=None, max_samples=None, random_state=None):
-        """获取用于评估因子适应度的索引。
-
-        Parameters
-        ----------
-        n_samples : int
-            样本数。
-
-        max_samples : int
-            要使用的最大样本数。
-
-        random_state : RandomState instance
-            随机数生成器。
-
-        Returns
-        -------
-        indices : array-like, shape = [n_samples]
-            样本内索引。
-
-        not_indices : array-like, shape = [n_samples]
-            样本外索引。
-
-        """
-        if self._indices_state is None and random_state is None:
-            raise ValueError("尚未评估因子的适应度，索引不可用。")
-
-        if n_samples is not None and self._n_samples is None:
-            self._n_samples = n_samples
-        if max_samples is not None and self._max_samples is None:
-            self._max_samples = max_samples
-        if random_state is not None and self._indices_state is None:
-            self._indices_state = random_state.get_state()
-
-        indices_state = check_random_state(None)
-        indices_state.set_state(self._indices_state)
-
-        not_indices = sample_without_replacement(
-            self._n_samples,
-            self._n_samples - self._max_samples,
-            random_state=indices_state,
-        )
-        sample_counts = np.bincount(not_indices, minlength=self._n_samples)
-        indices = np.where(sample_counts == 0)[0]
-
-        return indices, not_indices
-
-    def _indices(self):
-        """获取用于衡量因子适应度的索引。"""
-        return self.get_all_indices()[0]
-
-    def raw_fitness(self, X, y, sample_weight):
-        """根据 X、y 评估因子的原始适应度。
-
-        Parameters
-        ----------
-        X : {array-like}, shape = [n_samples, n_features]
-            训练向量，其中 n_samples 是样本数，n_features 是特征数。
-
-        y : array-like, shape = [n_samples]
-            目标值。
-
-        sample_weight : array-like, shape = [n_samples]
-            应用于各个样本的权重。
+    def raw_fitness(self):
+        """根据 表达式 评估因子的原始指标。
 
         Returns
         -------
@@ -443,13 +321,12 @@ class _Program(object):
             因子的原始适应度。
 
         """
-        y_pred = self.execute(X)
-        raw_fitness = self.metric(y, y_pred, sample_weight)
+        raw_fitness = self.metric(str(self))
 
         return raw_fitness
 
     def fitness(self, parsimony_coefficient=None):
-        """根据 X、y 评估因子的惩罚适应度。
+        """根据 表达式 评估因子的惩罚适应度。
 
         Parameters
         ----------
@@ -640,4 +517,3 @@ class _Program(object):
 
     depth_ = property(_depth)
     length_ = property(_length)
-    indices_ = property(_indices)

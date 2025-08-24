@@ -28,7 +28,7 @@ from .functions import _function_map, _Function, sig1 as sigmoid
 from .utils import _partition_estimators
 from .utils import check_random_state
 
-__all__ = ["SymbolicRegressor", "SymbolicClassifier", "SymbolicTransformer"]
+__all__ = ["SymbolicTransformer"]
 
 MAX_INT = np.iinfo(np.int32).max
 
@@ -44,7 +44,6 @@ def _parallel_evolve(n_programs, parents, X, y, sample_weight, seeds, params):
     init_method = params["init_method"]
     const_range = params["const_range"]
     metric = params["_metric"]
-    transformer = params["_transformer"]
     parsimony_coefficient = params["parsimony_coefficient"]
     method_probs = params["method_probs"]
     p_point_replace = params["p_point_replace"]
@@ -137,7 +136,6 @@ def _parallel_evolve(n_programs, parents, X, y, sample_weight, seeds, params):
             init_method=init_method,
             n_features=n_features,
             metric=metric,
-            transformer=transformer,
             const_range=const_range,
             p_point_replace=p_point_replace,
             parsimony_coefficient=parsimony_coefficient,
@@ -148,24 +146,7 @@ def _parallel_evolve(n_programs, parents, X, y, sample_weight, seeds, params):
 
         program.parents = genome
 
-        # 抽取样本，使用样本权重，然后进行拟合
-        if sample_weight is None:
-            curr_sample_weight = np.ones((n_samples,))
-        else:
-            curr_sample_weight = sample_weight.copy()
-        oob_sample_weight = curr_sample_weight.copy()
-
-        indices, not_indices = program.get_all_indices(
-            n_samples, max_samples, random_state
-        )
-        # 样本内外权重互补为0
-        curr_sample_weight[not_indices] = 0
-        oob_sample_weight[indices] = 0
-
-        program.raw_fitness_ = program.raw_fitness(X, y, curr_sample_weight)
-        if max_samples < n_samples:
-            # 计算样本外(OOB)指标
-            program.oob_fitness_ = program.raw_fitness(X, y, oob_sample_weight)
+        program.raw_fitness_ = program.raw_fitness()
 
         programs.append(program)
 
@@ -240,12 +221,13 @@ class BaseSymbolic(BaseEstimator, metaclass=ABCMeta):
         self.random_state = random_state
 
     def _verbose_reporter(self, run_details=None):
-        """进化过程的进度报告。
+        """因子挖掘的进度报告。
+        每迭代一轮输出一次
 
         Parameters
         ----------
         run_details : dict
-            关于进化的信息。
+            关于因子挖掘当前的状态信息。
 
         """
         if run_details is None:
@@ -292,33 +274,9 @@ class BaseSymbolic(BaseEstimator, metaclass=ABCMeta):
                 )
             )
 
-    def fit(self, X, y, sample_weight=None):
-        """根据X，y拟合遗传因子。
-
-        Parameters
-        ----------
-        X : array-like, shape = [n_samples, n_features]
-            训练向量，其中n_samples是样本数，n_features是特征数。
-
-        y : array-like, shape = [n_samples]
-            目标值。
-
-        sample_weight : array-like, shape = [n_samples], optional
-            应用于各个样本的权重。
-
-        Returns
-        -------
-        self : object
-            返回self。
-
-        """
+    def fit(self):
+        """开始挖掘因子"""
         random_state = check_random_state(self.random_state)
-
-        # 一些简单的参数检查
-        if sample_weight is not None:
-            sample_weight = _check_sample_weight(sample_weight, X)
-
-        X, y = self._validate_data(X, y, y_numeric=True)
 
         hall_of_fame = self.hall_of_fame
         if hall_of_fame is None:
@@ -403,40 +361,14 @@ class BaseSymbolic(BaseEstimator, metaclass=ABCMeta):
                 "init_depth 应该按递增的数字顺序排列：(min_depth, max_depth)。"
             )
 
-        if self.feature_names is not None:
-            if self.n_features_in_ != len(self.feature_names):
+        for feature_name in self.feature_names:
+            if not isinstance(feature_name, str):
                 raise ValueError(
-                    "提供的 `feature_names` 的长度与 n_features 不同。预期 %d，得到 %d。"
-                    % (self.n_features_in_, len(self.feature_names))
-                )
-            for feature_name in self.feature_names:
-                if not isinstance(feature_name, str):
-                    raise ValueError(
-                        "在 `feature_names` 中找到无效的类型 %s。" % type(feature_name)
-                    )
-
-        if self.transformer is not None:
-            if isinstance(self.transformer, _Function):
-                self._transformer = self.transformer
-            elif self.transformer == "sigmoid":
-                self._transformer = sigmoid
-            else:
-                raise ValueError(
-                    '无效的 `transformer`。预期为 "sigmoid" 或 _Function 对象，得到 %s'
-                    % type(self.transformer)
-                )
-            if self._transformer.arity != 1:
-                raise ValueError(
-                    "`transformer` 的无效 arity。预期为 1，得到 %d。"
-                    % (self._transformer.arity)
+                    "在 `feature_names` 中找到无效的类型 %s。" % type(feature_name)
                 )
 
         params = self.get_params()
         params["_metric"] = self._metric
-        if hasattr(self, "_transformer"):
-            params["_transformer"] = self._transformer
-        else:
-            params["_transformer"] = None
         params["function_set"] = self._function_set
         params["arities"] = self._arities
         params["method_probs"] = self._method_probs
@@ -495,9 +427,6 @@ class BaseSymbolic(BaseEstimator, metaclass=ABCMeta):
                 delayed(_parallel_evolve)(
                     n_programs[i],
                     parents,
-                    X,
-                    y,
-                    sample_weight,
                     seeds[starts[i] : starts[i + 1]],
                     params,
                 )
@@ -571,32 +500,33 @@ class BaseSymbolic(BaseEstimator, metaclass=ABCMeta):
             # TansformerMixin是同时选择多个因子,而其他是只有一个最佳因子
             fitness = np.array(fitness)
             if self._metric.greater_is_better:
-                hall_of_fame = fitness.argsort()[::-1][: self.hall_of_fame]
+                hall_of_fame = fitness.argsort()[::-1][: self.n_components]
             else:
-                hall_of_fame = fitness.argsort()[: self.hall_of_fame]
-            evaluation = np.array(
-                [gp.execute(X) for gp in [self._programs[-1][i] for i in hall_of_fame]]
-            )
-            if self.metric == "spearman":
-                evaluation = np.apply_along_axis(rankdata, 1, evaluation)
+                hall_of_fame = fitness.argsort()[: self.n_components]
+            # 这里相关性筛查,暂时不管
+            # evaluation = np.array(
+            #     [gp.execute(X) for gp in [self._programs[-1][i] for i in hall_of_fame]]
+            # )
+            # if self.metric == "spearman":
+            #     evaluation = np.apply_along_axis(rankdata, 1, evaluation)
 
-            with np.errstate(divide="ignore", invalid="ignore"):
-                correlations = np.abs(np.corrcoef(evaluation))
-            np.fill_diagonal(correlations, 0.0)
+            # with np.errstate(divide="ignore", invalid="ignore"):
+            #     correlations = np.abs(np.corrcoef(evaluation))
+            # np.fill_diagonal(correlations, 0.0)
             components = list(range(self.hall_of_fame))
-            indices = list(range(self.hall_of_fame))
-            # 迭代地删除相关性最高的对中适应度最差的个体
-            while len(components) > self.n_components:
-                most_correlated = np.unravel_index(
-                    np.argmax(correlations), correlations.shape
-                )
-                # 相关矩阵按适应度排序，因此识别
-                # 对中适应度最差的个体只是获得更高的索引
-                worst = max(most_correlated)
-                components.pop(worst)
-                indices.remove(worst)
-                correlations = correlations[:, indices][indices, :]
-                indices = list(range(len(components)))
+            # indices = list(range(self.hall_of_fame))
+            # # 迭代地删除相关性最高的对中适应度最差的个体
+            # while len(components) > self.n_components:
+            #     most_correlated = np.unravel_index(
+            #         np.argmax(correlations), correlations.shape
+            #     )
+            #     # 相关矩阵按适应度排序，因此识别
+            #     # 对中适应度最差的个体只是获得更高的索引
+            #     worst = max(most_correlated)
+            #     components.pop(worst)
+            #     indices.remove(worst)
+            #     correlations = correlations[:, indices][indices, :]
+            #     indices = list(range(len(components)))
             self._best_programs = [
                 self._programs[-1][i] for i in hall_of_fame[components]
             ]
@@ -742,9 +672,8 @@ class SymbolicTransformer(BaseSymbolic, TransformerMixin):
         这可以防止过度拟合，并且可以显着加快大型数据集的评估速度。
         注意：如果样本数量少于 1000，则不会进行采样。
 
-    feature_names : list, optional (default=None)
+    feature_names : list[str]
         可选的特征名称列表，仅用于 `print` 操作或 `export_graphviz` 中的表示。
-        如果为 None，则 X0、X1 等将用于表示。
 
     warm_start : bool, optional (default=False)
         设置为 ``True`` 时，重用先前调用 fit 的解决方案，并向进化添加更多世代，
@@ -855,7 +784,7 @@ class SymbolicTransformer(BaseSymbolic, TransformerMixin):
         return self.n_components
 
     def __getitem__(self, item):
-        """返回已拟合组件的第 i 个项目。"""
+        """返回已拟合n_components个组件的第 i 个项目。"""
         if item >= len(self):
             raise IndexError
         return self._best_programs[item]
@@ -867,6 +796,7 @@ class SymbolicTransformer(BaseSymbolic, TransformerMixin):
         output = str([gp.__str__() for gp in self])
         return output.replace("',", ",\n").replace("'", "")
 
+    # scikit-learn测试框架Estimator相关
     def _more_tags(self):
         return {
             "_xfail_checks": {
@@ -875,54 +805,3 @@ class SymbolicTransformer(BaseSymbolic, TransformerMixin):
                 ),
             }
         }
-
-    def transform(self, X):
-        """根据拟合的转换器转换 X。
-
-        Parameters
-        ----------
-        X : array-like, shape = [n_samples, n_features]
-            输入向量，其中 n_samples 是样本数，n_features 是特征数。
-
-        Returns
-        -------
-        X_new : array-like, shape = [n_samples, n_components]
-            转换后的数组。
-
-        """
-        if not hasattr(self, "_best_programs"):
-            raise NotFittedError("SymbolicTransformer not fitted.")
-
-        X = check_array(X)
-        _, n_features = X.shape
-        if self.n_features_in_ != n_features:
-            raise ValueError(
-                "模型的特征数量必须与输入匹配。模型 n_features 为 %s，输入 n_features 为 %s。"
-                % (self.n_features_in_, n_features)
-            )
-
-        X_new = np.array([gp.execute(X) for gp in self._best_programs]).T
-
-        return X_new
-
-    def fit_transform(self, X, y, sample_weight=None):
-        """拟合数据，然后转换它。
-
-        Parameters
-        ----------
-        X : array-like, shape = [n_samples, n_features]
-            训练向量，其中 n_samples 是样本数，n_features 是特征数。
-
-        y : array-like, shape = [n_samples]
-            目标值。
-
-        sample_weight : array-like, shape = [n_samples], optional
-            应用于各个样本的权重。
-
-        Returns
-        -------
-        X_new : array-like, shape = [n_samples, n_components]
-            转换后的数组。
-
-        """
-        return self.fit(X, y, sample_weight).transform(X)

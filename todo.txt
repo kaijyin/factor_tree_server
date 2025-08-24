@@ -1,3 +1,2 @@
-加一批算子，技术指标算子,TechnicalOp
-1.算子atr(@high,@low,30) = ts_mean(@high-@low,30)
-2.算子obv(@close,@volume)
+添加字段:
+持仓量（oi）和资金费率（funding_rate）的

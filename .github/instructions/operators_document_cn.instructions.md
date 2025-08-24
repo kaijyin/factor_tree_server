@@ -13,6 +13,7 @@ applyTo: '**'
 ## 注意事项
 - 基础字段前缀 `@` 表示直接使用基础数据字段，如 `@open`、`@high`、`@low`、`@close`、`@volume` 等。
 - 建议表达式尽可能使用中缀表达式，结构更清晰。即包含 `+`、`-`、`*`、`/`或者负号`-`，举例 `(ts_mean(@close,30)-@close)/ts_std(@volume,30)`。
+- 支持比较运算符`>`和`<`，举例 `if(@close > ts_mean(@close,20),1,0)`
 - 常量可以作为算子值输入，但一般不使用。示例：`subtract(@open,10)`
 - 设置双精度浮点数的 `epsilon=1e-9`，如果分母的绝对值小于 `epsilon`，返回 `NaN`。
 - 注意仔细查看基础数据字段的文档，除了基本的ohlcv,还建议多多使用衍生字段，比如 `@buy_amt`、`@sell_amt`、`@buy_vol`、`@sell_vol` 等隐藏更多信息的衍生字段。
@@ -24,6 +25,7 @@ applyTo: '**'
 ### 元素级操作
 - **null(x)**：返回 `x` 的原始值，不做任何修改。
 - **abs(x)**：计算 `x` 的绝对值。
+- **if(condition, x, y)**：如果 `condition > 0`，则返回 `x`，否则返回 `y`。如果 `condition` 为 `NaN`，则返回 `NaN`。
 - **sign(x)**：返回符号函数，`x > 0` 时返回 `1`，`x < 0` 时返回 `-1`，`x == 0` 时返回 `0`。
 - **expm1(x)**：计算 `e^x - 1`，对小值 `x` 提供更高的精度。
 - **log1p(x)**：计算 `log(1 + x)`，对小值 `x` 提供更高的精度。
@@ -51,6 +53,9 @@ applyTo: '**'
 - **ts_demean(x, window=1)**：计算 `x - ts_mean(x, window)`。
 - **ts_rank(x, window=1)**：计算当前 `x` 在滑动窗口中的排名，范围为 `[0, 1]`，`min_count=1`。
 - **ts_zscore(x, window=1)**：计算 `(x - ts_mean(x, window)) / ts_std(x, window)`。
+- **ts_absmax(x, window=1)**：计算滑动窗口的绝对最大值标准化，实际计算公式：`x / ts_max(abs(x), window)`，`min_count=1`。
+- **ts_demeanmax(x, window=1)**：计算去均值后的绝对最大值标准化，实际计算公式：`ts_absmax(ts_demean(x, window), window)`，`min_count=1`。
+- **ts_minmax(x, window=1)**：计算滑动窗口的最小-最大标准化，实际计算公式：`(x - ts_min(x, window)) / (ts_max(x, window) - ts_min(x, window))`，`min_count=1`。
 - **ts_mom(x, window=1)**：计算momentum动量,`x / ts_mean(x, window)`。
 - **ts_accelerate(x, window=1)**：计算时间序列的二阶差分（加速度），公式为`x_t - 2*x_{t-window} + x_{t-2*window}`。
 - **ts_skew(x, window=1)**：计算滑动窗口的偏度，`min_count=window`。
@@ -72,6 +77,10 @@ applyTo: '**'
 - **ts_gammabeta(x, window=1)**：计算伽马分布的 beta 参数,实际计算公式：`ts_mean(x, window) / power2(ts_std(x, window))`。
 - **ts_downvarpct(x, window=1)**：计算下行方差百分比,实际计算公式：`ts_squaremean(relu(x), window) / ts_squaremean(x, window)`。
 - **ts_min_max_cps(x, window=1)**：计算最小-最大变化百分比,实际计算公式：`(ts_max(x, window) - ts_min(x, window)) / x`。
+
+#### 技术指标
+- **ts_atr(high, low, window=1)**：计算平均真实波幅（Average True Range），`min_count=1`。第一个参数`high` 是最高价，第二个参数`low` 是最低价。实际计算公式：`ts_mean(high - low, window)`
+- **ts_obv(close, volume, window=1)**：计算能量潮指标（On-Balance Volume），`min_count=1`。第一个参数`close` 是收盘价，第二个参数`volume` 是成交量。实际计算公式：`ts_sum(if(diff(close,1),volume,minus(volume)),window)`
 ---
 
 ### 横截面操作
@@ -108,11 +117,10 @@ applyTo: '**'
 ---
 ### 时间序列（二元算子）
 
-- **ts_corr(x, y, window=1)**：计算 `x` 和 `y` 的皮尔逊相关系数，`min_count=window`。
+- **ts_corr(x, y, window=1)**：计算 `x` 和 `y` 的 Pearson 相关系数，`min_count=window`。
   - **先验知识**：相关系数用于衡量两个时间序列之间的相关性强弱，范围为 `[-1, 1]`。
+- **ts_rankcorr(x, y, window=1)**：计算 `x` 和 `y` 的 Spearman 相关系数，`min_count=window`。
 - **ts_cov(x, y, window=1)**：计算 `x` 和 `y` 的协方差，`min_count=window`。
-  - **先验知识**：协方差用于衡量两个时间序列的联合变化趋势。
-
 - **ts_ols_alpha(x, y, window=1)**：对 `y = a + b*x + e` 进行回归，获取截距 `a`，`min_count=window`。
   - **先验知识**：截距表示回归线与 y 轴的交点，常用于线性回归分析。
 - **ts_ols_beta(x, y, window=1)**：对 `y = a + b*x + e` 进行回归，获取斜率 `b`，`min_count=window`。
