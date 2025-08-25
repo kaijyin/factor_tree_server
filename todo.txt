@@ -1,5 +1,15 @@
-添加字段:
+添加字段:现有字段很快就会被挖掘完，剩下可能都是些高相关的了。
+
 持仓量（oi）和资金费率（funding_rate）的
 itv_mean (日内真实价值均值) 和 itv_std (日内真实价值标准差)
-
 ret_std,ret_skew,ret_kurt
+
+
+添加功能:
+factor_tree支持 字段:子树 映射，提前想出一些常用的基础组合，然后再让AI/遗传算法，从这些组合上挖掘，效率更高
+比如:
+vwap_20:ts_wmean(@close,@volume,20)
+atr_20:ts_mean(subtract(@high,@low),20)
+obv_20:ts_sum(if(diff(@close,1),@volume,minus(@volume)))
+这个也可以让ai来总结归纳，可以直接想，也可以通过已有因子库来想
+
