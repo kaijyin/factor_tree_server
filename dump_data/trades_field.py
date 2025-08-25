@@ -34,10 +34,10 @@ np.seterr(divide="ignore", invalid="ignore")
 
 # 支持的频率映射
 FREQUENCY_MAP = {
-    "1m": "1T",
-    "5m": "5T",
-    "15m": "15T",
-    "30m": "30T",
+    "1m": "1min",
+    "5m": "5min",
+    "15m": "15min",
+    "30m": "30min",
     "1h": "1H",
     "4h": "4H",
     "1d": "1D",
