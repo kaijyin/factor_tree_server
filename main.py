@@ -39,7 +39,7 @@ def evaluate_timeserise_factor(
 
 @mcp.tool(
     name="evaluate_timeserise_factors",
-    description="批量计算时序因子性能,一次最多回测10因子。\n"
+    description="批量计算时序因子性能,一次回测多个因子。\n"
     "Input：因子表达式列表(expressions)、因子表达式背后的逻辑列表(reasons)和预测的周期列表(ret_frequencys，单位m)\n"
     "Output:evaluate_metricts的指标列表\n"
     "要求表达式必须满足算子文档要求.\n",

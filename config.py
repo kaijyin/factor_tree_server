@@ -92,7 +92,7 @@ reason = "test"
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
 ret_frequency = "5m"  # Return frequency
-draw = True
+draw = False
 # 其实调仓频率也可以作为参数
 
 
@@ -115,7 +115,7 @@ factor_start_month = "202301"  # Start date
 factor_end_month = "202507"  # End date
 
 # 最大线程数
-max_workers = 100
+max_workers = 30
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
