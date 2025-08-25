@@ -1,9 +1,9 @@
-# diskdir = "/home/yin/data"
-diskdir = "/mnt/nas/yinqiang"
+diskdir = "/home/yin/data"
+# diskdir = "/mnt/nas/yinqiang"
 datadir = f"{diskdir}/crypto_data"
 
-# repositorydir = "/home/yin/code/agent/factor_tree_server"
-repositorydir = "/home/yinqiang/code/factor_tree_server"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/root/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"
@@ -30,6 +30,7 @@ feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
 # 代理地址，方便国内访问Binance接口
 # windows wsl
 # proxy_url = "http://172.19.144.1:7890"
+
 # ubuntu
 proxy_url = "http://127.0.0.1:7890"
 
@@ -92,7 +93,7 @@ reason = "test"
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
 ret_frequency = "5m"  # Return frequency
-draw = True
+draw = False
 # 其实调仓频率也可以作为参数
 
 
@@ -215,8 +216,8 @@ transaction_cost = 0.0002  # Transaction cost
 # 模型设计
 # 分类Label特征选取
 # Label信号的最低收益率限制
-min_return = 0.01
-min_returns = [0.01]  # 最低收益率限制列表
+min_return = 0.015
+min_returns = [0.015]  # 最低收益率限制列表
 # Label信号发出到最大收益期间，允许的最大亏损限制
 max_loss = 0.01
 binary_direction = "bull"  # 单向预测的label方向
@@ -248,7 +249,7 @@ only_direct = "short"  # long short both
 
 # 平仓
 # 强制止损限制，开仓后损失超过该限制则平仓
-max_drawdown = 0.01
+max_drawdown = 0.001
 # 止盈限制,
 # 某个仓位到达止盈限制后，平仓
 take_profit = 0.01
