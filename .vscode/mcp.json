@@ -4,7 +4,7 @@
             "type": "stdio",
             "command": "bash",
             "args": [
-                "/home/yinqiang/code/factor_tree_server/start_server.sh"
+                "/home/yin/code/agent/factor_tree_server/start_server.sh"
             ]
         }
     }

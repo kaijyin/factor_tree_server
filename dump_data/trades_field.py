@@ -71,33 +71,45 @@ def _base_output_columns() -> list[str]:
         "twap",  # 按成交顺序(1..n)加权的TWAP
         "vol_mean",
         "vol_std",
+        "vol_skew",
+        "vol_kurt",
         "vol_cv",  # vol_std / vol_mean 变异系数(Coefficient of variation)，越小越平稳，越大越集中
+        "ret_cvwap",  # (close-1)/vwap
     ]
     # 3) 相关性
     corrs = [
         "pv_corr",  # 价格-成交量相关
         "p_acorr",  # 价格与时间顺序(1..n)相关,如果相关性强，说明趋势强,相关性弱，说明在震荡
+        "ret_acorr",  # 收益的自相关
+        "sign_acorr",  # 价格方向的自相关
     ]
     # 4) 均价/占比/不平衡
     mix = [
-        # 订单流不平衡ofi(order flow imbalance)
         "amt_imb",  # (买-卖)/(买+卖)
         "vol_imb",  # (买量-卖量)/(买量+卖量)
         "cnt_imb",  # (买笔-卖笔)/(买笔+卖笔)
+        "upt_rt",  # 价格上涨比例, count of price increase / count
+        "dir_swt_rt",  # 价格方向切换比例, count of price direction switch / (count-1)
         # 信息相关
         "pin",  # PIN (知情交易概率), (vol_imb/(1+trades_persecond))
     ]
-    # 5) 波动/收益/价差
+    # 5) 波动/价差
     vola = [
-        "hl_spread_pct",  # (high-low)/close
         "ret_oc",  # close/open - 1
         "ret_rv",  # 已实现波动率
+        "ret_skew",  # 成交价格变化偏度
+        "ret_kurt",  # 成交价格变化峰度
+        "hl_spread_pct",  # (high-low)/close
+        "trend_strength",  # abs(close-open)/(high-low)趋势强度，接近1表示单边，接近0表示震荡
     ]
     # 6) 速度/流动性/离散度
     micro = [
         # 交易间隔相关
         "itv_mean",  # 平均交易间隔
         "itv_std",  # 交易间隔标准差,越大表示交易越集中，越小表示市场越平稳
+        "itv_skew",  # 交易间隔偏度
+        "itv_kurt",  # 交易间隔峰度
+        # 交易速度相关
         "tps",  # count / period_seconds
         "amihud_illq",  # |ret_oc| / amount
         "p_impact",  # 价格冲击 = |ret| / sqrt(volume)
@@ -139,6 +151,8 @@ OUTPUT_COLUMNS: list[str] = (
     + [
         # 跨桶集中度：对各桶成交量占比做熵
         "bkt_vol_entropy",
+        "small_cluster_rt",  # 小单集中度，tiny+small占比
+        "large_cluster_rt",  # 大单集中度，large+huge占比
     ]
 )
 
@@ -185,7 +199,7 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
 
 
 # 如果我不知道这个字段有什么用，就不要加入进去
-# 等我未来知道其他的再加，而不是一股脑把AI认为有用的都加进去，徒增计算
+# 编写的字段不能只在这个k线或者下根有用，是可以求和，求平均,可以被聚合的
 def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataFrame:
     """按指定频率聚合trades数据"""
     if frequency not in FREQUENCY_MAP:
@@ -201,6 +215,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     )
 
     df["ret"] = df["price"].pct_change()
+    df["price_diff_sign"] = np.sign(df["price"].diff())
     # 计算交易间隔时间 (秒)
     df["interarrival"] = df.index.to_series().diff().dt.total_seconds()
 
@@ -250,6 +265,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
         sell_amt=("sell_amt", "sum"),
         vol_mean=("volume", "mean"),
         vol_std=("volume", "std"),
+        upt_cnt=("price_diff_sign", lambda s: (s > 0).sum()),
         twap=(
             "price",
             lambda s: (
@@ -272,11 +288,6 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
         **{f"{b}_sell_cnt": (f"sell_cnt_{b}", "sum") for b in SIZE_BUCKET_LABELS},
     )
 
-    agg_base["p_impact"] = grp.apply(
-        lambda g: (
-            (g["ret"].abs() / np.sqrt(g["volume"])).mean() if len(g) > 0 else np.nan
-        )
-    )
     # 量价相关系数
     agg_base["pv_corr"] = grp.apply(
         lambda g: g["price"].corr(g["volume"]) if len(g) > 2 else np.nan
@@ -288,12 +299,17 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
             else np.nan
         )
     )
-    agg_base = agg_base.copy()
-    # 内存不够用,gc一下
-    del df
-    import gc
-
-    gc.collect()
+    agg_base["ret_acorr"] = grp["ret"].apply(
+        lambda s: s.autocorr() if len(s) > 2 else np.nan
+    )
+    # 交易方向自相关
+    agg_base["sign_acorr"] = grp.apply(
+        lambda g: (
+            pd.Series(np.where(g["buy_cnt"] == 1, 1, -1), index=g.index).autocorr(lag=1)
+            if len(g) > 1
+            else np.nan
+        )
+    )
     # 慢一倍
     # 使用apply进行自定义聚合
     # agg_base = df.groupby("period", sort=False).apply(_custom_agg_func).reset_index()
@@ -301,7 +317,12 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
 
     # 价格加权平均价（VWAP）
     agg_base["vwap"] = agg_base["amount"] / agg_base["volume"].replace(0.0, np.nan)
-
+    agg_base["vol_skew"] = grp["volume"].apply(
+        lambda s: s.skew() if s.count() > 3 else np.nan
+    )
+    agg_base["vol_kurt"] = grp["volume"].apply(
+        lambda s: s.kurt() if s.count() > 4 else np.nan
+    )
     # 派生指标（向量化安全除法）
     # 量/额/数占比与订单流不平衡度 - 直接计算
     buy_amt = agg_base["buy_amt"].fillna(0.0)
@@ -318,11 +339,18 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
         0.0, np.nan
     )
     agg_base["cnt_imb"] = (buy_cnt - sell_cnt) / (buy_cnt + sell_cnt).replace(0, np.nan)
-
+    agg_base["upt_rt"] = agg_base["upt_cnt"] / agg_base["count"].replace(0, np.nan)
+    agg_base["dir_swt_rt"] = grp["price_diff_sign"].apply(
+        lambda s: ((s.diff() != 0).sum() / (len(s) - 1) if len(s) > 1 else np.nan)
+    )
     # 价差与波动相关
     agg_base["hl_spread_pct"] = (agg_base["high"] - agg_base["low"]) / agg_base[
         "close"
     ].replace(0.0, np.nan)
+
+    agg_base["trend_strength"] = (agg_base["close"] - agg_base["open"]).abs() / (
+        agg_base["high"] - agg_base["low"]
+    ).replace(0.0, np.nan)
 
     agg_base["ret_oc"] = (
         agg_base["close"] / agg_base["open"].replace(0.0, np.nan)
@@ -332,9 +360,20 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     agg_base["ret_rv"] = grp.apply(
         lambda g: np.sqrt((g["ret"] ** 2).sum()) if len(g) > 1 else np.nan
     )
+    agg_base["p_impact"] = grp.apply(
+        lambda g: (
+            (g["ret"].abs() / np.sqrt(g["volume"])).mean() if len(g) > 0 else np.nan
+        )
+    )
     agg_base["tps"] = agg_base["count"] / float(period_seconds)
     agg_base["itv_mean"] = grp["interarrival"].mean()
     agg_base["itv_std"] = grp["interarrival"].std()
+    agg_base["itv_skew"] = grp["interarrival"].apply(
+        lambda s: s.skew() if s.count() > 3 else np.nan
+    )
+    agg_base["itv_kurt"] = grp["interarrival"].apply(
+        lambda s: s.kurt() if s.count() > 4 else np.nan
+    )
     agg_base["amihud_illq"] = agg_base["ret_oc"].abs() / agg_base["amount"].replace(
         0.0, np.nan
     )
@@ -344,6 +383,17 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
 
     # 6. 信息因子 PIN:知情交易概率
     agg_base["pin"] = agg_base["vol_imb"].abs() / (1 + agg_base["tps"])
+
+    agg_base["ret_cvwap"] = (
+        agg_base["close"] / agg_base["vwap"].replace(0.0, np.nan) - 1.0
+    )
+    # 逐笔收益分布偏度与峰度
+    agg_base["ret_skew"] = grp["ret"].apply(
+        lambda s: s.skew() if s.count() > 3 else np.nan
+    )
+    agg_base["ret_kurt"] = grp["ret"].apply(
+        lambda s: s.kurt() if s.count() > 4 else np.nan
+    )
 
     # 各桶的字段
     for b in SIZE_BUCKET_LABELS:
@@ -361,7 +411,6 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
         agg_base[f"{b}_cnt_rt"] = agg_base[f"{b}_cnt"] / agg_base["count"].replace(
             0, np.nan
         )
-        # TODO:large应该包含这里的large+huge
 
         # 方向不平衡
         agg_base[f"{b}_vol_imb"] = (
@@ -379,6 +428,17 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     S_a = agg_base[vol_rt_cols].fillna(0.0)
     S_a_pos = S_a.replace(0.0, np.nan)
     agg_base["bkt_vol_entropy"] = -(S_a_pos * np.log(S_a_pos)).sum(axis=1)
+
+    # 计算小单和大单集中度
+    # small_cluster_rt: 小单集中度 = (tiny_cnt + small_cnt) / count
+    agg_base["small_cluster_rt"] = (
+        agg_base["tiny_cnt"] + agg_base["small_cnt"]
+    ) / agg_base["count"].replace(0, np.nan)
+
+    # large_cluster_rt: 大单集中度 = (large_cnt + huge_cnt) / count
+    agg_base["large_cluster_rt"] = (
+        agg_base["large_cnt"] + agg_base["huge_cnt"]
+    ) / agg_base["count"].replace(0, np.nan)
 
     # 选定输出列并排序
     agg_base = agg_base[OUTPUT_COLUMNS]
@@ -418,13 +478,28 @@ def aggregate_and_save_trades_field_for_month(
     out_path = os.path.join(month_dir, f"{symbol}.parquet")
     not_finish_flag = out_path + ".not_finish"
 
-    if (
-        (not force)
-        and os.path.exists(out_path)
-        and (not os.path.exists(not_finish_flag))
-    ):
-        logger.info(f"已存在: {out_path}")
-        return
+    if os.path.exists(out_path) and not os.path.exists(not_finish_flag):
+        if force:
+            logger.info(f"强制重新计算: {out_path}")
+        else:
+            # 读取现有文件检查列
+            try:
+                import pyarrow.parquet as pq
+
+                parquet_file = pq.ParquetFile(out_path)
+                existing_columns = set(parquet_file.schema.names)
+                missing_columns = set(OUTPUT_COLUMNS) - existing_columns
+
+                if not missing_columns:
+                    logger.info(f"所有字段已存在，跳过: {out_path}")
+                    return
+                else:
+                    logger.info(
+                        f"发现 {len(missing_columns)} 个新字段需要计算: {sorted(missing_columns)}"
+                    )
+            except Exception as e:
+                logger.warning(f"读取现有文件失败，将重新计算: {e}")
+                missing_columns = set(OUTPUT_COLUMNS)
 
     with open(not_finish_flag, "w") as f:
         f.write("aggregating...")
