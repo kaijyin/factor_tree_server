@@ -360,10 +360,10 @@ def evaluate_factor(
         )
         is_normalized = True
 
-    time.sleep(random.uniform(0, 1.0))  # 模拟处理延迟
+    time.sleep(random.uniform(0, 5.0))  # 模拟处理延迟
 
     random_timestamp = pd.Timestamp.now().strftime("%Y%m%d%H%M%S") + str(
-        random.randint(10000, 99999)
+        random.randint(100000000, 999999999)
     )
     base_output_dir = config.outputdir + "/feature_bt_ts/" + random_timestamp
     os.makedirs(base_output_dir, exist_ok=True)

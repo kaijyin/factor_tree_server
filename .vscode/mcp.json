@@ -2,9 +2,9 @@
     "servers": {
         "factor_tree_server": {
             "type": "stdio",
-            "command": "zsh",
+            "command": "bash",
             "args": [
-                "/home/yin/code/agent/factor_tree_server/start_server.sh"
+                "/home/yinqiang/code/factor_tree_server/start_server.sh"
             ]
         }
     }

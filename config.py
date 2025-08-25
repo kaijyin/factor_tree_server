@@ -1,9 +1,9 @@
-diskdir = "/home/yin/data"
-# diskdir = "/mnt/nas/yinqiang"
+# diskdir = "/home/yin/data"
+diskdir = "/mnt/nas/yinqiang"
 datadir = f"{diskdir}/crypto_data"
 
-repositorydir = "/home/yin/code/agent/factor_tree_server"
-# repositorydir = "/home/yinqiang/code/factor_tree_server"
+# repositorydir = "/home/yin/code/agent/factor_tree_server"
+repositorydir = "/home/yinqiang/code/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"
@@ -86,13 +86,13 @@ expression = "relu(0.5-ts_rsi(@close,20))"
 expression = "minus(ts_mean(@large_amt_imb,20))"
 expression = "ts_zscore(-ts_accelerate(@close,5),60)"
 expression = "relu(minus(ts_zscore(@close,60)))"
-expression = "ts_rank(minus(ts_accelerate(@close, 20)/ts_mean(@close,20)), 240)"
+expression = "minus(ts_zscore(ts_minmax(@close,30),60))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
-ret_frequency = "30m"  # Return frequency
-draw = False
+ret_frequency = "5m"  # Return frequency
+draw = True
 # 其实调仓频率也可以作为参数
 
 
@@ -115,7 +115,7 @@ factor_start_month = "202301"  # Start date
 factor_end_month = "202507"  # End date
 
 # 最大线程数
-max_workers = 12
+max_workers = 100
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
