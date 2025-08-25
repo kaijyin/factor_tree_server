@@ -1,2 +1,5 @@
 添加字段:
 持仓量（oi）和资金费率（funding_rate）的
+itv_mean (日内真实价值均值) 和 itv_std (日内真实价值标准差)
+
+ret_std,ret_skew,ret_kurt

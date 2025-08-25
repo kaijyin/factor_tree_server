@@ -109,8 +109,8 @@ tiny, small, mid, large, huge。以下每个 b 表示其中一个桶。
 
 ### 各桶衍生指标
 - **{b}_vwap**: 该桶成交量加权平均价
-- **{b}_vol_rt**: 该桶成交量占比 = {b}_vol / volume
-- **{b}_amt_rt**: 该桶成交额占比 = {b}_amt / amount
+- **{b}_vol_rt**: 该桶成交量占总成交量的比值 = {b}_vol / volume
+- **{b}_amt_rt**: 该桶成交额占比总成交额的比值 = {b}_amt / amount
 - **{b}_cnt_rt**: 该桶笔数占比 = {b}_cnt / count
 - **{b}_vol_imb**: 该桶成交量不平衡度
 - **{b}_amt_imb**: 该桶成交额不平衡度

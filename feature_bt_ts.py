@@ -466,13 +466,13 @@ if __name__ == "__main__":
     #             logger.info(f"Re-evaluated factor: {result}")
     #         except Exception as e:
     #             logger.error(f"Error re-evaluating factor: {e}")
-    # evaluate_factor(
-    #     symbols=config.symbols,
-    #     expression=config.expression,
-    #     reason=config.reason,
-    #     ret_frequency=config.ret_frequency,
-    #     start_month=config.factor_start_month,
-    #     end_month=config.factor_end_month,
-    #     frequency=config.frequency,
-    #     parallel=False,
-    # )
+    evaluate_factor(
+        symbols=config.symbols,
+        expression=config.expression,
+        reason=config.reason,
+        ret_frequency=config.ret_frequency,
+        start_month=config.factor_start_month,
+        end_month=config.factor_end_month,
+        frequency=config.frequency,
+        parallel=False,
+    )
