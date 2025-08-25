@@ -42,9 +42,9 @@ def save_factors(output_file: str = None, clean_file: bool = False):
 
     def filter_func(factor_data: dict) -> bool:
         try:
-            sortino_ratio = abs(factor_data.get("sortino_ratio", 0))
+            sortino_ratio = factor_data.get("sortino_ratio", 0)
             bps_return = abs(factor_data.get("bps_return", 0))
-            return sortino_ratio > 1.5 and bps_return > 0.1
+            return sortino_ratio > 1 and bps_return > 0.1
         except Exception as e:
             logger.error(f"Error in filter_func: {e}")
             return False
