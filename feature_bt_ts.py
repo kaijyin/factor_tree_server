@@ -438,7 +438,7 @@ def evaluate_factor(
 
 if __name__ == "__main__":
 
-    save_factors(output_file=f"saved_factors.csv", clean_file=False)
+    save_factors(output_file=f"saved_factors.csv", clean_file=True)
     # factor_df = pd.read_csv(f"{config.outputdir}/saved_factors.csv")
     # print(f"Loaded {len(factor_df)} factors from saved_factors.csv")
     # with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
