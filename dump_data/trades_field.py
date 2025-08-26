@@ -211,8 +211,9 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     pandas_freq = FREQUENCY_MAP[frequency]
     # 计算该频率对应的秒数，用于速度类指标
     period_seconds = int(
-        pd.tseries.frequencies.to_offset(pandas_freq).delta.total_seconds()
+        pd.Timedelta(pandas_freq).total_seconds()
     )
+
 
     df["ret"] = df["price"].pct_change()
     df["price_diff_sign"] = np.sign(df["price"].diff())
@@ -290,14 +291,16 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
 
     # 量价相关系数
     agg_base["pv_corr"] = grp.apply(
-        lambda g: g["price"].corr(g["volume"]) if len(g) > 2 else np.nan
+        lambda g: g["price"].corr(g["volume"]) if len(g) > 2 else np.nan,
+        include_groups=False
     )
     agg_base["p_acorr"] = grp.apply(
         lambda g: (
             g["price"].corr(pd.Series(np.arange(1, len(g) + 1), index=g.index))
             if len(g) > 2
             else np.nan
-        )
+        ),
+        include_groups=False
     )
     agg_base["ret_acorr"] = grp["ret"].apply(
         lambda s: s.autocorr() if len(s) > 2 else np.nan
@@ -308,7 +311,8 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
             pd.Series(np.where(g["buy_cnt"] == 1, 1, -1), index=g.index).autocorr(lag=1)
             if len(g) > 1
             else np.nan
-        )
+        ),
+        include_groups=False
     )
     # 慢一倍
     # 使用apply进行自定义聚合
@@ -358,12 +362,14 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
 
     # 速度/流动性/冲击
     agg_base["ret_rv"] = grp.apply(
-        lambda g: np.sqrt((g["ret"] ** 2).sum()) if len(g) > 1 else np.nan
+        lambda g: np.sqrt((g["ret"] ** 2).sum()) if len(g) > 1 else np.nan,
+        include_groups=False
     )
     agg_base["p_impact"] = grp.apply(
         lambda g: (
             (g["ret"].abs() / np.sqrt(g["volume"])).mean() if len(g) > 0 else np.nan
-        )
+        ),
+        include_groups=False
     )
     agg_base["tps"] = agg_base["count"] / float(period_seconds)
     agg_base["itv_mean"] = grp["interarrival"].mean()
