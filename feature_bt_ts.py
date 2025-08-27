@@ -194,7 +194,7 @@ def evaluate_symbol_metrics(
     sig_df = factor_df.copy()
 
     norm_window = 60 * 24 * 7
-    sig_df = norm_signals(signals=sig_df, window=norm_window, norm_func="demean_absmax")
+    sig_df = norm_signals(signals=sig_df, window=norm_window, norm_func="zscore")
 
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
@@ -429,6 +429,8 @@ def evaluate_factor(
         json.dump(metric, f, indent=4, ensure_ascii=False)
     pnl = res["pnl"]
     pnl.to_csv(f"{base_output_dir}/pnl.csv", index=True, encoding="utf-8")
+    signals_df.to_csv(f"{base_output_dir}/signals.csv", index=True, encoding="utf-8")
+    closes_df.to_csv(f"{base_output_dir}/closes.csv", index=True, encoding="utf-8")
 
     elapsed = time.perf_counter() - start_ts
     logger.info(f"Evaluation completed in {elapsed:.2f} seconds.")
@@ -436,9 +438,10 @@ def evaluate_factor(
     return metric
 
 
+
 if __name__ == "__main__":
 
-    save_factors(output_file=f"saved_factors.csv", clean_file=True)
+    # save_factors(output_file=f"saved_factors.csv", clean_file=True)
     # factor_df = pd.read_csv(f"{config.outputdir}/saved_factors.csv")
     # print(f"Loaded {len(factor_df)} factors from saved_factors.csv")
     # with ProcessPoolExecutor(max_workers=config.max_workers) as executor:

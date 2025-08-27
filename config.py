@@ -43,20 +43,20 @@ proxy_url = "http://127.0.0.1:7890"
 symbols = [
     "BTCUSDT",
     "ETHUSDT",
-    "BNBUSDT",
-    "XRPUSDT",
-    "DOGEUSDT",
-    "SOLUSDT",
-    "ADAUSDT",
-    "DOTUSDT",
-    "LTCUSDT",
-    "AVAXUSDT",
-    "UNIUSDT",
-    "LINKUSDT",
-    "ATOMUSDT",
-    "ETCUSDT",
-    "FILUSDT",
-    "1000SHIBUSDT",
+    # "BNBUSDT",
+    # "XRPUSDT",
+    # "DOGEUSDT",
+    # "SOLUSDT",
+    # "ADAUSDT",
+    # "DOTUSDT",
+    # "LTCUSDT",
+    # "AVAXUSDT",
+    # "UNIUSDT",
+    # "LINKUSDT",
+    # "ATOMUSDT",
+    # "ETCUSDT",
+    # "FILUSDT",
+    # "1000SHIBUSDT",
 ]
 
 
@@ -87,13 +87,21 @@ expression = "relu(0.5-ts_rsi(@close,20))"
 expression = "minus(ts_mean(@large_amt_imb,20))"
 expression = "ts_zscore(-ts_accelerate(@close,5),60)"
 expression = "relu(minus(ts_zscore(@close,60)))"
-expression = "minus(ts_zscore(ts_minmax(@close,30),60))"
+expression = "multiply(minus(@p_acorr),ts_rank(ts_std(ts_mom(@ret_oc,10),30),240))"
+# expression = "ts_zscore(subtract(@vwap,@twap),10)"
+expression = "multiply(ts_accelerate(@p_impact,20),ts_kurt(@hl_spread_pct,60))"
+expression = "ts_rms(@high,30)"
+expression = "divide(ts_std(@tiny_amt,30),ts_mean(@tiny_amt,30))"
+expression = "minus(imbalance(@buy_vol,@sell_vol))"
+expression = "multiply(ts_accelerate(@p_impact,20),ts_kurt(@hl_spread_pct,60))"
+expression = "ts_rank(multiply(multiply(minus(@p_acorr),@ret_rv),ts_mom(@tps,10)),240)"
+# expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
-ret_frequency = "5m"  # Return frequency
-draw = False
+ret_frequency = "30m"  # Return frequency
+draw = True
 # 其实调仓频率也可以作为参数
 
 

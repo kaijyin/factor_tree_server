@@ -27,6 +27,22 @@ def serialize_for_json(obj, decimals=4):
         return obj
 
 
+# 高频信号组合，以降低换手率
+def get_coef(signal_a: pd.Series, signal_b: pd.Series):
+    btc_a = signal_a[: -24 * 60 * 7]
+    btc_b = signal_b[: -24 * 60 * 7]
+    # 找出a与b信号相反的部分
+    mask = (btc_a > 0) & (btc_b < 0) | (btc_a < 0) & (btc_b > 0)
+    diff_a = btc_a[mask]
+    diff_b = btc_b[mask]
+    from sklearn.linear_model import LinearRegression
+
+    model = LinearRegression(fit_intercept=False)
+    model.fit(diff_a.values.reshape(-1, 1), diff_b.values.reshape(-1, 1))
+    coef = model.coef_[0][0]
+    return coef
+
+
 def norm_signals(signals, window=24 * 60 * 7, norm_func="demean_absmax"):
     """归一化信号"""
     if norm_func == "demean_absmax":

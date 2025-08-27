@@ -222,7 +222,7 @@ class FactorTreeGPLearn:
                 if abs(sharpe_ratio) > 1.0:  # 质量筛选
                     successful_factors.append((factor_expr, sharpe_ratio))
                     logger.info(
-                        f"✅ HIGH QUALITY GP FACTOR: Fitness={fitness:.4f}, Sharpe={sharpe_ratio:.4f}"
+                        f"HIGH QUALITY GP FACTOR: Fitness={fitness:.4f}, Sharpe={sharpe_ratio:.4f}"
                     )
 
         return successful_factors
