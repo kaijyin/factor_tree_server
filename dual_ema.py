@@ -9,6 +9,7 @@ from util.evaluate import draw_curve
 # 添加模块路径
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from load_data.trades_field_loader import get_trade_field_by_month
+import config
 
 # 设置日志
 logging.basicConfig(level=logging.INFO)
@@ -44,11 +45,13 @@ class DualMovingAverageStrategy:
         self.take_profit_pct = take_profit_pct
         self.trailing_stop_pct = trailing_stop_pct
         self.max_hold_periods = max_hold_periods
+
         self.data = None
         self.signals = None
+        self.symbol = None
 
     def load_data(
-        self, symbol="BTCUSDT", start_month="202401", end_month="202402", frequency="5m"
+        self, symbol, start_month, end_month, frequency
     ):
         """
         加载价格数据
@@ -68,7 +71,7 @@ class DualMovingAverageStrategy:
                 frequency=frequency,
                 columns=["close"],
             )
-
+            self.symbol = symbol
             self.data = df.copy()
             logger.info(f"成功加载 {symbol} 数据，共 {len(df)} 行")
             return df
@@ -310,18 +313,18 @@ class DualMovingAverageStrategy:
             logger.error("请先生成信号")
             return
 
-        pos = pd.DataFrame({"BTCUSDT": self.data["position"]})
-        close = pd.DataFrame({"BTCUSDT": self.data["close"]})
+        pos = pd.DataFrame({self.symbol: self.data["position"]})
+        close = pd.DataFrame({self.symbol: self.data["close"]})
         fee = 0
         res = draw_curve(
             df_close=close,
             sig=pos,
             fee=fee,
             if_draw=True,
-            plot_path="pnl_curve_all.png",  # 保存所有品种的图表
+            plot_path=f"{config.outputdir}/pnl_curve_{self.symbol}.png",  # 保存所有品种的图表
             factor_name="dual_ema",
         )
-        return res
+        return res["metrics"]
 
     def _calculate_win_rate(self):
         """计算胜率"""

@@ -1087,6 +1087,10 @@ def draw_curve(
         plt.legend()
         plt.grid(True, alpha=0.3)
 
+        import os
+        dir_path = os.path.dirname(plot_path)
+        if dir_path and not os.path.exists(dir_path):
+            os.makedirs(dir_path, exist_ok=True)
         plt.tight_layout()
         plt.savefig(plot_path)
 
