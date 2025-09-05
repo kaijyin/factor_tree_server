@@ -11,7 +11,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import factor_tree_py as ft
 
 from util.evaluate import draw_curve, draw_seg_curve, draw_seg_return, draw_rolling_ic
-from util.helper import serialize_for_json, norm_signals
+from util.helper import serialize_for_json, norm_signals,filter_top_bottom_signals
 
 from load_data.trades_field_loader import get_trade_field_by_month
 
@@ -231,6 +231,13 @@ def evaluate_symbol_metrics(
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
 
+    # sig_df = filter_top_bottom_signals(
+    #     signal_series=sig_df,
+    #     window=norm_window,
+    #     top_ratio=0.05,
+    #     bottom_ratio=0.05,
+    # )
+
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
     sig = sig_df
@@ -287,7 +294,7 @@ def evaluate_factor_symbols(
 
         mp.set_start_method("spawn", force=True)
         ret_msg = ""
-        with ProcessPoolExecutor(max_workers=1) as executor:
+        with ProcessPoolExecutor(max_workers=min(len(symbols),config.max_workers)) as executor:
             futures = {}
             for symbol in symbols:
                 future = executor.submit(

@@ -57,6 +57,7 @@ def norm_signals(signals, window=24 * 60 * 7, norm_func="demean_absmax"):
 
 
 def trades_loss_ratio(df: pd.DataFrame) -> float:
+    df = df.copy()
     df["id_diff"] = df["id"].diff().fillna(1).astype(int)
     trade_loss = 0
     not_equal_df = df[~df["id_diff"].eq(1)]
@@ -134,12 +135,8 @@ def filter_top_bottom_signals(
     """
 
     # 计算滚动的上下分位数
-    rolling_top_threshold = signal_series.rolling(
-        window=window, min_periods=window // 2
-    ).quantile(1 - top_ratio)
-    rolling_bottom_threshold = signal_series.rolling(
-        window=window, min_periods=window // 2
-    ).quantile(bottom_ratio)
+    rolling_top_threshold = signal_series.rolling(window=window).quantile(1 - top_ratio)
+    rolling_bottom_threshold = signal_series.rolling(window=window).quantile(bottom_ratio)
 
     # 创建过滤后的信号
     filtered_signal = signal_series.copy()
@@ -152,20 +149,41 @@ def filter_top_bottom_signals(
 
     return filtered_signal
 
+FREQUENCY_MAP = {
+    "1m": "1min",
+    "5m": "5min",
+    "15m": "15min",
+    "30m": "30min",
+    "1h": "1H",
+    "4h": "4H",
+    "1d": "1D",
+}
 
+def create_date_full_time_index(
+    start_date: str,end_date:str, frequency: str
+) -> pd.DatetimeIndex:
+    """创建指定日期的完整时间索引，覆盖该日期内的所有周期"""
+    if frequency not in FREQUENCY_MAP:
+        raise ValueError(
+            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
+        )
+    start_time = pd.to_datetime(f"{start_date}", format="%Y%m%d", utc=True)
+    end_time = pd.to_datetime(f"{end_date}", format="%Y%m%d", utc=True) + pd.DateOffset(days=1)
+
+    # 生成完整的时间索引
+    complete_index = pd.date_range(
+        start=start_time,
+        end=end_time,
+        freq=FREQUENCY_MAP[frequency],
+        tz=start_time.tz,
+        inclusive="left",
+    )
+
+    return complete_index
 def create_complete_time_index(
     start_month: str, end_month: str, frequency: str
 ) -> pd.DatetimeIndex:
     """创建完整的时间索引，覆盖指定时间范围内的所有周期"""
-    FREQUENCY_MAP = {
-        "1m": "1min",
-        "5m": "5min",
-        "15m": "15min",
-        "30m": "30min",
-        "1h": "1H",
-        "4h": "4H",
-        "1d": "1D",
-    }
     if frequency not in FREQUENCY_MAP:
         raise ValueError(
             f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
@@ -203,6 +221,25 @@ def get_month_range(start_month: str, end_month: str):
     months = pd.date_range(start=start, end=end, freq="MS").strftime("%Y%m").tolist()
     return months
 
+
+def get_date_range(start_month: str, end_month: str) -> list[str]:
+    """生成日期范围内所有日期的列表"""
+    dates = []
+
+    # 解析开始和结束月份
+    start_year = int(start_month[:4])
+    start_month_num = int(start_month[4:])
+    end_year = int(end_month[:4])
+    end_month_num = int(end_month[4:])
+
+    current_date = dt.datetime(start_year, start_month_num, 1)
+    end_date = dt.datetime(end_year, end_month_num + 1, 1) if end_month_num < 12 else dt.datetime(end_year + 1, 1, 1)
+
+    while current_date < end_date:
+        dates.append(current_date.strftime("%Y%m%d"))
+        current_date += dt.timedelta(days=1)
+
+    return dates
 
 def get_previous_month(month: str) -> str:
     """
