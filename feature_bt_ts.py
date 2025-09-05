@@ -142,6 +142,38 @@ def save_factors(output_file: str = None, clean_file: bool = False):
         logger.info("No factors found meeting the criteria.")
 
 
+def re_evaluate_saved_factors():
+    """重新评估保存的因子"""
+    factor_df = pd.read_csv(f"{config.outputdir}/saved_factors.csv")
+    print(f"Loaded {len(factor_df)} factors from saved_factors.csv")
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
+        futures = []
+        for _, row in factor_df.iterrows():
+            expr = row["expression"]
+            reason = row["reason"]
+            ret_freq = row["ret_frequency"]
+            futures.append(
+                executor.submit(
+                    evaluate_factor,
+                    symbols=config.symbols,
+                    expression=expr,
+                    reason=reason,
+                    ret_frequency=ret_freq,
+                    start_month=config.start_month,
+                    end_month=config.end_month,
+                    frequency=config.frequency,
+                    parallel=False,
+                )
+            )
+        for future in as_completed(futures):
+            try:
+                result = future.result()
+                logger.info(f"Re-evaluated factor: {result}")
+            except Exception as e:
+                logger.error(f"Error re-evaluating factor: {e}")
+    save_factors(output_file=f"saved_factors.csv", clean_file=True)
+
+
 def evaluate_symbol_metrics(
     expression: str,
     symbol: str,
@@ -438,37 +470,8 @@ def evaluate_factor(
     return metric
 
 
-
 if __name__ == "__main__":
 
-    # save_factors(output_file=f"saved_factors.csv", clean_file=True)
-    # factor_df = pd.read_csv(f"{config.outputdir}/saved_factors.csv")
-    # print(f"Loaded {len(factor_df)} factors from saved_factors.csv")
-    # with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
-    #     futures = []
-    #     for idx, row in factor_df.iterrows():
-    #         expr = row["expression"]
-    #         reason = row["reason"]
-    #         ret_freq = row["ret_frequency"]
-    #         futures.append(
-    #             executor.submit(
-    #                 evaluate_factor,
-    #                 symbols=config.symbols,
-    #                 expression=expr,
-    #                 reason=reason,
-    #                 ret_frequency=ret_freq,
-    #                 start_month=config.start_month,
-    #                 end_month=config.end_month,
-    #                 frequency=config.frequency,
-    #                 parallel=False,
-    #             )
-    #         )
-    #     for future in as_completed(futures):
-    #         try:
-    #             result = future.result()
-    #             logger.info(f"Re-evaluated factor: {result}")
-    #         except Exception as e:
-    #             logger.error(f"Error re-evaluating factor: {e}")
     evaluate_factor(
         symbols=config.symbols,
         expression=config.expression,
@@ -479,3 +482,15 @@ if __name__ == "__main__":
         frequency=config.frequency,
         parallel=False,
     )
+
+    # 原有的评估代码（如果需要的话可以注释掉）
+    # evaluate_factor(
+    #     symbols=config.symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     ret_frequency=config.ret_frequency,
+    #     start_month=config.factor_start_month,
+    #     end_month=config.factor_end_month,
+    #     frequency=config.frequency,
+    #     parallel=False,
+    # )
