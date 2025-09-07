@@ -42,8 +42,16 @@ def get_coef(signal_a: pd.Series, signal_b: pd.Series):
     coef = model.coef_[0][0]
     return coef
 
+def clip_extreme_signals(signals: pd.DataFrame, window: int = 24 * 60 * 7, upper: float = 0.9999, lower: float = 0.0001) -> pd.DataFrame:
+    """
+    对信号进行去极值处理，默认上下分位点为0.9999和0.0001
+    """
+    lower_bound = signals.rolling(window).quantile(lower)
+    upper_bound = signals.rolling(window).quantile(upper)
+    return signals.clip(lower=lower_bound, upper=upper_bound, axis=1)
 
-def norm_signals(signals, window=24 * 60 * 7, norm_func="demean_absmax"):
+
+def norm_signals(signals: pd.DataFrame, window: int = 24 * 60 * 7, norm_func: str = "demean_absmax"):
     """归一化信号"""
     if norm_func == "demean_absmax":
         demean_signals = signals - signals.rolling(window).mean()

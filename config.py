@@ -96,12 +96,13 @@ expression = "minus(imbalance(@buy_vol,@sell_vol))"
 expression = "multiply(ts_accelerate(@p_impact,20),ts_kurt(@hl_spread_pct,60))"
 expression = "ts_rank(multiply(multiply(minus(@p_acorr),@ret_rv),ts_mom(@tps,10)),240)"
 # expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
+expression = "minus(imbalance(@buy_vol,@sell_vol))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
-ret_frequency = "30m"  # Return frequency
-draw = True
+ret_frequency = "5m"  # Return frequency
+draw = False
 # 其实调仓频率也可以作为参数
 
 
@@ -120,7 +121,7 @@ end_date = "20250501"  # End date
 start_month = "202501"  #
 end_month = "202506"  #
 
-factor_start_month = "202501"  # Start date
+factor_start_month = "202301"  # Start date
 factor_end_month = "202507"  # End date
 
 # 最大线程数
@@ -273,7 +274,7 @@ modeldir = f"{repositorydir}/model/current_model"
 validatedir = "/home/yin/code/agent/factor_tree_server/model/current_model/lgbm_finance_20250531_231656"
 
 
-symbols = [
+symbol = [
     "BTCUSDT",
     "RLCUSDT",
     "MKRUSDT",

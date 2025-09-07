@@ -18,3 +18,5 @@ output/*
 plots/*
 
 model/current_model/
+
+nohup.out

@@ -11,7 +11,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import factor_tree_py as ft
 
 from util.evaluate import draw_curve, draw_seg_curve, draw_seg_return, draw_rolling_ic
-from util.helper import serialize_for_json, norm_signals,filter_top_bottom_signals
+from util.helper import serialize_for_json, norm_signals,filter_top_bottom_signals,clip_extreme_signals
 
 from load_data.trades_field_loader import get_trade_field_by_month
 
@@ -144,7 +144,7 @@ def save_factors(output_file: str = None, clean_file: bool = False):
 
 def re_evaluate_saved_factors():
     """重新评估保存的因子"""
-    factor_df = pd.read_csv(f"{config.outputdir}/saved_factors.csv")
+    factor_df = pd.read_csv(f"{config.repositorydir}/saved_factors.csv")
     print(f"Loaded {len(factor_df)} factors from saved_factors.csv")
     with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         futures = []
@@ -159,8 +159,8 @@ def re_evaluate_saved_factors():
                     expression=expr,
                     reason=reason,
                     ret_frequency=ret_freq,
-                    start_month=config.start_month,
-                    end_month=config.end_month,
+                    start_month=config.factor_start_month,
+                    end_month=config.factor_end_month,
                     frequency=config.frequency,
                     parallel=False,
                 )
@@ -171,8 +171,7 @@ def re_evaluate_saved_factors():
                 logger.info(f"Re-evaluated factor: {result}")
             except Exception as e:
                 logger.error(f"Error re-evaluating factor: {e}")
-    save_factors(output_file=f"saved_factors.csv", clean_file=True)
-
+    save_factors(output_file=f"{config.repositorydir}/saved_factors.csv", clean_file=True)
 
 def evaluate_symbol_metrics(
     expression: str,
@@ -215,7 +214,7 @@ def evaluate_symbol_metrics(
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
     factors = []
-    for timestamp, row in df.iterrows():
+    for _, row in df.iterrows():
         data = {col: np.array([row[col]], dtype=np.float64) for col in input_columns}
         factor_value = factor_tree.update(data)
         factors.append(factor_value[0])
@@ -226,7 +225,11 @@ def evaluate_symbol_metrics(
     sig_df = factor_df.copy()
 
     norm_window = 60 * 24 * 7
+    # 是否去极值对因子性能影响不大
+    # sig_df = clip_extreme_signals(signals=sig_df, window = norm_window, upper=0.999, lower=0.001)
     sig_df = norm_signals(signals=sig_df, window=norm_window, norm_func="zscore")
+
+    print(sig_df.describe())
 
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
@@ -479,6 +482,8 @@ def evaluate_factor(
 
 if __name__ == "__main__":
 
+    re_evaluate_saved_factors()
+
     evaluate_factor(
         symbols=config.symbols,
         expression=config.expression,
@@ -489,15 +494,3 @@ if __name__ == "__main__":
         frequency=config.frequency,
         parallel=False,
     )
-
-    # 原有的评估代码（如果需要的话可以注释掉）
-    # evaluate_factor(
-    #     symbols=config.symbols,
-    #     expression=config.expression,
-    #     reason=config.reason,
-    #     ret_frequency=config.ret_frequency,
-    #     start_month=config.factor_start_month,
-    #     end_month=config.factor_end_month,
-    #     frequency=config.frequency,
-    #     parallel=False,
-    # )
