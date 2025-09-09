@@ -1,9 +1,9 @@
-# diskdir = "/home/yin/data"
-diskdir = "/mnt/nas/yinqiang"
+diskdir = "/home/yin/data"
+# diskdir = "/mnt/nas/yinqiang"
 datadir = f"{diskdir}/crypto_data"
 
-repositorydir = "/home/yinqiang/code/factor_tree_server"
-# repositorydir = "/home/yin/code/agent/factor_tree_server"
+# repositorydir = "/home/yinqiang/code/factor_tree_server"
+repositorydir = "/home/yin/code/agent/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"

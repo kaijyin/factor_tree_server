@@ -17,9 +17,7 @@ import sys
 import os
 
 # 添加项目根目录到Python路径
-sys.path.append(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 # 设置日志
@@ -140,16 +138,16 @@ class SolanaSmartMoneyAnalyzer:
                     {"encoding": "jsonParsed"},
                 ],
             }
-
+            # https://web3.okx.com/priapi/v1/dx/market/v2/pnl/wallet-profile/trade-history?walletAddress=EkXQ8cxbf5AoJSvQqmvAfLHDxB1qakiSS9FuTn1cdqBM&chainId=501&pageSize=50&tradeType=1%2C2&globalIndex=3130113790266020001&t=1757350903888
+            # https://web3.okx.com/priapi/v1/dx/market/v2/pnl/wallet-profile/trade-history?walletAddress=EkXQ8cxbf5AoJSvQqmvAfLHDxB1qakiSS9FuTn1cdqBM&chainId=501&pageSize=50&tradeType=1%2C2&globalIndex=3130113790266020001&t=1757350903888
+            # https://web3.okx.com/priapi/v1/dx/market/v2/pnl/wallet-profile/trade-history?walletAddress=EkXQ8cxbf5AoJSvQqmvAfLHDxB1qakiSS9FuTn1cdqBM&chainId=501&pageSize=50&tradeType=1%2C2&globalIndex=3119313390039020006&t=1757350937235
             # 设置代理
-            proxy = (
-                config.proxy_url
-                if hasattr(config, "proxy_url") and config.proxy_url
-                else None
-            )
+            proxy = config.proxy_url
+            logger.info(f"使用代理: {proxy}")
 
             async with self.session.post(url, json=payload, proxy=proxy) as response:
                 data = await response.json()
+                logger.info(f"获取钱包数据: {data}")
 
                 if "result" not in data:
                     return {}
@@ -178,11 +176,7 @@ class SolanaSmartMoneyAnalyzer:
             params = {"address": token_address}
 
             # 设置代理
-            proxy = (
-                config.proxy_url
-                if hasattr(config, "proxy_url") and config.proxy_url
-                else None
-            )
+            proxy = config.proxy_url
 
             async with self.session.get(url, params=params, proxy=proxy) as response:
                 data = await response.json()
@@ -221,11 +215,7 @@ class SolanaSmartMoneyAnalyzer:
             }
 
             # 设置代理
-            proxy = (
-                config.proxy_url
-                if hasattr(config, "proxy_url") and config.proxy_url
-                else None
-            )
+            proxy = config.proxy_url
 
             async with self.session.post(url, json=payload, proxy=proxy) as response:
                 data = await response.json()
@@ -254,11 +244,7 @@ class SolanaSmartMoneyAnalyzer:
             }
 
             # 设置代理
-            proxy = (
-                config.proxy_url
-                if hasattr(config, "proxy_url") and config.proxy_url
-                else None
-            )
+            proxy = config.proxy_url
 
             async with self.session.post(url, json=payload, proxy=proxy) as response:
                 data = await response.json()
@@ -639,8 +625,7 @@ async def main():
 
     # 示例钱包地址
     wallet_addresses = [
-        # "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",  # 示例地址1
-        "CreQJ2t94QK5dsxUZGXfPJ8Nx7wA9LHr5chxjSMkbNft",  # 示例地址2
+        "CreQJ2t94QK5dsxUZGXfPJ8Nx7wA9LHr5chxjSMkbNft",
     ]
 
     # 分析钱包
