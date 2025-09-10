@@ -277,18 +277,7 @@ class JupiterTradingDemo:
                 print(f"❌ Base64解码失败: {decode_error}")
                 return None
 
-            # 方法1: 直接发送Jupiter交易
-            print("🔍 方法1: 直接发送Jupiter交易...")
-            try:
-                tx_signature = await self.send_raw_transaction(swap_transaction)
-                if tx_signature:
-                    print(f"✅ 直接发送成功！")
-                    return tx_signature
-            except Exception as direct_error:
-                print(f"⚠️  直接发送失败: {direct_error}")
-
-            # 方法2: 使用正确的签名方法
-            print("🔍 方法2: 使用正确的签名方法...")
+            print("🔍 使用正确的签名方法...")
             signed_tx_b64 = await self.sign_transaction_correctly(swap_transaction)
 
             if signed_tx_b64:
