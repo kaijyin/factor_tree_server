@@ -829,7 +829,6 @@ class SmartMoneyTrailer:
                     return True
                 else:
                     logger.error("买入交易发送失败")
-                    self._log_trading_suggestions("买入", quote_data)
                     return False
             else:
                 logger.error("交易签名失败")
@@ -1017,8 +1016,6 @@ class SmartMoneyTrailer:
                                     continue
 
                                 # 解析Jupiter交易错误
-                                error_message = self._parse_jupiter_error(error_info)
-                                logger.error(f"❌ Raw交易RPC错误: {error_message}")
                                 logger.error(f"详细错误信息: {error_info}")
                                 return None
                         except json.JSONDecodeError as json_error:
