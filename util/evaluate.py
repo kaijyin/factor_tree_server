@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import logging
 from matplotlib import pyplot as plt
+import matplotlib.dates as mdates
 
 logger = logging.getLogger(__name__)
 
@@ -939,6 +940,104 @@ def draw_seg_curve(
 
     return result
 
+def plot_signal(signal:pd.DataFrame, target_symbol:str, output_path:str):
+    """
+    绘制信号分析图表，包含时间序列和分布直方图
+
+    Args:
+        signal: 信号数据，DataFrame格式
+        target_symbol: 目标交易对名称
+
+    Returns:
+        tuple: (图片保存路径, 数据保存路径)
+    """
+    # 创建包含两个子图的图表
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(20, 6))
+
+    # 第一个子图：signal随时间变化
+    ax1.plot(signal.index, signal[target_symbol], linewidth=1.5, color="blue")
+    ax1.set_title(f"{target_symbol} Signal Over Time", fontsize=14)
+    ax1.set_xlabel("Time", fontsize=12)
+    ax1.set_ylabel("Signal Value", fontsize=12)
+    ax1.grid(True, alpha=0.3)
+
+    # 格式化X轴日期显示
+    ax1.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
+    ax1.xaxis.set_major_locator(mdates.MonthLocator(interval=2))  # 每2个月显示一次
+    plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45)
+
+    # 添加零线参考
+    ax1.axhline(y=0, color="red", linestyle="--", alpha=0.5)
+
+    # 第二个子图：signal分布直方图
+    signal_values = signal[target_symbol].dropna()
+    n_bins = min(50, len(signal_values) // 100 + 10)  # 动态确定bins数量
+
+    ax2.hist(signal_values, bins=n_bins, alpha=0.7, color="skyblue", edgecolor="black")
+    ax2.set_title(f"{target_symbol} Signal Distribution", fontsize=14)
+    ax2.set_xlabel("Signal Value", fontsize=12)
+    ax2.set_ylabel("Frequency", fontsize=12)
+    ax2.grid(True, alpha=0.3)
+
+    # 添加统计信息到分布图
+    mean_val = signal_values.mean()
+    std_val = signal_values.std()
+    median_val = signal_values.median()
+
+    ax2.axvline(
+        mean_val, color="red", linestyle="-", alpha=0.8, label=f"Mean: {mean_val:.2f}"
+    )
+    ax2.axvline(
+        median_val,
+        color="green",
+        linestyle="-",
+        alpha=0.8,
+        label=f"Median: {median_val:.2f}",
+    )
+    ax2.axvline(
+        mean_val + std_val,
+        color="orange",
+        linestyle="--",
+        alpha=0.6,
+        label=f"+1σ: {mean_val + std_val:.2f}",
+    )
+    ax2.axvline(
+        mean_val - std_val,
+        color="orange",
+        linestyle="--",
+        alpha=0.6,
+        label=f"-1σ: {mean_val - std_val:.2f}",
+    )
+
+    ax2.legend(fontsize=10)
+
+    # 添加统计信息文本框，增加偏度(skew)和峰度(kurt)
+    skew_val = signal_values.skew()
+    kurt_val = signal_values.kurt()
+    stats_text = (
+        f"Count: {len(signal_values)}\n"
+        f"Mean: {mean_val:.4f}\n"
+        f"Std: {std_val:.4f}\n"
+        f"Min: {signal_values.min():.4f}\n"
+        f"Max: {signal_values.max():.4f}\n"
+        f"Skew: {skew_val:.4f}\n"
+        f"Kurt: {kurt_val:.4f}"
+    )
+    ax2.text(
+        0.02,
+        0.98,
+        stats_text,
+        transform=ax2.transAxes,
+        verticalalignment="top",
+        bbox=dict(boxstyle="round", facecolor="wheat", alpha=0.8),
+        fontsize=9,
+    )
+
+    plt.tight_layout()
+
+    # 保存图片
+    signal_plot_path = output_path
+    plt.savefig(signal_plot_path, dpi=300, bbox_inches="tight")
 
 def draw_curve(
     df_close: pd.DataFrame,

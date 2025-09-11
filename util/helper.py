@@ -27,6 +27,14 @@ def serialize_for_json(obj, decimals=4):
         return obj
 
 
+def create_time_decay_weights(n: int, decay: float = 0.9) -> np.ndarray:
+    """反向时间衰减权重：越新的数据权重越大"""
+    positions = np.arange(n)
+    normalized = positions / (n - 1) if n > 1 else positions
+    weights = decay ** (1.0 - normalized)
+    return weights * n / weights.sum()
+
+
 # 高频信号组合，以降低换手率
 def get_coef(signal_a: pd.Series, signal_b: pd.Series):
     btc_a = signal_a[: -24 * 60 * 7]
