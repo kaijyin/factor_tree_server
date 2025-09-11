@@ -15,6 +15,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 from load_data.kline_loader import get_kline_by_month
+from load_data.trades_field_loader import get_trade_field_by_month
 from load_data.factor_loader import load_factor_mapping
 from util.helper import get_previous_month, get_month_range
 
@@ -137,7 +138,7 @@ def process_factor_for_symbol(
         start_month = month
         end_month = month
 
-        df = get_kline_by_month(
+        df = get_trade_field_by_month(
             symbol=symbol,
             start_month=start_month,
             end_month=end_month,
@@ -463,7 +464,7 @@ def sync_factors_by_month(
 if __name__ == "__main__":
     # 按月份调用 sync_factors
     sync_factors_by_month(
-        csv_file=config.normalized_features_file_path,
+        csv_file=config.saved_factors,
         symbols=config.symbols,  # 从配置中读取 symbols
         start_month=config.factor_start_month,
         end_month=config.factor_end_month,

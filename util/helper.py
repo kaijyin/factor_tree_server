@@ -42,7 +42,13 @@ def get_coef(signal_a: pd.Series, signal_b: pd.Series):
     coef = model.coef_[0][0]
     return coef
 
-def clip_extreme_signals(signals: pd.DataFrame, window: int = 24 * 60 * 7, upper: float = 0.9999, lower: float = 0.0001) -> pd.DataFrame:
+
+def clip_extreme_signals(
+    signals: pd.DataFrame,
+    window: int = 24 * 60 * 7,
+    upper: float = 0.9999,
+    lower: float = 0.0001,
+) -> pd.DataFrame:
     """
     对信号进行去极值处理，默认上下分位点为0.9999和0.0001
     """
@@ -51,16 +57,23 @@ def clip_extreme_signals(signals: pd.DataFrame, window: int = 24 * 60 * 7, upper
     return signals.clip(lower=lower_bound, upper=upper_bound, axis=1)
 
 
-def norm_signals(signals: pd.DataFrame, window: int = 24 * 60 * 7, norm_func: str = "demean_absmax"):
-    """归一化信号"""
-    if norm_func == "demean_absmax":
-        demean_signals = signals - signals.rolling(window).mean()
-        max_abs_value = demean_signals.abs().rolling(window).max()
-        normalized_signals = demean_signals / max_abs_value
-    elif norm_func == "zscore":
-        mean = signals.rolling(window).mean()
-        std = signals.rolling(window).std()
-        normalized_signals = (signals - mean) / std
+def norm_signals(
+    signals: pd.DataFrame, window: int = 24 * 60 * 7, norm_func: str = "zscore"
+):
+    """归一化信号，对每一列单独处理"""
+    normalized_signals = pd.DataFrame(index=signals.index, columns=signals.columns)
+
+    for col in signals.columns:
+        signal_col = signals[col]
+        if norm_func == "demean_absmax":
+            demean_signal = signal_col - signal_col.rolling(window).mean()
+            max_abs_value = demean_signal.abs().rolling(window).max()
+            normalized_signals[col] = demean_signal / max_abs_value
+        elif norm_func == "zscore":
+            mean = signal_col.rolling(window).mean()
+            std = signal_col.rolling(window).std()
+            normalized_signals[col] = (signal_col - mean) / std
+
     return normalized_signals.fillna(0)
 
 
@@ -144,7 +157,9 @@ def filter_top_bottom_signals(
 
     # 计算滚动的上下分位数
     rolling_top_threshold = signal_series.rolling(window=window).quantile(1 - top_ratio)
-    rolling_bottom_threshold = signal_series.rolling(window=window).quantile(bottom_ratio)
+    rolling_bottom_threshold = signal_series.rolling(window=window).quantile(
+        bottom_ratio
+    )
 
     # 创建过滤后的信号
     filtered_signal = signal_series.copy()
@@ -157,6 +172,7 @@ def filter_top_bottom_signals(
 
     return filtered_signal
 
+
 FREQUENCY_MAP = {
     "1m": "1min",
     "5m": "5min",
@@ -167,8 +183,9 @@ FREQUENCY_MAP = {
     "1d": "1D",
 }
 
+
 def create_date_full_time_index(
-    start_date: str,end_date:str, frequency: str
+    start_date: str, end_date: str, frequency: str
 ) -> pd.DatetimeIndex:
     """创建指定日期的完整时间索引，覆盖该日期内的所有周期"""
     if frequency not in FREQUENCY_MAP:
@@ -176,7 +193,9 @@ def create_date_full_time_index(
             f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
         )
     start_time = pd.to_datetime(f"{start_date}", format="%Y%m%d", utc=True)
-    end_time = pd.to_datetime(f"{end_date}", format="%Y%m%d", utc=True) + pd.DateOffset(days=1)
+    end_time = pd.to_datetime(f"{end_date}", format="%Y%m%d", utc=True) + pd.DateOffset(
+        days=1
+    )
 
     # 生成完整的时间索引
     complete_index = pd.date_range(
@@ -188,6 +207,8 @@ def create_date_full_time_index(
     )
 
     return complete_index
+
+
 def create_complete_time_index(
     start_month: str, end_month: str, frequency: str
 ) -> pd.DatetimeIndex:
@@ -241,13 +262,18 @@ def get_date_range(start_month: str, end_month: str) -> list[str]:
     end_month_num = int(end_month[4:])
 
     current_date = dt.datetime(start_year, start_month_num, 1)
-    end_date = dt.datetime(end_year, end_month_num + 1, 1) if end_month_num < 12 else dt.datetime(end_year + 1, 1, 1)
+    end_date = (
+        dt.datetime(end_year, end_month_num + 1, 1)
+        if end_month_num < 12
+        else dt.datetime(end_year + 1, 1, 1)
+    )
 
     while current_date < end_date:
         dates.append(current_date.strftime("%Y%m%d"))
         current_date += dt.timedelta(days=1)
 
     return dates
+
 
 def get_previous_month(month: str) -> str:
     """

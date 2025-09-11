@@ -19,6 +19,7 @@ outputdir = f"{repositorydir}/output"
 normalized_features_file_path = (
     f"{repositorydir}/features/normalized_filtered_features_train.csv"
 )
+saved_factors = f"{repositorydir}/saved_factors.csv"
 
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
@@ -45,7 +46,7 @@ symbols = [
     "ETHUSDT",
     # "BNBUSDT",
     # "XRPUSDT",
-    # "DOGEUSDT",
+    "DOGEUSDT",
     # "SOLUSDT",
     # "ADAUSDT",
     # "DOTUSDT",
@@ -101,7 +102,7 @@ reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
-ret_frequency = "5m"  # Return frequency
+ret_frequency = "30m"  # Return frequency
 draw = False
 # 其实调仓频率也可以作为参数
 
@@ -122,10 +123,10 @@ start_month = "202501"  #
 end_month = "202506"  #
 
 factor_start_month = "202301"  # Start date
-factor_end_month = "202507"  # End date
+factor_end_month = "202506"  # End date
 
 # 最大线程数
-max_workers = 50
+max_workers = 12
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -187,7 +188,7 @@ generate_beta = False  # 是否生成beta因子
 # 训练数据的起始时间
 
 train_symbols = [
-    "DOGEUSDT",
+    # "DOGEUSDT",
     "BTCUSDT",
     "ETHUSDT",
     # "BNBUSDT",
@@ -196,7 +197,7 @@ train_symbols = [
 target_symbol = "DOGEUSDT"  # Target symbol for training
 
 # 滚动训练的起始时间
-train_start_month = "202107"  # Start date
+train_start_month = "202301"  # Start date
 # 滚动训练的结束时间
 train_end_month = "202506"  # End date
 
@@ -215,7 +216,7 @@ meta_threshold = 0.1  # meta模型的阈值
 
 replace_nan_feature = True  # 是否替换nan特征值
 
-model_feature_path = normalized_features_file_path
+model_feature_path = saved_factors
 # model_feature_path = f"{repositorydir}/features/normalized_filtered_features.csv"
 # model_feature_path = f"{repositorydir}/features/single_feature.csv"
 

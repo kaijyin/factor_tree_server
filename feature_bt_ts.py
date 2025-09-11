@@ -11,7 +11,12 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import factor_tree_py as ft
 
 from util.evaluate import draw_curve, draw_seg_curve, draw_seg_return, draw_rolling_ic
-from util.helper import serialize_for_json, norm_signals,filter_top_bottom_signals,clip_extreme_signals
+from util.helper import (
+    serialize_for_json,
+    norm_signals,
+    filter_top_bottom_signals,
+    clip_extreme_signals,
+)
 
 from load_data.trades_field_loader import get_trade_field_by_month
 
@@ -171,7 +176,10 @@ def re_evaluate_saved_factors():
                 logger.info(f"Re-evaluated factor: {result}")
             except Exception as e:
                 logger.error(f"Error re-evaluating factor: {e}")
-    save_factors(output_file=f"{config.repositorydir}/saved_factors.csv", clean_file=True)
+    save_factors(
+        output_file=f"{config.repositorydir}/saved_factors.csv", clean_file=True
+    )
+
 
 def evaluate_symbol_metrics(
     expression: str,
@@ -297,7 +305,9 @@ def evaluate_factor_symbols(
 
         mp.set_start_method("spawn", force=True)
         ret_msg = ""
-        with ProcessPoolExecutor(max_workers=min(len(symbols),config.max_workers)) as executor:
+        with ProcessPoolExecutor(
+            max_workers=min(len(symbols), config.max_workers)
+        ) as executor:
             futures = {}
             for symbol in symbols:
                 future = executor.submit(
@@ -482,7 +492,7 @@ def evaluate_factor(
 
 if __name__ == "__main__":
 
-    re_evaluate_saved_factors()
+    # re_evaluate_saved_factors()
 
     evaluate_factor(
         symbols=config.symbols,

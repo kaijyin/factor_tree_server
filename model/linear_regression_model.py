@@ -27,13 +27,14 @@ from sklearn.metrics import (
     mean_squared_error,
     r2_score,
 )
-from util.evaluate import draw_curve, PortfolioMetrics
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
+from util.evaluate import draw_curve, draw_seg_return, draw_rolling_ic
+from util.helper import filter_top_bottom_signals
 
-from util.model_helper import (
+from model.util.model_helper import (
     analyze_feature_importance,
 )
 
@@ -416,7 +417,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
 
     param = {
         "model_type": "ridge",  # 可选择 'sgd', 'lasso', 'ridge', 'elasticnet'
-        "alpha": 1,  # 正则化强度,没什么影响，极端过大会有坏的影响
+        "alpha": 20,  # 正则化强度,没什么影响，极端过大会有坏的影响
         "fit_intercept": True,  # 是否拟合截距
     }
 
@@ -426,10 +427,10 @@ def calculate_signal(symbol: str, factors_to_use: list):
         pd.Timedelta(config.ret_frequency).total_seconds()
         / pd.Timedelta(config.frequency).total_seconds()
     )
-    window = 60 * 24 * 30 * 6  # 30天的滚动窗口
-    # 1个月，3个月，6个月,9个月，其中6个月sharpe最高
+    window = 60 * 24 * 30 * 12
+
     gap = ret_step
-    pred_window = 60 * 24 * 7
+    pred_window = 60 * 24 * 30 * 12
     prediction_type = "regression"
 
     sample_weight = create_time_decay_weights(window - gap, decay=0.01)
@@ -439,14 +440,14 @@ def calculate_signal(symbol: str, factors_to_use: list):
         prediction_type=prediction_type,
         generate_features=False,
         force_recache=False,
+        normalize_features=True,
     )
 
     # 获取模型训练所需数据
     X_all, y_all = data["X_all"], data["y_all"]
 
-    evaluation_results = []
+    # evaluation_results = []
     positions = []
-    window_timestamps = []  # 添加这行来存储每个窗口的时间戳
 
     for idx in range(0, len(X_all) - window - pred_window + 1, pred_window):
         # 获取滚动窗口数据
@@ -461,7 +462,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
 
         model.fit(X_train, y_train, sample_weight=sample_weight)
 
-        # print(model.model.intercept_)
+        print(model.model.intercept_)
         # print(model.model.coef_)
 
         # 预测当前窗口
@@ -471,72 +472,40 @@ def calculate_signal(symbol: str, factors_to_use: list):
         positions.extend(y_pred.values)
 
         # 评估模型
-        evaluation_result = model.evaluate(
-            y=y_current,
-            y_pred=y_pred,
-        )
+        # evaluation_result = model.evaluate(
+        #     y=y_current,
+        #     y_pred=y_pred,
+        # )
 
-        evaluation_results.append(evaluation_result)
-
-        window_timestamps.append(data["timestamp"][idx + window + pred_window - 1])
+        # evaluation_results.append(evaluation_result)
 
         logger.info(
             f"滚动窗口 {idx // pred_window + 1} 训练完成，"
-            f"当前时间: {data['timestamp'][idx + window]}"
+            f"当前时间: {X_all.index[idx + window]}"
         )
-
-    # positions = positions / positions.abs().rolling(window=window).max()
 
     signal = pd.DataFrame(
         {
             symbol: positions,
         },
-        index=data["timestamp"][window : len(positions) + window],
+        index=X_all.index[window : len(positions) + window],
     )
-    # win = 60 * 24 * 30 * 6
-    # signal = (signal - signal.rolling(win).mean()) / signal.rolling(win).std()
-    # 不能用这个方法，除非方差是平稳序列，才可以用来标准化,否则必然带来问题
-    # 但是只要窗口足够长，那么波动率就表示这个币本身的量的信息，就不会受到短期的干扰
-    # 如果波动率突然变大，但信号却缩小了，就不能利用波动率挣钱了
-    # 因子已经标准化了，仓位不需要再标准化
-    # signal = signal / signal.abs().rolling(window=win).max()
-    # 这个方法也是傻逼，如果这段时间就是很平稳，震荡期，但你仓位还强制开很大，不是很傻逼
-    # 对因子标准化，对仓位标准化个毛线啊，仓位认为现在波动率很大，提高仓位，您还把波动率给丢掉吗
-    # 后续，把多个标的组合成一个投资组合时，才考虑标准化,
-    # 这里的标准化不是为了提高预测能力，而是为了组合均衡，不随机过分暴露
+    win = 60 * 24 * 30
 
-    # signal = signal / signal.rolling(win).std()
+    ret_step = int(
+        pd.Timedelta(config.ret_frequency).total_seconds()
+        / pd.Timedelta(config.frequency).total_seconds()
+    )
 
     def mean_fn(signal):
-        # signal_weight = create_time_decay_weights(
-        #     ret_step, decay=0.5
-        # )  # 使用时间衰减权重
-        # # 使用时间衰减平均
-        # return (
-        #     signal.rolling(window=ret_step)
-        #     .apply(
-        #         lambda x: np.sum(x * signal_weight) / np.sum(signal_weight), raw=True
-        #     )
-        #     .fillna(0)
-        # )
-        return signal.ewm(alpha=0.1, adjust=False).mean().fillna(0)
-
-        # return signal.rolling(window=ret_step).mean().fillna(0)
+        # 不管是因子还是模型，最后的仓位都需要平稳化，否则换手太高了
+        return signal.ewm(span=ret_step, adjust=False).mean().fillna(0)
 
     signal = mean_fn(signal)
-    # signal = np.clip(signal, -2, 2)
 
     # 去调因子，看看因子的影响
 
-    # signal = signal * 500
-    # 打印signal的skew和kurt
-    # for col in signal.columns:
-    #     # 计算滚动分位数
-    #     rolling_lower = signal[col].rolling(window=win, min_periods=win).quantile(0.001)
-    #     rolling_upper = signal[col].rolling(window=win, min_periods=win).quantile(0.999)
-
-    #     # 使用滚动分位数进行裁剪
-    #     signal[col] = signal[col].clip(lower=rolling_lower, upper=rolling_upper)
+    signal = signal * 1000
 
     plot_signal(signal=signal, target_symbol=symbol, save_data=True)
 
@@ -544,8 +513,16 @@ def calculate_signal(symbol: str, factors_to_use: list):
         {
             symbol: data["actual_close"][window : len(positions) + window],
         },
-        index=data["timestamp"][window : len(positions) + window],
+        index=X_all.index[window : len(positions) + window],
     )
+
+    # signal = filter_top_bottom_signals(
+    #     signal, window=win, top_ratio=0.2, bottom_ratio=0.2
+    # )
+
+    # 每5步取一个值，降低调仓频率
+    # signal = signal[::5]
+    # close_df = close_df[::5]
 
     draw_curve(
         df_close=close_df,
@@ -555,6 +532,18 @@ def calculate_signal(symbol: str, factors_to_use: list):
         from_dt="2021-01-01",
         default_shift=1,
         plot_path=f"{config.outputdir}/{symbol.replace('/', '_')}_pnl_curve.png",
+        factor_name="",
+    )
+    draw_seg_return(
+        df_close=close_df,
+        sig=signal,
+        plot_path=f"{config.outputdir}/{symbol.replace('/', '_')}_seg_return.png",
+        factor_name="",
+    )
+    draw_rolling_ic(
+        df_close=close_df,
+        sig=signal,
+        plot_path=f"{config.outputdir}/{symbol.replace('/', '_')}_rolling_ic.png",
         factor_name="",
     )
 
@@ -581,11 +570,6 @@ def main():
         factors_to_use = df["expression"].tolist()
     logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
 
-    # 准备模型数据
-
-    # logger.info(X_all.describe(), "\n", y_all.describe())
-    # logger.info("特征名称:", X_all.columns.tolist())
-
     signal = {}
     close_df = {}
 
@@ -607,70 +591,6 @@ def main():
         plot_path=plot_path,
         factor_name="linear_model",
     )
-
-    # portfolio = PortfolioMetrics(sig=sig, pnl=pnl)
-    # portfolio.calculate_all_metrics()
-    # logger.info("模型评估结果:")
-    # for key, value in portfolio.metrics.items():
-    #     logger.info(f"{key}: {value}")
-
-    # 分析特征重要性
-    # if model.feature_importance_ is not None:
-    #     # 获取因子表达式映射
-    #     feature_expressions = data_loader.get_feature_expressions(
-    #         model.feature_importance_.index
-    #     )
-    #     # 使用通用分析函数
-    #     analyze_feature_importance(
-    #         model=model,
-    #         feature_expressions=feature_expressions,
-    #         output_dir=modeldir,
-    #         model_name="linear_regression",
-    #     )
-
-    # # 保存模型配置和结果摘要
-    # model_summary = {
-    #     "model_type": "LinearFinanceRegressionModel",
-    #     "model_subtype": model.model_type,
-    #     "alpha": model.alpha,
-    #     "l1_ratio": model.l1_ratio,
-    #     "fit_intercept": model.fit_intercept,
-    #     "max_iter": model.max_iter,
-    #     "tol": model.tol,
-    #     "penalty": model.penalty,
-    #     "random_state": model.random_state,
-    #     "learning_rate": model.learning_rate,
-    #     "feature_names": model.feature_names,
-    #     "performance": {
-    #         "mse": float(evaluation_results["mse"]),
-    #         "rmse": float(evaluation_results["rmse"]),
-    #         "mae": float(evaluation_results["mae"]),
-    #         "r2": float(evaluation_results["r2"]),
-    #         "ic": float(evaluation_results["ic"]),
-    #         "rank_ic": float(evaluation_results["rank_ic"]),
-    #         "directional_accuracy": float(evaluation_results["directional_accuracy"]),
-    #     },
-    #     "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    # }
-
-    # # 保存结果摘要
-    # with open(os.path.join(modeldir, "linear_regression_summary.json"), "w") as f:
-    #     json.dump(
-    #         model_summary,
-    #         f,
-    #         indent=4,
-    #         default=lambda x: (
-    #             int(x)
-    #             if isinstance(x, np.integer)
-    #             else (
-    #                 float(x)
-    #                 if isinstance(x, np.floating)
-    #                 else x.tolist() if isinstance(x, np.ndarray) else str(x)
-    #             )
-    #         ),
-    #     )
-
-    # logger.info("线性回归模型训练和评估完成!")
 
 
 if __name__ == "__main__":

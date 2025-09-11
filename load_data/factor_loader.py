@@ -39,7 +39,12 @@ def load_factor_mapping():
 
 # 定义加载单个因子数据的函数
 def load_factor_data(
-    base_dir: str, frequency: str, symbols: list[str], month: str, idx: int
+    base_dir: str,
+    frequency: str,
+    symbols: list[str],
+    month: str,
+    idx: int,
+    data_format: str = "parquet",
 ):
     """加载单个因子数据
     Args:
@@ -91,7 +96,7 @@ def get_factor_data_by_month(
     start_month: str,
     end_month: str,
     frequency: str,
-    data_format: str,
+    data_format: str = "parquet",
 ) -> pd.DataFrame:
     """
     按月加载指定因子的所有数据，把因子数据按照timestamp为索引合并成一个数据框
@@ -137,6 +142,7 @@ def get_factor_data_by_month(
                     symbols=symbols,
                     month=month,
                     idx=idx,
+                    data_format=data_format,
                 )
 
         # 按照原始月份顺序获取结果

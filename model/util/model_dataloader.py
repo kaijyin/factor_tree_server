@@ -11,6 +11,8 @@ import seaborn as sns
 from typing import List, Tuple, Optional
 from tqdm import tqdm
 from datetime import datetime
+
+from util.helper import norm_signals
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from load_data.factor_loader import load_factor_mapping
 import factor_tree_py as ft
@@ -238,7 +240,9 @@ class FactorDataLoader:
 
         return feature_expressions
 
-    def load_factor_data(self, factors_to_use: List[str]) -> pd.DataFrame:
+    def load_factor_data(
+        self, factors_to_use: List[str], force_recache=False
+    ) -> pd.DataFrame:
         """
         加载指定因子的所有数据,把因子数据按照timestamp为索引合并成一个数据框,
         使用文件缓存加速重复加载
@@ -273,7 +277,7 @@ class FactorDataLoader:
         cache_path = os.path.join(cache_dir, cache_filename)
 
         # 检查是否存在有效缓存
-        if os.path.exists(cache_path):
+        if os.path.exists(cache_path) and not force_recache:
             try:
                 # 尝试加载缓存数据
                 logger.info(f"从缓存加载因子数据: {cache_path}")
@@ -411,6 +415,7 @@ class FactorDataLoader:
         factors_to_use: List[str],
         target_symbol: str,
         generate_features: bool = True,
+        normalize_features: bool = False,
         force_recache=False,
         purpose="model",
     ):
@@ -421,6 +426,7 @@ class FactorDataLoader:
             factors_to_use: 要使用的因子列表
             target_symbol: 目标品种
             generate_features: 是否生成衍生特征
+            normalize_features: 是否标准化特征
             force_recache: 是否强制重新计算缓存
             purpose: 数据用途，可选值为"model"、"eval"、"merged"
 
@@ -436,6 +442,7 @@ class FactorDataLoader:
         cache_params = {
             "target": target_symbol,
             "gen_features": generate_features,
+            "normalize_features": normalize_features,
             "feature_windows": config.generate_feature_windows,
             "generate_beta": config.generate_beta,
             "start": self.start_month,
@@ -471,7 +478,7 @@ class FactorDataLoader:
         logger.info(f"处理{purpose}数据并创建新缓存...")
 
         # 获取因子数据
-        factor_df = self.load_factor_data(factors_to_use)
+        factor_df = self.load_factor_data(factors_to_use, force_recache=force_recache)
 
         # 去除label为NaN的行，就最末尾的几行数据
         nan_count_before = len(factor_df)
@@ -479,6 +486,9 @@ class FactorDataLoader:
         # 生成衍生特征
         if generate_features:
             factor_df = self.generate_features(factor_df=factor_df)
+
+        if normalize_features:
+            factor_df = norm_signals(signals=factor_df)
 
         if config.replace_nan_feature:
             # 对因子异常值用0填充
@@ -912,6 +922,7 @@ class FactorDataLoader:
         target_symbol: str,
         prediction_type: str = "regression",
         generate_features: bool = True,
+        normalize_features: bool = False,
         force_recache=False,
     ) -> dict:
         """
@@ -922,6 +933,7 @@ class FactorDataLoader:
         target_symbol: 目标品种
         prediction_type: 预测类型，默认为回归
         generate_features: 是否生成衍生特征
+        normalize_features: 是否标准化特征
         force_recache: 是否强制重新计算缓存
 
         Returns:
@@ -947,6 +959,7 @@ class FactorDataLoader:
             factors_to_use=factors_to_use,
             target_symbol=target_symbol,
             generate_features=generate_features,
+            normalize_features=normalize_features,
             force_recache=force_recache,
             purpose="model",
         )
