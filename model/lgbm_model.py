@@ -27,7 +27,7 @@ from sklearn.metrics import (
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 from util.evaluate import draw_curve, draw_seg_return, draw_rolling_ic
-from util.helper import filter_top_bottom_signals
+from util.helper import filter_top_bottom_signals, clip_extreme_signals
 
 from model.util.model_helper import (
     analyze_feature_importance,
@@ -348,14 +348,14 @@ def calculate_signal(symbol: str, factors_to_use: list):
     param = {
         "objective": "regression",
         "boosting_type": "gbdt",
-        "num_leaves": 63,
-        "max_depth": 8,
+        "num_leaves": 31,
+        "max_depth": 5,
         "learning_rate": 0.01,
         "n_estimators": 800,
         "subsample": 0.8,
         "colsample_bytree": 0.8,
-        "reg_alpha": 1,
-        "reg_lambda": 1,
+        "reg_alpha": 5,
+        "reg_lambda": 5,
         "min_child_samples": 10,
         "random_state": 42,
         "n_jobs": -1,
@@ -375,12 +375,15 @@ def calculate_signal(symbol: str, factors_to_use: list):
     prediction_type = "regression"
 
     sample_weight = create_time_decay_weights(window - gap, decay=0.01)
+    # 不加sample_weigh不行，结果都是烂的
+    print(sample_weight[0], sample_weight.mean(), sample_weight[-1])
     data = data_loader.prepare_model_data(
         factors_to_use=factors_to_use,
         target_symbol=symbol,
         prediction_type=prediction_type,
         generate_features=False,
         force_recache=False,
+        # 不normalize完全没法收敛
         normalize_features=True,
     )
 
@@ -418,7 +421,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
             sample_weight=sample_weight_split,
             X_val=X_val,
             y_val=y_val,
-            early_stopping_rounds=50,  # 量化模型建议较短的早停轮数
+            early_stopping_rounds=100,  # 量化模型建议较短的早停轮数
         )
 
         # 预测当前窗口
@@ -447,6 +450,11 @@ def calculate_signal(symbol: str, factors_to_use: list):
         # 任何模型都一样，树模型和线性模型都需要平稳化
         return signal.ewm(span=ret_step, adjust=False).mean().fillna(0)
 
+    # signal = clip_extreme_signals(signal, window=24 * 60*7, upper=0.9, lower=0.1)
+
+    # signal = filter_top_bottom_signals(
+    #     signal, window=24 * 60, top_ratio=0.3, bottom_ratio=0.3
+    # )
     signal = mean_fn(signal)
 
     # 去调因子，看看因子的影响
@@ -461,10 +469,6 @@ def calculate_signal(symbol: str, factors_to_use: list):
         },
         index=X_all.index[window : len(positions) + window],
     )
-
-    # signal = filter_top_bottom_signals(
-    #     signal, window=win, top_ratio=0.2, bottom_ratio=0.2
-    # )
 
     # 每5步取一个值，降低调仓频率
     # signal = signal[::5]

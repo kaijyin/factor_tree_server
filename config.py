@@ -42,8 +42,8 @@ proxy_url = "http://127.0.0.1:7890"
 # 突破因子
 # 反转因子
 symbols = [
-    "BTCUSDT",
-    "ETHUSDT",
+    # "BTCUSDT",
+    # "ETHUSDT",
     # "BNBUSDT",
     # "XRPUSDT",
     "DOGEUSDT",
@@ -190,7 +190,7 @@ generate_beta = False  # 是否生成beta因子
 train_symbols = [
     # "DOGEUSDT",
     "BTCUSDT",
-    "ETHUSDT",
+    # "ETHUSDT",
     # "BNBUSDT",
     # "XRPUSDT",
 ]

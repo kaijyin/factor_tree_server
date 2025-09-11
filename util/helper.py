@@ -52,9 +52,12 @@ def clip_extreme_signals(
     """
     对信号进行去极值处理，默认上下分位点为0.9999和0.0001
     """
-    lower_bound = signals.rolling(window).quantile(lower)
-    upper_bound = signals.rolling(window).quantile(upper)
-    return signals.clip(lower=lower_bound, upper=upper_bound, axis=1)
+    signals = signals.copy()
+    for col in signals.columns:
+        lower_bound = signals[col].rolling(window).quantile(lower)
+        upper_bound = signals[col].rolling(window).quantile(upper)
+        signals[col] = signals[col].clip(lower=lower_bound, upper=upper_bound)
+    return signals
 
 
 def norm_signals(
@@ -169,6 +172,9 @@ def filter_top_bottom_signals(
         signal_series >= rolling_bottom_threshold
     )
     filtered_signal[mask] = 0
+
+    # filtered_signal[filtered_signal > 0] = 1
+    # filtered_signal[filtered_signal < 0] = -1
 
     return filtered_signal
 
