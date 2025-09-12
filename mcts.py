@@ -21,7 +21,7 @@ import numpy as np
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 )
-from feature_bt_ts import evaluate_factor
+from feature_bt_ts import evaluate_timeseries_factor
 from util.helper import parse_expression
 import config
 
@@ -341,7 +341,7 @@ class FactorEvaluator:
         try:
             logger.info(f"开始真实评估因子: {expression}")
 
-            result = evaluate_factor(
+            result = evaluate_timeseries_factor(
                 symbols=config.symbols,
                 expression=expression,
                 reason=f"MCTS进化因子 - 自动生成",

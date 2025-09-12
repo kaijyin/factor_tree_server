@@ -15,7 +15,7 @@ from gplearn.fitness import make_fitness
 
 import factor_tree_py as ft
 
-from feature_bt_ts import evaluate_factor
+from feature_bt_ts import evaluate_timeseries_factor
 import config
 
 # 配置日志
@@ -139,7 +139,7 @@ class FactorTreeGPLearn:
                 if not is_valid:
                     fitness = -999.0
                 else:
-                    result = evaluate_factor(
+                    result = evaluate_timeseries_factor(
                         symbols=[self.backtest_params["symbol"]],
                         expression=parsed_expr,
                         reason=f"GP进化因子 - 自动生成",

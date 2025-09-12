@@ -161,7 +161,7 @@ def re_evaluate_saved_factors():
             ret_freq = row["ret_frequency"]
             futures.append(
                 executor.submit(
-                    evaluate_factor,
+                    evaluate_timeseries_factor,
                     symbols=config.symbols,
                     expression=expr,
                     reason=reason,
@@ -240,7 +240,6 @@ def evaluate_symbol_metrics(
     # sig_df = clip_extreme_signals(
     #     signals=sig_df, window=norm_window, upper=0.999, lower=0.001
     # )
-    print(sig_df.describe())
 
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
@@ -248,10 +247,10 @@ def evaluate_symbol_metrics(
     sig_df = filter_top_bottom_signals(
         signal_series=sig_df,
         window=norm_window,
-        top_ratio=0.05,
-        bottom_ratio=0.05,
+        top_ratio=0.1,
+        bottom_ratio=0.1,
     )
-
+    print(sig_df.describe())
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
     sig = sig_df
@@ -356,8 +355,7 @@ def evaluate_factor_symbols(
     return {"signals": signals, "closes": closes}
 
 
-
-def evaluate_factor(
+def evaluate_timeseries_factor(
     symbols: list[str],
     expression: str,
     reason: str,
@@ -395,8 +393,7 @@ def evaluate_factor(
     expression = parse_result["parse_expression"]
     input_columns = parse_result["input_columns"]
     if expression == "":
-        ret_msg += f"parse_expression is empty."
-        return {"error": ret_msg}
+        return {"error": parse_result["error"]}
     if expression != origin_expression:
         ret_msg += f"parse_expression: {expression} do not match origin expression: {origin_expression}."
     # 大模型生成的因子有很多都不完整但能够解析计算，先将因子表达式统一成完整的表达式
@@ -491,7 +488,7 @@ if __name__ == "__main__":
 
     # re_evaluate_saved_factors()
 
-    evaluate_factor(
+    evaluate_timeseries_factor(
         symbols=config.symbols,
         expression=config.expression,
         reason=config.reason,

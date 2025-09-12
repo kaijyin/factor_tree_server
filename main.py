@@ -1,5 +1,5 @@
 from mcp.server.fastmcp import FastMCP
-from feature_bt_ts import evaluate_factor
+from feature_bt_ts import evaluate_timeseries_factor
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import multiprocessing as mp
 import logging
@@ -26,7 +26,7 @@ def evaluate_timeserise_factor(
 ) -> dict:
     if not ret_frequency.endswith("m"):
         ret_frequency += "m"  # Ensure ret_frequency ends with 'm'
-    return evaluate_factor(
+    return evaluate_timeseries_factor(
         expression=expression,
         reason=reason,
         ret_frequency=ret_frequency,
@@ -49,7 +49,9 @@ def evaluate_timeserise_factors(
 ) -> list[dict]:
     mp.set_start_method("spawn", force=True)
     results = []
-    with ProcessPoolExecutor(max_workers=min(config.max_workers,len(expressions))) as executor:
+    with ProcessPoolExecutor(
+        max_workers=min(config.max_workers, len(expressions))
+    ) as executor:
         futures = {
             executor.submit(evaluate_timeserise_factor, expr, reason, ret_freq): (
                 expr,

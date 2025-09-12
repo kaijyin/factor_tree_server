@@ -202,11 +202,17 @@ def filter_top_bottom_signals(
     #  最小值归零
     # 对正信号：减去top_threshold使最小正信号变为0
     positive_mask = filtered_signal > 0
-    filtered_signal[positive_mask] -= rolling_top_threshold[positive_mask]
+    filtered_signal[positive_mask] = (
+        filtered_signal[positive_mask] - rolling_top_threshold[positive_mask]
+    )
+    # / rolling_top_threshold[positive_mask].abs()
 
     # 对负信号：减去bottom_threshold使最大负信号变为0
     negative_mask = filtered_signal < 0
-    filtered_signal[negative_mask] -= rolling_bottom_threshold[negative_mask]
+    filtered_signal[negative_mask] = (
+        filtered_signal[negative_mask] - rolling_bottom_threshold[negative_mask]
+    )
+    # / rolling_bottom_threshold[negative_mask].abs()
 
     # 方法3: 标准化到[0,1]范围 (备选)
     # positive_mask = filtered_signal > 0
