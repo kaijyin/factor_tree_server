@@ -46,7 +46,7 @@ symbols = [
     # "ETHUSDT",
     # "BNBUSDT",
     # "XRPUSDT",
-    "DOGEUSDT",
+    # "DOGEUSDT",
     # "SOLUSDT",
     # "ADAUSDT",
     # "DOTUSDT",
@@ -57,7 +57,7 @@ symbols = [
     # "ATOMUSDT",
     # "ETCUSDT",
     # "FILUSDT",
-    # "1000SHIBUSDT",
+    "1000SHIBUSDT",
 ]
 
 
@@ -103,7 +103,7 @@ reason = "test"
 frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
 ret_frequency = "30m"  # Return frequency
-draw = False
+draw = True
 # 其实调仓频率也可以作为参数
 
 

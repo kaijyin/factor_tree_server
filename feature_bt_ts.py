@@ -233,21 +233,22 @@ def evaluate_symbol_metrics(
     sig_df = factor_df.copy()
 
     norm_window = 60 * 24 * 7
-    # 是否去极值对因子性能影响不大
-    # sig_df = clip_extreme_signals(signals=sig_df, window = norm_window, upper=0.999, lower=0.001)
     sig_df = norm_signals(signals=sig_df, window=norm_window, norm_func="zscore")
-
+    # 是否去极值对因子性能影响不大
+    # sig_df = clip_extreme_signals(
+    #     signals=sig_df, window=norm_window, upper=0.999, lower=0.001
+    # )
     print(sig_df.describe())
 
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
 
-    # sig_df = filter_top_bottom_signals(
-    #     signal_series=sig_df,
-    #     window=norm_window,
-    #     top_ratio=0.05,
-    #     bottom_ratio=0.05,
-    # )
+    sig_df = filter_top_bottom_signals(
+        signal_series=sig_df,
+        window=norm_window,
+        top_ratio=0.05,
+        bottom_ratio=0.05,
+    )
 
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 

@@ -175,14 +175,30 @@ def filter_top_bottom_signals(
     # 创建过滤后的信号
     filtered_signal = signal_series.copy()
 
-    # 中间80%的信号设置为0
+    # 中间的信号设置为0
     mask = (signal_series <= rolling_top_threshold) & (
         signal_series >= rolling_bottom_threshold
     )
     filtered_signal[mask] = 0
 
-    # filtered_signal[filtered_signal > 0] = 1
-    # filtered_signal[filtered_signal < 0] = -1
+    #  最小值归零
+    # 对正信号：减去top_threshold使最小正信号变为0
+    positive_mask = filtered_signal > 0
+    filtered_signal[positive_mask] -= rolling_top_threshold[positive_mask]
+
+    # 对负信号：减去bottom_threshold使最大负信号变为0
+    negative_mask = filtered_signal < 0
+    filtered_signal[negative_mask] -= rolling_bottom_threshold[negative_mask]
+
+    # 方法3: 标准化到[0,1]范围 (备选)
+    # positive_mask = filtered_signal > 0
+    # negative_mask = filtered_signal < 0
+    # if positive_mask.any():
+    #     pos_signals = filtered_signal[positive_mask]
+    #     filtered_signal[positive_mask] = (pos_signals - rolling_top_threshold[positive_mask]) / (pos_signals.max() - rolling_top_threshold[positive_mask].min())
+    # if negative_mask.any():
+    #     neg_signals = filtered_signal[negative_mask]
+    #     filtered_signal[negative_mask] = (neg_signals - rolling_bottom_threshold[negative_mask]) / (rolling_bottom_threshold[negative_mask].max() - neg_signals.min())
 
     return filtered_signal
 

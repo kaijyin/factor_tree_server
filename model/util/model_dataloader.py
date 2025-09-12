@@ -414,6 +414,7 @@ class FactorDataLoader:
         self,
         factors_to_use: List[str],
         target_symbol: str,
+        ret_frequency: str,
         generate_features: bool = True,
         normalize_features: bool = False,
         force_recache=False,
@@ -425,6 +426,7 @@ class FactorDataLoader:
         Args:
             factors_to_use: 要使用的因子列表
             target_symbol: 目标品种
+            ret_frequency: 收益率频率
             generate_features: 是否生成衍生特征
             normalize_features: 是否标准化特征
             force_recache: 是否强制重新计算缓存
@@ -447,7 +449,7 @@ class FactorDataLoader:
             "generate_beta": config.generate_beta,
             "start": self.start_month,
             "end": self.end_month,
-            "ret_freq": config.ret_frequency,
+            "ret_freq": ret_frequency,
             "train_symbols": self.train_symbols,
             "test_months": config.test_months,
             "freq": self.frequency,
@@ -496,7 +498,7 @@ class FactorDataLoader:
             factor_df = factor_df.fillna(0)  # 填充NaN值为0
 
         # 获取收益率数据
-        returns_df = self.load_target_returns(config.ret_frequency)
+        returns_df = self.load_target_returns(ret_frequency)
 
         if len(factor_df) != len(returns_df):
             logger.warning(
@@ -920,6 +922,7 @@ class FactorDataLoader:
         self,
         factors_to_use: List[str],
         target_symbol: str,
+        ret_frequency: str,
         prediction_type: str = "regression",
         generate_features: bool = True,
         normalize_features: bool = False,
@@ -931,6 +934,7 @@ class FactorDataLoader:
         Args:
         factors_to_use: 要使用的因子列表
         target_symbol: 目标品种
+        ret_frequency: 收益率频率
         prediction_type: 预测类型，默认为回归
         generate_features: 是否生成衍生特征
         normalize_features: 是否标准化特征
@@ -958,6 +962,7 @@ class FactorDataLoader:
         merged_data = self.prepare_merged_data(
             factors_to_use=factors_to_use,
             target_symbol=target_symbol,
+            ret_frequency=ret_frequency,
             generate_features=generate_features,
             normalize_features=normalize_features,
             force_recache=force_recache,

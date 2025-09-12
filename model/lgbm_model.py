@@ -348,19 +348,20 @@ def calculate_signal(symbol: str, factors_to_use: list):
     param = {
         "objective": "regression",
         "boosting_type": "gbdt",
-        "num_leaves": 31,
-        "max_depth": 5,
+        "num_leaves": 63,
+        "max_depth": 8,
         "learning_rate": 0.01,
         "n_estimators": 800,
         "subsample": 0.8,
         "colsample_bytree": 0.8,
-        "reg_alpha": 5,
-        "reg_lambda": 5,
+        "reg_alpha": 1,
+        "reg_lambda": 1,
         "min_child_samples": 10,
         "random_state": 42,
         "n_jobs": -1,
-        "verbose": 1,  # 输出详细程度：-1静默，0警告，1基本，>1每N轮
+        "verbose": 1,
     }
+    early_stopping_rounds = 50
 
     # 训练模型
     logger.info("开始滚动训练 LightGBM 模型")
@@ -369,9 +370,8 @@ def calculate_signal(symbol: str, factors_to_use: list):
         / pd.Timedelta(config.frequency).total_seconds()
     )
     window = 60 * 24 * 30 * 12
-
     gap = ret_step
-    pred_window = 60 * 24 * 30 * 12
+    pred_window = 60 * 24 * 30 * 16
     prediction_type = "regression"
 
     sample_weight = create_time_decay_weights(window - gap, decay=0.01)
@@ -380,6 +380,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
     data = data_loader.prepare_model_data(
         factors_to_use=factors_to_use,
         target_symbol=symbol,
+        ret_frequency=config.ret_frequency,
         prediction_type=prediction_type,
         generate_features=False,
         force_recache=False,
@@ -421,7 +422,7 @@ def calculate_signal(symbol: str, factors_to_use: list):
             sample_weight=sample_weight_split,
             X_val=X_val,
             y_val=y_val,
-            early_stopping_rounds=100,  # 量化模型建议较短的早停轮数
+            early_stopping_rounds=early_stopping_rounds,
         )
 
         # 预测当前窗口
@@ -440,23 +441,21 @@ def calculate_signal(symbol: str, factors_to_use: list):
         index=X_all.index[window : len(positions) + window],
     )
 
-    ret_step = int(
-        pd.Timedelta(config.ret_frequency).total_seconds()
-        / pd.Timedelta(config.frequency).total_seconds()
-    )
-
     def mean_fn(signal):
         # 不管是因子还是模型，最后的仓位都需要平稳化，否则换手太高了
         # 任何模型都一样，树模型和线性模型都需要平稳化
         return signal.ewm(span=ret_step, adjust=False).mean().fillna(0)
 
-    # signal = clip_extreme_signals(signal, window=24 * 60*7, upper=0.9, lower=0.1)
-
-    # signal = filter_top_bottom_signals(
-    #     signal, window=24 * 60, top_ratio=0.3, bottom_ratio=0.3
-    # )
     signal = mean_fn(signal)
 
+    signal = filter_top_bottom_signals(
+        signal, window=24 * 60 * 7, top_ratio=0.1, bottom_ratio=0
+    )
+    signal *= 100
+
+    # signal = clip_extreme_signals(
+    #     signal, window=24 * 60 * 7, upper=0.9995, lower=0.0005
+    # )
     # 去调因子，看看因子的影响
 
     signal = signal * 1000
