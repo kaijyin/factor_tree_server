@@ -1,3 +1,4 @@
+from ast import expr
 import numpy as np
 import pandas as pd
 import logging
@@ -16,6 +17,7 @@ from util.helper import (
     norm_signals,
     filter_top_bottom_signals,
     clip_extreme_signals,
+    parse_expression,
 )
 
 from load_data.trades_field_loader import get_trade_field_by_month
@@ -354,6 +356,7 @@ def evaluate_factor_symbols(
     return {"signals": signals, "closes": closes}
 
 
+
 def evaluate_factor(
     symbols: list[str],
     expression: str,
@@ -388,23 +391,16 @@ def evaluate_factor(
     origin_expression = expression
 
     ret_msg = ""
-    # 大模型生成的因子有很多都不完整但能够解析计算，先将因子表达式统一成完整的表达式
-    # 方便后续去重、存储
-    try:
-        expression = expression.replace(" ", "")  # 去除所有空格
-        parse_expression = ft.FactorTree.parse_expression(expression)
-        if parse_expression != expression:
-            msg = f"Warning: Parsed expression '{parse_expression}' does not match original expression '{expression}'."
-            logger.warning(msg)
-            ret_msg += msg + "\n"
-        expression = parse_expression
-        input_columns = ft.FactorTree.get_input_names(expression)
-
-    except Exception as e:
-        msg = f"Error in parsing expression: {e}"
-        logger.error(msg)
+    parse_result = parse_expression(expression)
+    expression = parse_result["parse_expression"]
+    input_columns = parse_result["input_columns"]
+    if expression == "":
+        ret_msg += f"parse_expression is empty."
         return {"error": ret_msg}
-    logger.info(f"input_columns: {input_columns}")
+    if expression != origin_expression:
+        ret_msg += f"parse_expression: {expression} do not match origin expression: {origin_expression}."
+    # 大模型生成的因子有很多都不完整但能够解析计算，先将因子表达式统一成完整的表达式
+    logger.info(f"parse_expression: {expression}, input_columns: {input_columns}")
 
     is_normalized = expression.startswith(config.normalize_function)
     if config.auto_normalize and not is_normalized:

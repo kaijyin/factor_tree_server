@@ -1,7 +1,6 @@
 ---
-applyTo: '**'
+alwaysApply: true
 ---
-
 # 算子分类
 
 ## 定义

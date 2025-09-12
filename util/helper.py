@@ -2,7 +2,25 @@ import pandas as pd
 import numpy as np
 import datetime as dt
 import os
+
+import factor_tree_py as ft
+
 from util.math import ols
+
+
+def parse_expression(expression: str) -> dict:
+    """解析因子表达式"""
+    result = {}
+    try:
+        expression = expression.replace(" ", "")  # 去除所有空格
+        parse_expression = ft.FactorTree.parse_expression(expression)
+        result["parse_expression"] = parse_expression
+        result["input_columns"] = ft.FactorTree.get_input_names(parse_expression)
+    except Exception as e:
+        result["parse_expression"] = ""
+        result["input_columns"] = []
+        result["error"] = str(e)
+    return result
 
 
 # 转化为可以dump为json字符串的格式
