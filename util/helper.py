@@ -70,20 +70,100 @@ def get_coef(signal_a: pd.Series, signal_b: pd.Series):
 
 
 def clip_extreme_signals(
-    signals: pd.DataFrame,
+    signals: pd.DataFrame | pd.Series,
     window: int = 24 * 60 * 7,
     upper: float = 0.9999,
     lower: float = 0.0001,
-) -> pd.DataFrame:
+) -> pd.DataFrame | pd.Series:
     """
     对信号进行去极值处理，默认上下分位点为0.9999和0.0001
     """
+    is_series = isinstance(signals, pd.Series)
+    if isinstance(signals, pd.Series):
+        signals = signals.to_frame()
     signals = signals.copy()
     for col in signals.columns:
-        lower_bound = signals[col].rolling(window).quantile(lower)
-        upper_bound = signals[col].rolling(window).quantile(upper)
+        lower_bound = signals[col].rolling(window, min_periods=window).quantile(lower)
+        upper_bound = signals[col].rolling(window, min_periods=window).quantile(upper)
         signals[col] = signals[col].clip(lower=lower_bound, upper=upper_bound)
-    return signals
+    return signals.iloc[:, 0] if is_series else signals
+
+
+def orthogonalize(y: pd.Series, X: pd.DataFrame) -> pd.Series:
+    # 计算回归系数: β = (X'X)^(-1) * X'y
+    XTX = X.T @ X
+    XTy = X.T @ y
+    beta = np.linalg.solve(XTX, XTy)
+
+    # 计算预测值和残差
+    y_pred = X @ beta
+    residuals = y - y_pred
+    return residuals
+
+
+def stepwise_ic_selection(
+    df: pd.DataFrame,
+    selected: list = [],
+    target_col: str = "label",
+    ic_threshold: float = 0.006,
+    max_steps: int = 100,
+    verbose: bool = True,
+):
+    """
+    使用逐步IC正交筛选因子。
+
+    参数：
+    - df: DataFrame，包含所有因子和target
+    - target_col: 目标列名
+    - ic_threshold: 残差IC的最小阈值
+    - max_steps: 最大筛选因子数（可选）
+    - verbose: 是否输出每步信息
+
+    返回：
+    - selected_factors: 筛选出来的因子名列表
+    - ic_history: 每轮IC值记录
+    """
+    remaining = [col for col in df.columns if col != target_col and col not in selected]
+    target = df[target_col]
+    ic_history = []
+    step = 0
+
+    while True:
+        step += 1
+        if len(remaining) == 0:
+            break
+        ic_values = {}
+
+        for factor in remaining:
+            if selected:
+                # 正交化
+                resid = orthogonalize(df[factor], df[selected])
+            else:
+                resid = df[factor]
+            ic = resid.corr(target)
+            ic_values[factor] = ic
+
+        # 找到最大IC因子
+        best_factor, best_ic = max(
+            ic_values.items(), key=lambda x: abs(x[1]) if x[1] is not None else -np.inf
+        )
+
+        if verbose:
+            print(f"[Step {step}] Selected: {best_factor}, Residual IC = {best_ic:.6f}")
+
+        if abs(best_ic) < ic_threshold:
+            if verbose:
+                print(f"停止：IC={best_ic:.6f} 低于阈值 {ic_threshold}")
+            break
+
+        selected.append(best_factor)
+        remaining.remove(best_factor)
+        ic_history.append((best_factor, best_ic))
+
+        if max_steps and len(selected) >= max_steps:
+            break
+
+    return selected, pd.DataFrame(ic_history, columns=["factor", "residual_ic"])
 
 
 def norm_signals(
@@ -95,12 +175,16 @@ def norm_signals(
     for col in signals.columns:
         signal_col = signals[col]
         if norm_func == "demean_absmax":
-            demean_signal = signal_col - signal_col.rolling(window).mean()
-            max_abs_value = demean_signal.abs().rolling(window).max()
+            demean_signal = (
+                signal_col - signal_col.rolling(window, min_periods=window).mean()
+            )
+            max_abs_value = (
+                demean_signal.abs().rolling(window, min_periods=window).max()
+            )
             normalized_signals[col] = demean_signal / max_abs_value
         elif norm_func == "zscore":
-            mean = signal_col.rolling(window).mean()
-            std = signal_col.rolling(window).std()
+            mean = signal_col.rolling(window, min_periods=window).mean()
+            std = signal_col.rolling(window, min_periods=window).std()
             normalized_signals[col] = (signal_col - mean) / std
 
     return normalized_signals.fillna(0)

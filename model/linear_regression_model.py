@@ -32,7 +32,7 @@ from sklearn.metrics import (
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 from util.evaluate import draw_curve, draw_seg_return, draw_rolling_ic
-from util.helper import filter_top_bottom_signals
+from util.helper import filter_top_bottom_signals, clip_extreme_signals
 
 from model.util.model_helper import (
     analyze_feature_importance,
@@ -255,10 +255,14 @@ class LinearFinanceRegressionModel(BaseEstimator, RegressorMixin):
         alpha = alpha or self.alpha
         l1_ratio = l1_ratio or self.l1_ratio
 
+        # 基础参数（所有模型都需要）
         base_params = {
-            "alpha": alpha,
             "fit_intercept": self.fit_intercept,
         }
+
+        # 只有正则化模型才需要alpha参数
+        if self.model_type in ["ridge", "lasso", "elasticnet", "sgd"]:
+            base_params["alpha"] = alpha
 
         # 只有需要迭代的模型才添加这些参数
         if self.model_type in ["sgd", "lasso", "elasticnet"]:
@@ -286,7 +290,7 @@ class LinearFinanceRegressionModel(BaseEstimator, RegressorMixin):
             # ElasticNet特定参数
             base_params["l1_ratio"] = l1_ratio
 
-        # ols, ridge模型使用默认参数
+        # OLS模型不需要额外参数，Ridge模型已包含alpha
 
         return base_params
 
@@ -401,7 +405,7 @@ class LinearFinanceRegressionModel(BaseEstimator, RegressorMixin):
         return results
 
 
-def calculate_signal(symbol: str, factors_to_use: list):
+def calculate_signal(symbol: str, factors_to_use: list, factor_info: dict):
     # 导入所需模块
     from util.model_dataloader import FactorDataLoader
 
@@ -416,9 +420,8 @@ def calculate_signal(symbol: str, factors_to_use: list):
     )
 
     param = {
-        "model_type": "ridge",  # 可选择 'sgd', 'lasso', 'ridge', 'elasticnet'
-        "alpha": 20,  # 正则化强度,没什么影响，极端过大会有坏的影响
-        "fit_intercept": True,  # 是否拟合截距
+        "model_type": "ols",  # 可选择 'ols', 'sgd', 'lasso', 'ridge', 'elasticnet'
+        "fit_intercept": True,  # 是否拟合截距,拟合截距会有一些多头倾向，但效果会更好
     }
 
     # 训练模型
@@ -427,16 +430,34 @@ def calculate_signal(symbol: str, factors_to_use: list):
         pd.Timedelta(config.ret_frequency).total_seconds()
         / pd.Timedelta(config.frequency).total_seconds()
     )
-    window = 60 * 24 * 30 * 12
+    train_window = 60 * 24 * 30 * 12
 
     gap = ret_step
-    pred_window = 60 * 24 * 30 * 12
+    pred_window = 60 * 24 * 30 * 6
     prediction_type = "regression"
 
-    sample_weight = create_time_decay_weights(window - gap, decay=0.01)
+    # sample_weight = create_time_decay_weights(train_window - gap, decay=0.01)
+    sample_weight = None
+    factors_to_use = data_loader.filter_factors(
+        factors_to_use=factors_to_use,
+        factor_info=factor_info,
+        normalize_features=True,
+        filter_method="hierarchical_clustering",
+        filter_params={"n_clusters": 20, "linkage_method": "average"},
+        # filter_method="orthogonalization",
+        # filter_params={
+        #     "ic_threshold": 0.006,
+        #     "max_steps": 20,
+        #     "target_symbol": symbol,
+        #     "ret_frequency": config.ret_frequency,
+        #     "verbose": True,
+        # },
+    )
+
     data = data_loader.prepare_model_data(
         factors_to_use=factors_to_use,
         target_symbol=symbol,
+        ret_frequency=config.ret_frequency,
         prediction_type=prediction_type,
         generate_features=False,
         force_recache=False,
@@ -446,29 +467,28 @@ def calculate_signal(symbol: str, factors_to_use: list):
     # 获取模型训练所需数据
     X_all, y_all = data["X_all"], data["y_all"]
 
+    # 去极值
+    # y_all = clip_extreme_signals(y_all, window=24 * 60 * 7, upper=0.9995, lower=0.0005)
+    # X_all = clip_extreme_signals(X_all, window=24 * 60 * 7, upper=0.9995, lower=0.0005)
+
     # evaluation_results = []
     positions = []
 
-    for idx in range(0, len(X_all) - window - pred_window + 1, pred_window):
+    for idx in range(0, len(X_all) - train_window - pred_window + 1, pred_window):
         # 获取滚动窗口数据
-        X_train = X_all.iloc[idx : idx + window - gap]
-        y_train = y_all.iloc[idx : idx + window - gap]
+        X_train = X_all.iloc[idx : idx + train_window - gap]
+        y_train = y_all.iloc[idx : idx + train_window - gap]
 
-        X_current = X_all.iloc[idx + window : idx + window + pred_window]
-        y_current = y_all.iloc[idx + window : idx + window + pred_window]
+        X_current = X_all.iloc[idx + train_window : idx + train_window + pred_window]
+        y_current = y_all.iloc[idx + train_window : idx + train_window + pred_window]
 
         # 训练模型
         model = LinearFinanceRegressionModel(**param)
 
         model.fit(X_train, y_train, sample_weight=sample_weight)
 
-        print(model.model.intercept_)
-        # print(model.model.coef_)
-
         # 预测当前窗口
-        # print(X_current.head())
         y_pred = model.predict(X_current)
-        # print(y_pred.head())
         positions.extend(y_pred.values)
 
         # 评估模型
@@ -481,16 +501,15 @@ def calculate_signal(symbol: str, factors_to_use: list):
 
         logger.info(
             f"滚动窗口 {idx // pred_window + 1} 训练完成，"
-            f"当前时间: {X_all.index[idx + window]}"
+            f"当前时间: {X_all.index[idx + train_window]}"
         )
 
     signal = pd.DataFrame(
         {
             symbol: positions,
         },
-        index=X_all.index[window : len(positions) + window],
+        index=X_all.index[train_window : len(positions) + train_window],
     )
-    win = 60 * 24 * 30
 
     ret_step = int(
         pd.Timedelta(config.ret_frequency).total_seconds()
@@ -502,23 +521,20 @@ def calculate_signal(symbol: str, factors_to_use: list):
         return signal.ewm(span=ret_step, adjust=False).mean().fillna(0)
 
     signal = mean_fn(signal)
-
-    # 去调因子，看看因子的影响
-
     signal = signal * 1000
+
+    # signal = filter_top_bottom_signals(
+    #     signal, window=win, top_ratio=0.1, bottom_ratio=0.1
+    # )
 
     plot_signal(signal=signal, target_symbol=symbol, save_data=True)
 
     close_df = pd.DataFrame(
         {
-            symbol: data["actual_close"][window : len(positions) + window],
+            symbol: data["actual_close"][train_window : len(positions) + train_window],
         },
-        index=X_all.index[window : len(positions) + window],
+        index=X_all.index[train_window : len(positions) + train_window],
     )
-
-    # signal = filter_top_bottom_signals(
-    #     signal, window=win, top_ratio=0.2, bottom_ratio=0.2
-    # )
 
     # 每5步取一个值，降低调仓频率
     # signal = signal[::5]
@@ -568,13 +584,24 @@ def main():
         factors_to_use = df[df["delete"] == False]["expression"].tolist()
     else:
         factors_to_use = df["expression"].tolist()
+    factors_to_use = [
+        factor
+        for factor in factors_to_use
+        if df[df["expression"] == factor]["sharpe_ratio"].iloc[0] >= config.min_sharpe
+    ]
+    factor_info = {
+        factor: {"sharpe_ratio": df[df["expression"] == factor]["sharpe_ratio"].iloc[0]}
+        for factor in factors_to_use
+    }
     logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
 
     signal = {}
     close_df = {}
 
     for symbol in config.train_symbols:
-        sig, close = calculate_signal(symbol=symbol, factors_to_use=factors_to_use)
+        sig, close = calculate_signal(
+            symbol=symbol, factors_to_use=factors_to_use, factor_info=factor_info
+        )
         signal[symbol] = sig[symbol]
         close_df[symbol] = close[symbol]
 

@@ -244,12 +244,12 @@ def evaluate_symbol_metrics(
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
 
-    sig_df = filter_top_bottom_signals(
-        signal_series=sig_df,
-        window=norm_window,
-        top_ratio=0.1,
-        bottom_ratio=0.1,
-    )
+    # sig_df = filter_top_bottom_signals(
+    #     signal_series=sig_df,
+    #     window=norm_window,
+    #     top_ratio=0.1,
+    #     bottom_ratio=0.1,
+    # )
     print(sig_df.describe())
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
@@ -488,13 +488,15 @@ if __name__ == "__main__":
 
     # re_evaluate_saved_factors()
 
-    evaluate_timeseries_factor(
-        symbols=config.symbols,
-        expression=config.expression,
-        reason=config.reason,
-        ret_frequency=config.ret_frequency,
-        start_month=config.factor_start_month,
-        end_month=config.factor_end_month,
-        frequency=config.frequency,
-        parallel=False,
-    )
+    save_factors(output_file=config.saved_factors, clean_file=True)
+
+    # evaluate_timeseries_factor(
+    #     symbols=config.symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     ret_frequency=config.ret_frequency,
+    #     start_month=config.factor_start_month,
+    #     end_month=config.factor_end_month,
+    #     frequency=config.frequency,
+    #     parallel=False,
+    # )

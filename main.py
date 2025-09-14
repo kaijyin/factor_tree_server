@@ -31,8 +31,8 @@ def evaluate_timeserise_factor(
         reason=reason,
         ret_frequency=ret_frequency,
         symbols=config.symbols,
-        start_month=config.start_month,
-        end_month=config.end_month,
+        start_month=config.factor_start_month,
+        end_month=config.factor_end_month,
         frequency=config.frequency,
     )
 

@@ -11,10 +11,13 @@ import seaborn as sns
 from typing import List, Tuple, Optional
 from tqdm import tqdm
 from datetime import datetime
+from scipy.cluster.hierarchy import linkage, fcluster
+from scipy.spatial.distance import squareform
+from sklearn.preprocessing import StandardScaler
 
-from util.helper import norm_signals
+from util.helper import norm_signals, stepwise_ic_selection
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from load_data.factor_loader import load_factor_mapping
+from load_data.factor_loader import get_factor_data_by_month, load_factor_mapping
 import factor_tree_py as ft
 
 # 将上层目录添加到模块搜索路径
@@ -184,7 +187,7 @@ class FactorDataLoader:
 
         return result_df
 
-    def get_feature_expressions(self, feature_names):
+    def get_feature_expressions(self, feature_names: list[str]) -> dict:
         """
         获取特征名到因子表达式的映射
 
@@ -301,7 +304,6 @@ class FactorDataLoader:
                 logger.warning(f"加载缓存失败: {e}，重新加载数据")
 
         # 导入因子加载器
-        from load_data.factor_loader import get_factor_data_by_month
 
         # 调用独立的因子加载函数获取数据
         logger.info("从原始数据源加载因子数据...")
@@ -372,11 +374,13 @@ class FactorDataLoader:
 
         # 为每个品种计算收益率
         for symbol in self.train_symbols:
-            symbol_key = symbol
-            price_col = price_df[f"{symbol_key}_close"]
+            price_col = price_df[f"{symbol}_close"]
 
-            columns_data[f"{symbol_key}_close"] = price_col
-
+            columns_data[f"{symbol}_close"] = price_col
+            # 计算收益率
+            columns_data[f"{symbol}_next_return"] = price_col.pct_change(
+                ret_step
+            ).shift(-ret_step)
             # 反转序列顺序，这样普通的rolling就变成了向前看
             reverse_price = price_col.iloc[::-1]
 
@@ -388,18 +392,9 @@ class FactorDataLoader:
             forward_max = reverse_max.iloc[::-1]
             forward_min = reverse_min.iloc[::-1]
 
-            # 计算收益率
-            columns_data[f"{symbol_key}_next_return"] = price_col.pct_change(
-                ret_step
-            ).shift(-ret_step)
-
             # 计算最大收益率和最小收益率
-            columns_data[f"{symbol_key}_max_return"] = (
-                forward_max - price_col
-            ) / price_col
-            columns_data[f"{symbol_key}_min_return"] = (
-                forward_min - price_col
-            ) / price_col
+            columns_data[f"{symbol}_max_return"] = (forward_max - price_col) / price_col
+            columns_data[f"{symbol}_min_return"] = (forward_min - price_col) / price_col
 
         # 一次性创建DataFrame
         returns_df = pd.DataFrame(columns_data, index=price_df.index)
@@ -409,6 +404,369 @@ class FactorDataLoader:
         )
 
         return returns_df
+
+    def filter_factors(
+        self,
+        factors_to_use: List[str],
+        factor_info: dict,
+        normalize_features: bool = False,
+        filter_method: str = "hierarchical_clustering",
+        filter_params: dict = {"n_clusters": 10},
+    ) -> List[str]:
+        """
+        过滤因子
+        """
+        if filter_method == "hierarchical_clustering":
+            return self.hierarchical_clustering_filter(
+                factors_to_use=factors_to_use,
+                factor_info=factor_info,
+                normalize_features=normalize_features,
+                filter_params=filter_params,
+            )
+        # 正交化
+        elif filter_method == "orthogonalization":
+            return self.orthogonalization_filter(
+                factors_to_use=factors_to_use,
+                factor_info=factor_info,
+                normalize_features=normalize_features,
+                filter_params=filter_params,
+            )
+        else:
+            raise ValueError(f"不支持的过滤方法: {filter_method}")
+
+    def orthogonalization_filter(
+        self,
+        factors_to_use: List[str],
+        factor_info: dict,
+        normalize_features: bool = False,
+        filter_params: dict = {},
+    ) -> List[str]:
+        """
+        使用逐步IC选择进行正交化因子筛选
+
+        Args:
+            factors_to_use: 要筛选的因子列表
+            factor_info: 因子信息，包含目标收益率等
+            normalize_features: 是否标准化特征
+            filter_params: 过滤参数，包含以下字段：
+                - ic_threshold: IC阈值，默认为0.006
+                - max_steps: 最大选择因子数，默认为10
+                - target_symbol: 目标列名,默认为self.train_symbols[0]
+                - ret_frequency: 目标收益率频率，默认为config.ret_frequency
+                - verbose: 是否显示详细过程，默认为True
+
+        Returns:
+            筛选后的因子列表
+        """
+
+        # 设置默认参数
+        ic_threshold = filter_params.get("ic_threshold", 0.006)
+        max_steps = filter_params.get("max_steps", 10)
+        verbose = filter_params.get("verbose", False)
+        target_symbol = filter_params.get("target_symbol", self.train_symbols[0])
+
+        logger.info(f"开始正交化筛选，初始因子数量: {len(factors_to_use)}")
+        logger.info(f"筛选参数: ic_threshold={ic_threshold}, max_steps={max_steps}")
+
+        try:
+            # 使用load_factor_data加载因子数据
+            # 临时设置end_month为start_month以只加载一个月的数据用于IC计算
+            original_end_month = self.end_month
+            self.end_month = self.start_month
+            factor_data = self.load_factor_data(factors_to_use)
+            # 恢复原始的end_month
+            self.end_month = original_end_month
+
+            if factor_data.empty:
+                logger.warning("因子数据为空，返回原始因子列表")
+                return factors_to_use
+
+            if normalize_features:
+                factor_data = norm_signals(signals=factor_data)
+
+            target_ret_frequency = filter_params.get(
+                "ret_frequency", config.ret_frequency
+            )
+
+            # 临时设置end_month以加载目标收益率
+            self.end_month = self.start_month
+            target_returns = self.load_target_returns(target_ret_frequency)
+            self.end_month = original_end_month
+
+            if target_returns.empty:
+                logger.warning("无法获取目标收益率数据，返回原始因子列表")
+                return factors_to_use
+
+            # 获取目标品种的收益率作为目标
+            target_data = target_returns[f"{target_symbol}_next_return"].rename(
+                target_symbol
+            )
+
+            merged_data = pd.concat([factor_data, target_data], axis=1)
+
+            merged_data = merged_data.dropna()
+
+            logger.info(f"用于IC筛选的有效数据点: {len(merged_data)}")
+
+            # 获取特征名到因子表达式的映射
+            feature_to_factor = self.get_feature_expressions(factor_data.columns)
+
+            merged_data.rename(columns=feature_to_factor, inplace=True)
+
+            # 执行逐步IC选择
+            selected_factors, ic_history = stepwise_ic_selection(
+                df=merged_data,
+                selected=[],
+                target_col=target_symbol,
+                ic_threshold=ic_threshold,
+                max_steps=max_steps,
+                verbose=verbose,
+            )
+
+            logger.info(f"正交化筛选完成，选择的因子数量: {len(selected_factors)}")
+            logger.info(f"选择的因子: {selected_factors}")
+
+            # 显示IC历史
+            if not ic_history.empty and verbose:
+                logger.info("IC选择历史:")
+                for idx, row in ic_history.iterrows():
+                    factor_expr = feature_to_factor.get(row["factor"], row["factor"])
+                    logger.info(f"  {factor_expr}: IC={row['residual_ic']:.6f}")
+
+            return selected_factors if selected_factors else factors_to_use
+
+        except Exception as e:
+            logger.error(f"正交化筛选过程中出现错误: {str(e)}")
+            import traceback
+
+            logger.error(traceback.format_exc())
+            logger.warning("返回原始因子列表")
+            return factors_to_use
+
+    def hierarchical_clustering_filter(
+        self,
+        factors_to_use: List[str],
+        factor_info: dict,
+        normalize_features: bool = False,
+        filter_params: dict = {},
+    ) -> List[str]:
+        """
+        使用分层聚类来筛选因子，基于因子间的Pearson相关性作为距离度量
+
+        Args:
+            factors_to_use: 要筛选的因子列表
+            normalize_features: 是否标准化特征，默认为False
+            factor_info: 因子信息，包含以下字段：
+                - sharpe_ratio: 因子夏普比率字典
+            filter_params: 过滤参数，包含以下字段：
+                - n_clusters: 聚类数量，默认为10
+                - linkage_method: 聚类连接方法，默认为'average'
+                  可选值：'average', 'complete', 'single', 'ward'(会自动转为average)
+                - distance_threshold: 距离阈值，用于确定聚类数量(可选，与n_clusters二选一)
+
+        Returns:
+            筛选后的因子列表
+        """
+
+        # 设置默认参数
+        n_clusters = filter_params.get("n_clusters", 10)
+        linkage_method = filter_params.get(
+            "linkage_method", "average"
+        )  # 默认使用average，更适合相关性距离
+        distance_threshold = filter_params.get("distance_threshold", None)
+
+        logger.info(f"开始分层聚类过滤，初始因子数量: {len(factors_to_use)}")
+
+        try:
+            # 加载因子数据,只用一个月的数据来计算相关性矩阵
+            end_month = self.end_month
+            self.end_month = self.start_month
+            factor_data = self.load_factor_data(factors_to_use)
+            self.end_month = end_month
+
+            feature_to_factor = self.get_feature_expressions(factor_data.columns)
+
+            if factor_data.empty:
+                logger.warning("因子数据为空，返回原始因子列表")
+                return factors_to_use
+
+            if normalize_features:
+                factor_data = norm_signals(signals=factor_data)
+
+            # 过滤掉包含所有NaN值的因子
+            valid_factors = []
+            factor_values = {}
+
+            for feature in factor_data.columns:
+                factor = feature_to_factor[feature]
+                factor_col = factor_data[feature]
+                # 移除NaN值
+                factor_col_clean = factor_col.dropna()
+
+                if len(factor_col_clean) > 0 and factor_col_clean.var() > 1e-8:
+                    valid_factors.append(factor)
+                    factor_values[factor] = factor_col_clean
+                else:
+                    logger.warning(f"因子 {factor} 数据无效或方差过小，将被移除")
+
+            if len(valid_factors) <= 1:
+                logger.warning(f"有效因子数量过少 ({len(valid_factors)})，无法进行聚类")
+                return valid_factors
+
+            logger.info(f"有效因子数量: {len(valid_factors)}")
+
+            # 计算因子间的相关性矩阵
+            correlation_matrix = self._calculate_factor_correlation_matrix(
+                factor_values, valid_factors
+            )
+
+            if correlation_matrix is None:
+                logger.warning("无法计算相关性矩阵，返回原始因子列表")
+                return valid_factors
+
+            # 转换相关性为距离：distance = 1 - |correlation|
+            # 使用绝对值是因为正相关和负相关都表示因子间的相关性
+            distance_matrix = 1 - np.abs(correlation_matrix)
+
+            # 确保距离矩阵为对称正定矩阵
+            distance_matrix = np.maximum(distance_matrix, distance_matrix.T)
+            np.fill_diagonal(distance_matrix, 0)
+
+            # 转换为距离向量（上三角矩阵）用于scipy聚类
+            condensed_distances = squareform(distance_matrix)
+
+            # 执行分层聚类
+            if linkage_method == "ward":
+                # Ward方法需要欧式距离，但我们使用的是相关性距离
+                logger.warning("Ward方法需要欧式距离，使用Average方法替代")
+            linkage_matrix = linkage(condensed_distances, method=linkage_method)
+
+            # 确定聚类标签
+            if distance_threshold is not None:
+                cluster_labels = fcluster(
+                    linkage_matrix, distance_threshold, criterion="distance"
+                )
+            else:
+                n_clusters = min(n_clusters, len(valid_factors))
+                cluster_labels = fcluster(
+                    linkage_matrix, n_clusters, criterion="maxclust"
+                )
+
+            # 从每个聚类中选择代表性因子
+            selected_factors = self._select_representative_factors(
+                valid_factors=valid_factors,
+                cluster_labels=cluster_labels,
+                factor_info=factor_info,
+            )
+
+            logger.info(f"聚类完成，选择的因子数量: {len(selected_factors)}")
+            logger.info(f"选择的因子: {selected_factors}")
+
+            return selected_factors
+
+        except Exception as e:
+            logger.error(f"分层聚类过滤过程中出现错误: {str(e)}")
+            logger.warning("返回原始因子列表")
+            return factors_to_use
+
+    def _calculate_factor_correlation_matrix(
+        self, factor_values: dict, valid_factors: List[str]
+    ) -> np.ndarray:
+        """
+        计算因子间的Pearson相关性矩阵
+
+        Args:
+            factor_values: 因子值字典
+            valid_factors: 有效因子列表
+
+        Returns:
+            相关性矩阵
+        """
+        try:
+            n_factors = len(valid_factors)
+            correlation_matrix = np.eye(n_factors)
+
+            for i in range(n_factors):
+                for j in range(i + 1, n_factors):
+                    factor1 = valid_factors[i]
+                    factor2 = valid_factors[j]
+
+                    # 获取两个因子的有效数据
+                    data1 = factor_values[factor1]
+                    data2 = factor_values[factor2]
+
+                    # 找到两个因子都有数据的时间点
+                    common_index = data1.index.intersection(data2.index)
+
+                    if len(common_index) > 10:  # 至少需要10个有效数据点
+                        common_data1 = data1.loc[common_index]
+                        common_data2 = data2.loc[common_index]
+
+                        # 计算Pearson相关系数
+                        correlation = np.corrcoef(common_data1, common_data2)[0, 1]
+
+                        if not np.isnan(correlation):
+                            correlation_matrix[i, j] = correlation
+                            correlation_matrix[j, i] = correlation
+                        else:
+                            logger.warning(f"因子 {factor1} 和 {factor2} 的相关性为NaN")
+                    else:
+                        logger.warning(
+                            f"因子 {factor1} 和 {factor2} 的公共数据点过少 ({len(common_index)})"
+                        )
+
+            return correlation_matrix
+
+        except Exception as e:
+            logger.error(f"计算相关性矩阵时出现错误: {str(e)}")
+            return None
+
+    def _select_representative_factors(
+        self,
+        valid_factors: List[str],
+        cluster_labels: np.ndarray,
+        factor_info: dict,
+    ) -> List[str]:
+        """
+        从每个聚类中选择代表性因子
+
+        Args:
+            valid_factors: 有效因子列表
+            cluster_labels: 聚类标签
+            factor_info: 因子信息
+
+        Returns:
+            选择的代表性因子列表
+        """
+        try:
+            selected_factors = []
+            unique_clusters = np.unique(cluster_labels)
+
+            for cluster_id in unique_clusters:
+                # 获取当前聚类中的因子索引
+                cluster_indices = np.where(cluster_labels == cluster_id)[0]
+
+                best_factor = None
+                max_sharpe = -float("inf")
+
+                for factor_idx in cluster_indices:
+                    factor = valid_factors[factor_idx]
+                    sharpe = factor_info[factor]["sharpe_ratio"]
+                    if sharpe > max_sharpe:
+                        max_sharpe = sharpe
+                        best_factor = factor
+
+                selected_factors.append(best_factor)
+
+                logger.debug(
+                    f"聚类 {cluster_id}: {len(cluster_indices)} 个因子，选择了 {selected_factors[-1] if selected_factors else 'None'}"
+                )
+
+            return selected_factors
+
+        except Exception as e:
+            logger.error(f"选择代表性因子时出现错误: {str(e)}")
+            return valid_factors
 
     def prepare_merged_data(
         self,

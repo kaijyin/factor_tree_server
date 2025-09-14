@@ -331,7 +331,7 @@ class LGBMFinanceRegressionModel(BaseEstimator, RegressorMixin):
         return pd.Series(pred, index=X.index, name="predicted")
 
 
-def calculate_signal(symbol: str, factors_to_use: list):
+def calculate_signal(symbol: str, factors_to_use: list, factor_info: dict):
     # 导入所需模块
     from util.model_dataloader import FactorDataLoader
 
@@ -377,6 +377,15 @@ def calculate_signal(symbol: str, factors_to_use: list):
     sample_weight = create_time_decay_weights(window - gap, decay=0.01)
     # 不加sample_weigh不行，结果都是烂的
     print(sample_weight[0], sample_weight.mean(), sample_weight[-1])
+
+    factors_to_use = data_loader.filter_factors(
+        factors_to_use=factors_to_use,
+        factor_info=factor_info,
+        normalize_features=True,
+        filter_method="hierarchical_clustering",
+        filter_params={"n_clusters": 10},
+    )
+
     data = data_loader.prepare_model_data(
         factors_to_use=factors_to_use,
         target_symbol=symbol,
@@ -390,7 +399,6 @@ def calculate_signal(symbol: str, factors_to_use: list):
 
     # 获取模型训练所需数据
     X_all, y_all = data["X_all"], data["y_all"]
-
     positions = []
 
     for idx in range(0, len(X_all) - window - pred_window + 1, pred_window):
@@ -517,13 +525,19 @@ def main():
         factors_to_use = df[df["delete"] == False]["expression"].tolist()
     else:
         factors_to_use = df["expression"].tolist()
+    factor_info = {
+        factor: {"sharpe_ratio": df[df["expression"] == factor]["sharpe_ratio"].iloc[0]}
+        for factor in factors_to_use
+    }
     logger.info(f"从{features_file}加载了 {len(factors_to_use)} 个有效因子")
 
     signal = {}
     close_df = {}
 
     for symbol in config.train_symbols:
-        sig, close = calculate_signal(symbol=symbol, factors_to_use=factors_to_use)
+        sig, close = calculate_signal(
+            symbol=symbol, factors_to_use=factors_to_use, factor_info=factor_info
+        )
         signal[symbol] = sig[symbol]
         close_df[symbol] = close[symbol]
 

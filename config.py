@@ -42,8 +42,8 @@ proxy_url = "http://127.0.0.1:7890"
 # 突破因子
 # 反转因子
 symbols = [
-    # "BTCUSDT",
-    # "ETHUSDT",
+    "BTCUSDT",
+    "ETHUSDT",
     # "BNBUSDT",
     # "XRPUSDT",
     # "DOGEUSDT",
@@ -57,7 +57,7 @@ symbols = [
     # "ATOMUSDT",
     # "ETCUSDT",
     # "FILUSDT",
-    "1000SHIBUSDT",
+    # "1000SHIBUSDT",
 ]
 
 
@@ -104,7 +104,7 @@ frequency = "1m"  # Time frequency
 # 回测预测收益率的频率
 ret_frequency = "30m"  # Return frequency
 draw = True
-# 其实调仓频率也可以作为参数
+min_sharpe = 2.0
 
 
 # 标准化时回看窗口大小
@@ -136,6 +136,7 @@ limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
 filter_deleted = True
+
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
@@ -194,7 +195,7 @@ train_symbols = [
     # "BNBUSDT",
     # "XRPUSDT",
 ]
-target_symbol = "DOGEUSDT"  # Target symbol for training
+target_symbol = "BTCUSDT"  # Target symbol for training
 
 # 滚动训练的起始时间
 train_start_month = "202301"  # Start date
