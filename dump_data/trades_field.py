@@ -210,10 +210,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     df = _load_trades_df(month, symbol)
     pandas_freq = FREQUENCY_MAP[frequency]
     # 计算该频率对应的秒数，用于速度类指标
-    period_seconds = int(
-        pd.Timedelta(pandas_freq).total_seconds()
-    )
-
+    period_seconds = int(pd.Timedelta(pandas_freq).total_seconds())
 
     df["ret"] = df["price"].pct_change()
     df["price_diff_sign"] = np.sign(df["price"].diff())
@@ -292,7 +289,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     # 量价相关系数
     agg_base["pv_corr"] = grp.apply(
         lambda g: g["price"].corr(g["volume"]) if len(g) > 2 else np.nan,
-        include_groups=False
+        include_groups=False,
     )
     agg_base["p_acorr"] = grp.apply(
         lambda g: (
@@ -300,7 +297,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
             if len(g) > 2
             else np.nan
         ),
-        include_groups=False
+        include_groups=False,
     )
     agg_base["ret_acorr"] = grp["ret"].apply(
         lambda s: s.autocorr() if len(s) > 2 else np.nan
@@ -312,7 +309,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
             if len(g) > 1
             else np.nan
         ),
-        include_groups=False
+        include_groups=False,
     )
     # 慢一倍
     # 使用apply进行自定义聚合
@@ -363,13 +360,13 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     # 速度/流动性/冲击
     agg_base["ret_rv"] = grp.apply(
         lambda g: np.sqrt((g["ret"] ** 2).sum()) if len(g) > 1 else np.nan,
-        include_groups=False
+        include_groups=False,
     )
     agg_base["p_impact"] = grp.apply(
         lambda g: (
             (g["ret"].abs() / np.sqrt(g["volume"])).mean() if len(g) > 0 else np.nan
         ),
-        include_groups=False
+        include_groups=False,
     )
     agg_base["tps"] = agg_base["count"] / float(period_seconds)
     agg_base["itv_mean"] = grp["interarrival"].mean()
@@ -401,50 +398,58 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
         lambda s: s.kurt() if s.count() > 4 else np.nan
     )
 
-    # 各桶的字段
+    # 各桶的字段 - 优化版本，避免DataFrame碎片化
+    bucket_columns = {}
+
     for b in SIZE_BUCKET_LABELS:
         # vwap
-        agg_base[f"{b}_vwap"] = (
+        bucket_columns[f"{b}_vwap"] = (
             agg_base[f"{b}_amt"] / agg_base[f"{b}_vol"].replace(0.0, np.nan)
         ).replace([np.inf, -np.inf], np.nan)
+
         # 占比
-        agg_base[f"{b}_vol_rt"] = agg_base[f"{b}_vol"] / agg_base["volume"].replace(
-            0.0, np.nan
-        )
-        agg_base[f"{b}_amt_rt"] = agg_base[f"{b}_amt"] / agg_base["amount"].replace(
-            0.0, np.nan
-        )
-        agg_base[f"{b}_cnt_rt"] = agg_base[f"{b}_cnt"] / agg_base["count"].replace(
-            0, np.nan
-        )
+        bucket_columns[f"{b}_vol_rt"] = agg_base[f"{b}_vol"] / agg_base[
+            "volume"
+        ].replace(0.0, np.nan)
+        bucket_columns[f"{b}_amt_rt"] = agg_base[f"{b}_amt"] / agg_base[
+            "amount"
+        ].replace(0.0, np.nan)
+        bucket_columns[f"{b}_cnt_rt"] = agg_base[f"{b}_cnt"] / agg_base[
+            "count"
+        ].replace(0, np.nan)
 
         # 方向不平衡
-        agg_base[f"{b}_vol_imb"] = (
+        bucket_columns[f"{b}_vol_imb"] = (
             agg_base[f"{b}_buy_vol"] - agg_base[f"{b}_sell_vol"]
         ) / (agg_base[f"{b}_buy_vol"] + agg_base[f"{b}_sell_vol"]).replace(0.0, np.nan)
-        agg_base[f"{b}_amt_imb"] = (
+        bucket_columns[f"{b}_amt_imb"] = (
             agg_base[f"{b}_buy_amt"] - agg_base[f"{b}_sell_amt"]
         ) / (agg_base[f"{b}_buy_amt"] + agg_base[f"{b}_sell_amt"]).replace(0.0, np.nan)
-        agg_base[f"{b}_cnt_imb"] = (
+        bucket_columns[f"{b}_cnt_imb"] = (
             agg_base[f"{b}_buy_cnt"] - agg_base[f"{b}_sell_cnt"]
         ) / (agg_base[f"{b}_buy_cnt"] + agg_base[f"{b}_sell_cnt"]).replace(0.0, np.nan)
+
+    # 一次性添加所有桶字段
+    bucket_df = pd.DataFrame(bucket_columns, index=agg_base.index)
+    agg_base = pd.concat([agg_base, bucket_df], axis=1)
 
     # 跨桶的熵，衡量成交在不同桶下的集中度,越小越集中
     vol_rt_cols = [f"{b}_vol_rt" for b in SIZE_BUCKET_LABELS]
     S_a = agg_base[vol_rt_cols].fillna(0.0)
     S_a_pos = S_a.replace(0.0, np.nan)
-    agg_base["bkt_vol_entropy"] = -(S_a_pos * np.log(S_a_pos)).sum(axis=1)
 
-    # 计算小单和大单集中度
-    # small_cluster_rt: 小单集中度 = (tiny_cnt + small_cnt) / count
-    agg_base["small_cluster_rt"] = (
-        agg_base["tiny_cnt"] + agg_base["small_cnt"]
-    ) / agg_base["count"].replace(0, np.nan)
+    # 计算剩余字段，避免直接赋值造成碎片化
+    final_columns = {
+        "bkt_vol_entropy": -(S_a_pos * np.log(S_a_pos)).sum(axis=1),
+        "small_cluster_rt": (agg_base["tiny_cnt"] + agg_base["small_cnt"])
+        / agg_base["count"].replace(0, np.nan),
+        "large_cluster_rt": (agg_base["large_cnt"] + agg_base["huge_cnt"])
+        / agg_base["count"].replace(0, np.nan),
+    }
 
-    # large_cluster_rt: 大单集中度 = (large_cnt + huge_cnt) / count
-    agg_base["large_cluster_rt"] = (
-        agg_base["large_cnt"] + agg_base["huge_cnt"]
-    ) / agg_base["count"].replace(0, np.nan)
+    # 一次性添加最终字段
+    final_df = pd.DataFrame(final_columns, index=agg_base.index)
+    agg_base = pd.concat([agg_base, final_df], axis=1)
 
     # 选定输出列并排序
     agg_base = agg_base[OUTPUT_COLUMNS]

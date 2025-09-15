@@ -1124,7 +1124,7 @@ def draw_curve(
         ax1.legend(loc="upper left")
 
         plt.title(
-            f"Complete PnL Curve with Max Drawdown - Factor: {factor_name}",
+            f"Complete PnL Curve with Max Drawdown - Factor: {factor_name} - Fee: {fee}",
             fontsize=12,
         )
 
@@ -1187,6 +1187,7 @@ def draw_curve(
         plt.grid(True, alpha=0.3)
 
         import os
+
         dir_path = os.path.dirname(plot_path)
         if dir_path and not os.path.exists(dir_path):
             os.makedirs(dir_path, exist_ok=True)
