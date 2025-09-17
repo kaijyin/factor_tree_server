@@ -204,7 +204,7 @@ target_symbol = "BTCUSDT"  # Target symbol for training
 # 滚动训练的起始时间
 train_start_month = "202301"  # Start date
 # 滚动训练的结束时间
-train_end_month = "202506"  # End date
+train_end_month = "202301"  # End date
 
 # 一次训练的batch大小
 # train_batch_months = 12

@@ -14,8 +14,9 @@ import time
 import json
 import logging
 from dataclasses import dataclass
-from collections import defaultdict
-import numpy as np
+import pandas as pd
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from multiprocessing import cpu_count
 
 # 配置日志
 logging.basicConfig(
@@ -60,7 +61,7 @@ class FactorNode:
         child.parent = self
         self.children.append(child)
 
-    def is_fully_expanded(self, max_children: int = 10) -> bool:
+    def is_fully_expanded(self, max_children: int = 5) -> bool:
         """判断节点是否已完全扩展"""
         return len(self.children) >= max_children
 
@@ -305,19 +306,16 @@ class FactorEvaluator:
     def evaluate_factor(self, expression: str, ret_frequency: str = "30m") -> float:
         """评估因子表达式，返回sharpe_ratio"""
         logger.info(f"评估因子: {expression}")
-        # origin_expression = expression
-
-        parse_result = parse_expression(expression)
-        expression = parse_result["parse_expression"]
-        if expression == "":
-            logger.error(f"parse_expression failed. error:{parse_result['error']}")
-            return -10.0
-
         cache_key = f"{expression}_{ret_frequency}"
 
         if cache_key in self.evaluation_cache:
             return self.evaluation_cache[cache_key]
-
+        # origin_expression = expression
+        parse_result = parse_expression(expression)
+        expression = parse_result["parse_expression"]
+        if expression == "":
+            logger.error(f"parse_expression failed. error:{parse_result['error']}")
+            return 0.0
         try:
 
             if self.use_real_evaluation:
@@ -325,16 +323,18 @@ class FactorEvaluator:
             else:
                 sharpe_ratio = self._mock_evaluate(expression)
 
-            self.evaluation_cache[cache_key] = sharpe_ratio
+            abs_sharpe_ratio = abs(sharpe_ratio)
+
+            self.evaluation_cache[cache_key] = abs_sharpe_ratio
             logger.info(
                 f"因子评估结果 - 表达式: {expression}, Sharpe: {sharpe_ratio:.4f}"
             )
 
-            return sharpe_ratio
+            return abs_sharpe_ratio
 
         except Exception as e:
             logger.error(f"评估因子失败: {expression}, 错误: {str(e)}")
-            return -10.0  # 给予惩罚分数
+            return 0.0  # 给予惩罚分数
 
     def _real_evaluate(self, expression: str, ret_frequency: str) -> float:
         """真实因子评估（集成MCP工具）"""
@@ -360,36 +360,12 @@ class FactorEvaluator:
             logger.error(f"真实评估失败: {str(e)}")
             return self._mock_evaluate(expression)
 
-    def _is_valid_expression(self, expression: str) -> bool:
-        """检查表达式是否有效"""
-        try:
-            # 基本的语法检查
-            if not expression or len(expression) < 3:
-                return False
-
-            # 括号匹配检查
-            open_count = expression.count("(")
-            close_count = expression.count(")")
-            if open_count != close_count:
-                return False
-
-            # 必须包含至少一个基础字段
-            if "@" not in expression:
-                return False
-
-            return True
-        except:
-            return False
-
     def _mock_evaluate(self, expression: str) -> float:
         """模拟评估函数（用于快速测试和算法开发）
 
         这个函数基于一些启发式规则来估计因子的可能表现，
         主要用于快速迭代和算法调试，不能替代真实回测。
         """
-        # 检查表达式有效性
-        if not self._is_valid_expression(expression):
-            return -10.0
 
         score = 0.0
 
@@ -622,83 +598,116 @@ def save_results(results: list[dict], filename: str = "mcts_factors.json") -> No
     logger.info(f"结果已保存到 {filename}")
 
 
-def main():
-    """主函数"""
-    import argparse
+def search_single_seed(seed_info: tuple) -> list[dict]:
+    """搜索单个种子因子的函数，用于并行处理"""
+    seed, seed_index, total_seeds = seed_info
 
-    parser = argparse.ArgumentParser(description="MCTS自动因子挖掘程序")
-    parser.add_argument(
-        "--real", action="store_true", help="使用真实的因子评估（较慢但准确）"
+    try:
+        logger.info(f"开始搜索种子 {seed_index+1}/{total_seeds}: {seed}")
+
+        # 创建MCTS挖掘器
+        miner = MCTSFactorMiner(
+            exploration_weight=1.414,
+            max_iterations=100,
+            use_real_evaluation=False,
+        )
+
+        # 执行搜索
+        results = miner.search(initial_expression=seed)
+
+        # 为每个结果添加种子信息
+        for result in results:
+            result["seed_expression"] = seed
+            result["seed_index"] = seed_index
+
+        logger.info(
+            f"完成搜索种子 {seed_index+1}/{total_seeds}: {seed}, 找到 {len(results)} 个因子"
+        )
+        return results
+
+    except Exception as e:
+        logger.error(f"搜索种子 {seed} 时出错: {str(e)}")
+        return []
+
+
+def filter_factors(factors: list[str], factor_info: dict) -> list[str]:
+    from model.util.model_dataloader import FactorDataLoader
+
+    # 加载数据
+    data_loader = FactorDataLoader(
+        start_month=config.train_start_month,
+        end_month=config.train_end_month,
+        frequency=config.frequency,
+        train_symbols=config.train_symbols,
     )
-    parser.add_argument("--iterations", type=int, default=200, help="MCTS迭代次数")
-    parser.add_argument("--exploration", type=float, default=1.414, help="探索权重")
-    parser.add_argument(
-        "--output", type=str, default="mcts_factors.json", help="输出文件名"
+
+    factors_to_use = data_loader.filter_factors(
+        factors_to_use=factors,
+        factor_info=factor_info,
+        normalize_features=True,
+        filter_method="hierarchical_clustering",
+        filter_params={"n_clusters": 30, "linkage_method": "average"},
     )
 
-    args = parser.parse_args()
-
-    logger.info("启动MCTS自动因子挖掘程序")
-    logger.info(
-        f"配置: 真实评估={args.real}, 迭代次数={args.iterations}, 探索权重={args.exploration}"
-    )
-
-    # 创建MCTS挖掘器
-    miner = MCTSFactorMiner(
-        exploration_weight=args.exploration,
-        max_iterations=args.iterations,
-        use_real_evaluation=args.real,
-    )
-
-    # 执行搜索
-    results = miner.search()
-
-    # 显示结果
-    logger.info("\n=== 最佳因子 ===")
-    for i, factor in enumerate(results[:10], 1):
-        logger.info(f"{i}. 表达式: {factor['expression']}")
-        logger.info(f"   Sharpe比率: {factor.get('sharpe_ratio', 'N/A')}")
-        logger.info(f"   访问次数: {factor.get('visits', 0)}")
-        logger.info("")
-
-    # 保存结果
-    save_results(results, args.output)
-
-    # 如果使用真实评估，额外保存最佳因子用于进一步分析
-    if args.real and miner.best_factors:
-        best_filename = f"best_{args.output}"
-        save_results(miner.best_factors, best_filename)
-        logger.info(f"最佳因子已单独保存到 {best_filename}")
-
-    logger.info("MCTS因子挖掘完成！")
+    return factors_to_use
 
 
 def run_mcts_example():
     """运行MCTS因子挖掘示例"""
+    start_time = time.time()
+    logger.info("开始并行MCTS因子挖掘")
 
-    # 创建使用真实评估的挖掘器
-    miner = MCTSFactorMiner(
-        exploration_weight=1.414,
-        max_iterations=100,  # 真实评估较慢，减少迭代次数
-        use_real_evaluation=False,
-    )
+    saved_factors_df = pd.read_csv(config.saved_factors)
 
-    # 设置一些种子因子
+    seed_factors = saved_factors_df["expression"].tolist()
+    # sharpe>1.5的因子
+    sharpe_threshold = 1.5
     seed_factors = [
-        "ts_corr(@close, @volume, 20)",
-        "ts_mean(@amt_imb, 30)",
-        "ts_rsi(@close, 20)",
-        "(@close - ts_mean(@close, 20)) / ts_std(@close, 20)",
+        factor
+        for factor in seed_factors
+        if saved_factors_df[saved_factors_df["expression"] == factor][
+            "sharpe_ratio"
+        ].iloc[0]
+        > sharpe_threshold
     ]
+    factor_info = {
+        factor: {
+            "sharpe_ratio": saved_factors_df[saved_factors_df["expression"] == factor][
+                "sharpe_ratio"
+            ].iloc[0]
+        }
+        for factor in seed_factors
+    }
+    seed_factors = filter_factors(seed_factors, factor_info)
+
+    logger.info(f"过滤后种子因子数量: {len(seed_factors)}, 因子: {seed_factors}")
 
     all_results = []
 
-    for i, seed in enumerate(seed_factors):
-        logger.info(f"搜索种子 {i+1}/{len(seed_factors)}: {seed}")
-        results = miner.search(initial_expression=seed)
-        all_results.extend(results)
+    # 准备并行处理的参数
+    seed_tasks = [(seed, i, len(seed_factors)) for i, seed in enumerate(seed_factors)]
 
-    # 去重并排序
+    logger.info(
+        f"使用 {config.max_workers} 个进程并行搜索 {len(seed_factors)} 个种子因子"
+    )
+
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
+        # 提交所有任务
+        future_to_seed = {
+            executor.submit(search_single_seed, task): task[0] for task in seed_tasks
+        }
+
+        # 收集结果
+        for future in as_completed(future_to_seed):
+            seed = future_to_seed[future]
+            try:
+                results = future.result()
+                all_results.extend(results)
+                logger.info(f"种子 {seed} 搜索完成，获得 {len(results)} 个结果")
+            except Exception as e:
+                logger.error(f"种子 {seed} 搜索失败: {str(e)}")
+
+    # 去重并排序，保留种子信息
     unique_results = {}
     for result in all_results:
         expr = result["expression"]
@@ -710,12 +719,44 @@ def run_mcts_example():
     final_results = list(unique_results.values())
     final_results.sort(key=lambda x: x.get("sharpe_ratio", -float("inf")), reverse=True)
 
-    # 保存结果
-    save_results(final_results, "mcts_mcp_factors.json")
+    # 统计种子贡献分布
+    seed_contribution = {}
+    for result in final_results:
+        seed_expr = result.get("seed_expression", "Unknown")
+        if seed_expr not in seed_contribution:
+            seed_contribution[seed_expr] = []
+        seed_contribution[seed_expr].append(result)
+
+    # 统计执行时间
+    end_time = time.time()
+    total_time = end_time - start_time
+    logger.info(f"并行MCTS因子挖掘完成!")
+    logger.info(f"总执行时间: {total_time:.2f}秒")
+    logger.info(f"处理了 {len(seed_factors)} 个种子因子")
+    logger.info(f"找到 {len(all_results)} 个原始因子")
+    logger.info(f"去重后保留 {len(final_results)} 个唯一因子")
+
+    # 显示种子贡献统计
+    logger.info("\n=== 种子贡献统计 ===")
+    for seed_expr, contributions in sorted(
+        seed_contribution.items(), key=lambda x: len(x[1]), reverse=True
+    ):
+        count = len(contributions)
+        best_sharpe = max(c.get("sharpe_ratio", -float("inf")) for c in contributions)
+        # 截取种子表达式显示（避免过长）
+        display_seed = seed_expr[:50] + "..." if len(seed_expr) > 50 else seed_expr
+        logger.info(f"  {display_seed}: {count} 个因子, 最佳Sharpe={best_sharpe:.4f}")
+
+    if len(final_results) > 0:
+        best_sharpe = final_results[0].get("sharpe_ratio", "N/A")
+        best_seed = final_results[0].get("seed_expression", "Unknown")
+        logger.info(f"\n最佳因子Sharpe: {best_sharpe}")
+        logger.info(
+            f"最佳因子来源种子: {best_seed[:50]}{'...' if len(best_seed) > 50 else ''}"
+        )
 
     return final_results
 
 
 if __name__ == "__main__":
-    # main()
     run_mcts_example()

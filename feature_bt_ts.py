@@ -258,26 +258,23 @@ def evaluate_symbol_metrics(
     # )
     print(sig_df.describe())
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
-    print(sig_df)
 
-    if reb_frequency != frequency:
-        reb_step = int(
-            pd.Timedelta(reb_frequency).total_seconds()
-            / pd.Timedelta(frequency).total_seconds()
-        )
-        # sig_df = sig_df.rolling(window=reb_step).mean().fillna(0)
-        # sig_df = sig_df.ewm(span=reb_step, adjust=False).mean().fillna(0)
-        sig_df = sig_df[::reb_step]
-        df_close = df_close[::reb_step]
+    # if reb_frequency != frequency:
+    #     reb_step = int(
+    #         pd.Timedelta(reb_frequency).total_seconds()
+    #         / pd.Timedelta(frequency).total_seconds()
+    #     )
+    #     # sig_df = sig_df.rolling(window=reb_step).mean().fillna(0)
+    #     # sig_df = sig_df.ewm(span=reb_step, adjust=False).mean().fillna(0)
+    #     sig_df = sig_df[::reb_step]
+    #     df_close = df_close[::reb_step]
 
-    print(sig_df)
 
     sig = sig_df
     result = {}
     result["signal"] = sig[symbol]
     result["close"] = df_close[symbol]
-    # if config.draw:
-    if True:
+    if config.draw:
         draw_curve(
             df_close=df_close,
             sig=sig,
@@ -504,10 +501,10 @@ def evaluate_timeseries_factor(
     # 保存到 JSON 文件
     with open(f"{base_output_dir}/grid_search_results.json", "w") as f:
         json.dump(metric, f, indent=4, ensure_ascii=False)
-    pnl = res["pnl"]
-    pnl.to_csv(f"{base_output_dir}/pnl.csv", index=True, encoding="utf-8")
-    signals_df.to_csv(f"{base_output_dir}/signals.csv", index=True, encoding="utf-8")
-    closes_df.to_csv(f"{base_output_dir}/closes.csv", index=True, encoding="utf-8")
+    # pnl = res["pnl"]
+    # pnl.to_csv(f"{base_output_dir}/pnl.csv", index=True, encoding="utf-8")
+    # signals_df.to_csv(f"{base_output_dir}/signals.csv", index=True, encoding="utf-8")
+    # closes_df.to_csv(f"{base_output_dir}/closes.csv", index=True, encoding="utf-8")
 
     elapsed = time.perf_counter() - start_ts
     logger.info(f"Evaluation completed in {elapsed:.2f} seconds.")
