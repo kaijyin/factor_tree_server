@@ -255,7 +255,7 @@ if __name__ == "__main__":
     # 示例验证
     symbols = ["BTCUSDT", "ETHUSDT", "DOGEUSDT"]
     start_month = "202301"
-    end_month = "202501"
+    end_month = "202401"
     frequency = "1m"
 
     # 批量验证

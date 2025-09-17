@@ -10,7 +10,27 @@ logger = logging.getLogger(__name__)
 class PortfolioMetrics:
     def __init__(self, sig: pd.DataFrame, pnl: pd.DataFrame):
         self.sig = sig
-        self.pnl = pnl.resample("1d").sum()[0]
+
+        # 智能检查数据频率，如果已经是日频就不resample
+        if len(pnl) < 2:
+            # 数据点太少，直接使用
+            self.pnl = pnl.iloc[:, 0] if isinstance(pnl, pd.DataFrame) else pnl
+        else:
+            # 计算时间间隔
+            time_diffs = pnl.index.to_series().diff().dropna()
+            if len(time_diffs) > 0:
+                median_diff = time_diffs.median()
+
+                # 如果已经是日频或更低频率，直接使用原数据
+                if median_diff >= pd.Timedelta(days=1):
+                    self.pnl = pnl.iloc[:, 0] if isinstance(pnl, pd.DataFrame) else pnl
+                else:
+                    # resample到日频，取每日的总和
+                    self.pnl = pnl.resample("1d").sum()[0]
+            else:
+                # 如果无法计算时间差，按原逻辑处理
+                self.pnl = pnl.resample("1d").sum()[0]
+
         self.metrics = {}
         self.start_from_non_zero_sig()
 
@@ -665,11 +685,267 @@ Kurt: {return_stats['kurt']:.4f}"""
     return result
 
 
+def draw_pos_neg_curve(
+    df_close: pd.DataFrame,
+    sig: pd.DataFrame,
+    fee=0.0,
+    from_dt="2021-01-01",
+    end_dt="2050-01-10",
+    default_shift=1,
+    plot_path="pnl_pos_neg_curve.png",
+    factor_name="none",
+):
+    """
+    绘制正负信号收益曲线
+
+    图片上方是只多头的pnl图像，图片下方是只空头的pnl图像
+    上方图像右侧展示多头pnl指标，下方展示空头pnl指标
+
+    Args:
+        df_close: 收盘价数据
+        sig: 策略信号数据
+        fee: 交易手续费
+        from_dt: 开始日期
+        end_dt: 结束日期
+        default_shift: 信号滞后期数
+        plot_path: 图片保存路径
+        factor_name: 因子名称
+
+    Returns:
+        dict: 包含多头和空头的pnl和metrics
+    """
+    import matplotlib.pyplot as plt
+    import numpy as np
+    import pandas as pd
+    import os
+
+    # 数据预处理
+    df_sig = sig.copy()
+    d = df_sig.copy()
+    d.fillna(0, inplace=True)
+    d = d.abs().sum(axis=1)
+    d = d[d > 0]
+
+    if len(d) == 0:
+        logger.warning("信号数据为空，无法计算收益。")
+        return {
+            "long_pnl": pd.Series(dtype=float, index=df_sig.index).fillna(0),
+            "short_pnl": pd.Series(dtype=float, index=df_sig.index).fillna(0),
+            "long_metrics": {},
+            "short_metrics": {},
+        }
+
+    first_not_zero_dt = d.index.min()
+
+    # 筛选有效数据
+    df_sig = df_sig[df_sig.index >= first_not_zero_dt]
+    df_close = df_close[df_close.index >= first_not_zero_dt]
+    df_rtn_1h = df_close.shift(-1) / df_close - 1
+    df_sig_delta = df_sig - df_sig.shift(1)
+    df_sig_delta = df_sig_delta.abs()
+
+    # 分离多头和空头信号
+    long_sig = df_sig.copy()
+    long_sig[long_sig <= 0] = 0  # 只保留正信号（多头）
+
+    short_sig = df_sig.copy()
+    short_sig[short_sig >= 0] = 0  # 只保留负信号（空头）
+
+    # 计算多头和空头的收益
+    long_sig_delta = long_sig - long_sig.shift(1)
+    long_sig_delta = long_sig_delta.abs()
+    short_sig_delta = short_sig - short_sig.shift(1)
+    short_sig_delta = short_sig_delta.abs()
+
+    # 计算多头收益
+    df_rtn_long = (
+        df_rtn_1h[long_sig.columns] * long_sig.shift(default_shift)
+        - long_sig_delta * fee
+    )
+
+    # 计算空头收益
+    df_rtn_short = (
+        df_rtn_1h[short_sig.columns] * short_sig.shift(default_shift)
+        - short_sig_delta * fee
+    )
+
+    # 时间过滤
+    from_dt_parsed = pd.to_datetime(from_dt, utc=True)
+    end_dt_parsed = pd.to_datetime(end_dt, utc=True)
+
+    long_pnl = df_rtn_long[
+        (df_rtn_long.index > from_dt_parsed) & (df_rtn_long.index < end_dt_parsed)
+    ].sum(axis=1)
+    long_pnl.fillna(0, inplace=True)
+
+    short_pnl = df_rtn_short[
+        (df_rtn_short.index > from_dt_parsed) & (df_rtn_short.index < end_dt_parsed)
+    ].sum(axis=1)
+    short_pnl.fillna(0, inplace=True)
+
+    # 计算累计收益和最大回撤
+    long_cum_pnl = long_pnl.cumsum()
+    long_cumulative_max = long_cum_pnl.cummax()
+    long_drawdown = long_cumulative_max - long_cum_pnl
+
+    short_cum_pnl = short_pnl.cumsum()
+    short_cumulative_max = short_cum_pnl.cummax()
+    short_drawdown = short_cumulative_max - short_cum_pnl
+
+    # 计算metrics
+    long_port = PortfolioMetrics(sig=long_sig, pnl=pd.DataFrame(long_pnl))
+    long_port.calculate_all_metrics()
+    long_metrics = long_port.metrics
+
+    short_port = PortfolioMetrics(sig=short_sig, pnl=pd.DataFrame(short_pnl))
+    short_port.calculate_all_metrics()
+    short_metrics = short_port.metrics
+
+    # 绘图
+    plt.figure(figsize=(18, 12))
+
+    # 上方图：多头PnL
+    ax1 = plt.subplot(2, 1, 1)
+    ax1_twin = ax1.twinx()
+
+    # 多头累计收益
+    long_sp = (
+        round(long_pnl.mean() / long_pnl.std() * np.sqrt(365 * 24), 2)
+        if long_pnl.std() > 0
+        else 0
+    )
+    ax1.plot(
+        long_cum_pnl, color="green", label=f"Long PnL, Sharpe={long_sp}", linewidth=2
+    )
+    ax1.set_ylabel("Long Cumulative PnL", color="green", fontsize=12)
+    ax1.tick_params(axis="y", labelcolor="green")
+    ax1.grid(True, alpha=0.3)
+
+    # 多头最大回撤（右轴）
+    ax1_twin.plot(
+        -long_drawdown, color="lightgreen", label="Long Max Drawdown", alpha=0.7
+    )
+    ax1_twin.fill_between(
+        long_pnl.index, -long_drawdown, 0, color="lightgreen", alpha=0.2
+    )
+    ax1_twin.tick_params(axis="y", labelcolor="lightgreen")
+    ax1_twin.set_ylabel("Long Max Drawdown", color="lightgreen", fontsize=12)
+
+    ax1.legend(loc="upper left")
+    ax1.set_title(
+        f"Long Position PnL - Factor: {factor_name} - Fee: {fee}",
+        fontsize=14,
+        fontweight="bold",
+    )
+
+    # 多头指标文本（右侧）
+    long_metrics_text = "\n".join(
+        [
+            (
+                f"{key}: {value:.5f}"
+                if isinstance(value, (int, float))
+                else f"{key}: {value}"
+            )
+            for key, value in long_metrics.items()
+        ]
+    )
+    ax1.text(
+        1.15,
+        0.5,
+        long_metrics_text,
+        transform=ax1.transAxes,
+        fontsize=10,
+        verticalalignment="center",
+        bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgreen", alpha=0.8),
+    )
+
+    # 下方图：空头PnL
+    ax2 = plt.subplot(2, 1, 2)
+    ax2_twin = ax2.twinx()
+
+    # 空头累计收益
+    short_sp = (
+        round(short_pnl.mean() / short_pnl.std() * np.sqrt(365 * 24), 2)
+        if short_pnl.std() > 0
+        else 0
+    )
+    ax2.plot(
+        short_cum_pnl, color="red", label=f"Short PnL, Sharpe={short_sp}", linewidth=2
+    )
+    ax2.set_ylabel("Short Cumulative PnL", color="red", fontsize=12)
+    ax2.tick_params(axis="y", labelcolor="red")
+    ax2.grid(True, alpha=0.3)
+
+    # 空头最大回撤（右轴）
+    ax2_twin.plot(
+        -short_drawdown, color="lightcoral", label="Short Max Drawdown", alpha=0.7
+    )
+    ax2_twin.fill_between(
+        short_pnl.index, -short_drawdown, 0, color="lightcoral", alpha=0.2
+    )
+    ax2_twin.tick_params(axis="y", labelcolor="lightcoral")
+    ax2_twin.set_ylabel("Short Max Drawdown", color="lightcoral", fontsize=12)
+
+    ax2.legend(loc="upper left")
+    ax2.set_title(
+        f"Short Position PnL - Factor: {factor_name} - Fee: {fee}",
+        fontsize=14,
+        fontweight="bold",
+    )
+    ax2.set_xlabel("Time", fontsize=12)
+
+    # 空头指标文本（右侧）
+    short_metrics_text = "\n".join(
+        [
+            (
+                f"{key}: {value:.5f}"
+                if isinstance(value, (int, float))
+                else f"{key}: {value}"
+            )
+            for key, value in short_metrics.items()
+        ]
+    )
+    ax2.text(
+        1.15,
+        0.5,
+        short_metrics_text,
+        transform=ax2.transAxes,
+        fontsize=10,
+        verticalalignment="center",
+        bbox=dict(boxstyle="round,pad=0.5", facecolor="lightcoral", alpha=0.8),
+    )
+
+    # 保存图片
+    dir_path = os.path.dirname(plot_path)
+    if dir_path and not os.path.exists(dir_path):
+        os.makedirs(dir_path, exist_ok=True)
+
+    plt.tight_layout()
+    plt.subplots_adjust(right=0.85)  # 为右侧指标文本留出空间
+    plt.savefig(plot_path, dpi=300, bbox_inches="tight")
+    plt.close()
+
+    # 返回结果
+    result = {
+        "long_pnl": long_pnl,
+        "short_pnl": short_pnl,
+        "long_metrics": long_metrics,
+        "short_metrics": short_metrics,
+        "combined_metrics": {
+            "long_total_signals": (long_sig > 0).sum().sum(),
+            "short_total_signals": (short_sig < 0).sum().sum(),
+            "long_sharpe": long_sp,
+            "short_sharpe": short_sp,
+        },
+    }
+
+    return result
+
+
 def draw_seg_curve(
     df_close: pd.DataFrame,
     sig: pd.DataFrame,
     fee=0.0,
-    if_draw=True,
     from_dt="2021-01-01",
     end_dt="2050-01-10",
     default_shift=1,
@@ -849,7 +1125,7 @@ def draw_seg_curve(
     # 计算负向信号各组的PnL
     neg_pnls, neg_metrics = calculate_group_pnl(neg_sig, "Negative")
 
-    if if_draw and (pos_pnls or neg_pnls):
+    if pos_pnls or neg_pnls:
         fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(16, 12))
 
         # 颜色映射
@@ -940,7 +1216,8 @@ def draw_seg_curve(
 
     return result
 
-def plot_signal(signal:pd.DataFrame, target_symbol:str, output_path:str):
+
+def plot_signal(signal: pd.DataFrame, target_symbol: str, output_path: str):
     """
     绘制信号分析图表，包含时间序列和分布直方图
 
@@ -1038,6 +1315,7 @@ def plot_signal(signal:pd.DataFrame, target_symbol:str, output_path:str):
     # 保存图片
     signal_plot_path = output_path
     plt.savefig(signal_plot_path, dpi=300, bbox_inches="tight")
+
 
 def draw_curve(
     df_close: pd.DataFrame,

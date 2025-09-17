@@ -11,7 +11,13 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import factor_tree_py as ft
 
-from util.evaluate import draw_curve, draw_seg_curve, draw_seg_return, draw_rolling_ic
+from util.evaluate import (
+    draw_curve,
+    draw_seg_curve,
+    draw_seg_return,
+    draw_rolling_ic,
+    draw_pos_neg_curve,
+)
 from util.helper import (
     serialize_for_json,
     norm_signals,
@@ -189,6 +195,7 @@ def evaluate_symbol_metrics(
     start_month: str,
     end_month: str,
     frequency: str,
+    reb_frequency: str,
     ret_frequency: str,
     input_columns: list[str],
     output_dir: str = config.outputdir,
@@ -200,16 +207,13 @@ def evaluate_symbol_metrics(
         start_month: 起始月份
         end_month: 结束月份
         frequency: 数据频率
+        reb_frequency: 调仓频率
         ret_frequency: 回测频率
         input_columns: 输入特征列
         output_dir: 输出目录
     """
     logger.info(f"Evaluating symbol: {symbol} with expression: {expression}")
     # 能否一个因子同时测多个预测周期
-    ret_step = int(
-        pd.Timedelta(ret_frequency).total_seconds()
-        / pd.Timedelta(frequency).total_seconds()
-    )
     df = get_trade_field_by_month(
         symbol=symbol,
         start_month=start_month,
@@ -240,10 +244,12 @@ def evaluate_symbol_metrics(
     # sig_df = clip_extreme_signals(
     #     signals=sig_df, window=norm_window, upper=0.999, lower=0.001
     # )
-
+    ret_step = int(
+        pd.Timedelta(ret_frequency).total_seconds()
+        / pd.Timedelta(frequency).total_seconds()
+    )
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
-
     # sig_df = filter_top_bottom_signals(
     #     signal_series=sig_df,
     #     window=norm_window,
@@ -252,38 +258,57 @@ def evaluate_symbol_metrics(
     # )
     print(sig_df.describe())
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
+    print(sig_df)
+
+    if reb_frequency != frequency:
+        reb_step = int(
+            pd.Timedelta(reb_frequency).total_seconds()
+            / pd.Timedelta(frequency).total_seconds()
+        )
+        # sig_df = sig_df.rolling(window=reb_step).mean().fillna(0)
+        # sig_df = sig_df.ewm(span=reb_step, adjust=False).mean().fillna(0)
+        sig_df = sig_df[::reb_step]
+        df_close = df_close[::reb_step]
+
+    print(sig_df)
 
     sig = sig_df
     result = {}
     result["signal"] = sig[symbol]
     result["close"] = df_close[symbol]
-    if config.draw:
-        # draw_curve(
-        #     df_close=df_close,
-        #     sig=sig,
-        #     if_draw=True,
-        #     plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
-        #     factor_name=expression,
-        # )
+    # if config.draw:
+    if True:
+        draw_curve(
+            df_close=df_close,
+            sig=sig,
+            if_draw=True,
+            plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
+            factor_name=expression,
+        )
         draw_seg_return(
             df_close=df_close,
             sig=sig,
             plot_path=f"{output_dir}/seg_return_{symbol}.png",  # 保存每个品种的分组收益图
             factor_name=expression,
         )
-        draw_rolling_ic(
+        # draw_rolling_ic(
+        #     df_close=df_close,
+        #     sig=sig,
+        #     plot_path=f"{output_dir}/rolling_ic_{symbol}.png",
+        #     factor_name=expression,
+        # )
+        draw_pos_neg_curve(
             df_close=df_close,
             sig=sig,
-            plot_path=f"{output_dir}/rolling_ic_{symbol}.png",
+            plot_path=f"{output_dir}/pnl_pos_neg_curve_{symbol}.png",
             factor_name=expression,
         )
         # draw_seg_curve(
         #     df_close=df_close,
         #     sig=sig,
-        #     fee=fee,
-        #     if_draw=if_draw,
         #     plot_path=f"{output_dir}/pnl_curve_seg_{symbol}.png",  # 保存每个品种的分组图表
         #     factor_name=expression,
+        #     seg_num=1,
         # )
     return result
 
@@ -294,6 +319,7 @@ def evaluate_factor_symbols(
     start_month: str,
     end_month: str,
     frequency: str,
+    reb_frequency: str,
     ret_frequency: str,
     input_columns: list[str],
     output_dir: str,
@@ -319,6 +345,7 @@ def evaluate_factor_symbols(
                     start_month=start_month,
                     end_month=end_month,
                     frequency=frequency,
+                    reb_frequency=reb_frequency,
                     ret_frequency=ret_frequency,
                     input_columns=input_columns,
                     output_dir=output_dir,
@@ -345,6 +372,7 @@ def evaluate_factor_symbols(
                 start_month=start_month,
                 end_month=end_month,
                 frequency=frequency,
+                reb_frequency=reb_frequency,
                 ret_frequency=ret_frequency,
                 input_columns=input_columns,
                 output_dir=output_dir,
@@ -362,6 +390,7 @@ def evaluate_timeseries_factor(
     start_month: str,
     end_month: str,
     frequency: str,
+    reb_frequency: str,
     ret_frequency: str,
     parallel: bool = False,
 ) -> dict:
@@ -373,12 +402,13 @@ def evaluate_timeseries_factor(
         expression: 因子表达式，例如 "ts_mean(@close, 5)"
         start_month: 回测开始日期，例如 "202301"
         end_month: 回测结束日期，例如 "202312"
+        reb_frequency: 调仓频率，例如 "5m"
+        ret_frequency: 回测预测收益率的频率，例如 "30m"
         frequency: 时间频率，例如 "5m"
 
     """
 
-    logger.info(f"Testing performance of expression: {expression}")
-    logger.info(f"Reason: {reason}")
+    logger.info(f"Testing performance of expression: {expression},reason: {reason}")
     logger.info(
         f"Start month: {start_month}, End month: {end_month}, frequency: {frequency}, ret_frequency: {ret_frequency}"
     )
@@ -427,6 +457,7 @@ def evaluate_timeseries_factor(
         end_month=end_month,
         frequency=frequency,
         ret_frequency=ret_frequency,
+        reb_frequency=reb_frequency,
         parallel=parallel,
         output_dir=base_output_dir,
         input_columns=input_columns,
@@ -488,15 +519,16 @@ if __name__ == "__main__":
 
     # re_evaluate_saved_factors()
 
-    save_factors(output_file=config.saved_factors, clean_file=True)
+    # save_factors(output_file=config.saved_factors, clean_file=True)
 
-    # evaluate_timeseries_factor(
-    #     symbols=config.symbols,
-    #     expression=config.expression,
-    #     reason=config.reason,
-    #     ret_frequency=config.ret_frequency,
-    #     start_month=config.factor_start_month,
-    #     end_month=config.factor_end_month,
-    #     frequency=config.frequency,
-    #     parallel=False,
-    # )
+    evaluate_timeseries_factor(
+        symbols=config.symbols,
+        expression=config.expression,
+        reason=config.reason,
+        reb_frequency=config.reb_frequency,
+        ret_frequency=config.ret_frequency,
+        start_month=config.factor_start_month,
+        end_month=config.factor_end_month,
+        frequency=config.frequency,
+        parallel=False,
+    )

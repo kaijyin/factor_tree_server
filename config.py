@@ -1,9 +1,9 @@
-diskdir = "/home/yin/data"
-# diskdir = "/mnt/nas/yinqiang"
+# diskdir = "/home/yin/data"
+diskdir = "/mnt/nas/yinqiang"
 datadir = f"{diskdir}/crypto_data"
 
-# repositorydir = "/home/yinqiang/code/factor_tree_server"
-repositorydir = "/home/yin/code/agent/factor_tree_server"
+repositorydir = "/home/yinqiang/code/factor_tree_server"
+# repositorydir = "/home/yin/code/agent/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"
@@ -19,7 +19,7 @@ outputdir = f"{repositorydir}/output"
 normalized_features_file_path = (
     f"{repositorydir}/features/normalized_filtered_features_train.csv"
 )
-saved_factors = f"{repositorydir}/saved_factors.csv"
+saved_factors = f"{repositorydir}/features/saved_factors.csv"
 
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
@@ -43,11 +43,11 @@ proxy_url = "http://127.0.0.1:7890"
 # 反转因子
 symbols = [
     "BTCUSDT",
-    "ETHUSDT",
+    # "ETHUSDT",
     # "BNBUSDT",
+    # "SOLUSDT",
     # "XRPUSDT",
     # "DOGEUSDT",
-    # "SOLUSDT",
     # "ADAUSDT",
     # "DOTUSDT",
     # "LTCUSDT",
@@ -96,14 +96,18 @@ expression = "divide(ts_std(@tiny_amt,30),ts_mean(@tiny_amt,30))"
 expression = "minus(imbalance(@buy_vol,@sell_vol))"
 expression = "multiply(ts_accelerate(@p_impact,20),ts_kurt(@hl_spread_pct,60))"
 expression = "ts_rank(multiply(multiply(minus(@p_acorr),@ret_rv),ts_mom(@tps,10)),240)"
-# expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
-expression = "minus(imbalance(@buy_vol,@sell_vol))"
+expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
+expression = "minus(imbalance(ts_sum(@buy_vol,5),ts_sum(@sell_vol,5)))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
+
+# 调仓频率
+reb_frequency = "5m"
 # 回测预测收益率的频率
 ret_frequency = "30m"  # Return frequency
-draw = True
+
+draw = False
 min_sharpe = 2.0
 
 
@@ -119,14 +123,14 @@ end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 # 202106-202506
-start_month = "202501"  #
-end_month = "202506"  #
+start_month = "202301"  #
+end_month = "202507"  #
 
 factor_start_month = "202301"  # Start date
 factor_end_month = "202506"  # End date
 
 # 最大线程数
-max_workers = 12
+max_workers = 20
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False

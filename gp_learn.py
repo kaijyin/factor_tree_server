@@ -1,13 +1,4 @@
-import numpy as np
-import pandas as pd
 import logging
-import os
-import json
-import time
-import random
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import mean_squared_error
 
 from gplearn.genetic import SymbolicTransformer
 from gplearn.functions import make_function
@@ -16,6 +7,7 @@ from gplearn.fitness import make_fitness
 import factor_tree_py as ft
 
 from feature_bt_ts import evaluate_timeseries_factor
+from util.helper import parse_expression
 import config
 
 # 配置日志
@@ -133,10 +125,10 @@ class FactorTreeGPLearn:
 
                 if expression in self.backtest_cache:
                     return self.backtest_cache[expression]
-
+                parse_result = parse_expression(expression)
+                parsed_expr = parse_result["parse_expression"]
                 # 验证表达式
-                is_valid, parsed_expr = self.validate_factor_expression(expression)
-                if not is_valid:
+                if parsed_expr == "":
                     fitness = -999.0
                 else:
                     result = evaluate_timeseries_factor(
@@ -226,18 +218,6 @@ class FactorTreeGPLearn:
                     )
 
         return successful_factors
-
-    def validate_factor_expression(self, expression):
-        """验证factor表达式是否有效"""
-        try:
-            # 使用factor_tree验证
-            init_args = ft.InitArgs(1)
-            factor_tree = ft.FactorTree(init_args)
-            expression = factor_tree.parse_expression(expression)
-            return True, expression
-        except Exception as e:
-            logger.debug(f"Invalid expression {expression}: {e}")
-            return False, None
 
     def run_custom_fitness_evolution(self, symbol="BTCUSDT"):
         """运行基于自定义适应度的因子进化"""
