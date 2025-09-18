@@ -20,6 +20,7 @@ normalized_features_file_path = (
     f"{repositorydir}/features/normalized_filtered_features_train.csv"
 )
 saved_factors = f"{repositorydir}/features/saved_factors.csv"
+all_factors = f"{repositorydir}/features/all_factors.csv"
 
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
@@ -98,14 +99,15 @@ expression = "multiply(ts_accelerate(@p_impact,20),ts_kurt(@hl_spread_pct,60))"
 expression = "ts_rank(multiply(multiply(minus(@p_acorr),@ret_rv),ts_mom(@tps,10)),240)"
 expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
 expression = "minus(imbalance(ts_sum(@buy_vol,5),ts_sum(@sell_vol,5)))"
+expression = "less(@volume, if(ts_ols_beta(@large_amt_imb, @low, 120) > 0, (@close * @sell_amt), if(@amount > 0, @p_acorr, @high)))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 
 # 调仓频率
-reb_frequency = "5m"
+reb_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "30m"  # Return frequency
+ret_frequency = "10m"  # Return frequency
 
 draw = False
 min_sharpe = 2.0
@@ -130,7 +132,7 @@ factor_start_month = "202301"  # Start date
 factor_end_month = "202506"  # End date
 
 # 最大线程数
-max_workers = 20
+max_workers = 50
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False

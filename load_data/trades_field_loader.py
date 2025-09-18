@@ -50,10 +50,10 @@ def get_trade_field_by_month(
     parts = []
     for month in months:
         file_path = os.path.join(base_path, month, f"{symbol}.parquet")
-        if not os.path.exists(file_path):
-            raise FileNotFoundError(
-                f"文件不存在: {file_path}. 请先运行 dump_trades_field 生成。"
-            )
+        # if not os.path.exists(file_path):
+        #     raise FileNotFoundError(
+        #         f"文件不存在: {file_path}. 请先运行 dump_trades_field 生成。"
+        #     )
 
         df = pd.read_parquet(file_path, columns=columns)
 

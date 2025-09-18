@@ -34,7 +34,9 @@ import config
 logger = logging.getLogger(__name__)
 
 
-def save_factors(output_file: str = None, clean_file: bool = False):
+def save_factors(
+    high_value_file: str = None, all_file: str = None, clean_file: bool = False
+):
     """
     读取所有保存的因子回测结果，筛选出优秀的因子并保存到CSV文件
     """
@@ -52,12 +54,12 @@ def save_factors(output_file: str = None, clean_file: bool = False):
         return
 
     all_factors = []
+    high_value_factors = []
 
     def filter_func(factor_data: dict) -> bool:
         try:
-            sortino_ratio = factor_data.get("sortino_ratio", 0)
-            bps_return = abs(factor_data.get("bps_return", 0))
-            return sortino_ratio > 1 and bps_return > 0.1
+            sharpe_ratio = factor_data.get("sharpe_ratio", 0)
+            return sharpe_ratio > 1
         except Exception as e:
             logger.error(f"Error in filter_func: {e}")
             return False
@@ -94,70 +96,85 @@ def save_factors(output_file: str = None, clean_file: bool = False):
 
                 row_data["save_time"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 if filter_func(row_data):
+                    high_value_factors.append(row_data)
+                else:
                     all_factors.append(row_data)
 
     # 转换为DataFrame并保存
-    if all_factors:
-        df = pd.DataFrame(all_factors)
-        if output_file and os.path.exists(output_file):
-            existing_df = pd.read_csv(output_file)
-            df = pd.concat([existing_df, df], ignore_index=True)
+    # if all_factors:
+    df = pd.DataFrame(all_factors)
+    df_high_value = pd.DataFrame(high_value_factors)
+    if high_value_file and os.path.exists(high_value_file):
+        existing_df = pd.read_csv(high_value_file)
+        df_high_value = pd.concat([existing_df, df_high_value], ignore_index=True)
+    if all_file and os.path.exists(all_file):
+        existing_df = pd.read_csv(all_file)
+        df = pd.concat([existing_df, df], ignore_index=True)
 
-        # 按照expression去重，保留save_time最新的一条记录
-        df = df.sort_values("save_time", ascending=False).drop_duplicates(
-            subset=["expression"], keep="first"
-        )
+    # 按照expression去重，保留save_time最新的一条记录
+    df = df.sort_values("save_time", ascending=False).drop_duplicates(
+        subset=["expression"], keep="first"
+    )
+    df_high_value = df_high_value.sort_values(
+        "save_time", ascending=False
+    ).drop_duplicates(subset=["expression"], keep="first")
+    # 按Sortino Ratio绝对值降序排序
+    df["abs_sharpe"] = df["sharpe_ratio"].abs()
+    df = df.sort_values("abs_sharpe", ascending=False)
+    df = df.drop("abs_sharpe", axis=1)
 
-        # 按Sortino Ratio绝对值降序排序
-        df["abs_sortino"] = df["sortino_ratio"].abs()
-        df = df.sort_values("abs_sortino", ascending=False)
-        df = df.drop("abs_sortino", axis=1)
+    df_high_value["abs_sharpe"] = df_high_value["sharpe_ratio"].abs()
+    df_high_value = df_high_value.sort_values("abs_sharpe", ascending=False)
+    df_high_value = df_high_value.drop("abs_sharpe", axis=1)
 
-        columns = [
-            "sharpe_ratio",
-            "sortino_ratio",
-            "bps_return",
-            "ret_frequency",
-            "frequency",
-            "expression",
-            "reason",
-            "annualized_return",
-            "calmar_ratio",
-            "leverage",
-            "exposure",
-            "not_empty_days",
-            "daily_turnover",
-            "total_turnover",
-            "max_drawdown",
-            "max_drawdown_days",
-            "std",
-            "skew",
-            "kurt",
-            "mean_traded_coins",
-            "origin_expression",
-            "symbols",
-            "begin_dt",
-            "end_dt",
-            "run_days",
-            "save_time",
-        ]
-        df.to_csv(output_file, columns=columns, index=False, encoding="utf-8")
-        logger.info(
-            f"Successfully saved {len(all_factors)} qualified factors to {output_file}"
-        )
-        if clean_file:
-            for folder_name in os.listdir(feature_bt_ts_dir):
-                folder_path = os.path.join(feature_bt_ts_dir, folder_name)
-                if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
-                    shutil.rmtree(folder_path)
-                    logger.info(f"Deleted folder {folder_path}")
+    columns = [
+        "sharpe_ratio",
+        "sortino_ratio",
+        "bps_return",
+        "ret_frequency",
+        "frequency",
+        "expression",
+        "reason",
+        "annualized_return",
+        "calmar_ratio",
+        "leverage",
+        "exposure",
+        "not_empty_days",
+        "daily_turnover",
+        "total_turnover",
+        "max_drawdown",
+        "max_drawdown_days",
+        "std",
+        "skew",
+        "kurt",
+        "mean_traded_coins",
+        "origin_expression",
+        "symbols",
+        "begin_dt",
+        "end_dt",
+        "run_days",
+        "save_time",
+    ]
+    df_high_value.to_csv(
+        high_value_file, columns=columns, index=False, encoding="utf-8"
+    )
+    df.to_csv(all_file, columns=columns, index=False, encoding="utf-8")
+    logger.info(
+        f"Successfully saved {len(df_high_value)} qualified factors to {high_value_file} and {len(df)} qualified factors to {all_file}"
+    )
+    if clean_file:
+        for folder_name in os.listdir(feature_bt_ts_dir):
+            folder_path = os.path.join(feature_bt_ts_dir, folder_name)
+            if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
+                shutil.rmtree(folder_path)
+                logger.info(f"Deleted folder {folder_path}")
     else:
         logger.info("No factors found meeting the criteria.")
 
 
 def re_evaluate_saved_factors():
     """重新评估保存的因子"""
-    factor_df = pd.read_csv(f"{config.repositorydir}/saved_factors.csv")
+    factor_df = pd.read_csv(config.saved_factors)
     print(f"Loaded {len(factor_df)} factors from saved_factors.csv")
     with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
         futures = []
@@ -185,7 +202,9 @@ def re_evaluate_saved_factors():
             except Exception as e:
                 logger.error(f"Error re-evaluating factor: {e}")
     save_factors(
-        output_file=f"{config.repositorydir}/saved_factors.csv", clean_file=True
+        high_value_file=config.saved_factors,
+        all_file=config.all_factors,
+        clean_file=True,
     )
 
 
@@ -268,7 +287,6 @@ def evaluate_symbol_metrics(
     #     # sig_df = sig_df.ewm(span=reb_step, adjust=False).mean().fillna(0)
     #     sig_df = sig_df[::reb_step]
     #     df_close = df_close[::reb_step]
-
 
     sig = sig_df
     result = {}
@@ -420,6 +438,7 @@ def evaluate_timeseries_factor(
     expression = parse_result["parse_expression"]
     input_columns = parse_result["input_columns"]
     if expression == "":
+        logger.error(f"parse_expression failed. error:{parse_result['error']}")
         return {"error": parse_result["error"]}
     if expression != origin_expression:
         ret_msg += f"parse_expression: {expression} do not match origin expression: {origin_expression}."
@@ -516,16 +535,20 @@ if __name__ == "__main__":
 
     # re_evaluate_saved_factors()
 
-    # save_factors(output_file=config.saved_factors, clean_file=True)
-
-    evaluate_timeseries_factor(
-        symbols=config.symbols,
-        expression=config.expression,
-        reason=config.reason,
-        reb_frequency=config.reb_frequency,
-        ret_frequency=config.ret_frequency,
-        start_month=config.factor_start_month,
-        end_month=config.factor_end_month,
-        frequency=config.frequency,
-        parallel=False,
+    save_factors(
+        high_value_file=config.saved_factors,
+        all_file=config.all_factors,
+        clean_file=True,
     )
+
+    # evaluate_timeseries_factor(
+    #     symbols=config.symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     reb_frequency=config.reb_frequency,
+    #     ret_frequency=config.ret_frequency,
+    #     start_month=config.factor_start_month,
+    #     end_month=config.factor_end_month,
+    #     frequency=config.frequency,
+    #     parallel=False,
+    # )

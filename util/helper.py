@@ -12,7 +12,6 @@ def parse_expression(expression: str) -> dict:
     """解析因子表达式"""
     result = {}
     try:
-        expression = expression.replace(" ", "")  # 去除所有空格
         parse_expression = ft.FactorTree.parse_expression(expression)
         result["parse_expression"] = parse_expression
         result["input_columns"] = ft.FactorTree.get_input_names(parse_expression)

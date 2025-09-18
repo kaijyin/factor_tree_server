@@ -162,7 +162,7 @@ class FactorGenerator:
         self.conditional_ops = ["if", "greater", "less"]
 
         # 允许的窗口大小
-        self.windows = [5, 10, 20, 30, 60, 240]
+        self.windows = [5, 10, 20, 30, 60, 120, 240]
 
         # 预测周期
         self.ret_frequencies = ["5m", "10m", "20m", "30m"]
@@ -344,15 +344,16 @@ class FactorEvaluator:
             result = evaluate_timeseries_factor(
                 symbols=config.symbols,
                 expression=expression,
-                reason=f"MCTS进化因子 - 自动生成",
+                reason=f"MCTS",
                 start_month=config.factor_start_month,
                 end_month=config.factor_end_month,
                 frequency=config.frequency,
+                reb_frequency=config.reb_frequency,
                 ret_frequency=ret_frequency,
                 parallel=False,
             )
 
-            sharpe_ratio = result.get("sharpe_ratio", -10.0)
+            sharpe_ratio = result.get("sharpe_ratio", 0.0)
 
             return float(sharpe_ratio)
 
@@ -609,7 +610,7 @@ def search_single_seed(seed_info: tuple) -> list[dict]:
         miner = MCTSFactorMiner(
             exploration_weight=1.414,
             max_iterations=100,
-            use_real_evaluation=False,
+            use_real_evaluation=True,
         )
 
         # 执行搜索
@@ -657,28 +658,80 @@ def run_mcts_example():
     start_time = time.time()
     logger.info("开始并行MCTS因子挖掘")
 
-    saved_factors_df = pd.read_csv(config.saved_factors)
+    # saved_factors_df = pd.read_csv(config.saved_factors)
 
-    seed_factors = saved_factors_df["expression"].tolist()
-    # sharpe>1.5的因子
-    sharpe_threshold = 1.5
+    # seed_factors = saved_factors_df["expression"].tolist()
+    # # sharpe>1.5的因子
+    # sharpe_threshold = 1.5
+    # seed_factors = [
+    #     factor
+    #     for factor in seed_factors
+    #     if saved_factors_df[saved_factors_df["expression"] == factor][
+    #         "sharpe_ratio"
+    #     ].iloc[0]
+    #     > sharpe_threshold
+    # ]
+    # factor_info = {
+    #     factor: {
+    #         "sharpe_ratio": saved_factors_df[saved_factors_df["expression"] == factor][
+    #             "sharpe_ratio"
+    #         ].iloc[0]
+    #     }
+    #     for factor in seed_factors
+    # }
+    # seed_factors = filter_factors(seed_factors, factor_info)
     seed_factors = [
-        factor
-        for factor in seed_factors
-        if saved_factors_df[saved_factors_df["expression"] == factor][
-            "sharpe_ratio"
-        ].iloc[0]
-        > sharpe_threshold
+        "minus(ts_mean(@large_amt_imb,30))",
+        "minus(multiply(ts_mom(@close,30),ts_mean(@large_amt_imb,60)))",
+        "multiply(ts_rank(minus(ts_mean(@large_amt_imb,30)),120),ts_rank(minus(ts_diff(@bkt_vol_entropy,30)),120))",
+        "subtract(subtract(ts_mean(@huge_amt_imb,30),ts_mean(@large_amt_imb,30)),ts_mean(@mid_amt_imb,60))",
+        "multiply(minus(subtract(greater(@close,ts_delay(ts_max(@high,60),1)),greater(ts_delay(ts_min(@low,60),1),@close))),ts_rank(@ret_rv,240))",
+        "minus(ts_rank(ts_ema(@close,5),30))",
+        "minus(multiply(ts_rank(@pin,120),ts_zscore(ts_diff(@close,5),60)))",
+        "minus(ts_mom(@close,10))",
+        "minus(multiply(ts_rank(@amihud_illq,60),ts_rank(@close,60)))",
+        "add(minus(ts_rank(@p_acorr,180)),minus(ts_rank(@amihud_illq,120)))",
+        "minus(ts_zscore(log1p(divide(@large_buy_cnt,@large_sell_cnt)),60))",
+        "multiply(minus(ts_rank(@ret_oc,240)),ts_rank(@ret_rv,240))",
+        "add(minus(ts_rank(@pv_corr,120)),minus(ts_rank(@ret_oc,240)))",
+        "minus(imbalance(@buy_vol,@sell_vol))",
+        "multiply(ts_wstd(@close,@volume,60),minus(ts_zscore(@ret_oc,60)))",
+        "multiply(symlog1p(minus(ts_zscore(@large_amt_imb,60))),greater(ts_rank(@ret_rv,60),0.8))",
+        "minus(ts_zscore(log1p(divide(@tiny_buy_amt,@tiny_sell_amt)),60))",
+        "multiply(ts_rank(ts_gammaalpha(@itv_mean,30),60),minus(ts_zscore(@huge_amt_imb,60)))",
+        "ts_rank(ts_std(@bkt_vol_entropy,60),240)",
+        "multiply(ts_rank(subtract(ts_std(@itv_mean,60),ts_std(@itv_mean,240)),240),ts_rank(subtract(ts_std(@amount,60),ts_std(@amount,240)),240))",
+        "minus(ts_rank(subtract(ts_mom(ts_std(@itv_mean,30),10),ts_mom(ts_std(@itv_mean,60),20)),240))",
+        "multiply(ts_zscore(ts_std(@amt_imb,60),240),ts_rank(minus(@ret_rv),240))",
+        "minus(ts_zscore(ts_corr(@large_vol,@small_vol,120),240))",
+        "ts_rank(ts_std(@p_acorr,30),120)",
+        "multiply(multiply(ts_zscore(ts_diff(@close,10),60),ts_zscore(@vol_imb,60)),subtract(1,ts_rank(ts_mean(@hl_spread_pct,10),240)))",
+        "ts_rank(multiply(@small_vol_imb,@large_vol_imb),240)",
+        "multiply(ts_rsi(@close,14),ts_std(@close,14))",
+        "multiply(ts_ret(@vwap,5),ts_ret(@twap,5))",
+        "ts_std(ts_std(@close,20),120)",
+        "ad_mean(@volume,5)",
+        "minus(minus(multiply(ts_mom(@hl_spread_pct,10),ts_std(@ret_rv,60))))",
+        "subtract(subtract(ts_skew(@ret_oc,60),ts_skew(@ret_oc,240)),subtract(ts_kurt(@ret_oc,60),ts_kurt(@ret_oc,240)))",
+        "divide(ts_max(@volume,20),ts_min(@volume,20))",
+        "divide(ts_std(@tiny_amt,30),ts_mean(@tiny_amt,30))",
+        "ts_zscore(ts_squaremean(@ret_rv,20),60)",
+        "ts_rank(ts_std(@close,20),50)",
+        "ts_rank(ts_std(@ret_rv,10),30)",
+        "add(ts_rank(ts_mom(ts_std(@close,20),10),240),ts_rank(@vol_cv,120))",
+        "ts_rank(ts_mom(ts_std(@close,10),20),240)",
+        "ts_rank(ts_mom(ts_std(@close,20),10),240)",
+        "multiply(ts_rank(ts_diff(@large_vol_rt,20),60),minus(ts_rank(ts_diff(@small_vol_rt,20),60)))",
+        "multiply(sign(ts_accelerate(@volume,20)),ts_rank(@hl_spread_pct,240))",
+        "ts_zscore(@vol_mean,30)",
+        "add(symlog1p(minus(multiply(ts_mom(@close,120),ts_rank(@pv_corr,60)))),symlog1p(minus(multiply(ts_mom(@close,60),ts_rank(@bkt_vol_entropy,60)))))",
+        "ts_zscore(subtract(@high,@vwap),30)",
+        "ts_rank(ts_rsi(@hl_spread_pct,10),240)",
+        "divide(@large_cnt_rt,@small_cnt_rt)",
+        "multiply(sign(ts_accelerate(@volume,30)),ts_rank(ts_std(@ret_oc,30),240))",
+        "divide(ts_diff(@p_impact,30),add(ts_std(@p_impact,60),1))",
+        "multiply(subtract(ts_rank(@bkt_vol_entropy,10),ts_rank(@bkt_vol_entropy,30)),ts_mom(@close,5))",
     ]
-    factor_info = {
-        factor: {
-            "sharpe_ratio": saved_factors_df[saved_factors_df["expression"] == factor][
-                "sharpe_ratio"
-            ].iloc[0]
-        }
-        for factor in seed_factors
-    }
-    seed_factors = filter_factors(seed_factors, factor_info)
 
     logger.info(f"过滤后种子因子数量: {len(seed_factors)}, 因子: {seed_factors}")
 
@@ -730,6 +783,22 @@ def run_mcts_example():
     # 统计执行时间
     end_time = time.time()
     total_time = end_time - start_time
+
+    # 保存结果，包含种子信息汇总
+    result_with_summary = {
+        "summary": {
+            "total_seeds": len(seed_factors),
+            "total_factors_found": len(all_results),
+            "unique_factors": len(final_results),
+            "execution_time_seconds": total_time,
+            "seed_contribution": {
+                seed: len(contribs) for seed, contribs in seed_contribution.items()
+            },
+        },
+        "factors": final_results,
+    }
+    save_results(result_with_summary, "mcts_mcp_factors.json")
+
     logger.info(f"并行MCTS因子挖掘完成!")
     logger.info(f"总执行时间: {total_time:.2f}秒")
     logger.info(f"处理了 {len(seed_factors)} 个种子因子")
