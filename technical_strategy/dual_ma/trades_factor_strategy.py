@@ -328,18 +328,18 @@ class TradesFactorStrategy:
 def run_trades_factor_strategy_example():
     """运行trades因子策略示例"""
     params = {
-        "factor_name": "large_order_concentration",
+        "factor_name": "informed_trading",
         "direction": "both",
-        "factor_quantile": 0.9,
+        "factor_quantile": 0.1,
         "factor_wrap_func": "ts_autocorr",
-        "factor_window": 180,
+        "factor_window": 120,
         "fast_window": 180,
         "slow_window": 720,
         "stop_loss_pct": 0.02,
-        "take_profit_pct": 0.08,
+        "take_profit_pct": 0.02,
         "trailing_stop_pct": 1,
         "max_hold_periods": 1000000,
-        "output_dir": "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields",
+        "output_dir": config.outputdir,
         "id": "trades_factor_strategy",
     }
     # 创建策略实例
@@ -350,8 +350,8 @@ def run_trades_factor_strategy_example():
     # 运行单个因子策略
     result = strategy.run_combined_strategy(
         symbols=["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"],
-        start_month="202404",
-        end_month="202507",
+        start_month="202301",
+        end_month="202412",
         frequency="1m",
     )
 

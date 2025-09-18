@@ -404,18 +404,18 @@ class DualMovingAverageStrategy:
             df_close=self.df_close,
             sig=self.df_positions,
             fee=fee,
-            if_draw=False,
+            if_draw=True,
             plot_path=f"{self.output_dir}/{self.id}_all.png",  # 保存所有品种的图表
             factor_name="dual_ema",
         )
         pnl = res["pnl"]
         pnl.to_csv(f"{self.output_dir}/{self.id}_pnl.csv", index=True)
-        # draw_pos_neg_curve(
-        #     df_close=self.df_close,
-        #     sig=self.df_positions,
-        #     plot_path=f"{self.output_dir}/{self.id}_pos_neg.png",
-        #     factor_name="dual_ema",
-        # )
+        draw_pos_neg_curve(
+            df_close=self.df_close,
+            sig=self.df_positions,
+            plot_path=f"{self.output_dir}/{self.id}_pos_neg.png",
+            factor_name="dual_ema",
+        )
         # self.plot_trades_one_day(
         #     day="20240604",
         #     symbol="BTCUSDT",

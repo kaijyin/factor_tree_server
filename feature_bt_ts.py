@@ -168,8 +168,6 @@ def save_factors(
             if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
                 shutil.rmtree(folder_path)
                 logger.info(f"Deleted folder {folder_path}")
-    else:
-        logger.info("No factors found meeting the criteria.")
 
 
 def re_evaluate_saved_factors():
@@ -538,7 +536,7 @@ if __name__ == "__main__":
     save_factors(
         high_value_file=config.saved_factors,
         all_file=config.all_factors,
-        clean_file=True,
+        clean_file=False,
     )
 
     # evaluate_timeseries_factor(
