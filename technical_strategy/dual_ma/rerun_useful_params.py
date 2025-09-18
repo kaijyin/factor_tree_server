@@ -315,7 +315,7 @@ def main():
     base_dir = (
         "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_upgrade"
     )
-    start_month = "202404"
+    start_month = "202301"
     end_month = "202507"
 
     rerun_useful_params(base_dir, start_month, end_month)

@@ -4,7 +4,6 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import logging
-from util.evaluate import draw_curve, draw_pos_neg_curve
 
 # 添加模块路径
 sys.path.append(
@@ -12,6 +11,8 @@ sys.path.append(
 )
 from load_data.trades_field_loader import get_trade_field_by_month
 import config
+
+from util.evaluate import draw_curve, draw_pos_neg_curve
 
 # 设置日志
 logging.basicConfig(level=logging.INFO)
@@ -405,7 +406,7 @@ class DualMovingAverageStrategy:
             sig=self.df_positions,
             fee=fee,
             if_draw=True,
-            plot_path=f"{self.output_dir}/{self.id}_all.png",  # 保存所有品种的图表
+            plot_path=f"{self.output_dir}/{self.id}_all_full.png",  # 保存所有品种的图表
             factor_name="dual_ema",
         )
         pnl = res["pnl"]
@@ -413,7 +414,8 @@ class DualMovingAverageStrategy:
         draw_pos_neg_curve(
             df_close=self.df_close,
             sig=self.df_positions,
-            plot_path=f"{self.output_dir}/{self.id}_pos_neg.png",
+            fee=fee,
+            plot_path=f"{self.output_dir}/{self.id}_pos_neg_full.png",
             factor_name="dual_ema",
         )
         # self.plot_trades_one_day(
@@ -656,7 +658,7 @@ def run_strategy_example():
     # 加载数据
     strategy.load_data(
         symbols=config.symbols,
-        start_month="202404",
+        start_month="202301",
         end_month="202507",
         frequency="1m",
     )
