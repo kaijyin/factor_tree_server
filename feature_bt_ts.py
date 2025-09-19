@@ -172,20 +172,44 @@ def save_factors(
 
 
 def remove_non_stable_factors():
-    """删除非平稳的因子"""
+    """删除非平稳的因子（并行执行，仅提交is_stable函数）"""
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
     factor_df = pd.read_csv(config.saved_factors)
     print(f"Loaded {len(factor_df)} factors from saved_factors.csv")
+
+    # 预先解析所有表达式所需字段
+    expr_inputcols = []
     for _, row in factor_df.iterrows():
         expr = row["expression"]
         parse_result = parse_expression(expr)
         input_columns = parse_result["input_columns"]
-        stable = is_stable(expr, input_columns)
-        if not stable:
-            logger.warning(f"Expression {expr} is not stable, skip.")
-            factor_df = factor_df[factor_df["expression"] != expr]
-    factor_df.to_csv(config.saved_factors, index=False)
+        expr_inputcols.append((expr, input_columns))
+
+    results = []
+    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
+        futures = {
+            executor.submit(is_stable, expr, input_columns): expr
+            for expr, input_columns in expr_inputcols
+        }
+        for future in as_completed(futures):
+            expr = futures[future]
+            try:
+                stable = future.result()
+            except Exception as e:
+                logger.warning(f"Expression {expr} check failed: {e}")
+                stable = False
+            if not stable:
+                logger.warning(f"Expression {expr} is not stable, skip.")
+            results.append((expr, stable))
+
+    # 只保留平稳的因子
+    stable_exprs = set(expr for expr, stable in results if stable)
+    filtered_df = factor_df[factor_df["expression"].isin(stable_exprs)]
+
+    filtered_df.to_csv(config.saved_factors, index=False)
     logger.info(
-        f"Successfully removed {len(factor_df)} non-stable factors from {config.saved_factors}"
+        f"Successfully removed {len(factor_df) - len(filtered_df)} non-stable factors from {config.saved_factors}"
     )
 
 
@@ -239,7 +263,7 @@ def is_stable(expression: str, input_columns: list[str]) -> bool:
     )
     df.ffill(inplace=True)
     # 截断为一周的数据
-    df = df.iloc[-2 * 7 * 24 * 60 :]
+    df = df.iloc[- 7 * 24 * 60 :]
     init_args = ft.InitArgs(1)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
@@ -250,12 +274,12 @@ def is_stable(expression: str, input_columns: list[str]) -> bool:
         factors.append(factor_value[0])
     factors_np = np.array(factors)
     factors_np = np.nan_to_num(factors_np)
-    is_stable = adf_test(factors_np)
+    stable = adf_test(factors_np)
     elapsed_time = time.time() - start_time
     logger.info(
-        f"is_stable executed in {elapsed_time:.2f} seconds for expression: {expression} stable: {is_stable}"
+        f"is_stable executed in {elapsed_time:.2f} seconds for expression: {expression} stable: {stable}"
     )
-    return is_stable
+    return stable
 
 
 def evaluate_symbol_metrics(
@@ -686,7 +710,8 @@ def evaluate_timeseries_factor(
 
 if __name__ == "__main__":
 
-    re_evaluate_saved_factors()
+    # re_evaluate_saved_factors()
+    remove_non_stable_factors()
 
     # save_factors(
     #     high_value_file=config.saved_factors,
