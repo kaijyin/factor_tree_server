@@ -134,7 +134,7 @@ factor_start_month = "202301"  # Start date
 factor_end_month = "202412"  # End date
 
 # 最大线程数
-max_workers = 30
+max_workers = 20
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False

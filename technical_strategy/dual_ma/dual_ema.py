@@ -409,8 +409,8 @@ class DualMovingAverageStrategy:
             plot_path=f"{self.output_dir}/{self.id}_all_full.png",  # 保存所有品种的图表
             factor_name="dual_ema",
         )
-        pnl = res["pnl"]
-        pnl.to_csv(f"{self.output_dir}/{self.id}_pnl.csv", index=True)
+        # pnl = res["pnl"]
+        # pnl.to_csv(f"{self.output_dir}/{self.id}_pnl.csv", index=True)
         draw_pos_neg_curve(
             df_close=self.df_close,
             sig=self.df_positions,
@@ -418,11 +418,11 @@ class DualMovingAverageStrategy:
             plot_path=f"{self.output_dir}/{self.id}_pos_neg_full.png",
             factor_name="dual_ema",
         )
-        # self.plot_trades_one_day(
-        #     day="20240604",
-        #     symbol="BTCUSDT",
-        #     save_path=f"{self.output_dir}/{self.id}_signal_20240604.png",
-        # )
+        self.plot_trades_one_day(
+            day="20240604",
+            symbol="BTCUSDT",
+            save_path=f"{self.output_dir}/{self.id}_signal_20240604.png",
+        )
         return res["metrics"]
 
     def get_trade_statistics(self) -> dict:
@@ -518,7 +518,7 @@ class DualMovingAverageStrategy:
         day_ts = pd.to_datetime(day)
         tzinfo = self.df_close.index.tz
         start_ts = pd.Timestamp(day_ts.date(), tz=tzinfo)
-        end_ts = start_ts + pd.Timedelta(days=7)
+        end_ts = start_ts + pd.Timedelta(days=14)
 
         # 取当日价格
         px = self.df_close[symbol]

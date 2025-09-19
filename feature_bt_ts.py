@@ -263,7 +263,6 @@ def is_stable(expression: str, input_columns: list[str]) -> bool:
     )
     df.ffill(inplace=True)
     # 截断为一周的数据
-    df = df.iloc[- 7 * 24 * 60 :]
     init_args = ft.InitArgs(1)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)

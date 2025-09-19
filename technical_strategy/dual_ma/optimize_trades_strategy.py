@@ -77,15 +77,16 @@ class StrategyOptimizer:
             "factor_name": ["origin_dual_ema"],
             "factor_quantile": [1],
             "fast_window": [30],
-            "slow_window": [60, 120, 180, 240, 480, 720, 1440],
-            "stop_loss_pct": [0.01, 0.02, 0.04],
-            "take_profit_pct": [0.01, 0.02, 0.04],
+            "slow_window": [60, 120, 180, 240, 480, 720, 1440, 1920, 2880],
+            "stop_loss_pct": [0.01, 0.02],
+            "take_profit_pct": [0.01, 0.02, 0.04, 0.08],
             "trailing_stop_pct": [1],
             "max_hold_periods": [1000000],
         }
 
         output_path = os.path.join(
-            config.outputdir, "optimize_origin_dual_ema_upgrade", "all"
+            config.outputdir,
+            "optimize_origin_dual_ema_upgrade_extend",
         )
         os.makedirs(output_path, exist_ok=True)
 
@@ -157,7 +158,7 @@ class StrategyOptimizer:
             "max_hold_periods": [1000000],
         }
 
-        output_path = os.path.join(config.outputdir, "optimize_trades_fields_upgrade_f")
+        output_path = os.path.join(config.outputdir, "optimize_trades_fields_upgrade")
         os.makedirs(output_path, exist_ok=True)
 
         # 生成参数组合
@@ -209,9 +210,9 @@ def run_optimization():
     """运行优化"""
     optimizer = StrategyOptimizer()
 
-    # optimizer.optimize_origin_dual_ema_strategy(
-    #     symbols=config.symbols, start_month="202404", end_month="202504", frequency="1m"
-    # )
+    optimizer.optimize_origin_dual_ema_strategy(
+        symbols=config.symbols, start_month="202301", end_month="202501", frequency="1m"
+    )
     # optimizer.optimize_single_factor(
     #     factor_name="size_imbalance_240",
     #     symbols=config.symbols,
@@ -220,12 +221,12 @@ def run_optimization():
     #     frequency="1m",
     # )
     # 优化所有因子
-    optimizer.optimize_factors(
-        symbols=["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"],
-        start_month="202404",
-        end_month="202504",
-        frequency="1m",
-    )
+    # optimizer.optimize_factors(
+    #     symbols=["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"],
+    #     start_month="202404",
+    #     end_month="202504",
+    #     frequency="1m",
+    # )
 
 
 if __name__ == "__main__":

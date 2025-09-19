@@ -84,9 +84,9 @@ class FactorGenerator:
         # TODO:把其他的算子和字段都添加进来
         # 基础字段
         self.base_fields = [
-            "@open",
-            "@high",
-            "@low",
+            # "@open",
+            # "@high",
+            # "@low",
             "@close",
             "@volume",
             "@amount",
@@ -97,23 +97,23 @@ class FactorGenerator:
             # "@sell_vol",
             # "@buy_amt",
             # "@sell_amt",
-            "@vwap",
+            # "@vwap",
             # "@twap",
-            "@vol_mean",
-            "@vol_std",
-            "@vol_cv",
+            # "@vol_mean",
+            # "@vol_std",
+            # "@vol_cv",
             "@pv_corr",
             "@p_acorr",
             "@amt_imb",
             "@vol_imb",
             "@cnt_imb",
-            "@pin",
-            "@hl_spread_pct",
+            # "@pin",
+            # "@hl_spread_pct",
             "@ret_oc",
             "@ret_rv",
-            "@itv_mean",
+            # "@itv_mean",
             # "@itv_std",
-            "@tps",
+            # "@tps",
             # "@amihud_illq",
             # "@p_impact",
             # "@large_amt_imb",
@@ -243,13 +243,21 @@ class FactorGenerator:
             "ts_corr",
             "ts_wmean",
             "ts_wstd",
-            "ts_rankcorr",
+            # "ts_rankcorr",
         ]
 
         # 元素级操作
-        self.element_ops = ["+", "-", "*", "/"]
+        self.element_ops = [
+            # "+", "-",不需要加减，会导致量纲的不一致
+            "*",
+            "/",
+        ]
         self.unary_ops = ["sign", "log1p", "minus", "relu"]
-        self.conditional_ops = ["if", "greater", "less"]
+        self.conditional_ops = [
+            "if",
+            "greater",
+            # "less"
+        ]
 
         # 允许的窗口大小
         self.windows = [5, 10, 20, 30, 60, 120, 240]
@@ -259,11 +267,20 @@ class FactorGenerator:
 
     def generate_random_factor(self, complexity: int = 2) -> str:
         """生成随机因子表达式"""
-        if complexity == 0 or random.random() < 0.3:
+        if complexity == 0 or random.random() < 0.1:
             return random.choice(self.base_fields)
 
-        operation_type = random.choice(
-            ["ts_single", "ts_double", "element", "unary", "conditional"]
+        choice_weight = {
+            "ts_single": 6,
+            "ts_double": 2,
+            "element": 1,
+            "unary": 1,
+            #  "conditional"
+        }
+        operation_type = random.choices(
+            list(choice_weight.keys()),
+            weights=list(choice_weight.values()),
+            k=1,
         )
 
         if operation_type == "ts_single":
@@ -306,7 +323,17 @@ class FactorGenerator:
 
     def mutate_factor(self, expression: str) -> str:
         """对因子表达式进行变异"""
-        mutation_type = random.choice(["field", "window", "operator", "structure"])
+        choice_weight = {
+            "field": 1,
+            "window": 2,
+            "operator": 1,
+            "structure": 4,
+        }
+        mutation_type = random.choices(
+            list(choice_weight.keys()),
+            weights=list(choice_weight.values()),
+            k=1,
+        )
 
         if mutation_type == "field":
             # 替换基础字段
@@ -606,7 +633,17 @@ class MCTSFactorMiner:
     def _simulate(self, node: FactorNode) -> float:
         """模拟阶段：评估节点"""
         if node.sharpe_ratio is None:
-            ret_frequency = random.choice(self.generator.ret_frequencies)
+            ret_frequency_weight = {
+                "5m": 1,
+                "10m": 2,
+                "20m": 2,
+                "30m": 4,
+            }
+            ret_frequency = random.choices(
+                list(ret_frequency_weight.keys()),
+                weights=list(ret_frequency_weight.values()),
+                k=1,
+            )
             node.sharpe_ratio = self.evaluator.evaluate_factor(
                 node.expression, ret_frequency
             )
@@ -751,7 +788,7 @@ def run_mcts_example():
     saved_factors_df = pd.read_csv(config.saved_factors)
 
     seed_factors = saved_factors_df["expression"].tolist()
-    # sharpe在2到4之间的因子
+    # sharpe在3到5之间的因子
     sharpe_down = 2
     sharpe_up = 5
     seed_factors = [

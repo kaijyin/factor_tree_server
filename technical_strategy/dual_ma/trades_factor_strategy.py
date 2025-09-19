@@ -55,6 +55,7 @@ class TradesFactorStrategy:
             trailing_stop_pct: 追踪止损百分比
             max_hold_periods: 最大持仓周期
         """
+        fast_window = slow_window // 4
         self.factor_quantile = factor_quantile
         self.factor_wrap_func = factor_wrap_func
         self.factor_window = factor_window
@@ -304,7 +305,6 @@ class TradesFactorStrategy:
         self.dual_ema_strategy.generate_positions(positions, direction=self.direction)
 
         trade_statistics = self.dual_ema_strategy.get_trade_statistics()
-        print(trade_statistics)
 
         # 计算策略收益
         metrics = self.dual_ema_strategy.calculate_returns()
@@ -328,15 +328,15 @@ class TradesFactorStrategy:
 def run_trades_factor_strategy_example():
     """运行trades因子策略示例"""
     params = {
-        "factor_name": "informed_trading",
+        "factor_name": "itv_mean",
         "direction": "both",
-        "factor_quantile": 0.1,
+        "factor_quantile": 0.9,
         "factor_wrap_func": "ts_autocorr",
-        "factor_window": 120,
-        "fast_window": 180,
-        "slow_window": 720,
+        "factor_window": 720,
+        "fast_window": 720,
+        "slow_window": 2880,
         "stop_loss_pct": 0.02,
-        "take_profit_pct": 0.02,
+        "take_profit_pct": 0.08,
         "trailing_stop_pct": 1,
         "max_hold_periods": 1000000,
         "output_dir": config.outputdir,
@@ -351,7 +351,7 @@ def run_trades_factor_strategy_example():
     result = strategy.run_combined_strategy(
         symbols=["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"],
         start_month="202301",
-        end_month="202412",
+        end_month="202507",
         frequency="1m",
     )
 
