@@ -18,6 +18,7 @@ from util.evaluate import (
     draw_rolling_ic,
     draw_pos_neg_curve,
 )
+from util.math import adf_test
 from util.helper import (
     serialize_for_json,
     norm_signals,
@@ -170,6 +171,24 @@ def save_factors(
                 logger.info(f"Deleted folder {folder_path}")
 
 
+def remove_non_stable_factors():
+    """删除非平稳的因子"""
+    factor_df = pd.read_csv(config.saved_factors)
+    print(f"Loaded {len(factor_df)} factors from saved_factors.csv")
+    for _, row in factor_df.iterrows():
+        expr = row["expression"]
+        parse_result = parse_expression(expr)
+        input_columns = parse_result["input_columns"]
+        stable = is_stable(expr, input_columns)
+        if not stable:
+            logger.warning(f"Expression {expr} is not stable, skip.")
+            factor_df = factor_df[factor_df["expression"] != expr]
+    factor_df.to_csv(config.saved_factors, index=False)
+    logger.info(
+        f"Successfully removed {len(factor_df)} non-stable factors from {config.saved_factors}"
+    )
+
+
 def re_evaluate_saved_factors():
     """重新评估保存的因子"""
     factor_df = pd.read_csv(config.saved_factors)
@@ -204,6 +223,39 @@ def re_evaluate_saved_factors():
         all_file=config.all_factors,
         clean_file=True,
     )
+
+
+def is_stable(expression: str, input_columns: list[str]) -> bool:
+    """检验表达式是否平稳"""
+    import time
+
+    start_time = time.time()
+    df = get_trade_field_by_month(
+        symbol="BTCUSDT",
+        start_month=config.start_month,
+        end_month=config.start_month,
+        frequency=config.frequency,
+        columns=input_columns,
+    )
+    df.ffill(inplace=True)
+    # 截断为一周的数据
+    df = df.iloc[-2 * 7 * 24 * 60 :]
+    init_args = ft.InitArgs(1)
+    factor_tree = ft.FactorTree(init_args)
+    factor_tree.create_tree(expression)
+    factors = []
+    for _, row in df.iterrows():
+        data = {col: np.array([row[col]], dtype=np.float64) for col in input_columns}
+        factor_value = factor_tree.update(data)
+        factors.append(factor_value[0])
+    factors_np = np.array(factors)
+    factors_np = np.nan_to_num(factors_np)
+    is_stable = adf_test(factors_np)
+    elapsed_time = time.time() - start_time
+    logger.info(
+        f"is_stable executed in {elapsed_time:.2f} seconds for expression: {expression} stable: {is_stable}"
+    )
+    return is_stable
 
 
 def evaluate_symbol_metrics(
@@ -534,6 +586,10 @@ def evaluate_timeseries_factor(
     parse_result = parse_expression(expression)
     expression = parse_result["parse_expression"]
     input_columns = parse_result["input_columns"]
+    stable = is_stable(expression, input_columns)
+    if not stable:
+        logger.warning(f"Expression {expression} is not stable, skip.")
+        return {"error": "Expression is not stable"}
     if expression == "":
         logger.error(f"parse_expression failed. error:{parse_result['error']}")
         return {"error": parse_result["error"]}
@@ -630,7 +686,7 @@ def evaluate_timeseries_factor(
 
 if __name__ == "__main__":
 
-    # re_evaluate_saved_factors()
+    re_evaluate_saved_factors()
 
     # save_factors(
     #     high_value_file=config.saved_factors,
@@ -638,14 +694,14 @@ if __name__ == "__main__":
     #     clean_file=True,
     # )
 
-    evaluate_timeseries_factor(
-        symbols=config.symbols,
-        expression=config.expression,
-        reason=config.reason,
-        reb_frequency=config.reb_frequency,
-        ret_frequency=config.ret_frequency,
-        start_month=config.factor_start_month,
-        end_month=config.factor_end_month,
-        frequency=config.frequency,
-        parallel=False,
-    )
+    # evaluate_timeseries_factor(
+    #     symbols=config.symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     reb_frequency=config.reb_frequency,
+    #     ret_frequency=config.ret_frequency,
+    #     start_month=config.factor_start_month,
+    #     end_month=config.factor_end_month,
+    #     frequency=config.frequency,
+    #     parallel=False,
+    # )

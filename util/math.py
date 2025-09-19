@@ -450,36 +450,75 @@ def calculate_seg_return(factors: np.ndarray, returns: np.ndarray, seg: int) -> 
     返回:
         (time_series_return, cross_sectional_return): 时序收益率和截面收益率
     """
-    return calculate_time_series_seg_return(factors, returns, seg)
+    return calculate_cross_sectional_seg_metrics(factors, returns, seg)
 
 
 def adf_test(factors: np.ndarray, alpha: float = 0.05) -> bool:
     """
     进行ADF检验，判断时间序列是否平稳
 
+    支持一维和二维数组：
+    - 一维数组：直接对该序列进行ADF检验
+    - 二维数组：对每一列（每只股票）分别进行ADF检验，所有列都平稳才返回True
+
     参数:
-        series: 时间序列数据
-        alpha: 显著性水平
+        factors: 时间序列数据，可以是一维或二维数组
+                一维：形状为 [时间]
+                二维：形状为 [时间, 股票]
+        alpha: 显著性水平，默认0.05
 
     返回:
         bool: 如果p值小于alpha，则返回True，表示序列平稳
     """
     from statsmodels.tsa.stattools import adfuller
 
-    factors[np.isnan(factors)] = 0  # 替换NaN值为0
-    stock_count = factors.shape[1]
+    # 处理NaN值
+    factors_clean = factors.copy()
+    factors_clean[np.isnan(factors_clean)] = 0
 
-    factors[np.isnan(factors)] = 0
+    # 检查数组维度
+    if factors_clean.ndim == 1:
+        # 一维数组：直接检验
+        if len(factors_clean) < 10:
+            return False  # 数据太少，认为不平稳
 
-    for stock in range(stock_count):
-        # 获取单只股票的因子值和收益率
-        factor_values = factors[:, stock]
-        result = adfuller(factor_values)
-        p_value = result[1]
-        if p_value > alpha:
+        if np.var(factors_clean) == 0:
+            return True  # 常数序列，认为平稳
+
+        try:
+            result = adfuller(factors_clean)
+            p_value = result[1]
+            return p_value < alpha
+        except:
             return False
 
-    return True
+    elif factors_clean.ndim == 2:
+        # 二维数组：对每一列分别检验
+        stock_count = factors_clean.shape[1]
+
+        for stock in range(stock_count):
+            factor_values = factors_clean[:, stock]
+
+            # 检查数据长度和方差
+            if len(factor_values) < 10:
+                return False  # 数据太少，认为不平稳
+
+            if np.var(factor_values) == 0:
+                continue  # 常数序列，认为平稳，继续检查下一列
+
+            try:
+                result = adfuller(factor_values)
+                p_value = result[1]
+                if p_value > alpha:
+                    return False  # 任何一列不平稳就返回False
+            except:
+                return False  # 检验失败，认为不平稳
+
+        return True  # 所有列都平稳
+
+    else:
+        # 不支持的维度
+        raise ValueError(f"不支持的数组维度: {factors_clean.ndim}，只支持1维或2维数组")
 
 
 def calculate_position(

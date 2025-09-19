@@ -61,7 +61,7 @@ class FactorNode:
         child.parent = self
         self.children.append(child)
 
-    def is_fully_expanded(self, max_children: int = 5) -> bool:
+    def is_fully_expanded(self, max_children: int = 10) -> bool:
         """判断节点是否已完全扩展"""
         return len(self.children) >= max_children
 
@@ -226,34 +226,29 @@ class FactorGenerator:
             "ts_zscore",
             "ts_mom",
             "ts_ret",
-            "ts_diff",
             "ts_delay",
             "ts_rsi",
-            "ts_autocorr",
             "ts_skew",
             "ts_kurt",
             "ts_accelerate",
             "ts_demean",
-            "ts_absmax",
             "ts_minmax",
             "ts_rms",
             "ts_concent",
+            "ts_autocorr",
         ]
 
         # 时序算子（双参数）
         self.ts_operators_2 = [
             "ts_corr",
-            "ts_ols_beta",
-            "ts_ols_alpha",
             "ts_wmean",
             "ts_wstd",
-            "ts_cov",
             "ts_rankcorr",
         ]
 
         # 元素级操作
         self.element_ops = ["+", "-", "*", "/"]
-        self.unary_ops = ["abs", "sign", "sqrt", "log1p", "minus"]
+        self.unary_ops = ["sign", "log1p", "minus", "relu"]
         self.conditional_ops = ["if", "greater", "less"]
 
         # 允许的窗口大小
@@ -405,7 +400,7 @@ class FactorEvaluator:
 
         if cache_key in self.evaluation_cache:
             return self.evaluation_cache[cache_key]
-        # origin_expression = expression
+        origin_expression = expression
         parse_result = parse_expression(expression)
         expression = parse_result["parse_expression"]
         if expression == "":
@@ -414,9 +409,9 @@ class FactorEvaluator:
         try:
 
             if self.use_real_evaluation:
-                sharpe_ratio = self._real_evaluate(expression, ret_frequency)
+                sharpe_ratio = self._real_evaluate(origin_expression, ret_frequency)
             else:
-                sharpe_ratio = self._mock_evaluate(expression)
+                sharpe_ratio = self._mock_evaluate(origin_expression)
 
             abs_sharpe_ratio = abs(sharpe_ratio)
 
@@ -758,7 +753,7 @@ def run_mcts_example():
     seed_factors = saved_factors_df["expression"].tolist()
     # sharpe在2到4之间的因子
     sharpe_down = 2
-    sharpe_up = 4
+    sharpe_up = 5
     seed_factors = [
         factor
         for factor in seed_factors

@@ -101,7 +101,7 @@ expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
 expression = "minus(imbalance(ts_sum(@buy_vol,5),ts_sum(@sell_vol,5)))"
 expression = "less(@volume, if(ts_ols_beta(@large_amt_imb, @low, 120) > 0, (@close * @sell_amt), if(@amount > 0, @p_acorr, @high)))"
 expression = "greater(@amihud_illq,sign(@p_acorr))"
-expression = "ts_zscore(@ret_rv_mom_120,10)"
+# expression = "@volume"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
@@ -109,7 +109,7 @@ frequency = "1m"  # Time frequency
 # 调仓频率
 reb_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "5m"  # Return frequency
+ret_frequency = "20m"  # Return frequency
 
 draw = False
 min_sharpe = 2.0
