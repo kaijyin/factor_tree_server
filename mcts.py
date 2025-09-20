@@ -22,7 +22,7 @@ from multiprocessing import cpu_count
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 )
-from feature_bt_ts import evaluate_timeseries_factor
+from feature_bt_ts import evaluate_timeseries_factor, FIELD_MAP
 from util.helper import parse_expression
 import config
 
@@ -125,94 +125,8 @@ class FactorGenerator:
             # "@small_cnt_imb",
             # "@small_vol_imb",
         ]
-        field_map = {
-            "@vwap_ret_5": "ts_ret(ts_wmean(@close,@volume,5),5)",
-            "@vwap_ret_10": "ts_ret(ts_wmean(@close,@volume,10),10)",
-            "@vwap_ret_30": "ts_ret(ts_wmean(@close,@volume,30),30)",
-            "@vwap_ret_60": "ts_ret(ts_wmean(@close,@volume,60),60)",
-            "@vwap_ret_120": "ts_ret(ts_wmean(@close,@volume,120),120)",
-            "@vwap_pos_5": "@close/ts_wmean(@close,@volume,5)-1",
-            "@vwap_pos_10": "@close/ts_wmean(@close,@volume,10)-1",
-            "@vwap_pos_30": "@close/ts_wmean(@close,@volume,30)-1",
-            "@vwap_pos_60": "@close/ts_wmean(@close,@volume,60)-1",
-            "@vwap_pos_120": "@close/ts_wmean(@close,@volume,120)-1",
-            "@maxp_pos_5": "@close/ts_max(@high,5)",
-            "@maxp_pos_10": "@close/ts_max(@high,10)",
-            "@maxp_pos_30": "@close/ts_max(@high,30)",
-            "@maxp_pos_60": "@close/ts_max(@high,60)",
-            "@maxp_pos_120": "@close/ts_max(@high,120)",
-            "@minp_pos_5": "ts_min(@low,5)/@close",
-            "@minp_pos_10": "ts_min(@low,10)/@close",
-            "@minp_pos_30": "ts_min(@low,30)/@close",
-            "@minp_pos_60": "ts_min(@low,60)/@close",
-            "@minp_pos_120": "ts_min(@low,120)/@close",
-            "@price_ret_5": "ts_ret(@close,5)",
-            "@price_ret_10": "ts_ret(@close,10)",
-            "@price_ret_30": "ts_ret(@close,30)",
-            "@price_ret_60": "ts_ret(@close,60)",
-            "@price_ret_120": "ts_ret(@close,120)",
-            "@price_mom_5": "@close/ts_mean(@close,5) -1",
-            "@price_mom_10": "ts_mean(@close,5)/ts_mean(@close,10) -1",
-            "@price_mom_30": "ts_mean(@close,10)/ts_mean(@close,30) -1",
-            "@price_mom_60": "ts_mean(@close,30)/ts_mean(@close,60) -1",
-            "@price_mom_120": "ts_mean(@close,60)/ts_mean(@close,120) -1",
-            "@cnt_imb_5": "imbalance(ts_sum(@buy_cnt,5),ts_sum(@sell_cnt,5))",
-            "@cnt_imb_10": "imbalance(ts_sum(@buy_cnt,10),ts_sum(@sell_cnt,10))",
-            "@cnt_imb_30": "imbalance(ts_sum(@buy_cnt,30),ts_sum(@sell_cnt,30))",
-            "@cnt_imb_60": "imbalance(ts_sum(@buy_cnt,60),ts_sum(@sell_cnt,60))",
-            "@cnt_imb_120": "imbalance(ts_sum(@buy_cnt,120),ts_sum(@sell_cnt,120))",
-            "@amt_imb_5": "imbalance(ts_sum(@buy_amt,5),ts_sum(@sell_amt,5))",
-            "@amt_imb_10": "imbalance(ts_sum(@buy_amt,10),ts_sum(@sell_amt,10))",
-            "@amt_imb_30": "imbalance(ts_sum(@buy_amt,30),ts_sum(@sell_amt,30))",
-            "@amt_imb_60": "imbalance(ts_sum(@buy_amt,60),ts_sum(@sell_amt,60))",
-            "@amt_imb_120": "imbalance(ts_sum(@buy_amt,120),ts_sum(@sell_amt,120))",
-            "@large_amt_imb_5": "imbalance(ts_sum(@large_buy_amt,5),ts_sum(@large_sell_amt,5))",
-            "@large_amt_imb_10": "imbalance(ts_sum(@large_buy_amt+@huge_buy_amt,10),ts_sum(@large_sell_amt+@huge_sell_amt,10))",
-            "@large_amt_imb_30": "imbalance(ts_sum(@large_buy_amt+@huge_buy_amt,30),ts_sum(@large_sell_amt+@huge_sell_amt,30))",
-            "@large_amt_imb_60": "imbalance(ts_sum(@large_buy_amt+@huge_buy_amt,60),ts_sum(@large_sell_amt+@huge_sell_amt,60))",
-            "@large_amt_imb_120": "imbalance(ts_sum(@large_buy_amt+@huge_buy_amt,120),ts_sum(@large_sell_amt+@huge_sell_amt,120))",
-            "@huge_amt_imb_5": "imbalance(ts_sum(@huge_buy_amt,5),ts_sum(@huge_sell_amt,5))",
-            "@huge_amt_imb_10": "imbalance(ts_sum(@huge_buy_amt,10),ts_sum(@huge_sell_amt,10))",
-            "@huge_amt_imb_30": "imbalance(ts_sum(@huge_buy_amt,30),ts_sum(@huge_sell_amt,30))",
-            "@huge_amt_imb_60": "imbalance(ts_sum(@huge_buy_amt,60),ts_sum(@huge_sell_amt,60))",
-            "@huge_amt_imb_120": "imbalance(ts_sum(@huge_buy_amt,120),ts_sum(@huge_sell_amt,120))",
-            "@large_cnt_rt_5": "ts_sum(@large_cnt+@huge_cnt,5)/ts_sum(@count,5)",
-            "@large_cnt_rt_10": "ts_sum(@large_cnt+@huge_cnt,10)/ts_sum(@count,10)",
-            "@large_cnt_rt_30": "ts_sum(@large_cnt+@huge_cnt,30)/ts_sum(@count,30)",
-            "@large_cnt_rt_60": "ts_sum(@large_cnt+@huge_cnt,60)/ts_sum(@count,60)",
-            "@large_cnt_rt_120": "ts_sum(@large_cnt+@huge_cnt,120)/ts_sum(@count,120)",
-            "@large_cnt_rt_mom_5": "@large_cnt_rt/@large_cnt_rt_5 -1",
-            "@large_cnt_rt_mom_10": "@large_cnt_rt_5/@large_cnt_rt_10 -1",
-            "@large_cnt_rt_mom_30": "@large_cnt_rt_10/@large_cnt_rt_30 -1",
-            "@large_cnt_rt_mom_60": "@large_cnt_rt_30/@large_cnt_rt_60 -1",
-            "@large_small_cnt_imbb_5": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),5)",
-            "@large_small_cnt_imbb_10": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),10)",
-            "@large_small_cnt_imbb_30": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),30)",
-            "@large_small_cnt_imbb_60": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),60)",
-            "@large_small_cnt_imbb_120": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),120)",
-            "@large_small_vol_imbb_5": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),5)",
-            "@large_small_vol_imbb_10": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),10)",
-            "@large_small_vol_imbb_30": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),30)",
-            "@large_small_vol_imbb_60": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),60)",
-            "@large_small_vol_imbb_120": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),120)",
-            "@amt_cnt_imbb_5": "ts_mean(imbalance(@amt_imb,cnt_imb),5)",
-            "@amt_cnt_imbb_10": "ts_mean(imbalance(@amt_imb,cnt_imb),10)",
-            "@amt_cnt_imbb_30": "ts_mean(imbalance(@amt_imb,cnt_imb),30)",
-            "@amt_cnt_imbb_60": "ts_mean(imbalance(@amt_imb,cnt_imb),60)",
-            "@amt_cnt_imbb_120": "ts_mean(imbalance(@amt_imb,cnt_imb),120)",
-            "@ret_rv_5": "ts_mean(@ret_rv,5)",
-            "@ret_rv_10": "ts_mean(@ret_rv,10)",
-            "@ret_rv_30": "ts_mean(@ret_rv,30)",
-            "@ret_rv_60": "ts_mean(@ret_rv,60)",
-            "@ret_rv_120": "ts_mean(@ret_rv,120)",
-            "@ret_rv_mom_5": "@ret_rv/@ret_rv_5-1",
-            "@ret_rv_mom_10": "@ret_rv_5/@ret_rv_10-1",
-            "@ret_rv_mom_30": "@ret_rv_10/@ret_rv_30-1",
-            "@ret_rv_mom_60": "@ret_rv_30/@ret_rv_60-1",
-            "@ret_rv_mom_120": "@ret_rv_60/@ret_rv_120-1",
-        }
 
-        self.base_fields.extend(list(field_map.keys()))
+        self.base_fields.extend(list(FIELD_MAP.keys()))
 
         # 时序算子（单参数）
         self.ts_operators_1 = [
@@ -476,7 +390,7 @@ class FactorEvaluator:
 
         except Exception as e:
             logger.error(f"真实评估失败: {str(e)}")
-            return self._mock_evaluate(expression)
+            return 0.0
 
     def _mock_evaluate(self, expression: str) -> float:
         """模拟评估函数（用于快速测试和算法开发）
@@ -569,7 +483,9 @@ class MCTSFactorMiner:
         self.root = None
         self.best_factors = []
 
-    def search(self, initial_expression: str = None) -> list[dict]:
+    def search(
+        self, initial_expression: str = None, seed_info: dict = None
+    ) -> list[dict]:
         """执行MCTS搜索"""
         logger.info("开始MCTS因子挖掘...")
 
@@ -578,7 +494,10 @@ class MCTSFactorMiner:
             initial_expression = self.generator.generate_random_factor(2)
 
         self.root = FactorNode(expression=initial_expression)
-        self.root.sharpe_ratio = self.evaluator.evaluate_factor(initial_expression)
+        if seed_info is not None:
+            self.root.sharpe_ratio = seed_info["sharpe_ratio"]
+        else:
+            self.root.sharpe_ratio = self.evaluator.evaluate_factor(initial_expression)
 
         start_time = time.time()
 
@@ -728,7 +647,7 @@ def save_results(results: list[dict], filename: str = "mcts_factors.json") -> No
 
 def search_single_seed(seed_info: tuple) -> list[dict]:
     """搜索单个种子因子的函数，用于并行处理"""
-    seed, seed_index, total_seeds = seed_info
+    seed, seed_info, seed_index, total_seeds = seed_info
 
     try:
         logger.info(f"开始搜索种子 {seed_index+1}/{total_seeds}: {seed}")
@@ -741,7 +660,7 @@ def search_single_seed(seed_info: tuple) -> list[dict]:
         )
 
         # 执行搜索
-        results = miner.search(initial_expression=seed)
+        results = miner.search(initial_expression=seed, seed_info=seed_info)
 
         # 为每个结果添加种子信息
         for result in results:
@@ -822,7 +741,10 @@ def run_mcts_example():
     all_results = []
 
     # 准备并行处理的参数
-    seed_tasks = [(seed, i, len(seed_factors)) for i, seed in enumerate(seed_factors)]
+    seed_tasks = [
+        (seed, factor_info[seed], i, len(seed_factors))
+        for i, seed in enumerate(seed_factors)
+    ]
 
     logger.info(
         f"使用 {config.max_workers} 个进程并行搜索 {len(seed_factors)} 个种子因子"
