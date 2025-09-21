@@ -96,7 +96,7 @@ def get_binance_perpetual_symbols():
 
                 symbols_data.append(
                     {
-                        "symbol": f"{symbol_info['baseAsset']}/{symbol_info['quoteAsset']}",
+                        "symbol": f"{symbol_info['baseAsset']}{symbol_info['quoteAsset']}",
                         "base": symbol_info["baseAsset"],
                         "quote": symbol_info["quoteAsset"],
                         "active": symbol_info["status"] == "TRADING",
@@ -138,8 +138,13 @@ def save_symbols_to_csv(df, filename="symbols.csv"):
 
     # 保留listing_date在20240501之前上市的币，取成交量前80%，并按成交量排序
     df_filtered = df[df["listing_date"] < "2024-05-01"]
-    top_n = int(len(df_filtered) * 0.8)
-    df_sorted = df_filtered.sort_values("quote_volume_24h", ascending=False).head(top_n).reset_index(drop=True)
+    # top_n = int(len(df_filtered) * 0.8)
+    top_n = 100
+    df_sorted = (
+        df_filtered.sort_values("quote_volume_24h", ascending=False)
+        .head(top_n)
+        .reset_index(drop=True)
+    )
 
     # 保存到CSV
     df_sorted.to_csv(filepath, index=False, encoding="utf-8")
