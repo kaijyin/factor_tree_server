@@ -45,20 +45,20 @@ proxy_url = "http://127.0.0.1:7890"
 symbols = [
     "BTCUSDT",
     "ETHUSDT",
-    # "BNBUSDT",
-    # "SOLUSDT",
-    # "XRPUSDT",
-    # "DOGEUSDT",
-    # "ADAUSDT",
-    # "DOTUSDT",
-    # "LTCUSDT",
-    # "AVAXUSDT",
-    # "UNIUSDT",
-    # "LINKUSDT",
-    # "ATOMUSDT",
-    # "ETCUSDT",
-    # "FILUSDT",
-    # "1000SHIBUSDT",
+    "BNBUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "DOGEUSDT",
+    "ADAUSDT",
+    "DOTUSDT",
+    "LTCUSDT",
+    "AVAXUSDT",
+    "UNIUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ETCUSDT",
+    "FILUSDT",
+    "1000SHIBUSDT",
 ]
 
 
@@ -105,7 +105,7 @@ expression = "@huge_amt_imb_60"
 # expression = "@volume"
 reason = "test"
 # 回测数据频率,以及调仓频率
-frequency = "1m"  # Time frequency
+frequency = "30m"  # Time frequency
 
 # 调仓频率
 reb_frequency = "1m"
@@ -128,7 +128,7 @@ end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 # 202106-202506
-start_month = "202301"  #
+start_month = "202401"  #
 end_month = "202507"  #
 
 factor_start_month = "202401"  # Start date
