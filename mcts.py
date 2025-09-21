@@ -181,7 +181,7 @@ class FactorGenerator:
 
     def generate_random_factor(self, complexity: int = 2) -> str:
         """生成随机因子表达式"""
-        if complexity == 0 or random.random() < 0.1:
+        if complexity == 0 or random.random() < 0.2:
             return random.choice(self.base_fields)
 
         choice_weight = {
@@ -195,7 +195,7 @@ class FactorGenerator:
             list(choice_weight.keys()),
             weights=list(choice_weight.values()),
             k=1,
-        )
+        )[0]
 
         if operation_type == "ts_single":
             operator = random.choice(self.ts_operators_1)
@@ -247,7 +247,7 @@ class FactorGenerator:
             list(choice_weight.keys()),
             weights=list(choice_weight.values()),
             k=1,
-        )
+        )[0]
 
         if mutation_type == "field":
             # 替换基础字段
@@ -383,8 +383,7 @@ class FactorEvaluator:
                 ret_frequency=ret_frequency,
                 parallel=False,
             )
-
-            sharpe_ratio = result.get("sharpe_ratio", 0.0)
+            sharpe_ratio = result.get("Sharpe Ratio", 0.0)
 
             return float(sharpe_ratio)
 
@@ -497,7 +496,9 @@ class MCTSFactorMiner:
         if seed_info is not None:
             self.root.sharpe_ratio = seed_info["sharpe_ratio"]
         else:
-            self.root.sharpe_ratio = self.evaluator.evaluate_factor(initial_expression)
+            self.root.sharpe_ratio = self.evaluator.evaluate_factor(
+                self.root.expression
+            )
 
         start_time = time.time()
 
@@ -562,7 +563,8 @@ class MCTSFactorMiner:
                 list(ret_frequency_weight.keys()),
                 weights=list(ret_frequency_weight.values()),
                 k=1,
-            )
+            )[0]
+            logger.info(f"ret_frequency: {ret_frequency}")
             node.sharpe_ratio = self.evaluator.evaluate_factor(
                 node.expression, ret_frequency
             )
@@ -704,37 +706,40 @@ def run_mcts_example():
     start_time = time.time()
     logger.info("开始并行MCTS因子挖掘")
 
-    saved_factors_df = pd.read_csv(config.saved_factors)
+    # saved_factors_df = pd.read_csv(config.saved_factors)
 
-    seed_factors = saved_factors_df["expression"].tolist()
-    # sharpe在3到5之间的因子
-    sharpe_down = 2
-    sharpe_up = 5
-    seed_factors = [
-        factor
-        for factor in seed_factors
-        if saved_factors_df[saved_factors_df["expression"] == factor][
-            "sharpe_ratio"
-        ].iloc[0]
-        > sharpe_down
-    ]
-    seed_factors = [
-        factor
-        for factor in seed_factors
-        if saved_factors_df[saved_factors_df["expression"] == factor][
-            "sharpe_ratio"
-        ].iloc[0]
-        < sharpe_up
-    ]
-    factor_info = {
-        factor: {
-            "sharpe_ratio": saved_factors_df[saved_factors_df["expression"] == factor][
-                "sharpe_ratio"
-            ].iloc[0]
-        }
-        for factor in seed_factors
-    }
+    # seed_factors = saved_factors_df["expression"].tolist()
+    # # sharpe在3到5之间的因子
+    # sharpe_down = 2
+    # sharpe_up = 5
+    # seed_factors = [
+    #     factor
+    #     for factor in seed_factors
+    #     if saved_factors_df[saved_factors_df["expression"] == factor][
+    #         "sharpe_ratio"
+    #     ].iloc[0]
+    #     > sharpe_down
+    # ]
+    # seed_factors = [
+    #     factor
+    #     for factor in seed_factors
+    #     if saved_factors_df[saved_factors_df["expression"] == factor][
+    #         "sharpe_ratio"
+    #     ].iloc[0]
+    #     < sharpe_up
+    # ]
+    # factor_info = {
+    #     factor: {
+    #         "sharpe_ratio": saved_factors_df[saved_factors_df["expression"] == factor][
+    #             "sharpe_ratio"
+    #         ].iloc[0]
+    #     }
+    #     for factor in seed_factors
+    # }
     # seed_factors = filter_factors(seed_factors, factor_info)
+
+    seed_factors = [factor for factor in FIELD_MAP.keys()]
+    factor_info = {factor: None for factor in seed_factors}
 
     logger.info(f"过滤后种子因子数量: {len(seed_factors)}, 因子: {seed_factors}")
 

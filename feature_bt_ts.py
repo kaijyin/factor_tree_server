@@ -13,16 +13,25 @@ import factor_tree_py as ft
 
 
 FIELD_MAP = {
-    "@vwap_ret_5": "ts_ret(ts_wmean(@close,@volume,5),5)",
-    "@vwap_ret_10": "ts_ret(ts_wmean(@close,@volume,10),10)",
-    "@vwap_ret_30": "ts_ret(ts_wmean(@close,@volume,30),30)",
-    "@vwap_ret_60": "ts_ret(ts_wmean(@close,@volume,60),60)",
-    "@vwap_ret_120": "ts_ret(ts_wmean(@close,@volume,120),120)",
     "@vwap_pos_5": "(@close/ts_wmean(@close,@volume,5)-1)",
     "@vwap_pos_10": "(@close/ts_wmean(@close,@volume,10)-1)",
     "@vwap_pos_30": "(@close/ts_wmean(@close,@volume,30)-1)",
     "@vwap_pos_60": "(@close/ts_wmean(@close,@volume,60)-1)",
     "@vwap_pos_120": "(@close/ts_wmean(@close,@volume,120)-1)",
+    "@vwap_pos_240": "(@close/ts_wmean(@close,@volume,240)-1)",
+    "@price_ret_5": "ts_ret(@close,5)",
+    "@price_ret_10": "ts_ret(@close,10)",
+    "@price_ret_30": "ts_ret(@close,30)",
+    "@price_ret_60": "ts_ret(@close,60)",
+    "@price_ret_120": "ts_ret(@close,120)",
+    "@price_ret_240": "ts_ret(@close,240)",
+    "@price_ret_1440": "ts_ret(@close,1440)",
+    "@price_mom_5": "(@close/ts_mean(@close,5) -1)",
+    "@price_mom_10": "(@close/ts_mean(@close,10) -1)",
+    "@price_mom_30": "(@close/ts_mean(@close,30) -1)",
+    "@price_mom_60": "(@close/ts_mean(@close,60) -1)",
+    "@price_mom_120": "(@close/ts_mean(@close,120) -1)",
+    "@price_mom_240": "(@close/ts_mean(@close,240) -1)",
     "@maxp_5": "(@close/ts_max(@high,5))",
     "@maxp_10": "(@close/ts_max(@high,10))",
     "@maxp_30": "(@close/ts_max(@high,30))",
@@ -44,31 +53,25 @@ FIELD_MAP = {
     "@highlow_120": "((@close-ts_min(@low,120))/(ts_max(@high,120)-ts_min(@low,120))-0.5)",
     "@highlow_240": "((@close-ts_min(@low,240))/(ts_max(@high,240)-ts_min(@low,240))-0.5)",
     "@highlow_1440": "((@close-ts_min(@low,1440))/(ts_max(@high,1440)-ts_min(@low,1440))-0.5)",
-    "@price_ret_5": "ts_ret(@close,5)",
-    "@price_ret_10": "ts_ret(@close,10)",
-    "@price_ret_30": "ts_ret(@close,30)",
-    "@price_ret_60": "ts_ret(@close,60)",
-    "@price_ret_120": "ts_ret(@close,120)",
-    "@price_mom_5": "(@close/ts_mean(@close,5) -1)",
-    "@price_mom_10": "(ts_mean(@close,5)/ts_mean(@close,10) -1)",
-    "@price_mom_30": "(ts_mean(@close,10)/ts_mean(@close,30) -1)",
-    "@price_mom_60": "(ts_mean(@close,30)/ts_mean(@close,60) -1)",
-    "@price_mom_120": "(ts_mean(@close,60)/ts_mean(@close,120) -1)",
+    "@cnt_imb": "imbalance(@buy_cnt,@sell_cnt)",
     "@cnt_imb_5": "imbalance(ts_sum(@buy_cnt,5),ts_sum(@sell_cnt,5))",
     "@cnt_imb_10": "imbalance(ts_sum(@buy_cnt,10),ts_sum(@sell_cnt,10))",
     "@cnt_imb_30": "imbalance(ts_sum(@buy_cnt,30),ts_sum(@sell_cnt,30))",
     "@cnt_imb_60": "imbalance(ts_sum(@buy_cnt,60),ts_sum(@sell_cnt,60))",
     "@cnt_imb_120": "imbalance(ts_sum(@buy_cnt,120),ts_sum(@sell_cnt,120))",
+    "@amt_imb": "imbalance(@buy_amt,@sell_amt)",
     "@amt_imb_5": "imbalance(ts_sum(@buy_amt,5),ts_sum(@sell_amt,5))",
     "@amt_imb_10": "imbalance(ts_sum(@buy_amt,10),ts_sum(@sell_amt,10))",
     "@amt_imb_30": "imbalance(ts_sum(@buy_amt,30),ts_sum(@sell_amt,30))",
     "@amt_imb_60": "imbalance(ts_sum(@buy_amt,60),ts_sum(@sell_amt,60))",
     "@amt_imb_120": "imbalance(ts_sum(@buy_amt,120),ts_sum(@sell_amt,120))",
+    "@large_amt_imb": "imbalance(@large_buy_amt,@large_sell_amt)",
     "@large_amt_imb_5": "imbalance(ts_sum(@large_buy_amt,5),ts_sum(@large_sell_amt,5))",
     "@large_amt_imb_10": "imbalance(ts_sum(@large_buy_amt+@huge_buy_amt,10),ts_sum(@large_sell_amt+@huge_sell_amt,10))",
     "@large_amt_imb_30": "imbalance(ts_sum(@large_buy_amt+@huge_buy_amt,30),ts_sum(@large_sell_amt+@huge_sell_amt,30))",
     "@large_amt_imb_60": "imbalance(ts_sum(@large_buy_amt+@huge_buy_amt,60),ts_sum(@large_sell_amt+@huge_sell_amt,60))",
     "@large_amt_imb_120": "imbalance(ts_sum(@large_buy_amt+@huge_buy_amt,120),ts_sum(@large_sell_amt+@huge_sell_amt,120))",
+    "@huge_amt_imb": "imbalance(@huge_buy_amt,@huge_sell_amt)",
     "@huge_amt_imb_5": "imbalance(ts_sum(@huge_buy_amt,5),ts_sum(@huge_sell_amt,5))",
     "@huge_amt_imb_10": "imbalance(ts_sum(@huge_buy_amt,10),ts_sum(@huge_sell_amt,10))",
     "@huge_amt_imb_30": "imbalance(ts_sum(@huge_buy_amt,30),ts_sum(@huge_sell_amt,30))",
@@ -83,6 +86,8 @@ FIELD_MAP = {
     "@large_cnt_rt_mom_10": "(@large_cnt_rt_5/@large_cnt_rt_10 -1)",
     "@large_cnt_rt_mom_30": "(@large_cnt_rt_10/@large_cnt_rt_30 -1)",
     "@large_cnt_rt_mom_60": "(@large_cnt_rt_30/@large_cnt_rt_60 -1)",
+    "@large_cnt_imb": "imbalance(@large_buy_cnt,@large_sell_cnt)",
+    "@small_cnt_imb": "imbalance(@small_buy_cnt,@small_sell_cnt)",
     "@large_small_cnt_imbb_5": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),5)",
     "@large_small_cnt_imbb_10": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),10)",
     "@large_small_cnt_imbb_30": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),30)",
@@ -93,11 +98,13 @@ FIELD_MAP = {
     "@large_small_vol_imbb_30": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),30)",
     "@large_small_vol_imbb_60": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),60)",
     "@large_small_vol_imbb_120": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),120)",
-    "@amt_cnt_imbb_5": "ts_mean(imbalance(@amt_imb,cnt_imb),5)",
-    "@amt_cnt_imbb_10": "ts_mean(imbalance(@amt_imb,cnt_imb),10)",
-    "@amt_cnt_imbb_30": "ts_mean(imbalance(@amt_imb,cnt_imb),30)",
-    "@amt_cnt_imbb_60": "ts_mean(imbalance(@amt_imb,cnt_imb),60)",
-    "@amt_cnt_imbb_120": "ts_mean(imbalance(@amt_imb,cnt_imb),120)",
+    "@amt_imb": "imbalance(@buy_amt,@sell_amt)",
+    "@cnt_imb": "imbalance(@buy_cnt,@sell_cnt)",
+    "@amt_cnt_imbb_5": "ts_mean(imbalance(@amt_imb,@cnt_imb),5)",
+    "@amt_cnt_imbb_10": "ts_mean(imbalance(@amt_imb,@cnt_imb),10)",
+    "@amt_cnt_imbb_30": "ts_mean(imbalance(@amt_imb,@cnt_imb),30)",
+    "@amt_cnt_imbb_60": "ts_mean(imbalance(@amt_imb,@cnt_imb),60)",
+    "@amt_cnt_imbb_120": "ts_mean(imbalance(@amt_imb,@cnt_imb),120)",
     "@ret_rv_5": "ts_mean(@ret_rv,5)",
     "@ret_rv_10": "ts_mean(@ret_rv,10)",
     "@ret_rv_30": "ts_mean(@ret_rv,30)",
@@ -108,6 +115,8 @@ FIELD_MAP = {
     "@ret_rv_mom_30": "(@ret_rv_10/@ret_rv_30-1)",
     "@ret_rv_mom_60": "(@ret_rv_30/@ret_rv_60-1)",
     "@ret_rv_mom_120": "(@ret_rv_60/@ret_rv_120-1)",
+    "@vol_mean": "(@volume/@count)",
+    "@vol_cv": "(@vol_std/@vol_mean)",
 }
 
 from util.evaluate import (
@@ -362,6 +371,7 @@ def is_stable(expression: str, input_columns: list[str]) -> bool:
     )
     df.ffill(inplace=True)
     # 截断为一周的数据
+    df = df.iloc[-7 * 24 * 60 :]
     init_args = ft.InitArgs(1)
     factor_tree = ft.FactorTree(init_args)
     factor_tree.create_tree(expression)
@@ -426,6 +436,8 @@ def evaluate_symbol_metrics(
     factor_df = pd.DataFrame({symbol: factors}, index=df.index)
     factor_df.fillna(0, inplace=True)
 
+    logger.info(f"factor_df: {factor_df.describe()}")
+
     # 线性回归只会引入噪声
     sig_df = factor_df.copy()
 
@@ -439,6 +451,7 @@ def evaluate_symbol_metrics(
         pd.Timedelta(ret_frequency).total_seconds()
         / pd.Timedelta(frequency).total_seconds()
     )
+    logger.info(f"sig_df: {sig_df.describe()}")
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
     # sig_df = filter_top_bottom_signals(
@@ -447,7 +460,6 @@ def evaluate_symbol_metrics(
     #     top_ratio=0.1,
     #     bottom_ratio=0.1,
     # )
-    print(sig_df.describe())
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
     # if reb_frequency != frequency:
@@ -619,16 +631,17 @@ def evaluate_timeseries_factor(
 
     ret_msg = ""
     expression = replace_expression(expression)
+    logger.info(f"replace_expression: {expression}")
     parse_result = parse_expression(expression)
     expression = parse_result["parse_expression"]
+    if expression == "":
+        logger.error(f"parse_expression failed. error:{parse_result['error']}")
+        return {"error": parse_result["error"]}
     input_columns = parse_result["input_columns"]
     stable = is_stable(expression, input_columns)
     if not stable:
         logger.warning(f"Expression {expression} is not stable, skip.")
         return {"error": "Expression is not stable"}
-    if expression == "":
-        logger.error(f"parse_expression failed. error:{parse_result['error']}")
-        return {"error": parse_result["error"]}
     if expression != origin_expression:
         ret_msg += f"parse_expression: {expression} do not match origin expression: {origin_expression}."
     # 大模型生成的因子有很多都不完整但能够解析计算，先将因子表达式统一成完整的表达式
@@ -687,12 +700,6 @@ def evaluate_timeseries_factor(
     #     factor_name=expression,
     # )
     metric = res["metrics"]
-    # 计算详细的策略指标
-    for key, value in metric.items():
-        if isinstance(value, (float)):
-            print(f"{key}: {value:.4f}")
-        else:
-            print(f"{key}: {value}")
 
     metric["args"] = {
         "symbols": symbols,
@@ -706,6 +713,12 @@ def evaluate_timeseries_factor(
     }
 
     metric = serialize_for_json(metric, decimals=4)
+    # 计算详细的策略指标
+    for key, value in metric.items():
+        if isinstance(value, (float)):
+            print(f"{key}: {value:.4f}")
+        else:
+            print(f"{key}: {value}")
     # 保存到 JSON 文件
     with open(f"{base_output_dir}/grid_search_results.json", "w") as f:
         json.dump(metric, f, indent=4, ensure_ascii=False)
@@ -723,13 +736,13 @@ def evaluate_timeseries_factor(
 if __name__ == "__main__":
 
     # re_evaluate_saved_factors()
-    remove_non_stable_factors()
+    # remove_non_stable_factors()
 
-    # save_factors(
-    #     high_value_file=config.saved_factors,
-    #     all_file=config.all_factors,
-    #     clean_file=True,
-    # )
+    save_factors(
+        high_value_file=config.saved_factors,
+        all_file=config.all_factors,
+        clean_file=True,
+    )
 
     # evaluate_timeseries_factor(
     #     symbols=config.symbols,
