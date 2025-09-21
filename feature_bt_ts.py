@@ -126,14 +126,15 @@ from util.evaluate import (
     draw_rolling_ic,
     draw_pos_neg_curve,
 )
-from util.math import adf_test
+
 from util.helper import (
     serialize_for_json,
     norm_signals,
     filter_top_bottom_signals,
     clip_extreme_signals,
-    parse_expression,
 )
+
+from util.factor_helper import parse_expression, is_stable
 
 from load_data.trades_field_loader import get_trade_field_by_month
 
@@ -355,39 +356,6 @@ def re_evaluate_saved_factors():
         all_file=config.all_factors,
         clean_file=True,
     )
-
-
-def is_stable(expression: str, input_columns: list[str]) -> bool:
-    """检验表达式是否平稳"""
-    import time
-
-    start_time = time.time()
-    df = get_trade_field_by_month(
-        symbol="BTCUSDT",
-        start_month=config.start_month,
-        end_month=config.start_month,
-        frequency=config.frequency,
-        columns=input_columns,
-    )
-    df.ffill(inplace=True)
-    # 截断为一周的数据
-    df = df.iloc[-7 * 24 * 60 :]
-    init_args = ft.InitArgs(1)
-    factor_tree = ft.FactorTree(init_args)
-    factor_tree.create_tree(expression)
-    factors = []
-    for _, row in df.iterrows():
-        data = {col: np.array([row[col]], dtype=np.float64) for col in input_columns}
-        factor_value = factor_tree.update(data)
-        factors.append(factor_value[0])
-    factors_np = np.array(factors)
-    factors_np = np.nan_to_num(factors_np)
-    stable = adf_test(factors_np)
-    elapsed_time = time.time() - start_time
-    logger.info(
-        f"is_stable executed in {elapsed_time:.2f} seconds for expression: {expression} stable: {stable}"
-    )
-    return stable
 
 
 def evaluate_symbol_metrics(

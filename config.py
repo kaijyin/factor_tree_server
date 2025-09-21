@@ -1,9 +1,9 @@
-diskdir = "/home/yin/data"
-# diskdir = "/mnt/nas/yinqiang"
+# diskdir = "/home/yin/data"
+diskdir = "/mnt/nas/yinqiang"
 datadir = f"{diskdir}/crypto_data"
 
-# repositorydir = "/home/yinqiang/code/factor_tree_server"
-repositorydir = "/home/yin/code/agent/factor_tree_server"
+repositorydir = "/home/yinqiang/code/factor_tree_server"
+# repositorydir = "/home/yin/code/agent/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"
@@ -180,11 +180,6 @@ train_frequency = "1m"
 
 # 因子收益率分层层数,例如segregate_num=5时，因子值前20%和后20%的收益率会被计算出来
 segregate_num = 10
-
-# backtest
-# 每次计算因子IC的时间间隔
-# bt_interval_days = 60  # compute ic for each interval
-bt_interval_months = 1
 
 # downloading and reading data
 data_format = "parquet"  # Data format for saving, parquet or csv
