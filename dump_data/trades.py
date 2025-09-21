@@ -454,21 +454,21 @@ if __name__ == "__main__":
     base_path = os.path.join(config.datadir, config.market_type, "trades", "origin")
 
     # 按月下载trades数据
-    # download_trades_by_month(
-    #     base_path=base_path,
-    #     start_month=config.start_month,
-    #     end_month=config.end_month,
-    #     symbols=config.symbols,
-    #     force_download=config.force_download,
-    # )
+    download_trades_by_month(
+        base_path=base_path,
+        start_month=config.start_month,
+        end_month=config.end_month,
+        symbols=config.symbols,
+        force_download=config.force_download,
+    )
     # logger.info(
     #     f"trades数据下载完成，base_path:{base_path} start_month:{config.start_month}, "
     #     f"end_month:{config.end_month}, symbols数量:{len(config.symbols)}"
     # )
-    download_trades_by_day(
-        base_path=base_path,
-        start_date=config.start_month + "01",
-        end_date=config.end_month + "31",
-        symbols=config.symbols,
-        force_download=False,
-    )
+    # download_trades_by_day(
+    #     base_path=base_path,
+    #     start_date=config.start_month + "01",
+    #     end_date=config.end_month + "31",
+    #     symbols=config.symbols,
+    #     force_download=False,
+    # )

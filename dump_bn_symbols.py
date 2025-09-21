@@ -136,40 +136,18 @@ def save_symbols_to_csv(df, filename="symbols.csv"):
     """
     filepath = os.path.join(config.repositorydir, filename)
 
-    # 按照quote资产排序
-    # df_sorted = df.sort_values('quote_volume_24h', ascending=False).reset_index(drop=True)
-    df_sorted = df.sort_values("listing_date", ascending=True).reset_index(drop=True)
-    # df_sorted = df
+    # 保留listing_date在20240501之前上市的币，取成交量前80%，并按成交量排序
+    df_filtered = df[df["listing_date"] < "2024-05-01"]
+    top_n = int(len(df_filtered) * 0.8)
+    df_sorted = df_filtered.sort_values("quote_volume_24h", ascending=False).head(top_n).reset_index(drop=True)
 
     # 保存到CSV
     df_sorted.to_csv(filepath, index=False, encoding="utf-8")
-    logger.info(f"合约信息已保存到: {filepath}")
-
     # 显示统计信息
     logger.info(f"总共 {len(df_sorted)} 个永续期货合约")
-    logger.info(f"前10个合约:")
-    print(df_sorted[["symbol", "base", "quote", "active"]].head(10))
+    print(list(df_sorted["symbol"]))
 
     return filepath
-
-
-def update_config_symbols(df, top_n=20):
-    """
-    根据获取的合约列表更新config.py中的symbols配置
-
-    Args:
-        df: 包含合约信息的DataFrame
-        top_n: 选择前N个合约
-    """
-    # 这里可以根据某些条件筛选出重要的合约
-    # 比如按照交易量、市值等排序，这里简单按字母顺序选择前N个
-    selected_symbols = df.sort_values("base").head(top_n)["symbol"].tolist()
-
-    logger.info(f"建议的前{top_n}个合约:")
-    for i, symbol in enumerate(selected_symbols, 1):
-        print(f"{i:2d}. {symbol}")
-
-    return selected_symbols
 
 
 if __name__ == "__main__":
@@ -180,9 +158,6 @@ if __name__ == "__main__":
 
         # 保存到CSV文件
         csv_path = save_symbols_to_csv(symbols_df)
-
-        # 显示一些建议的合约
-        suggested_symbols = update_config_symbols(symbols_df, top_n=20)
 
         print(f"\n合约信息已保存到: {csv_path}")
         print(f"您可以从这些合约中选择更新config.py中的symbols配置")

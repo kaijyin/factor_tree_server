@@ -135,7 +135,7 @@ factor_start_month = "202401"  # Start date
 factor_end_month = "202412"  # End date
 
 # 最大线程数
-max_workers = 20
+max_workers = 2
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -285,7 +285,7 @@ modeldir = f"{repositorydir}/model/current_model"
 validatedir = "/home/yin/code/agent/factor_tree_server/model/current_model/lgbm_finance_20250531_231656"
 
 
-symbol = [
+cs_symbols = [
     "BTCUSDT",
     "RLCUSDT",
     "MKRUSDT",

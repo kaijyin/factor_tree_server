@@ -82,6 +82,7 @@ class FactorGenerator:
 
     def __init__(self):
         # TODO:把其他的算子和字段都添加进来
+        # TODO:把搜索的字段都用ratio格式，不要有任何量纲,也不要用加减法,字段没有量纲，最后的结果也就没有量纲了
         # 基础字段
         self.base_fields = [
             # "@open",

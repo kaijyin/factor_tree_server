@@ -32,12 +32,12 @@ FREQUENCY_MAP = {
 
 # 尺寸分桶配置
 SIZE_BUCKET_LABELS = ["small", "mid", "large", "huge"]
-SIZE_BUCKET_QUANTILES = [0.10, 0.90, 0.99]  # 分位阈值
+SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99]  # 分位阈值
 
 
 FIELD_MAP = {
     "@vwap": "@amount/@volume",
-    "@ret_oc": "(@close/@open)-1",
+    "@ret_oc": "(@close/@open-1)",
     "@amt_imb": "(@buy_amt-@sell_amt)/(@buy_amt+@sell_amt)",
     "@vol_imb": "(@buy_vol-@sell_vol)/(@buy_vol+@sell_vol)",
     "@cnt_imb": "(@buy_cnt-@sell_cnt)/(@buy_cnt+@sell_cnt)",
@@ -168,7 +168,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     df["size_bucket"] = pd.cut(
         amt, bins=edges, labels=SIZE_BUCKET_LABELS, include_lowest=True
     )
-    # 为聚合准备各桶的衍生列（含二阶矩，便于std/cv）
+    # 为聚合准备各桶的衍生列
     for b in SIZE_BUCKET_LABELS:
         mask = (df["size_bucket"] == b).astype(int)
         df[f"is_{b}"] = mask
