@@ -101,7 +101,7 @@ expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
 expression = "minus(imbalance(ts_sum(@buy_vol,5),ts_sum(@sell_vol,5)))"
 expression = "less(@volume, if(ts_ols_beta(@large_amt_imb, @low, 120) > 0, (@close * @sell_amt), if(@amount > 0, @p_acorr, @high)))"
 expression = "@amt_cnt_imbb_30"
-expression = "@huge_amt_imb_60"
+expression = "ts_rsi(@close,240)"
 # expression = "@volume"
 reason = "test"
 # 回测数据频率,以及调仓频率
@@ -110,7 +110,7 @@ frequency = "30m"  # Time frequency
 # 调仓频率
 reb_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "5m"  # Return frequency
+ret_frequency = "1d"  # Return frequency
 
 draw = False
 min_sharpe = 2.0
@@ -134,7 +134,7 @@ factor_start_month = "202401"  # Start date
 factor_end_month = "202412"  # End date
 
 # 最大线程数
-max_workers = 10
+max_workers = 1
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
