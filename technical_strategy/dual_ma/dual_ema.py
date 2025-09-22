@@ -496,7 +496,6 @@ class DualMovingAverageStrategy:
             "entry_probs": entry_probs,
             "exit_probs": exit_probs,
             "normal_open_prob": normal_open_prob,
-            # "trades": df,
         }
 
     def plot_trades_one_day(self, day: str, symbol: str, save_path: str | None = None):

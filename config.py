@@ -47,18 +47,18 @@ symbols = [
     "ETHUSDT",
     "BNBUSDT",
     "SOLUSDT",
-    "XRPUSDT",
-    "DOGEUSDT",
-    "ADAUSDT",
-    "DOTUSDT",
-    "LTCUSDT",
-    "AVAXUSDT",
-    "UNIUSDT",
-    "LINKUSDT",
-    "ATOMUSDT",
-    "ETCUSDT",
-    "FILUSDT",
-    "1000SHIBUSDT",
+    # "XRPUSDT",
+    # "DOGEUSDT",
+    # "ADAUSDT",
+    # "DOTUSDT",
+    # "LTCUSDT",
+    # "AVAXUSDT",
+    # "UNIUSDT",
+    # "LINKUSDT",
+    # "ATOMUSDT",
+    # "ETCUSDT",
+    # "FILUSDT",
+    # "1000SHIBUSDT",
 ]
 
 
@@ -134,7 +134,7 @@ factor_start_month = "202401"  # Start date
 factor_end_month = "202412"  # End date
 
 # 最大线程数
-max_workers = 2
+max_workers = 10
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
