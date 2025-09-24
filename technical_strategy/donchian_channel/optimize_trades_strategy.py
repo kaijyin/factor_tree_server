@@ -76,8 +76,8 @@ class StrategyOptimizer:
         param_grid = {
             "factor_name": ["origin_donchian_breakout"],
             "factor_quantile": [1],
-            "entry_window": [720, 1440, 2880],  # 突破通道周期
-            "exit_window": [10000],  # 退出通道周期
+            "entry_window": [720, 1440, 2880, 1440 * 3, 1440 * 7],  # 突破通道周期
+            "exit_window": [100000],  # 退出通道周期
             "stop_loss_pct": [0.003, 0.005, 0.01],  # 止损百分比
             "take_profit_pct": [0.1],  # 止盈百分比
             "trailing_stop_pct": [0.01, 0.02, 0.03],  # 追踪止损百分比
@@ -88,7 +88,7 @@ class StrategyOptimizer:
 
         output_path = os.path.join(
             config.outputdir,
-            "optimize_origin_donchian_breakout",
+            "optimize_origin_donchian_breakout_upgrade",
         )
         os.makedirs(output_path, exist_ok=True)
 

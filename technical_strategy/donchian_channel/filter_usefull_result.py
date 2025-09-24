@@ -121,9 +121,7 @@ def filter_positive_sharpe_files(base_dir):
 def main():
     """主函数"""
     # 默认目录
-    default_dir = (
-        "/home/yinqiang/code/factor_tree_server/output/optimize_origin_dual_ema_extend"
-    )
+    default_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_origin_donchian_breakout_upgrade_all"
 
     base_dir = default_dir
 

@@ -89,23 +89,17 @@ class TradesFactorStrategy:
             "order_flow_imbalance": "@amt_imb",
             #
             "count_imbalance": "@cnt_imb",
-            # std比较小，mean在中间。总结：波动小
             # 大单集中度因子
             "large_order_concentration": "(@large_amt_rt+@huge_amt_rt)",
             # 量价相关性因子
             "volume_price_correlation": "@pv_corr",
-            # autocorr,0.9,mean,0.5。平稳的更好
             # 大单买卖不平衡因子
             "large_order_amount_imbalance": "imbalance(@large_buy_amt+@huge_buy_amt,@large_sell_amt+@huge_sell_amt)",
             "large_order_count_imbalance": "imbalance(@large_buy_cnt+@huge_buy_cnt,@large_sell_cnt+@huge_sell_cnt)",
-            # 小单大单不平衡因子
-            "size_imbalance": "imbalance(@large_cnt+@huge_cnt,@small_cnt)",
             # 知情交易概率因子
             "informed_trading": "@pin",
-            # ts_acorr 0.1,高度负相关，std,0.5，波动适中，mean,0.1 较小
             # 波动率因子
             "volatility": "@ret_rv",
-            # autocorr,0.9,
             # 价格相关性因子
             "price_correlation": "@p_acorr",
             # 交易速度因子
@@ -113,14 +107,7 @@ class TradesFactorStrategy:
             "itv_mean": "@itv_mean",
             # 成交量因子
             "volume_mean": "@vol_mean",
-            # autocorr,0.9(sharpe3),
             "volume_std": "@vol_std",
-            # autocorr,0.5(sharpe3),适中,空头牛逼。
-            # "volume_skew": "@vol_skew",
-            # "volume_kurt": "@vol_kurt",
-            # k线形态
-            # "trend_strength": "@trend_strength",
-            # "high_low_spread": "hl_spread_pct",  # (high-low)/close
         }
 
     def calculate_factor_values(
@@ -341,13 +328,13 @@ def run_trades_factor_strategy_example():
         "direction": "both",
         "factor_quantile": 0.9,
         "factor_wrap_func": "ts_autocorr",
-        "factor_window": 30,
-        "entry_window": 1440,  # 突破通道周期
-        "exit_window": 10000,  # 退出通道周期
-        "stop_loss_pct": 0.003,  # 止损百分比
-        "take_profit_pct": 0.06,  # 止盈百分比
-        "trailing_stop_pct": 0.01,  # 追踪止损百分比
-        "max_hold_periods": 100,  # 最大持仓周期
+        "factor_window": 120,
+        "entry_window": 10080,
+        "exit_window": 100000,
+        "stop_loss_pct": 0.01,
+        "take_profit_pct": 0.1,
+        "trailing_stop_pct": 0.03,
+        "max_hold_periods": 10000,
         # "use_volatility_filter": False,  # 是否使用波动率过滤
         # "volatility_window": 3,  # 波动率计算窗口
         # "volatility_threshold": 0.01,  # 波动率阈值
@@ -355,6 +342,8 @@ def run_trades_factor_strategy_example():
         # "ma_window": 24,  # 均线窗口
         "output_dir": config.outputdir,
         "id": "trades_factor_strategy",
+        # "use_ma_filter": True,
+        # "ma_window": 60,
     }
     # 创建策略实例
     strategy = TradesFactorStrategy(
