@@ -583,7 +583,7 @@ if __name__ == "__main__":
     process_trades_fields_by_month(
         start_month=config.start_month,
         end_month=config.end_month,
-        symbols=config.symbols,
+        symbols=config.cs_symbols,
         frequency=config.frequency,
         force=config.force_download,
     )

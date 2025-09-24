@@ -70,6 +70,7 @@ logger = logging.getLogger(__name__)
 #         # 转置，使得每一列为一个symbol
 #         data[column] = np.stack(col_arrays, axis=1)
 
+# TODO:修复输入界面数据计算不了的bug,rsi(@close,60)
 #     # 初始化因子树
 #     stock_count = len(data_frames.keys())
 #     factor_tree = ft.FactorTree(stock_count)
@@ -113,7 +114,6 @@ def evaluate_cs_factor_for_interval(
             frequency=frequency,
             columns=(list(set(input_columns + ["close"]))),
         )
-        print(df)
         df["return"] = df["close"].pct_change(ret_step).shift(-ret_step)
         df.fillna(0, inplace=True)
         data_frames[symbol] = df
@@ -146,7 +146,9 @@ def evaluate_cs_factor_for_interval(
         [data_frames[symbol]["return"].values for symbol in symbols]
     ).T  # shape: (T, N)
 
+    # 计算IC值，返回pd.Series，index为时间戳
     ic_values = []
+    index = data_frames[symbols[0]].index
     for t in range(factor_matrix.shape[0]):
         factor_row = factor_matrix[t]
         return_row = return_matrix[t]
@@ -154,9 +156,39 @@ def evaluate_cs_factor_for_interval(
             ic = np.nan
         else:
             ic = np.corrcoef(factor_row, return_row)[0, 1]
-            ic_values.append(ic)
+        ic_values.append(ic)
+    ic_series = pd.Series(ic_values, index=index)
 
-    return {"ic_values": ic_values}
+    # 计算多空收益，返回pd.Series，index为时间戳
+    long_short_returns = []
+    n_symbols = len(symbols)
+    # n_top = max(1, int(n_symbols * 0.1))
+    # n_bottom = max(1, int(n_symbols * 0.1))
+    n_top = 10
+    n_bottom = 10
+    fee = 0.0000
+    for t in range(factor_matrix.shape[0]):
+        factor_row = factor_matrix[t]
+        return_row = return_matrix[t]
+        # 排序，获取头部和尾部的索引
+        if np.all(np.isnan(factor_row)) or np.all(np.isnan(return_row)):
+            long_short_returns.append(np.nan)
+            continue
+        sorted_idx = np.argsort(factor_row)
+        top_idx = sorted_idx[-n_top:]
+        bottom_idx = sorted_idx[:n_bottom]
+        # 取对应的收益
+        long_returns = return_row[top_idx]
+        short_returns = return_row[bottom_idx]
+        # 等权平均
+        long_mean = np.nanmean(long_returns) if len(long_returns) > 0 else 0.0
+        short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
+        # 扣除手续费，假设多头和空头各自开仓和平仓各收一次手续费
+        long_short_return = long_mean - short_mean - 2 * fee
+        long_short_returns.append(long_short_return)
+    long_short_series = pd.Series(long_short_returns, index=index)
+
+    return {"ic_values": ic_series, "long_short_returns": long_short_series}
 
 
 def evaluate_cs_factor(
@@ -207,6 +239,7 @@ def evaluate_cs_factor(
     #     return {"error": f"Expression {expression} is not stable"}
 
     ic_values = []
+    long_short_returns = []
 
     months = get_month_range(start_month, end_month)
 
@@ -230,30 +263,67 @@ def evaluate_cs_factor(
             try:
                 result = future.result()
                 ic_vals = result["ic_values"]
+                long_short_rets = result["long_short_returns"]
                 logger.info(
-                    f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}"
+                    f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 多空收益: {np.nanmean(long_short_rets)}"
                 )
-                ic_values.extend(ic_vals)
+                ic_values.append(ic_vals)
+                long_short_returns.append(long_short_rets)
             except Exception as e:
                 msg = f"Error in calculating metrics for month {month}: {e}"
                 logger.error(f"{msg}")
                 # 继续处理其他月份，而不是直接返回错误
                 continue
+    ic_values = pd.concat(ic_values).sort_index()
+    long_short_returns = pd.concat(long_short_returns).sort_index()
+
     ic_mean = np.nanmean(ic_values)
     ic_std = np.nanstd(ic_values)
     ir = ic_mean / ic_std
+
+    long_short_mean = np.nanmean(long_short_returns)
 
     elapse = time.perf_counter() - start_ts
     logger.info(
         f"Total time taken for backtest cs factor {expression}: {elapse:.2f} seconds"
     )
-    return {"ic": ic_mean, "ir": ir}
+    # INSERT_YOUR_CODE
+    import matplotlib.pyplot as plt
+
+    # 计算多空收益的累计净值曲线
+    pnl = long_short_returns.cumsum()
+    plt.figure(figsize=(10, 5))
+    plt.plot(pnl.index, pnl.values, label="Long-Short PnL")
+    plt.xlabel("Date")
+    plt.ylabel("Cumulative Return")
+    plt.title(f"Long-Short PnL Curve for {expression}")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(f"{config.outputdir}/long_short_pnl_curve.png")
+
+    # INSERT_YOUR_CODE
+    # 画出ic随着时间变化的图，rolling 1个月的平均来平滑
+    ic_series = ic_values.sort_index()
+    print(ic_series)
+    ic_rolling = ic_series.rolling(window=1440, min_periods=1440).mean()
+    plt.figure(figsize=(10, 5))
+    plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
+    plt.xlabel("Date")
+    plt.ylabel("IC Value")
+    plt.title(f"IC Over Time (1M Rolling Mean) for {expression}")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(f"{config.outputdir}/ic_rolling_curve.png")
+
+    return {"ic": ic_mean, "ir": ir, "long_short_mean": long_short_mean}
 
 
 if __name__ == "__main__":
 
     result = evaluate_cs_factor(
-        symbols=config.symbols,
+        symbols=config.cs_symbols,
         expression=config.expression,
         reason=config.reason,
         start_month=config.start_month,
@@ -265,4 +335,4 @@ if __name__ == "__main__":
     if "error" in result:
         logger.error(f"测试结果: {result['error']}")
         exit(1)
-    logger.info(f"测试结果: IC={result['ic']}, IR={result['ir']}")
+    logger.info(f"测试结果: {result}")

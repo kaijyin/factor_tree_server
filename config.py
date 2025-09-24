@@ -45,8 +45,8 @@ proxy_url = "http://127.0.0.1:7890"
 symbols = [
     "BTCUSDT",
     "ETHUSDT",
-    "BNBUSDT",
-    "SOLUSDT",
+    # "BNBUSDT",
+    # "SOLUSDT",
     # "XRPUSDT",
     # "DOGEUSDT",
     # "ADAUSDT",
@@ -100,12 +100,11 @@ expression = "ts_rank(multiply(multiply(minus(@p_acorr),@ret_rv),ts_mom(@tps,10)
 expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
 expression = "minus(imbalance(ts_sum(@buy_vol,5),ts_sum(@sell_vol,5)))"
 expression = "less(@volume, if(ts_ols_beta(@large_amt_imb, @low, 120) > 0, (@close * @sell_amt), if(@amount > 0, @p_acorr, @high)))"
-expression = "@amt_cnt_imbb_30"
-expression = "ts_rsi(@close,240)"
+expression = "minus(@amt_imb)"
 # expression = "@volume"
 reason = "test"
 # 回测数据频率,以及调仓频率
-frequency = "30m"  # Time frequency
+frequency = "15m"  # Time frequency
 
 # 调仓频率
 reb_frequency = "1m"
@@ -127,14 +126,14 @@ start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
-start_month = "202405"  #
+start_month = "202401"  #
 end_month = "202507"  #
 
 factor_start_month = "202401"  # Start date
 factor_end_month = "202412"  # End date
 
 # 最大线程数
-max_workers = 1
+max_workers = 20
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
