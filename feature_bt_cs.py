@@ -2,14 +2,17 @@ import numpy as np
 import pandas as pd
 import logging
 import time
+import os
+import json
+import shutil
+import random
 from concurrent.futures import ProcessPoolExecutor, as_completed
-
 
 import factor_tree_py as ft
 
 from load_data.trades_field_loader import get_trade_field_by_month
 from util.factor_helper import parse_expression, is_stable
-from util.helper import get_month_range
+from util.helper import get_month_range, serialize_for_json
 from util.math import calculate_seg_return
 import config
 
@@ -155,17 +158,18 @@ def evaluate_cs_factor_for_interval(
         if np.nanstd(return_row) == 0.0:
             ic = np.nan
         else:
-            ic = np.corrcoef(factor_row, return_row)[0, 1]
+            import scipy
+
+            ic = scipy.stats.spearmanr(factor_row, return_row)[0]
         ic_values.append(ic)
     ic_series = pd.Series(ic_values, index=index)
 
     # 计算多空收益，返回pd.Series，index为时间戳
     long_short_returns = []
-    n_symbols = len(symbols)
     # n_top = max(1, int(n_symbols * 0.1))
     # n_bottom = max(1, int(n_symbols * 0.1))
-    n_top = 10
-    n_bottom = 10
+    n_top = 5
+    n_bottom = 5
     fee = 0.0000
     for t in range(factor_matrix.shape[0]):
         factor_row = factor_matrix[t]
@@ -191,6 +195,84 @@ def evaluate_cs_factor_for_interval(
     return {"ic_values": ic_series, "long_short_returns": long_short_series}
 
 
+def evaluate_cs_factor_parallel(
+    symbols: list[str],
+    expression: str,
+    input_columns: list[str],
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    ret_frequency: str,
+    parallel: bool = False,
+) -> dict:
+    """
+    按照月份分段回测，支持并行和串行两种模式
+    """
+    ic_values = []
+    long_short_returns = []
+    months = get_month_range(start_month, end_month)
+
+    if parallel:
+        # 并行处理
+        with ProcessPoolExecutor(
+            max_workers=min(len(months), config.max_workers)
+        ) as executor:
+            future_to_month = {}
+            for month in months:
+                future = executor.submit(
+                    evaluate_cs_factor_for_interval,
+                    symbols=symbols,
+                    expression=expression,
+                    input_columns=input_columns,
+                    ret_frequency=ret_frequency,
+                    frequency=frequency,
+                    month=month,
+                )
+                future_to_month[future] = month
+
+            # 收集结果
+            for future in as_completed(future_to_month):
+                month = future_to_month[future]
+                try:
+                    result = future.result()
+                    ic_vals = result["ic_values"]
+                    long_short_rets = result["long_short_returns"]
+                    logger.info(
+                        f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 多空收益: {np.nanmean(long_short_rets)}"
+                    )
+                    ic_values.append(ic_vals)
+                    long_short_returns.append(long_short_rets)
+                except Exception as e:
+                    msg = f"Error in calculating metrics for month {month}: {e}"
+                    logger.error(f"{msg}")
+                    continue
+    else:
+        # 串行处理
+        for month in months:
+            try:
+                result = evaluate_cs_factor_for_interval(
+                    symbols=symbols,
+                    expression=expression,
+                    input_columns=input_columns,
+                    ret_frequency=ret_frequency,
+                    frequency=frequency,
+                    month=month,
+                )
+                ic_vals = result["ic_values"]
+                long_short_rets = result["long_short_returns"]
+                logger.info(
+                    f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 多空收益: {np.nanmean(long_short_rets)}"
+                )
+                ic_values.append(ic_vals)
+                long_short_returns.append(long_short_rets)
+            except Exception as e:
+                msg = f"Error in calculating metrics for month {month}: {e}"
+                logger.error(f"{msg}")
+                continue
+
+    return {"ic_values": ic_values, "long_short_returns": long_short_returns}
+
+
 def evaluate_cs_factor(
     symbols: list[str],
     expression: str,
@@ -200,6 +282,7 @@ def evaluate_cs_factor(
     frequency: str,
     ret_frequency: str,
     force_bt: bool = False,
+    parallel: bool = False,
 ) -> dict:
     """
     按照 interval_days 分段回测，计算 IC、IR等指标。
@@ -217,13 +300,18 @@ def evaluate_cs_factor(
 
     start_ts = time.perf_counter()
     logger.info(f"Testing performance of expression: {expression} reason: {reason}")
+
     # 检查是否已经回测过
     if not force_bt:
-        df = pd.read_csv(config.feature_file_path)
-        if not df[df["expression"] == expression].empty:
-            logger.info(f"Expression {expression} already backtested. Skipping.")
-            return {"error": "Expression already backtested"}
+        try:
+            df = pd.read_csv(config.feature_file_path)
+            if not df[df["expression"] == expression].empty:
+                logger.info(f"Expression {expression} already backtested. Skipping.")
+                return {"error": "Expression already backtested"}
+        except FileNotFoundError:
+            logger.info("Feature file not found, proceeding with backtest.")
 
+    origin_expression = expression
     if config.auto_normalize:
         expression = f"cs_zscore({expression})"
 
@@ -233,47 +321,38 @@ def evaluate_cs_factor(
         logger.error(f"parse_expression failed. error:{parse_result['error']}")
         return {"error": parse_result["error"]}
     input_columns = parse_result["input_columns"]
-    # stable = is_stable(expression, input_columns)
-    # if not stable:
-    #     logger.warning(f"Expression {expression} is not stable, skip.")
-    #     return {"error": f"Expression {expression} is not stable"}
 
-    ic_values = []
-    long_short_returns = []
+    # 创建输出目录
+    random_timestamp = pd.Timestamp.now().strftime("%Y%m%d%H%M%S") + str(
+        random.randint(100000000, 999999999)
+    )
+    base_output_dir = os.path.join(config.outputdir, "feature_bt_cs", random_timestamp)
+    os.makedirs(base_output_dir, exist_ok=True)
 
-    months = get_month_range(start_month, end_month)
+    # 拷贝配置文件和脚本到输出目录
+    shutil.copy2(
+        os.path.join(config.repositorydir, "config.py"),
+        os.path.join(base_output_dir, "config.py"),
+    )
+    shutil.copy2(
+        os.path.join(config.repositorydir, "feature_bt_cs.py"),
+        os.path.join(base_output_dir, "feature_bt_cs.py"),
+    )
 
-    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
-        future_to_month = {}
-        for month in months:
-            future = executor.submit(
-                evaluate_cs_factor_for_interval,
-                symbols=symbols,
-                expression=expression,
-                input_columns=input_columns,
-                ret_frequency=ret_frequency,
-                frequency=frequency,
-                month=month,
-            )
-            future_to_month[future] = month
+    # 调用并行处理函数
+    result = evaluate_cs_factor_parallel(
+        symbols=symbols,
+        expression=expression,
+        input_columns=input_columns,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        ret_frequency=ret_frequency,
+        parallel=parallel,
+    )
 
-        # 收集结果
-        for future in as_completed(future_to_month):
-            month = future_to_month[future]
-            try:
-                result = future.result()
-                ic_vals = result["ic_values"]
-                long_short_rets = result["long_short_returns"]
-                logger.info(
-                    f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 多空收益: {np.nanmean(long_short_rets)}"
-                )
-                ic_values.append(ic_vals)
-                long_short_returns.append(long_short_rets)
-            except Exception as e:
-                msg = f"Error in calculating metrics for month {month}: {e}"
-                logger.error(f"{msg}")
-                # 继续处理其他月份，而不是直接返回错误
-                continue
+    ic_values = result["ic_values"]
+    long_short_returns = result["long_short_returns"]
     ic_values = pd.concat(ic_values).sort_index()
     long_short_returns = pd.concat(long_short_returns).sort_index()
 
@@ -287,7 +366,8 @@ def evaluate_cs_factor(
     logger.info(
         f"Total time taken for backtest cs factor {expression}: {elapse:.2f} seconds"
     )
-    # INSERT_YOUR_CODE
+
+    # 绘制图表
     import matplotlib.pyplot as plt
 
     # 计算多空收益的累计净值曲线
@@ -300,22 +380,61 @@ def evaluate_cs_factor(
     plt.legend()
     plt.grid(True)
     plt.tight_layout()
-    plt.savefig(f"{config.outputdir}/long_short_pnl_curve.png")
+    plt.savefig(os.path.join(base_output_dir, "long_short_pnl_curve.png"))
+    plt.close()
 
-    # INSERT_YOUR_CODE
     # 画出ic随着时间变化的图，rolling 1个月的平均来平滑
     ic_series = ic_values.sort_index()
-    print(ic_series)
-    ic_rolling = ic_series.rolling(window=1440, min_periods=1440).mean()
+    real_window = int(1440 * 7 / int(frequency.replace("m", "")))
+    ic_rolling = ic_series.rolling(window=real_window, min_periods=real_window).mean()
     plt.figure(figsize=(10, 5))
     plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
     plt.xlabel("Date")
     plt.ylabel("IC Value")
-    plt.title(f"IC Over Time (1M Rolling Mean) for {expression}")
+    plt.title(f"IC Over Time (Rolling Mean) for {expression}")
     plt.legend()
     plt.grid(True)
     plt.tight_layout()
-    plt.savefig(f"{config.outputdir}/ic_rolling_curve.png")
+    plt.savefig(os.path.join(base_output_dir, "ic_rolling_curve.png"))
+    plt.close()
+
+    # 构建返回结果
+    metric = {
+        "ic": ic_mean,
+        "ir": ir,
+        "long_short_mean": long_short_mean,
+        "ic_std": ic_std,
+        "begin_dt": ic_values.index.min().strftime("%Y-%m-%d %H:%M:%S"),
+        "end_dt": ic_values.index.max().strftime("%Y-%m-%d %H:%M:%S"),
+        "args": {
+            "symbols": symbols,
+            "expression": expression,
+            "origin_expression": origin_expression,
+            "reason": reason,
+            "start_month": start_month,
+            "end_month": end_month,
+            "frequency": frequency,
+            "ret_frequency": ret_frequency,
+        },
+    }
+
+    # 序列化并保存结果
+    metric = serialize_for_json(metric, decimals=4)
+
+    # 打印详细指标
+    for key, value in metric.items():
+        if isinstance(value, float):
+            print(f"{key}: {value:.4f}")
+        else:
+            print(f"{key}: {value}")
+
+    # 保存到 JSON 文件
+    with open(
+        os.path.join(base_output_dir, "metrics.json"), "w", encoding="utf-8"
+    ) as f:
+        json.dump(metric, f, indent=4, ensure_ascii=False)
+
+    logger.info(f"Results saved to {base_output_dir}")
 
     return {"ic": ic_mean, "ir": ir, "long_short_mean": long_short_mean}
 
@@ -331,6 +450,7 @@ if __name__ == "__main__":
         frequency=config.frequency,
         ret_frequency=config.ret_frequency,
         force_bt=True,
+        parallel=False,  # 默认使用并行处理
     )
     if "error" in result:
         logger.error(f"测试结果: {result['error']}")

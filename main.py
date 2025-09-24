@@ -1,5 +1,6 @@
 from mcp.server.fastmcp import FastMCP
 from feature_bt_ts import evaluate_timeseries_factor
+from feature_bt_cs import evaluate_cs_factor
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import multiprocessing as mp
 import logging
@@ -12,6 +13,25 @@ mcp = FastMCP("factor_tree_server")
 
 NWS_API_BASE = "https://api.factortree.gov"
 USER_AGENT = "factor_tree-app/1.0"
+
+
+@mcp.tool(
+    name="evaluate_crossection_factor",
+    description="计算单个截面因子指标。\n"
+    "Input：因子表达式(expression)、因子表达式背后的逻辑(reason)\n"
+    "Output:因子的指标信息字典\n"
+    "要求表达式必须满足算子文档要求.\n",
+)
+def evaluate_crossection_factor(expression: str, reason: str) -> dict:
+    return evaluate_cs_factor(
+        expression=expression,
+        reason=reason,
+        ret_frequency=config.ret_frequency,
+        symbols=config.cs_symbols,
+        start_month=config.factor_start_month,
+        end_month=config.factor_end_month,
+        frequency=config.frequency,
+    )
 
 
 # @mcp.tool(
@@ -37,13 +57,13 @@ def evaluate_timeserise_factor(
     )
 
 
-@mcp.tool(
-    name="evaluate_timeserise_factors",
-    description="批量计算时序因子性能,一次回测多个因子。\n"
-    "Input：因子表达式列表(expressions)、因子表达式背后的逻辑列表(reasons)和预测的周期列表(ret_frequencys，单位m)\n"
-    "Output:evaluate_metricts的指标列表\n"
-    "要求表达式必须满足算子文档要求.\n",
-)
+# @mcp.tool(
+#     name="evaluate_timeserise_factors",
+#     description="批量计算时序因子性能,一次回测多个因子。\n"
+#     "Input：因子表达式列表(expressions)、因子表达式背后的逻辑列表(reasons)和预测的周期列表(ret_frequencys，单位m)\n"
+#     "Output:evaluate_metricts的指标列表\n"
+#     "要求表达式必须满足算子文档要求.\n",
+# )
 def evaluate_timeserise_factors(
     expressions: list[str], reasons: list[str], ret_frequencies: list[str]
 ) -> list[dict]:

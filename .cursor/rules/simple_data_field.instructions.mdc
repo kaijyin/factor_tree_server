@@ -1,0 +1,186 @@
+---
+alwaysApply: true
+---
+# 基础数据字段文档
+
+提示：以下是基础价量数据字段的分类和定义，你需要根据这些基础字段，再通过算子组合，生成因子表达式。
+举例：
+`ts_mean(@close, 30)` 计算过去 30 分钟 `close` 的均值。
+`ts_mean(@large_amt_imb,20)` 计算过去20分钟大单中买卖金额的不平衡度的均值。
+
+## 基础价量数据 (Base OHLCV & Counts)
+
+### 价格指标
+- **open**: 期间首笔交易价格
+- **high**: 期间最高交易价格
+- **low**: 期间最低交易价格
+- **close**: 期间末笔交易价格
+
+### 成交量额指标
+- **volume**: 期间总成交量
+- **amount**: 期间总成交额
+- **count**: 期间总交易笔数
+
+### 买卖分解指标
+- **buy_cnt**: 期间主动买入笔数 (is_buyer_maker=False)
+- **sell_cnt**: 期间主动卖出笔数 (is_buyer_maker=True)
+- **buy_vol**: 期间主动买入成交量
+- **sell_vol**: 期间主动卖出成交量
+- **buy_amt**: 期间主动买入成交额
+- **sell_amt**: 期间主动卖出成交额
+
+## 价格统计指标 (Price Statistics)
+
+### 加权平均价
+- **vwap**: 成交量加权平均价格 = amount / volume
+  - 反映期间真实平均交易价格
+
+## 相关性指标 (Correlations)
+
+- **pv_corr**: 价格与成交量相关系数
+  - 正相关：量价齐升/齐跌，负相关：价涨量缩
+- **p_acorr**: 价格与时间序列相关系数
+  - 正相关：上涨趋势，负相关：下跌趋势，接近0：震荡
+
+## 订单流指标 (Order Flow)
+
+### 不平衡度 (Imbalance)
+- **amt_imb**: 成交额不平衡度 = (买额-卖额)/(买额+卖额)
+- **cnt_imb**: 交易笔数不平衡度 = (买笔-卖笔)/(买笔+卖笔)
+  - 范围[-1,1]，正值表示买方占优，负值表示卖方占优
+
+### 收益率指标
+- **ret_oc**: 期间收益率 = close/open - 1
+  - 期间价格变动百分比
+- **ret_rv**: 已实现波动率 = sqrt(sum(ret²))
+  - 基于逐笔价格变动的波动率测量
+
+
+## 分桶指标 (Size Bucket Features)
+
+分桶依据：以 amount 的分位数阈值 [0.10, 0.30, 0.80, 0.95] 构造边界 [-inf, q10, q30, q80, q95, inf]，标签默认为：
+tiny, small, mid, large, huge。以下每个 b 表示其中一个桶。
+举例：{b}_cnt　实际存储字段名为 tiny_cnt,small_cnt,mid_cnt,large_cnt,huge_cnt．
+
+### 各桶基础指标 (每个桶b都有以下字段)
+- **{b}_cnt**: 该桶交易笔数
+- **{b}_vol**: 该桶成交量
+- **{b}_amt**: 该桶成交额
+- **{b}_buy_cnt**: 该桶主动买入笔数
+- **{b}_sell_cnt**: 该桶主动卖出笔数
+- **{b}_buy_vol**: 该桶主动买入成交量
+- **{b}_sell_vol**: 该桶主动卖出成交量
+- **{b}_buy_amt**: 该桶主动买入成交额
+- **{b}_sell_amt**: 该桶主动卖出成交额
+
+## 变化字段
+以下字段是由上方基础字段提取出来，包含有效信息的字段，可以直接使用
+
+"@vwap": "@amount/@volume",
+"@ret_oc": "(@close/@open-1)",
+"@trend_strength": "abs(@close-@open)/(@high-@low)",
+"@vwap_pos_5": "(@close/ts_mean(@vwap,5)-1)",
+"@vwap_pos_10": "(@close/ts_mean(@vwap,10)-1)",
+"@vwap_pos_30": "(@close/ts_mean(@vwap,30)-1)",
+"@vwap_pos_60": "(@close/ts_mean(@vwap,60)-1)",
+"@vwap_pos_120": "(@close/ts_mean(@vwap,120)-1)",
+"@vwap_pos_240": "(@close/ts_mean(@vwap,240)-1)",
+"@price_ret_5": "ts_ret(@close,5)",
+"@price_ret_10": "ts_ret(@close,10)",
+"@price_ret_30": "ts_ret(@close,30)",
+"@price_ret_60": "ts_ret(@close,60)",
+"@price_ret_120": "ts_ret(@close,120)",
+"@price_ret_240": "ts_ret(@close,240)",
+"@price_ret_1440": "ts_ret(@close,1440)",
+"@price_mom_5": "(@close/ts_mean(@close,5) -1)",
+"@price_mom_10": "(@close/ts_mean(@close,10) -1)",
+"@price_mom_30": "(@close/ts_mean(@close,30) -1)",
+"@price_mom_60": "(@close/ts_mean(@close,60) -1)",
+"@price_mom_120": "(@close/ts_mean(@close,120) -1)",
+"@price_mom_240": "(@close/ts_mean(@close,240) -1)",
+"@maxp_5": "(@close/ts_max(@high,5))",
+"@maxp_10": "(@close/ts_max(@high,10))",
+"@maxp_30": "(@close/ts_max(@high,30))",
+"@maxp_60": "(@close/ts_max(@high,60))",
+"@maxp_120": "(@close/ts_max(@high,120))",
+"@maxp_240": "(@close/ts_max(@high,240))",
+"@maxp_1440": "(@close/ts_max(@high,1440))",
+"@minp_5": "(ts_min(@low,5)/@close)",
+"@minp_10": "(ts_min(@low,10)/@close)",
+"@minp_30": "(ts_min(@low,30)/@close)",
+"@minp_60": "(ts_min(@low,60)/@close)",
+"@minp_120": "(ts_min(@low,120)/@close)",
+"@minp_240": "(ts_min(@low,240)/@close)",
+"@minp_1440": "(ts_min(@low,1440)/@close)",
+"@highlow_5": "((@close-ts_min(@low,5))/(ts_max(@high,5)-ts_min(@low,5))-0.5)",
+"@highlow_10": "((@close-ts_min(@low,10))/(ts_max(@high,10)-ts_min(@low,10))-0.5)",
+"@highlow_30": "((@close-ts_min(@low,30))/(ts_max(@high,30)-ts_min(@low,30))-0.5)",
+"@highlow_60": "((@close-ts_min(@low,60))/(ts_max(@high,60)-ts_min(@low,60))-0.5)",
+"@highlow_120": "((@close-ts_min(@low,120))/(ts_max(@high,120)-ts_min(@low,120))-0.5)",
+"@highlow_240": "((@close-ts_min(@low,240))/(ts_max(@high,240)-ts_min(@low,240))-0.5)",
+"@highlow_1440": "((@close-ts_min(@low,1440))/(ts_max(@high,1440)-ts_min(@low,1440))-0.5)",
+"@cnt_imb": "imbalance(@buy_cnt,@sell_cnt)",
+"@amt_imb": "imbalance(@buy_amt,@sell_amt)",
+"@huge_amt_imb": "imbalance(@huge_buy_amt,@huge_sell_amt)",
+"@huge_amt_rt": "(@huge_amt/@amount)",
+"@small_cnt_imb": "imbalance(@small_buy_cnt,@small_sell_cnt)",
+"@large_cnt_imb": "imbalance(@large_buy_cnt,@large_sell_cnt)",
+"@cnt_imb_5": "imbalance(ts_sum(@buy_cnt,5),ts_sum(@sell_cnt,5))",
+"@cnt_imb_10": "imbalance(ts_sum(@buy_cnt,10),ts_sum(@sell_cnt,10))",
+"@cnt_imb_30": "imbalance(ts_sum(@buy_cnt,30),ts_sum(@sell_cnt,30))",
+"@cnt_imb_60": "imbalance(ts_sum(@buy_cnt,60),ts_sum(@sell_cnt,60))",
+"@cnt_imb_120": "imbalance(ts_sum(@buy_cnt,120),ts_sum(@sell_cnt,120))",
+"@amt_imb_5": "imbalance(ts_sum(@buy_amt,5),ts_sum(@sell_amt,5))",
+"@amt_imb_10": "imbalance(ts_sum(@buy_amt,10),ts_sum(@sell_amt,10))",
+"@amt_imb_30": "imbalance(ts_sum(@buy_amt,30),ts_sum(@sell_amt,30))",
+"@amt_imb_60": "imbalance(ts_sum(@buy_amt,60),ts_sum(@sell_amt,60))",
+"@amt_imb_120": "imbalance(ts_sum(@buy_amt,120),ts_sum(@sell_amt,120))",
+"@huge_amt_imb_5": "imbalance(ts_sum(@huge_buy_amt,5),ts_sum(@huge_sell_amt,5))",
+"@huge_amt_imb_10": "imbalance(ts_sum(@huge_buy_amt,10),ts_sum(@huge_sell_amt,10))",
+"@huge_amt_imb_30": "imbalance(ts_sum(@huge_buy_amt,30),ts_sum(@huge_sell_amt,30))",
+"@huge_amt_imb_60": "imbalance(ts_sum(@huge_buy_amt,60),ts_sum(@huge_sell_amt,60))",
+"@huge_amt_imb_120": "imbalance(ts_sum(@huge_buy_amt,120),ts_sum(@huge_sell_amt,120))",
+"@huge_amt_rt_5": "(ts_sum(@huge_amt,5)/ts_sum(@amount,5))",
+"@huge_amt_rt_10": "(ts_sum(@huge_amt,10)/ts_sum(@amount,10))",
+"@huge_amt_rt_30": "(ts_sum(@huge_amt,30)/ts_sum(@amount,30))",
+"@huge_amt_rt_60": "(ts_sum(@huge_amt,60)/ts_sum(@amount,60))",
+"@huge_amt_rt_mom_05": "(@huge_amt_rt/@ts_mean(@huge_amt_rt,5)-1)",
+"@huge_amt_rt_mom_10": "(@huge_amt_rt_5/@ts_mean(@huge_amt_rt,10)-1)",
+"@huge_amt_rt_mom_30": "(@huge_amt_rt_10/@ts_mean(@huge_amt_rt,30)-1)",
+"@huge_amt_rt_mom_60": "(@huge_amt_rt_30/@ts_mean(@huge_amt_rt,60)-1)",
+"@large_cnt_rt_5": "ts_sum(@large_cnt+@huge_cnt,5)/ts_sum(@count,5)",
+"@large_cnt_rt_10": "ts_sum(@large_cnt+@huge_cnt,10)/ts_sum(@count,10)",
+"@large_cnt_rt_30": "ts_sum(@large_cnt+@huge_cnt,30)/ts_sum(@count,30)",
+"@large_cnt_rt_60": "ts_sum(@large_cnt+@huge_cnt,60)/ts_sum(@count,60)",
+"@large_cnt_rt_120": "ts_sum(@large_cnt+@huge_cnt,120)/ts_sum(@count,120)",
+"@large_cnt_rt_mom_5": "(@large_cnt_rt/@large_cnt_rt_5 -1)",
+"@large_cnt_rt_mom_10": "(@large_cnt_rt_5/@large_cnt_rt_10 -1)",
+"@large_cnt_rt_mom_30": "(@large_cnt_rt_10/@large_cnt_rt_30 -1)",
+"@large_cnt_rt_mom_60": "(@large_cnt_rt_30/@large_cnt_rt_60 -1)",
+"@large_small_cnt_imbb_5": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),5)",
+"@large_small_cnt_imbb_10": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),10)",
+"@large_small_cnt_imbb_30": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),30)",
+"@large_small_cnt_imbb_60": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),60)",
+"@large_small_cnt_imbb_120": "ts_mean(imbalance(@large_cnt_imb,@small_cnt_imb),120)",
+"@large_small_vol_imbb_5": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),5)",
+"@large_small_vol_imbb_10": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),10)",
+"@large_small_vol_imbb_30": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),30)",
+"@large_small_vol_imbb_60": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),60)",
+"@large_small_vol_imbb_120": "ts_mean(imbalance(@large_vol_imb,@small_vol_imb),120)",
+"@amt_cnt_imbb_5": "ts_mean(imbalance(@amt_imb,@cnt_imb),5)",
+"@amt_cnt_imbb_10": "ts_mean(imbalance(@amt_imb,@cnt_imb),10)",
+"@amt_cnt_imbb_30": "ts_mean(imbalance(@amt_imb,@cnt_imb),30)",
+"@amt_cnt_imbb_60": "ts_mean(imbalance(@amt_imb,@cnt_imb),60)",
+"@amt_cnt_imbb_120": "ts_mean(imbalance(@amt_imb,@cnt_imb),120)",
+"@ret_rv_5": "ts_mean(@ret_rv,5)",
+"@ret_rv_10": "ts_mean(@ret_rv,10)",
+"@ret_rv_30": "ts_mean(@ret_rv,30)",
+"@ret_rv_60": "ts_mean(@ret_rv,60)",
+"@ret_rv_120": "ts_mean(@ret_rv,120)",
+"@ret_rv_mom_5": "(@ret_rv/ts_mean(@ret_rv,5)-1)",
+"@ret_rv_mom_10": "(@ret_rv/ts_mean(@ret_rv,10)-1)",
+"@ret_rv_mom_30": "(@ret_rv/ts_mean(@ret_rv,30)-1)",
+"@ret_rv_mom_60": "(@ret_rv/ts_mean(@ret_rv,60)-1)",
+"@ret_rv_mom_120": "(@ret_rv/ts_mean(@ret_rv,120)-1)",
+"@vol_mean": "(@volume/@count)",
+"@vol_cv": "(@vol_std/@vol_mean)",
