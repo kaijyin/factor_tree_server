@@ -2,8 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 MCTS自动因子挖掘程序
-使用蒙特卡洛树搜索自动生成和优化CTA因子表达式
-评价指标：sharpe_ratio
+使用蒙特卡洛树搜索自动生成和优化因子表达式
 """
 
 from __future__ import annotations
@@ -14,16 +13,15 @@ import time
 import json
 import logging
 from dataclasses import dataclass
-import pandas as pd
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from multiprocessing import cpu_count
 
 # 配置日志
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 )
-from feature_bt_ts import evaluate_timeseries_factor, FIELD_MAP
-from util.helper import parse_expression
+from feature_bt_ts import evaluate_timeseries_factor
+from feature_bt_cs import evaluate_cs_factor
+from util.factor_helper import parse_expression, FIELD_MAP
 import config
 
 
@@ -35,9 +33,9 @@ class FactorNode:
     """因子表达式节点"""
 
     expression: str  # 因子表达式字符串
-    sharpe_ratio: float | None = None  # 该节点对应因子的夏普比率
+    eval_metric: float | None = None  # 该节点对应因子的评估指标
     visits: int = 0  # 该节点被访问的次数
-    total_reward: float = 0.0  # 该节点累计获得的奖励（如夏普比率之和）
+    total_reward: float = 0.0  # 该节点累计获得的奖励（如评估指标之和）
     children: list["FactorNode"] | None = None  # 子节点列表
     parent: "FactorNode" | None = None  # 父节点引用
 
@@ -335,10 +333,12 @@ class FactorEvaluator:
         self.evaluation_cache = {}
         self.use_real_evaluation = use_real_evaluation
 
-    def evaluate_factor(self, expression: str, ret_frequency: str = "30m") -> float:
-        """评估因子表达式，返回sharpe_ratio"""
+    def evaluate_factor(
+        self, expression: str, ret_frequency: str = config.ret_frequency
+    ) -> float:
+        """评估因子表达式，返回eval_metric"""
         logger.info(f"评估因子: {expression}")
-        cache_key = f"{expression}_{ret_frequency}"
+        cache_key = f"{expression}"
 
         if cache_key in self.evaluation_cache:
             return self.evaluation_cache[cache_key]
@@ -351,49 +351,52 @@ class FactorEvaluator:
         try:
 
             if self.use_real_evaluation:
-                sharpe_ratio = self._real_evaluate(origin_expression, ret_frequency)
+                eval_metric = self._real_evaluate(origin_expression, ret_frequency)
             else:
-                sharpe_ratio = self._mock_evaluate(origin_expression)
+                eval_metric = self._mock_evaluate(origin_expression)
 
-            abs_sharpe_ratio = abs(sharpe_ratio)
+            abs_eval_metric = abs(eval_metric)
 
-            self.evaluation_cache[cache_key] = abs_sharpe_ratio
+            self.evaluation_cache[cache_key] = abs_eval_metric
             logger.info(
-                f"因子评估结果 - 表达式: {expression}, Sharpe: {sharpe_ratio:.4f}"
+                f"因子评估结果 - 表达式: {expression}, eval_metric: {eval_metric:.4f}"
             )
 
-            return abs_sharpe_ratio
+            return abs_eval_metric
 
         except Exception as e:
             logger.error(f"评估因子失败: {expression}, 错误: {str(e)}")
             return 0.0  # 给予惩罚分数
 
-    def _real_evaluate(self, expression: str, ret_frequency: str) -> float:
-        """真实因子评估（集成MCP工具）"""
+    def _real_evaluate(
+        self, expression: str, ret_frequency: str = config.ret_frequency
+    ) -> float:
+        """真实因子评估"""
         try:
             logger.info(f"开始真实评估因子: {expression}")
 
-            result = evaluate_timeseries_factor(
-                symbols=config.symbols,
+            result = evaluate_cs_factor(
+                symbols=config.cs_symbols,
                 expression=expression,
                 reason=f"MCTS",
                 start_month=config.factor_start_month,
                 end_month=config.factor_end_month,
                 frequency=config.frequency,
-                reb_frequency=config.reb_frequency,
+                # reb_frequency=config.reb_frequency,
                 ret_frequency=ret_frequency,
                 parallel=False,
             )
-            sharpe_ratio = result.get("Sharpe Ratio", 0.0)
+            # sharpe_ratio = result.get("Sharpe Ratio", 0.0)
+            metric = result.get("ic", 0.0)
 
-            return float(sharpe_ratio)
+            return float(metric)
 
         except Exception as e:
             logger.error(f"真实评估失败: {str(e)}")
             return 0.0
 
     def _mock_evaluate(self, expression: str) -> float:
-        """模拟评估函数（用于快速测试和算法开发）
+        """模拟评估函数
 
         这个函数基于一些启发式规则来估计因子的可能表现，
         主要用于快速迭代和算法调试，不能替代真实回测。
@@ -495,11 +498,9 @@ class MCTSFactorMiner:
 
         self.root = FactorNode(expression=initial_expression)
         if seed_info is not None:
-            self.root.sharpe_ratio = seed_info["sharpe_ratio"]
+            self.root.eval_metric = seed_info["eval_metric"]
         else:
-            self.root.sharpe_ratio = self.evaluator.evaluate_factor(
-                self.root.expression
-            )
+            self.root.eval_metric = self.evaluator.evaluate_factor(self.root.expression)
 
         start_time = time.time()
 
@@ -553,26 +554,26 @@ class MCTSFactorMiner:
 
     def _simulate(self, node: FactorNode) -> float:
         """模拟阶段：评估节点"""
-        if node.sharpe_ratio is None:
+        if node.eval_metric is None:
             ret_frequency_weight = {
                 "5m": 1,
                 "10m": 2,
                 "20m": 2,
                 "30m": 4,
             }
-            ret_frequency = random.choices(
-                list(ret_frequency_weight.keys()),
-                weights=list(ret_frequency_weight.values()),
-                k=1,
-            )[0]
-            logger.info(f"ret_frequency: {ret_frequency}")
-            node.sharpe_ratio = self.evaluator.evaluate_factor(
+            # ret_frequency = random.choices(
+            #     list(ret_frequency_weight.keys()),
+            #     weights=list(ret_frequency_weight.values()),
+            #     k=1,
+            # )[0]
+            ret_frequency = config.ret_frequency
+            node.eval_metric = self.evaluator.evaluate_factor(
                 node.expression, ret_frequency
             )
 
-        # 将sharpe_ratio转换为奖励信号
+        # 将eval_metric转换为奖励信号
         # 使用sigmoid函数将sharpe映射到[0,1]区间
-        reward = 1 / (1 + math.exp(-node.sharpe_ratio))
+        reward = 1 / (1 + math.exp(-node.eval_metric))
 
         return reward
 
@@ -588,14 +589,14 @@ class MCTSFactorMiner:
         complexity = node.expression.count("(") + node.expression.count("ts_")
         return complexity > 8
 
-    def _update_best_factors(self, node: FactorNode) -> None:
+    def _update_best_factors(
+        self, node: FactorNode, qualified_eval_metric: float = 0.01
+    ) -> None:
         """更新最佳因子列表"""
-        if (
-            node.sharpe_ratio is not None and node.sharpe_ratio > 1.0
-        ):  # sharpe > 1.0的因子
+        if node.eval_metric is not None and node.eval_metric > qualified_eval_metric:
             factor_info = {
                 "expression": node.expression,
-                "sharpe_ratio": node.sharpe_ratio,
+                "eval_metric": node.eval_metric,
                 "visits": node.visits,
                 "avg_reward": node.total_reward / max(node.visits, 1),
             }
@@ -605,7 +606,7 @@ class MCTSFactorMiner:
                 self.best_factors.append(factor_info)
 
                 # 保持最佳因子列表大小
-                self.best_factors.sort(key=lambda x: x["sharpe_ratio"], reverse=True)
+                self.best_factors.sort(key=lambda x: x["eval_metric"], reverse=True)
                 if len(self.best_factors) > 20:
                     self.best_factors = self.best_factors[:20]
 
@@ -615,23 +616,22 @@ class MCTSFactorMiner:
         all_factors = []
         self._collect_factors(self.root, all_factors)
 
-        # 按sharpe_ratio排序
         all_factors.sort(
-            key=lambda x: x.get("sharpe_ratio", -float("inf")), reverse=True
+            key=lambda x: x.get("eval_metric", -float("inf")), reverse=True
         )
 
         logger.info(f"总共评估了 {len(all_factors)} 个因子")
-        logger.info(f"发现 {len(self.best_factors)} 个优质因子 (sharpe > 1.0)")
+        logger.info(f"发现 {len(self.best_factors)} 个优质因子")
 
         return all_factors[:50]  # 返回前50个因子
 
     def _collect_factors(self, node: FactorNode, factors: list[dict]) -> None:
         """递归收集所有因子"""
-        if node.sharpe_ratio is not None:
+        if node.eval_metric is not None:
             factors.append(
                 {
                     "expression": node.expression,
-                    "sharpe_ratio": node.sharpe_ratio,
+                    "eval_metric": node.eval_metric,
                     "visits": node.visits,
                     "avg_reward": node.total_reward / max(node.visits, 1),
                 }
@@ -777,12 +777,12 @@ def run_mcts_example():
     for result in all_results:
         expr = result["expression"]
         if expr not in unique_results or result.get(
-            "sharpe_ratio", -float("inf")
-        ) > unique_results[expr].get("sharpe_ratio", -float("inf")):
+            "eval_metric", -float("inf")
+        ) > unique_results[expr].get("eval_metric", -float("inf")):
             unique_results[expr] = result
 
     final_results = list(unique_results.values())
-    final_results.sort(key=lambda x: x.get("sharpe_ratio", -float("inf")), reverse=True)
+    final_results.sort(key=lambda x: x.get("eval_metric", -float("inf")), reverse=True)
 
     # 统计种子贡献分布
     seed_contribution = {}
@@ -823,15 +823,19 @@ def run_mcts_example():
         seed_contribution.items(), key=lambda x: len(x[1]), reverse=True
     ):
         count = len(contributions)
-        best_sharpe = max(c.get("sharpe_ratio", -float("inf")) for c in contributions)
+        best_eval_metric = max(
+            c.get("eval_metric", -float("inf")) for c in contributions
+        )
         # 截取种子表达式显示（避免过长）
         display_seed = seed_expr[:50] + "..." if len(seed_expr) > 50 else seed_expr
-        logger.info(f"  {display_seed}: {count} 个因子, 最佳Sharpe={best_sharpe:.4f}")
+        logger.info(
+            f"  {display_seed}: {count} 个因子, 最佳eval_metric={best_eval_metric:.4f}"
+        )
 
     if len(final_results) > 0:
-        best_sharpe = final_results[0].get("sharpe_ratio", "N/A")
+        best_eval_metric = final_results[0].get("eval_metric", "N/A")
         best_seed = final_results[0].get("seed_expression", "Unknown")
-        logger.info(f"\n最佳因子Sharpe: {best_sharpe}")
+        logger.info(f"\n最佳因子eval_metric: {best_eval_metric}")
         logger.info(
             f"最佳因子来源种子: {best_seed[:50]}{'...' if len(best_seed) > 50 else ''}"
         )

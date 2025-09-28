@@ -11,25 +11,7 @@ class PortfolioMetrics:
     def __init__(self, sig: pd.DataFrame, pnl: pd.DataFrame):
         self.sig = sig
 
-        # 智能检查数据频率，如果已经是日频就不resample
-        if len(pnl) < 2:
-            # 数据点太少，直接使用
-            self.pnl = pnl.iloc[:, 0] if isinstance(pnl, pd.DataFrame) else pnl
-        else:
-            # 计算时间间隔
-            time_diffs = pnl.index.to_series().diff().dropna()
-            if len(time_diffs) > 0:
-                median_diff = time_diffs.median()
-
-                # 如果已经是日频或更低频率，直接使用原数据
-                if median_diff >= pd.Timedelta(days=1):
-                    self.pnl = pnl.iloc[:, 0] if isinstance(pnl, pd.DataFrame) else pnl
-                else:
-                    # resample到日频，取每日的总和
-                    self.pnl = pnl.resample("1d").sum()[0]
-            else:
-                # 如果无法计算时间差，按原逻辑处理
-                self.pnl = pnl.resample("1d").sum()[0]
+        self.pnl = pnl.resample("1d").sum().iloc[:, 0]
 
         self.metrics = {}
         self.start_from_non_zero_sig()

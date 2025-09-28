@@ -6,6 +6,8 @@ import os
 import json
 import shutil
 import random
+import re
+import datetime as dt
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import factor_tree_py as ft
@@ -17,6 +19,136 @@ from util.math import calculate_seg_return
 import config
 
 logger = logging.getLogger(__name__)
+
+
+def save_factors(
+    high_value_file: str = None, all_file: str = None, clean_file: bool = False
+):
+    """
+    读取所有保存的因子回测结果，筛选出优秀的因子并保存到CSV文件
+    """
+    # 获取feature_bt_cs目录
+    feature_bt_cs_dir = os.path.join(config.outputdir, "feature_bt_cs")
+
+    if not os.path.exists(feature_bt_cs_dir):
+        logger.warning(f"Directory {feature_bt_cs_dir} does not exist")
+        return
+
+    all_factors = []
+    high_value_factors = []
+
+    def filter_func(factor_data: dict) -> bool:
+        try:
+            ic = factor_data.get("ic", 0)
+            long_short_mean = factor_data.get("long_short_mean", 0)
+            # return abs(ic) > 0.01 and abs(long_short_mean) > 0.001
+            # 方向相反的因子不要
+            if ic * long_short_mean < 0:
+                return False
+            # ic计算不合理的因子不要
+            if ic == 0:
+                return False
+            return abs(long_short_mean) > 0.001
+        except Exception as e:
+            logger.error(f"Error in filter_func: {e}")
+            return False
+
+    # 遍历所有数字命名的文件夹
+    for folder_name in os.listdir(feature_bt_cs_dir):
+        folder_path = os.path.join(feature_bt_cs_dir, folder_name)
+        # 检查是否为目录且文件夹名全为数字
+        if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
+            json_file = os.path.join(folder_path, "metrics.json")
+            if os.path.exists(json_file):
+                # 读取JSON文件
+                with open(json_file, "r", encoding="utf-8") as f:
+                    factor_data = json.load(f)
+
+                # 创建一行数据
+                row_data = {}
+
+                # 复制所有基础指标
+                for key, value in factor_data.items():
+                    if key != "args":
+                        key = key.replace(" ", "_").lower().strip()
+                        row_data[key] = value
+
+                # 提取args中的特定字段
+                if "args" in factor_data:
+                    args = factor_data["args"]
+                    row_data["expression"] = args.get("expression", "")
+                    row_data["origin_expression"] = args.get("origin_expression", "")
+                    row_data["reason"] = args.get("reason", "")
+                    row_data["frequency"] = args.get("frequency", "")
+                    row_data["ret_frequency"] = args.get("ret_frequency", "")
+                    row_data["symbols"] = str(args.get("symbols", []))  # 转为字符串
+
+                row_data["save_time"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                if filter_func(row_data):
+                    high_value_factors.append(row_data)
+                else:
+                    all_factors.append(row_data)
+
+    # 转换为DataFrame并保存
+    df = pd.DataFrame(all_factors)
+    df_high_value = pd.DataFrame(high_value_factors)
+    if high_value_file and os.path.exists(high_value_file):
+        existing_df = pd.read_csv(high_value_file)
+        df_high_value = pd.concat([existing_df, df_high_value], ignore_index=True)
+    if all_file and os.path.exists(all_file):
+        existing_df = pd.read_csv(all_file)
+        df = pd.concat([existing_df, df], ignore_index=True)
+
+    # 按照expression去重，保留save_time最新的一条记录
+    df = df.sort_values("save_time", ascending=False).drop_duplicates(
+        subset=["expression"], keep="first"
+    )
+    df_high_value = df_high_value.sort_values(
+        "save_time", ascending=False
+    ).drop_duplicates(subset=["expression"], keep="first")
+    # 按IC绝对值降序排序
+    # df["abs_ic"] = df["ic"].abs()
+    # df = df.sort_values("abs_ic", ascending=False)
+    # df = df.drop("abs_ic", axis=1)
+
+    # df_high_value["abs_ic"] = df_high_value["ic"].abs()
+    # df_high_value = df_high_value.sort_values("abs_ic", ascending=False)
+    # df_high_value = df_high_value.drop("abs_ic", axis=1)
+    df["abs_return"] = df["long_short_mean"].abs()
+    df = df.sort_values("abs_return", ascending=False)
+    df = df.drop("abs_return", axis=1)
+
+    df_high_value["abs_return"] = df_high_value["long_short_mean"].abs()
+    df_high_value = df_high_value.sort_values("abs_return", ascending=False)
+    df_high_value = df_high_value.drop("abs_return", axis=1)
+    columns = [
+        "ic",
+        "ir",
+        "long_short_mean",
+        "ic_std",
+        "ret_frequency",
+        "frequency",
+        "expression",
+        "reason",
+        "origin_expression",
+        "symbols",
+        "begin_dt",
+        "end_dt",
+        "save_time",
+    ]
+    df_high_value.to_csv(
+        high_value_file, columns=columns, index=False, encoding="utf-8"
+    )
+    df.to_csv(all_file, columns=columns, index=False, encoding="utf-8")
+    logger.info(
+        f"Successfully saved {len(df_high_value)} qualified factors to {high_value_file} and {len(df)} qualified factors to {all_file}"
+    )
+    if clean_file:
+        for folder_name in os.listdir(feature_bt_cs_dir):
+            folder_path = os.path.join(feature_bt_cs_dir, folder_name)
+            if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
+                shutil.rmtree(folder_path)
+                logger.info(f"Deleted folder {folder_path}")
 
 
 # def evaluate_cs_factor_for_interval(
@@ -155,7 +287,7 @@ def evaluate_cs_factor_for_interval(
     for t in range(factor_matrix.shape[0]):
         factor_row = factor_matrix[t]
         return_row = return_matrix[t]
-        if np.nanstd(return_row) == 0.0:
+        if np.nanstd(return_row) == 0.0 or np.nanstd(factor_row) == 0.0:
             ic = np.nan
         else:
             import scipy
@@ -368,35 +500,35 @@ def evaluate_cs_factor(
     )
 
     # 绘制图表
-    import matplotlib.pyplot as plt
+    # import matplotlib.pyplot as plt
 
-    # 计算多空收益的累计净值曲线
-    pnl = long_short_returns.cumsum()
-    plt.figure(figsize=(10, 5))
-    plt.plot(pnl.index, pnl.values, label="Long-Short PnL")
-    plt.xlabel("Date")
-    plt.ylabel("Cumulative Return")
-    plt.title(f"Long-Short PnL Curve for {expression}")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.savefig(os.path.join(base_output_dir, "long_short_pnl_curve.png"))
-    plt.close()
+    # # 计算多空收益的累计净值曲线
+    # pnl = long_short_returns.cumsum()
+    # plt.figure(figsize=(10, 5))
+    # plt.plot(pnl.index, pnl.values, label="Long-Short PnL")
+    # plt.xlabel("Date")
+    # plt.ylabel("Cumulative Return")
+    # plt.title(f"Long-Short PnL Curve for {expression}")
+    # plt.legend()
+    # plt.grid(True)
+    # plt.tight_layout()
+    # plt.savefig(os.path.join(base_output_dir, "long_short_pnl_curve.png"))
+    # plt.close()
 
-    # 画出ic随着时间变化的图，rolling 1个月的平均来平滑
-    ic_series = ic_values.sort_index()
-    real_window = int(1440 * 7 / int(frequency.replace("m", "")))
-    ic_rolling = ic_series.rolling(window=real_window, min_periods=real_window).mean()
-    plt.figure(figsize=(10, 5))
-    plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
-    plt.xlabel("Date")
-    plt.ylabel("IC Value")
-    plt.title(f"IC Over Time (Rolling Mean) for {expression}")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.savefig(os.path.join(base_output_dir, "ic_rolling_curve.png"))
-    plt.close()
+    # # 画出ic随着时间变化的图，rolling 1个月的平均来平滑
+    # ic_series = ic_values.sort_index()
+    # real_window = int(1440 * 7 / int(frequency.replace("m", "")))
+    # ic_rolling = ic_series.rolling(window=real_window, min_periods=real_window).mean()
+    # plt.figure(figsize=(10, 5))
+    # plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
+    # plt.xlabel("Date")
+    # plt.ylabel("IC Value")
+    # plt.title(f"IC Over Time (Rolling Mean) for {expression}")
+    # plt.legend()
+    # plt.grid(True)
+    # plt.tight_layout()
+    # plt.savefig(os.path.join(base_output_dir, "ic_rolling_curve.png"))
+    # plt.close()
 
     # 构建返回结果
     metric = {
@@ -441,18 +573,24 @@ def evaluate_cs_factor(
 
 if __name__ == "__main__":
 
-    result = evaluate_cs_factor(
-        symbols=config.cs_symbols,
-        expression=config.expression,
-        reason=config.reason,
-        start_month=config.start_month,
-        end_month=config.end_month,
-        frequency=config.frequency,
-        ret_frequency=config.ret_frequency,
-        force_bt=True,
-        parallel=False,  # 默认使用并行处理
+    save_factors(
+        high_value_file=config.saved_factors_cs,
+        all_file=config.all_factors_cs,
+        clean_file=False,
     )
-    if "error" in result:
-        logger.error(f"测试结果: {result['error']}")
-        exit(1)
-    logger.info(f"测试结果: {result}")
+
+    # result = evaluate_cs_factor(
+    #     symbols=config.cs_symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     start_month=config.factor_start_month,
+    #     end_month=config.factor_end_month,
+    #     frequency=config.frequency,
+    #     ret_frequency=config.ret_frequency,
+    #     force_bt=True,
+    #     parallel=False,  # 默认使用并行处理
+    # )
+    # if "error" in result:
+    #     logger.error(f"测试结果: {result['error']}")
+    #     exit(1)
+    # logger.info(f"测试结果: {result}")

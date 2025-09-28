@@ -12,7 +12,6 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import factor_tree_py as ft
 
 
-
 from util.evaluate import (
     draw_curve,
     draw_seg_curve,
@@ -309,6 +308,13 @@ def evaluate_symbol_metrics(
     # sig_df = clip_extreme_signals(
     #     signals=sig_df, window=norm_window, upper=0.999, lower=0.001
     # )
+    #  只保留头部信号确实可以使bps_return提高
+    # sig_df = filter_top_bottom_signals(
+    #     signal_series=sig_df,
+    #     window=norm_window,
+    #     top_ratio=0.1,
+    #     bottom_ratio=0.1,
+    # )
     ret_step = int(
         pd.Timedelta(ret_frequency).total_seconds()
         / pd.Timedelta(frequency).total_seconds()
@@ -316,12 +322,7 @@ def evaluate_symbol_metrics(
     logger.info(f"sig_df: {sig_df.describe()}")
     # 如果不加平滑，就相当于预测1m
     sig_df = sig_df.ewm(span=ret_step, adjust=False).mean().fillna(0)
-    # sig_df = filter_top_bottom_signals(
-    #     signal_series=sig_df,
-    #     window=norm_window,
-    #     top_ratio=0.1,
-    #     bottom_ratio=0.1,
-    # )
+
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
     # if reb_frequency != frequency:
@@ -444,8 +445,6 @@ def evaluate_factor_symbols(
     return {"signals": signals, "closes": closes}
 
 
-
-
 def evaluate_timeseries_factor(
     symbols: list[str],
     expression: str,
@@ -482,8 +481,6 @@ def evaluate_timeseries_factor(
     origin_expression = expression
 
     ret_msg = ""
-    expression = replace_expression(expression)
-    logger.info(f"replace_expression: {expression}")
     parse_result = parse_expression(expression)
     expression = parse_result["parse_expression"]
     if expression == "":
@@ -590,20 +587,20 @@ if __name__ == "__main__":
     # re_evaluate_saved_factors()
     # remove_non_stable_factors()
 
-    save_factors(
-        high_value_file=config.saved_factors,
-        all_file=config.all_factors,
-        clean_file=True,
-    )
-
-    # evaluate_timeseries_factor(
-    #     symbols=config.symbols,
-    #     expression=config.expression,
-    #     reason=config.reason,
-    #     reb_frequency=config.reb_frequency,
-    #     ret_frequency=config.ret_frequency,
-    #     start_month=config.factor_start_month,
-    #     end_month=config.factor_end_month,
-    #     frequency=config.frequency,
-    #     parallel=False,
+    # save_factors(
+    #     high_value_file=config.saved_factors,
+    #     all_file=config.all_factors,
+    #     clean_file=True,
     # )
+
+    evaluate_timeseries_factor(
+        symbols=config.symbols,
+        expression=config.expression,
+        reason=config.reason,
+        reb_frequency=config.reb_frequency,
+        ret_frequency=config.ret_frequency,
+        start_month=config.factor_start_month,
+        end_month=config.factor_end_month,
+        frequency=config.frequency,
+        parallel=False,
+    )
