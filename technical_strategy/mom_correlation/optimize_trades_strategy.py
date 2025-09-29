@@ -95,7 +95,7 @@ class StrategyOptimizer:
         # 定义参数搜索空间
 
         output_path = os.path.join(
-            config.outputdir, "optimize_trades_fields_corr_more_symbols"
+            config.outputdir, "optimize_trades_fields_corr_more_symbols_more_factors"
         )
         os.makedirs(output_path, exist_ok=True)
         param_grid = {
@@ -151,7 +151,7 @@ def run_optimization():
     optimizer.optimize_factors(
         symbols=config.symbols,
         start_month="202405",
-        end_month="202505",
+        end_month="202504",
         frequency="30m",
     )
 

@@ -35,30 +35,6 @@ SIZE_BUCKET_LABELS = ["small", "mid", "large", "huge"]
 SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99]  # 分位阈值
 
 
-FIELD_MAP = {
-    "@vwap": "@amount/@volume",
-    "@ret_oc": "(@close/@open-1)",
-    "@amt_imb": "(@buy_amt-@sell_amt)/(@buy_amt+@sell_amt)",
-    "@vol_imb": "(@buy_vol-@sell_vol)/(@buy_vol+@sell_vol)",
-    "@cnt_imb": "(@buy_cnt-@sell_cnt)/(@buy_cnt+@sell_cnt)",
-    "@trend_strength": "abs(@close-@open)/(@high-@low)",
-    "@small_cnt_imb": "(@small_buy_cnt-@small_sell_cnt)/(@small_buy_cnt+@small_sell_cnt)",
-    "@huge_cnt_imb": "(@huge_buy_cnt-@huge_sell_cnt)/(@huge_buy_cnt+@huge_sell_cnt)",
-    "@huge_vol_imb": "(@huge_buy_vol-@huge_sell_vol)/(@huge_buy_vol+@huge_sell_vol)",
-    "@huge_amt_imb": "(@huge_buy_amt-@huge_sell_amt)/(@huge_buy_amt+@huge_sell_amt)",
-    "@huge_small_aggr_imb": "(@huge_cnt_imb-@small_cnt_imb)/(@huge_cnt_imb+@small_cnt_imb)",
-    "@huge_amt_rt_01": "(@huge_amt/@amount)",
-    "@huge_amt_rt_05": "(ts_sum(@huge_amt,5)/ts_sum(@amount,5))",
-    "@huge_amt_rt_10": "(ts_sum(@huge_amt,10)/ts_sum(@amount,10))",
-    "@huge_amt_rt_30": "(ts_sum(@huge_amt,30)/ts_sum(@amount,30))",
-    "@huge_amt_rt_60": "(ts_sum(@huge_amt,60)/ts_sum(@amount,60))",
-    "@huge_amt_rt_mom_05": "(@huge_amt_rt/@ts_mean(@huge_amt_rt,5)-1)",
-    "@huge_amt_rt_mom_10": "(@huge_amt_rt_5/@ts_mean(@huge_amt_rt,10)-1)",
-    "@huge_amt_rt_mom_30": "(@huge_amt_rt_10/@ts_mean(@huge_amt_rt,30)-1)",
-    "@huge_amt_rt_mom_60": "(@huge_amt_rt_30/@ts_mean(@huge_amt_rt,60)-1)",
-}
-
-
 def _base_output_columns() -> list[str]:
     base = [
         "open",

@@ -56,13 +56,17 @@ class TradesFactorStrategy:
 
         # 定义因子表达式
         self.factor_expressions = {
-            # "order_flow_imbalance": "imbalance(@buy_amt,@sell_amt)",
-            "large_order_concentration": "(@huge_amt/@amount)",
-            # "large_order_count_imbalance": "@huge_cnt/@small_cnt",
-            # "volume_price_correlation": "@pv_corr",
+            "small_order_imbalance": "imbalance(@small_buy_amt,@small_sell_amt)",
+            "volatility": "@ret_rv",
+            "vol_mean": "(@volume/@count)",
             "large_order_amount_imbalance": "imbalance(@huge_buy_amt,@huge_sell_amt)",
-            # "volatility": "@ret_rv",
-            "price_correlation": "@p_acorr",
+            "trend_strength": "abs(@close-@open)/(@high-@low)",
+            "ret_acorr": "@ret_acorr",
+            "dir_swt_rt": "@dir_swt_rt",
+            # 已经测试过:
+            # "large_order_amount_imbalance": "imbalance(@huge_buy_amt,@huge_sell_amt)",
+            # "price_correlation": "@p_acorr",
+            # "large_order_concentration": "(@huge_amt/@amount)",
         }
 
     def load_data(
