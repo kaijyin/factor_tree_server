@@ -458,7 +458,7 @@ if __name__ == "__main__":
         base_path=base_path,
         start_month=config.start_month,
         end_month=config.end_month,
-        symbols=config.cs_symbols,
+        symbols=config.cs_symbols_240501_full,
         force_download=config.force_download,
     )
     # logger.info(
