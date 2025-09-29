@@ -131,7 +131,7 @@ end_date = "20250501"  # End date
 start_month = "202401"  #
 end_month = "202507"  #
 
-factor_start_month = "202405"  # Start date
+factor_start_month = "202401"  # Start date
 factor_end_month = "202507"  # End date
 
 # 最大线程数

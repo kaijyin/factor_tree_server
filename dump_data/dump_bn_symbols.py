@@ -7,7 +7,7 @@ import sys
 import os
 
 # 添加项目根目录到路径
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
 # 设置日志
@@ -139,10 +139,10 @@ def save_symbols_to_csv(df, filename="symbols.csv"):
     # 保留listing_date在20240501之前上市的币，取成交量前80%，并按成交量排序
     df_filtered = df[df["listing_date"] < "2024-05-01"]
     # top_n = int(len(df_filtered) * 0.8)
-    top_n = 100
+    # top_n = 200
     df_sorted = (
         df_filtered.sort_values("quote_volume_24h", ascending=False)
-        .head(top_n)
+        # .head(top_n)
         .reset_index(drop=True)
     )
 
