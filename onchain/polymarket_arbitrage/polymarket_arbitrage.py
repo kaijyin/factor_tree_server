@@ -403,9 +403,7 @@ async def main():
     """主函数"""
     # 要监控的市场列表（需要替换为实际的市场ID）
     markets_to_monitor = [
-        "market_id_1",  # 替换为实际的市场ID
-        "market_id_2",
-        "market_id_3",
+        "0x49949e2d92fb188563dc8ca296b13f865d57987e0ed285a93c9b885052672e0b",  # 替换为实际的市场ID
     ]
 
     # 创建并启动套利机器人
