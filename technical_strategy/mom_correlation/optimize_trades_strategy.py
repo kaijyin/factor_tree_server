@@ -94,19 +94,21 @@ class StrategyOptimizer:
         factor_names = list(strategy.factor_expressions.keys())
         # 定义参数搜索空间
 
-        output_path = os.path.join(config.outputdir, "optimize_trades_fields_corr")
+        output_path = os.path.join(
+            config.outputdir, "optimize_trades_fields_corr_more_symbols"
+        )
         os.makedirs(output_path, exist_ok=True)
         param_grid = {
             "factor_name": factor_names,
-            "direction": ["both", "buy", "sell"],
-            "factor_quantile": [0.0, 0.25, 0.5, 0.75],
+            "direction": ["both"],
+            "factor_quantile": [0.0, 0.75],
             "factor_wrap_func": [
                 "ts_mean",  # 均值平稳化，反映因子在窗口内的平均水平
-                "ts_autocorr",  # 自相关，autocorr越大趋势越明显
-                "ts_std",  # 标准差，衡量因子的波动性
+                # "ts_autocorr",  # 自相关，autocorr越大趋势越明显
+                # "ts_std",  # 标准差，衡量因子的波动性
             ],
-            "factor_window": [30, 60, 120, 180, 360, 720],
-            "mom_window": [30, 60, 120, 180, 360, 720],
+            # "factor_window": [30, 60, 120, 180, 360, 720],
+            # "mom_window": [30, 60, 120, 180, 360, 720],
             "return_window": [30, 60, 120, 180, 360, 720],
             "output_dir": [output_path],
             "id": ["trades_factor_strategy_corr"],
@@ -148,9 +150,9 @@ def run_optimization():
 
     optimizer.optimize_factors(
         symbols=config.symbols,
-        start_month="202401",
-        end_month="202501",
-        frequency="15m",
+        start_month="202405",
+        end_month="202505",
+        frequency="30m",
     )
 
 

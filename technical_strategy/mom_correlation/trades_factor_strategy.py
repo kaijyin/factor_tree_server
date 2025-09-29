@@ -42,6 +42,8 @@ class TradesFactorStrategy:
             factor_wrap_func: 因子包装函数
             direction: 方向，both, buy, sell
         """
+        factor_window = return_window
+        mom_window = return_window
         self.factor_quantile = factor_quantile
         self.factor_wrap_func = factor_wrap_func
         self.factor_window = factor_window
@@ -54,12 +56,12 @@ class TradesFactorStrategy:
 
         # 定义因子表达式
         self.factor_expressions = {
-            "order_flow_imbalance": "imbalance(@buy_amt,@sell_amt)",
+            # "order_flow_imbalance": "imbalance(@buy_amt,@sell_amt)",
             "large_order_concentration": "(@huge_amt/@amount)",
-            "large_order_count_imbalance": "@huge_cnt/@small_cnt",
-            "volume_price_correlation": "@pv_corr",
+            # "large_order_count_imbalance": "@huge_cnt/@small_cnt",
+            # "volume_price_correlation": "@pv_corr",
             "large_order_amount_imbalance": "imbalance(@huge_buy_amt,@huge_sell_amt)",
-            "volatility": "@ret_rv",
+            # "volatility": "@ret_rv",
             "price_correlation": "@p_acorr",
         }
 
@@ -499,10 +501,10 @@ def run_trades_factor_strategy_example():
 
     # 运行单个因子策略
     result = strategy.run_combined_strategy(
-        symbols=["BTCUSDT"],
-        start_month="202401",
-        end_month="202501",
-        frequency="15m",
+        symbols=config.symbols,
+        start_month="202405",
+        end_month="202504",
+        frequency="30m",
     )
 
     # 打印结果

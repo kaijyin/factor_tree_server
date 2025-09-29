@@ -113,7 +113,7 @@ reb_frequency = "1m"
 # 回测预测收益率的频率
 ret_frequency = "5m"  # Return frequency
 
-draw = True
+draw = False
 min_sharpe = 2.0
 
 

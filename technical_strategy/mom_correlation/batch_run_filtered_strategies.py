@@ -37,18 +37,18 @@ def load_filtered_params(json_file_path: str) -> dict:
     result = data["result"]
 
     return {
-        "factor_name": params["factor_name"],
-        "direction": params["direction"],
-        "factor_quantile": params["factor_quantile"],
-        "factor_wrap_func": params["factor_wrap_func"],
-        "factor_window": params["factor_window"],
-        "mom_window": params["mom_window"],
-        "return_window": params["return_window"],
-        "symbols": result["symbols"],
-        "frequency": result["frequency"],
-        "factor_expression": result["factor_expression"],
-        "ic_metrics": result["metrics"]["ic"],
-        "original_ic_metrics": result["metrics"]["original_ic"],
+        "factor_name": params.get("factor_name", ""),
+        "direction": params.get("direction", "both"),
+        "factor_quantile": params.get("factor_quantile", 0.8),
+        "factor_wrap_func": params.get("factor_wrap_func", ""),
+        "factor_window": params.get("factor_window", 60),
+        "mom_window": params.get("mom_window", 60),
+        "return_window": params.get("return_window", 60),
+        "symbols": result.get("symbols", []),
+        "frequency": result.get("frequency", "60m"),
+        "factor_expression": result.get("factor_expression", ""),
+        "ic_metrics": result.get("metrics", {}).get("ic", {}),
+        "original_ic_metrics": result.get("metrics", {}).get("original_ic", {}),
     }
 
 
@@ -120,19 +120,19 @@ def run_single_strategy(json_file_path: str):
 
         # 创建策略实例
         strategy = TradesFactorStrategy(
-            factor_name=params["factor_name"],
-            direction=params["direction"],
-            factor_quantile=params["factor_quantile"],
-            factor_wrap_func=params["factor_wrap_func"],
-            factor_window=params["factor_window"],
-            mom_window=params["mom_window"],
-            return_window=params["return_window"],
+            factor_name=params.get("factor_name", "default_factor"),
+            direction=params.get("direction", "both"),
+            factor_quantile=params.get("factor_quantile", 0.5),
+            factor_wrap_func=params.get("factor_wrap_func", None),
+            factor_window=params.get("factor_window", 60),
+            mom_window=params.get("mom_window", 60),
+            return_window=params.get("return_window", 60),
             output_dir=file_dir,
             id="filtered_trades_strategy",
         )
 
         # 设置时间范围
-        start_month = "202401"
+        start_month = "202405"
         end_month = "202507"
         frequency = params["frequency"]
         symbols = params["symbols"]
@@ -230,7 +230,7 @@ def batch_run_strategies():
     批量运行所有筛选出来的策略
     """
     # 设置路径
-    usefull_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr/usefull_both"
+    usefull_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_more_symbols/usefull"
 
     # 查找所有JSON文件
     json_files = []
@@ -245,20 +245,34 @@ def batch_run_strategies():
     success_count = 0
     failed_count = 0
 
-    for i, json_file in enumerate(json_files, 1):
-        logger.info(f"处理进度: {i}/{len(json_files)}")
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    import multiprocessing
 
-        try:
-            results = run_single_strategy(json_file)
-            if results is not None:
-                success_count += 1
-                logger.info(f"成功处理: {json_file}")
-            else:
+    max_workers = config.max_workers
+
+    with ProcessPoolExecutor(max_workers=max_workers) as executor:
+        # 提交所有任务
+        future_to_file = {
+            executor.submit(run_single_strategy, json_file): json_file
+            for json_file in json_files
+        }
+
+        # 处理完成的任务
+        for i, future in enumerate(as_completed(future_to_file), 1):
+            json_file = future_to_file[future]
+            logger.info(f"处理进度: {i}/{len(json_files)}")
+
+            try:
+                results = future.result()
+                if results is not None:
+                    success_count += 1
+                    logger.info(f"成功处理: {json_file}")
+                else:
+                    failed_count += 1
+                    logger.error(f"处理失败: {json_file}")
+            except Exception as e:
                 failed_count += 1
-                logger.error(f"处理失败: {json_file}")
-        except Exception as e:
-            failed_count += 1
-            logger.error(f"处理文件 {json_file} 时出错: {e}")
+                logger.error(f"处理文件 {json_file} 时出错: {e}")
 
     logger.info(f"批量处理完成！成功: {success_count}, 失败: {failed_count}")
 
