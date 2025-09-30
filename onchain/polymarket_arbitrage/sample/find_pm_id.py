@@ -2,7 +2,7 @@ from py_clob_client.client import ClobClient
 
 host: str = "https://clob.polymarket.com"
 key: str = (
-    "9fc9c7e3f77389f8326609997e621ceea4e918b05b793235670016cce99743de"  # This is your Private Key. If using email login export from https://reveal.magic.link/polymarket otherwise export from your Web3 Application
+    ""  # This is your Private Key. If using email login export from https://reveal.magic.link/polymarket otherwise export from your Web3 Application
 )
 chain_id: int = 137  # No need to adjust this
 # POLYMARKET_PROXY_ADDRESS: str = (

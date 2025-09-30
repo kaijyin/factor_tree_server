@@ -69,16 +69,11 @@ if __name__ == "__main__":
     api_passphrase = "01a4a6feee206ac17ae6f9113e5b403422d98031f1dbbb09dfe22831fca8beb8"
 
     asset_ids = [
-        "85802658614434705892427744966084846743933228591181750205305618972690554243484",
-        "40173709975855987151449583871559555655935593067398921114616931659628596363399",
+        "105140569443570121268170030265163503584315072905081294182802790896990347797686",
+        "10220957727988569288525813240289084577948577426273388370606903550080448157299",
     ]
 
-    # condition_ids = [
-    #     "0x49949e2d92fb188563dc8ca296b13f865d57987e0ed285a93c9b885052672e0b"
-    # ]
-
-    # auth = {"apiKey": api_key, "secret": api_secret, "passphrase": api_passphrase}
-    auth = None
+    auth = {"apiKey": api_key, "secret": api_secret, "passphrase": api_passphrase}
 
     market_connection = WebSocketOrderBook(
         MARKET_CHANNEL, url, asset_ids, auth, None, True

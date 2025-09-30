@@ -9,10 +9,14 @@ wheels/
 # Virtual environments
 .venv
 
+.env
+
 .cache
 
 # log
 logs/*
+
+onchain/polymarket_arbitrage/logs/*
 
 output/*
 plots/*
