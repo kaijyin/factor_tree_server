@@ -106,7 +106,7 @@ expression = "(@minp_240 / (ts_sum(@huge_amt_rt_5, 240) * ((log1p(ts_wstd(@huge_
 expression = "@amt_imb"
 reason = "test"
 # 回测数据频率,以及调仓频率
-frequency = "1m"  # Time frequency
+frequency = "30m"  # Time frequency
 
 # 调仓频率
 reb_frequency = "1m"
@@ -129,13 +129,13 @@ end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 start_month = "202405"  #
-end_month = "202507"  #
+end_month = "202508"  #
 
 factor_start_month = "202401"  # Start date
-factor_end_month = "202507"  # End date
+factor_end_month = "202508"  # End date
 
 # 最大线程数
-max_workers = 20
+max_workers = 5
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
