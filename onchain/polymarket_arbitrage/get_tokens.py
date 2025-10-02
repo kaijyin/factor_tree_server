@@ -69,16 +69,21 @@ def main():
     """主函数示例"""
     # 示例slug IDs
     slug_ids = [
-        "mlb-det-cle-2025-10-01",
-        "mlb-sd-chc-2025-10-01",
-        "mlb-bos-nyy-2025-10-01",
-        "mlb-cin-lad-2025-10-01",
+        # "mlb-det-cle-2025-10-01",
+        # "mlb-sd-chc-2025-10-01",
+        # "mlb-bos-nyy-2025-10-01",
+        # "mlb-cin-lad-2025-10-01",
+        "uel-lud-bet-2025-10-02",
+        "nfl-sf-la-2025-10-02",
+        "mlb-det-cle-2025-10-02",
+        "mlb-sd-chc-2025-10-02",
+        "mlb-bos-nyy-2025-10-02",
     ]
-    slug_ids = [
-        "lol-misa-esports-partizan-sangal-2025-10-01",
-        "lol-vitalitybee-geekay-2025-10-01",
-        "lol-team-orange-gaming-galions-2025-10-01",
-    ]
+    # slug_ids = [
+    #     "lol-misa-esports-partizan-sangal-2025-10-01",
+    #     "lol-vitalitybee-geekay-2025-10-01",
+    #     "lol-team-orange-gaming-galions-2025-10-01",
+    # ]
 
     # 获取数据
     events_data = get_polymarket_event_data(slug_ids)
