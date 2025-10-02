@@ -74,6 +74,11 @@ def main():
         "mlb-bos-nyy-2025-10-01",
         "mlb-cin-lad-2025-10-01",
     ]
+    slug_ids = [
+        "lol-misa-esports-partizan-sangal-2025-10-01",
+        "lol-vitalitybee-geekay-2025-10-01",
+        "lol-team-orange-gaming-galions-2025-10-01",
+    ]
 
     # 获取数据
     events_data = get_polymarket_event_data(slug_ids)
