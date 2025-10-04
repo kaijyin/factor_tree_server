@@ -14,14 +14,14 @@ def plot_trade_focus_analysis():
     # 数据路径和token ID
     dir_path = "/home/yinqiang/code/factor_tree_server/onchain/polymarket_arbitrage/logs/orderbook_data"
     token_id = (
-        "52781974267757513208547126928980150544779427922287289124195219747467164384444"
+        "10460993529314682846194849380478084208165145715329731362493798618583708958408"
     )
 
     # 读取数据
     df = pd.read_parquet(os.path.join(dir_path, f"{token_id}.parquet"))
     trade_history_df = pd.read_parquet(os.path.join(dir_path, "trades.parquet"))
     trade_history_df = trade_history_df[trade_history_df["token_id"] == token_id]
-    trade_history_df["timestamp"] = (trade_history_df["timestamp"] * 1000).astype(int)
+    trade_history_df["timestamp"] = (trade_history_df["timestamp"]).astype(int)
 
     # 转换时间为北京时间
     beijing_timezone = pytz.timezone("Asia/Shanghai")
