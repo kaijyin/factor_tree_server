@@ -1,0 +1,28 @@
+[package]
+name = "polymarket_delay_test"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "test_delay"
+path = "test_delay_simple.rs"
+
+[[bin]]
+name = "test_delay_full"
+path = "test_delay.rs"
+
+[dependencies]
+tokio = { version = "1.0", features = ["full"] }
+tokio-tungstenite = { version = "0.20", features = ["native-tls"] }
+futures-util = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+reqwest = { version = "0.11", features = ["json"] }
+sha2 = "0.10"
+hmac = "0.12"
+base64 = "0.21"
+hex = "0.4"
+secp256k1 = { version = "0.27", features = ["recovery"] }
+ethereum-types = "0.14"
+rlp = "0.5"
+keccak = "0.1"

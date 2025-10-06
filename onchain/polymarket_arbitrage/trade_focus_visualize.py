@@ -14,7 +14,7 @@ def plot_trade_focus_analysis():
     # 数据路径和token ID
     dir_path = "/home/yinqiang/code/factor_tree_server/onchain/polymarket_arbitrage/logs/orderbook_data"
     token_id = (
-        "10460993529314682846194849380478084208165145715329731362493798618583708958408"
+        "37941357739769460609493997767765829741909450693334356844815642832557154008751"
     )
 
     # 读取数据
@@ -53,7 +53,7 @@ def plot_trade_focus_analysis():
     if n_trades == 1:
         axes = [axes]
     elif rows == 1:
-        axes = [axes]
+        axes = axes if isinstance(axes, np.ndarray) else [axes]
     else:
         axes = axes.flatten()
 
@@ -62,8 +62,8 @@ def plot_trade_focus_analysis():
 
         # 计算时间窗口：交易前后15分钟
         trade_time = trade["datetime"]
-        start_time = trade_time - timedelta(minutes=15)
-        end_time = trade_time + timedelta(minutes=15)
+        start_time = trade_time - timedelta(minutes=1)
+        end_time = trade_time + timedelta(minutes=1)
 
         # 过滤数据
         mask = (df["datetime"] >= start_time) & (df["datetime"] <= end_time)

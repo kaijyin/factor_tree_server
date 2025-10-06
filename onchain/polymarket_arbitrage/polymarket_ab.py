@@ -9,6 +9,7 @@ import time
 import logging
 import pandas as pd
 import os
+import threading
 from datetime import datetime
 import pytz
 from py_clob_client.client import ClobClient
@@ -54,7 +55,7 @@ logger = logging.getLogger(__name__)
 
 
 class PolymarketAutoTrader:
-    def __init__(self, ws_url, token_ids, order_amount=1.0):
+    def __init__(self, ws_url, token_ids, order_amount=1.0, event_name="default"):
         """
         初始化自动交易机器人
 
@@ -62,10 +63,12 @@ class PolymarketAutoTrader:
             ws_url: WebSocket URL
             token_ids: 要监听的 token ID 列表
             order_amount: 固定交易金额
+            event_name: 事件名称，用于区分不同的交易实例
         """
         self.ws_url = ws_url
         self.token_ids = token_ids
         self.order_amount = order_amount
+        self.event_name = event_name
 
         # 订单簿存储 {token_id: {"bids": [...], "asks": [...], "timestamp": "..."}}
         self.orderbooks = {}
@@ -106,8 +109,8 @@ class PolymarketAutoTrader:
         self.reconnect_attempts = 0
         self.should_reconnect = True
 
-        logger.info(f"🤖 Auto Trader Initialized")
-        logger.info(f"📊 Monitoring {len(token_ids)} tokens")
+        logger.info(f"🤖 Auto Trader Initialized for event: {event_name}")
+        logger.info(f"📊 Monitoring {len(token_ids)} tokens for {event_name}")
         logger.info(f"💰 Order amount: ${order_amount}")
         logger.info(f"🎯 Buy trigger: ask >= 0.8")
         logger.info(f"🛑 Stop loss: bid < 0.5")
@@ -125,7 +128,7 @@ class PolymarketAutoTrader:
 
     def on_open(self, ws):
         """WebSocket 连接打开时的回调"""
-        logger.info("✅ WebSocket connected")
+        logger.info(f"✅ WebSocket connected for event: {self.event_name}")
 
         # 重置重连计数器
         self.reconnect_attempts = 0
@@ -133,10 +136,9 @@ class PolymarketAutoTrader:
         # 订阅市场数据
         subscribe_msg = {"assets_ids": self.token_ids, "type": "market"}
         ws.send(json.dumps(subscribe_msg))
-        logger.info(f"📡 Subscribed to {len(self.token_ids)} tokens")
-
-        # 启动心跳
-        # threading.Thread(target=self.ping_loop, daemon=True).start()
+        logger.info(
+            f"📡 Subscribed to {len(self.token_ids)} tokens for {self.event_name}"
+        )
 
     def on_message(self, ws, message):
         """处理 WebSocket 消息"""
@@ -154,9 +156,9 @@ class PolymarketAutoTrader:
                 self.process_message(data)
 
         except json.JSONDecodeError:
-            logger.error(f"❌ Failed to parse message: {message}")
+            logger.error(f"❌ [{self.event_name}] Failed to parse message: {message}")
         except Exception as e:
-            logger.error(f"❌ Error processing message: {e}")
+            logger.error(f"❌ [{self.event_name}] Error processing message: {e}")
 
     def process_message(self, data: dict):
         """处理单个消息"""
@@ -166,6 +168,25 @@ class PolymarketAutoTrader:
             self.handle_book_update(data)
         elif event_type == "price_change":
             self.handle_price_change(data)
+        elif event_type == "last_trade_price":
+            self.handle_trade(data)
+
+    def handle_trade(self, data: dict):
+        """处理交易事件"""
+        asset_id = data.get("asset_id")
+        if asset_id not in self.token_ids:
+            return
+        logger.info(f"💹 [{self.event_name}] {asset_id[:8]}... Trade {data}")
+        # {
+        #     "asset_id": "114122071509644379678018727908709560226618148003371446110114509806601493071694",
+        #     "event_type": "last_trade_price",
+        #     "fee_rate_bps": "0",
+        #     "market": "0x6a67b9d828d53862160e470329ffea5246f338ecfffdf2cab45211ec578b0347",
+        #     "price": "0.456",
+        #     "side": "BUY",
+        #     "size": "219.217767",
+        #     "timestamp": "1750428146322",
+        # }
 
     def handle_book_update(self, data: dict):
         """处理完整订单簿更新"""
@@ -179,16 +200,22 @@ class PolymarketAutoTrader:
             "timestamp": data.get("timestamp"),
         }
         book = self.orderbooks[asset_id]
-        book["bids"].sort(key=lambda x: float(x["price"]), reverse=True)
-        book["asks"].sort(key=lambda x: float(x["price"]), reverse=True)
-        book["best_ask"] = float(book["asks"][-1]["price"])
-        book["best_bid"] = float(book["bids"][0]["price"])
+        if len(book["asks"]) > 0:
+            book["asks"].sort(key=lambda x: float(x["price"]), reverse=True)
+            book["best_ask"] = float(book["asks"][-1]["price"])
+        else:
+            book["best_ask"] = None
+        if len(book["bids"]) > 0:
+            book["bids"].sort(key=lambda x: float(x["price"]), reverse=True)
+            book["best_bid"] = float(book["bids"][0]["price"])
+        else:
+            book["best_bid"] = None
 
         # 记录订单簿历史数据
         self.record_orderbook_snapshot(asset_id, book)
 
-        logger.info(f"📖 Book updated for {asset_id[:8]}...")
-        logger.info(f"initial book: {book}")
+        logger.info(f"📖 [{self.event_name}] Book updated for {asset_id[:8]}...")
+        logger.info(f"[{self.event_name}] initial book: {book}")
 
     def handle_price_change(self, data: dict):
         """处理价格变化事件"""
@@ -218,7 +245,7 @@ class PolymarketAutoTrader:
         if asset_id not in self.orderbooks:
             return
 
-        logger.info(f"💹 {asset_id[:8]}... Price Change {change}")
+        logger.info(f"💹 [{self.event_name}] {asset_id[:8]}... Price Change {change}")
         side = change.get("side")
         price = change.get("price")
         size = change.get("size")
@@ -267,29 +294,34 @@ class PolymarketAutoTrader:
             return
 
         logger.info(
-            f"💹 {asset_id[:8]}... Best Bid: {best_bid} vol:{book['bids'][0]['size']}, Best Ask: {best_ask} vol:{book['asks'][-1]['size']}"
+            f"💹 [{self.event_name}] {asset_id[:8]}... Best Bid: {best_bid} vol:{book['bids'][0]['size']}, Best Ask: {best_ask} vol:{book['asks'][-1]['size']}"
         )
 
         # 检查开仓信号：最优ask >= 0.8 且没有持仓
         if (
-            best_ask >= 0.9
-            and best_ask < 0.95
+            best_ask >= 0.85
+            and best_ask < 0.9
             and asset_id not in self.positions
             and spread < 0.05
         ):
-            self.execute_buy_order(asset_id, best_ask)
+            self.execute_buy_order(asset_id)
 
         # 检查平仓信号：最优bid < 0.5 且有持仓
-        # if best_bid < 0.75 and asset_id in self.positions and spread < 0.05:
-        # self.execute_sell_order(asset_id, best_bid)
-        if best_ask < 0.8 and asset_id in self.positions:
-            self.execute_sell_order(asset_id, best_bid)
+        if best_ask < 0.7 and asset_id in self.positions:
+            self.execute_sell_order(asset_id)
         # 如果流动性不足，可能出现反复来回交易的情况。比如订单铺只有0.9-0.1
 
-    def execute_buy_order(self, token_id, current_ask):
+    def execute_buy_order(self, token_id):
         """执行买单开仓"""
+        book = self.orderbooks[token_id]
+
+        # 获取最优买卖价
+        best_bid = book["best_bid"]
+        best_ask = book["best_ask"]
         try:
-            logger.info(f"🚀 BUYING {token_id[:8]}... at ask {current_ask}")
+            logger.info(
+                f"🚀 [{self.event_name}] BUYING {token_id[:8]}... at ask {best_ask}"
+            )
 
             order_args = MarketOrderArgs(
                 token_id=token_id,
@@ -301,44 +333,64 @@ class PolymarketAutoTrader:
             resp = self.client.post_order(signed_order, OrderType.FAK)
 
             if resp.get("success"):
-                logger.info(f"✅ BUY ORDER SUCCESS: {resp}")
+                order_id = resp.get("orderID")
+                # 获取订单详情
+                order_info = self.client.get_order(order_id)
+                if not order_info:
+                    logger.error(f"❌ [{self.event_name}] BUY ORDER FAILED: {order_id}")
+                    return
+
+                size_matched = float(order_info.get("size_matched"))
+                create_at = order_info.get("create_at")
+                price = order_info.get("price")
+                logger.info(f"✅ [{self.event_name}] BUY ORDER SUCCESS: {order_info}")
+
                 # 记录持仓
                 self.positions[token_id] = {
-                    "position": self.order_amount,
-                    "entry_price": current_ask,
-                    "timestamp": time.time(),
+                    "volume": float(size_matched),
+                    "entry_price": price,
+                    "order_id": order_id,
+                    "timestamp": create_at,
                 }
 
                 self.trade_history.append(
                     {
                         "action": "BUY",
                         "token_id": token_id,
-                        "price": current_ask,
-                        "amount": self.order_amount,
-                        "timestamp": int(time.time() * 1000),
+                        "price": price,
+                        "volume": float(size_matched),
+                        "amount": price * size_matched,
+                        "timestamp": create_at,
                         "response": resp,
                     }
                 )
 
             else:
-                logger.error(f"❌ BUY ORDER FAILED: {resp}")
+                logger.error(f"❌ [{self.event_name}] BUY ORDER FAILED: {resp}")
 
         except Exception as e:
-            logger.error(f"❌ Error executing buy order: {e}")
+            logger.error(f"❌ [{self.event_name}] Error executing buy order: {e}")
 
-    def execute_sell_order(self, token_id, current_bid):
+    def execute_sell_order(self, token_id):
         """执行卖单平仓"""
         try:
+            book = self.orderbooks[token_id]
+            best_bid = book["best_bid"]
+            best_ask = book["best_ask"]
             position = self.positions.get(token_id)
             if not position:
                 return
 
-            logger.info(f"🔻 SELLING {token_id[:8]}... at bid {current_bid}")
-            logger.info(f"📊 Entry: {position['entry_price']}, Current: {current_bid}")
+            logger.info(
+                f"🔻 [{self.event_name}] SELLING {token_id[:8]}... at bid {best_bid}"
+            )
+            logger.info(
+                f"📊 [{self.event_name}] Entry: {position['entry_price']}, Current: {best_bid}"
+            )
 
             order_args = MarketOrderArgs(
                 token_id=token_id,
-                amount=self.order_amount,  # 卖出全部持仓
+                amount=position["volume"],  # 卖出全部持仓
                 side=SELL,
             )
 
@@ -346,27 +398,41 @@ class PolymarketAutoTrader:
             resp = self.client.post_order(signed_order, OrderType.FAK)
 
             if resp.get("success"):
+                order_id = resp.get("orderID")
+                order_info = self.client.get_order(order_id)
+                if not order_info:
+                    logger.error(
+                        f"❌ [{self.event_name}] SELL ORDER FAILED: {order_id}"
+                    )
+                    return
+                logger.info(f"✅ [{self.event_name}] SELL ORDER SUCCESS: {order_info}")
+                volume = float(order_info.get("size_matched"))
+                create_at = int(order_info.get("create_at"))
+                price = float(order_info.get("price"))
                 self.trade_history.append(
                     {
                         "action": "SELL",
                         "token_id": token_id,
-                        "price": current_bid,
-                        "amount": self.order_amount,
+                        "price": price,
+                        "volume": volume,
+                        "amount": price * volume,
                         "entry_price": position["entry_price"],
-                        "timestamp": int(time.time() * 1000),
+                        "best_bid": best_bid,
+                        "best_ask": best_ask,
+                        "timestamp": create_at,
                         "response": resp,
                     }
                 )
 
-                logger.info(f"✅ SELL ORDER SUCCESS: {resp}")
+                logger.info(f"✅ [{self.event_name}] SELL ORDER SUCCESS: {order_info}")
 
                 # 移除持仓
                 del self.positions[token_id]
             else:
-                logger.error(f"❌ SELL ORDER FAILED: {resp}")
+                logger.error(f"❌ [{self.event_name}] SELL ORDER FAILED: {resp}")
 
         except Exception as e:
-            logger.error(f"❌ Error executing sell order: {e}")
+            logger.error(f"❌ [{self.event_name}] Error executing sell order: {e}")
 
     def record_orderbook_snapshot(self, asset_id, book):
         """记录完整订单簿快照"""
@@ -386,7 +452,11 @@ class PolymarketAutoTrader:
                 "datetime": datetime.fromtimestamp(timestamp / 1000),
                 "asset_id": asset_id,
                 "event_type": "book_snapshot",
-                "spread": book["best_ask"] - book["best_bid"],
+                "spread": (
+                    book["best_ask"] - book["best_bid"]
+                    if book["best_ask"] and book["best_bid"]
+                    else None
+                ),
             }
 
             # 添加买卖前三档数据
@@ -464,24 +534,15 @@ class PolymarketAutoTrader:
         except Exception as e:
             logger.error(f"❌ Error saving data to files: {e}")
 
-    def ping_loop(self):
-        """心跳循环"""
-        while self.running:
-            try:
-                if self.ws:
-                    self.ws.send("PING")
-                time.sleep(10)
-            except Exception as e:
-                logger.error(f"❌ Ping error: {e}")
-                break
-
     def on_error(self, ws, error):
         """WebSocket 错误处理"""
-        logger.error(f"❌ WebSocket Error: {error}")
+        logger.error(f"❌ [{self.event_name}] WebSocket Error: {error}")
 
     def on_close(self, ws, close_status_code, close_msg):
         """WebSocket 关闭处理"""
-        logger.info(f"🔌 WebSocket Closed: {close_status_code} - {close_msg}")
+        logger.info(
+            f"🔌 [{self.event_name}] WebSocket Closed: {close_status_code} - {close_msg}"
+        )
         self.running = False
 
     def print_status(self):
@@ -517,7 +578,7 @@ class PolymarketAutoTrader:
 
     def start(self):
         """启动交易机器人"""
-        logger.info("🚀 Starting Polymarket Auto Trader...")
+        logger.info(f"🚀 [{self.event_name}] Starting Polymarket Auto Trader...")
 
         while True:
             try:
@@ -575,7 +636,7 @@ class PolymarketAutoTrader:
 
     def stop(self):
         """停止交易机器人"""
-        logger.info("🛑 Stopping Auto Trader...")
+        logger.info(f"🛑 [{self.event_name}] Stopping Auto Trader...")
         self.running = False
         self.should_reconnect = False  # 停止重连
 
@@ -588,147 +649,162 @@ class PolymarketAutoTrader:
             self.ws.close()
 
 
-if __name__ == "__main__":
-    # 配置参数
-    ws_url = "wss://ws-subscriptions-clob.polymarket.com"
-    events = {
-        "sea-laz-tor-2025-10-04": {
-            "sea-laz-tor-2025-10-04-laz": [
-                "95825963481727049331776320447593033365556987770171514847660507238467083825461",
-            ],
-            "sea-laz-tor-2025-10-04-draw": [
-                "36997623660309719475850175046266720057739222540716398280203803275287041530383",
-            ],
-            "sea-laz-tor-2025-10-04-tor": [
-                "91278563276117500913472930738056500873436224988354875479075649574501959288321",
-            ],
-        },
-        "sea-par-lec-2025-10-04": {
-            "sea-par-lec-2025-10-04-par": [
-                "95607504530448860150133530246308802701336774406206446691306444978302803551462",
-            ],
-            "sea-par-lec-2025-10-04-draw": [
-                "54366406578884857423731678085005907049345103927798308368788554188984347391973",
-            ],
-            "sea-par-lec-2025-10-04-lec": [
-                "91752182638964517819465775688653106256608862148065311652308646936209859359373",
-            ],
-        },
-        "bun-wer-pau-2025-10-04": {
-            "bun-wer-pau-2025-10-04-wer": [
-                "32325295787441935710671810569834178292896164536565023013328048611431027909326",
-            ],
-            "bun-wer-pau-2025-10-04-draw": [
-                "40294047571085894437482622454188830007745190231436025211323416461497914742278",
-            ],
-            "bun-wer-pau-2025-10-04-pau": [
-                "27462018146284505922686605242855303121123139167088165916441718830236459001045",
-            ],
-        },
-        "epl-che-liv-2025-10-04": {
-            "epl-che-liv-2025-10-04-che": [
-                "98181111600714170239829303244640077707662755846579081192126466839113111836853",
-            ],
-            "epl-che-liv-2025-10-04-draw": [
-                "37941357739769460609493997767765829741909450693334356844815642832557154008751",
-            ],
-            "epl-che-liv-2025-10-04-liv": [
-                "79418484782120544857980311401180508222172098770942324883717879862777107795014",
-            ],
-        },
-        "nba-nyk-phi-2025-10-04": {
-            "nba-nyk-phi-2025-10-04": [
-                "101119739577923088401009729312103595091847643302958122094354067385502980464729",
-            ],
-            "nba-nyk-phi-2025-10-04-spread-away-7pt5": [
-                "69793138803161206240362252701629311937713880491574854109904008763047602187596",
-            ],
-            "nba-nyk-phi-2025-10-04-total-217pt5": [
-                "45843904422192319409445743075700707585675371391047216927528362451695522914754",
-            ],
-        },
-        "fl1-met-olm-2025-10-04": {
-            "fl1-met-olm-2025-10-04-met": [
-                "1638394864399583084670665922034220151218954001004484589801105832521909875027",
-            ],
-            "fl1-met-olm-2025-10-04-draw": [
-                "113152638884933171883787698156676080504445792837882406647204860304092636558468",
-            ],
-            "fl1-met-olm-2025-10-04-olm": [
-                "55305942527150722199777716332476225799022654837396551000705306375419562766060",
-            ],
-        },
-        "lal-rea-vil-2025-10-04": {
-            "lal-rea-vil-2025-10-04-rea": [
-                "77260389178071971110157981569402403358986792593459174852093840172036975109115",
-                "10200222046279562698938005948302618081354617969113758399255255636839375798632",
-            ],
-            "lal-rea-vil-2025-10-04-draw": [
-                "14975778453056112200070344067093346037896825172276041791547645541598866572169",
-                "35757487005738908601446740964773380939685028904043259028292676054520633671609",
-            ],
-            "lal-rea-vil-2025-10-04-vil": [
-                "45050225046473891053555812838530798938772397386194019689403830867727799330691",
-                "57922309354097846230308828589076488379900703731647036882645646416538009263075",
-            ],
-        },
-        "mlb-chc-mil-2025-10-04": {
-            "mlb-chc-mil-2025-10-04": [
-                "100147048725319249455559461107573839106441968055651039542407753996097028921440",
-                "26207320991054181067051884694840036225524558200687598678378132069286612090887",
-            ],
-            "mlb-chc-mil-2025-10-04-spread-home-1pt5": [
-                "8044580626150387893642502514027772675959934568296481222910215427808952419400",
-                "44930671182532786660132466075942695444440695169034933465309051504914396163284",
-            ],
-            "mlb-chc-mil-2025-10-04-total-7pt5": [
-                "26601699623700864656354215443275535121654542239120487708416163817683274071853",
-                "58706852393879642460608642971145023381893379850011843878789398749580750377364",
-            ],
-        },
-        "mlb-nyy-tor-2025-10-04": {
-            "mlb-nyy-tor-2025-10-04": [
-                "42477636210641953174215472929229237615606391769254409317223036376484940724788",
-                "57146412671867322946744032137474438179046765145283939207703973808345567073032",
-            ],
-            "mlb-nyy-tor-2025-10-04-total-7pt5": [
-                "69493494167602274853110790503422302190323856928503450696044680595680502900698",
-                "31492220453255826735438169130815416012979992206281572825678288369866689773476",
-            ],
-            "mlb-nyy-tor-2025-10-04-spread-home-1pt5": [
-                "8789753569268917287639730308725363692836389349138807831304209077385859652273",
-                "72531054383563251401383239460799539148740104618366618719923996584573230809826",
-            ],
-        },
-        "mlb-det-sea-2025-10-04": {
-            "mlb-det-sea-2025-10-04": [
-                "5633765972033964655275902368561145711285591988828537608401049256401472509286",
-                "28759788737414463160336381877132339711766539709296820725319909544224447910907",
-            ],
-            "mlb-det-sea-2025-10-04-spread-home-1pt5": [
-                "43455420075117244076227737614593855998712941995317476369563079893382624002117",
-                "110380286648723975581924500554648807181365130890689782134018489234796657371644",
-            ],
-            "mlb-det-sea-2025-10-04-total-7pt5": [
-                "36733202673554557478962868615042273785787282705904034742431637399315502383846",
-                "9868078633505131286262253243280824161842548366390464255251636632324106796786",
-            ],
-        },
-    }
-    tokens_ids = [
-        token_id
-        for markets in events.values()
-        for token_ids in markets.values()
-        for token_id in token_ids
-    ]
+def run_trader_for_event(event_name, markets, ws_url, order_amount=1.0):
+    """
+    为单个事件运行交易机器人
 
-    # 创建交易机器人
+    Args:
+        event_name: 事件名称
+        markets: 该事件下的市场字典
+        ws_url: WebSocket URL
+        order_amount: 交易金额
+    """
+    # 获取该事件下所有token IDs
+    token_ids = [token_id for token_ids in markets.values() for token_id in token_ids]
+
+    logger.info(
+        f"🎯 Starting trader for event: {event_name} with {len(token_ids)} tokens"
+    )
+
+    # 创建该事件的交易机器人
     trader = PolymarketAutoTrader(
-        ws_url=ws_url, token_ids=tokens_ids, order_amount=1  # 固定交易金额 $5
+        ws_url=ws_url,
+        token_ids=token_ids,
+        order_amount=order_amount,
+        event_name=event_name,
     )
 
     try:
         trader.start()
     except Exception as e:
-        logger.error(f"❌ Unexpected error: {e}")
+        logger.error(f"❌ [{event_name}] Unexpected error: {e}")
         trader.stop()
+
+
+if __name__ == "__main__":
+    # 配置参数
+    ws_url = "wss://ws-subscriptions-clob.polymarket.com"
+    seriese = {
+        "nfl": {
+            "nfl-min-cle-2025-10-05": {
+                "nfl-min-cle-2025-10-05": [
+                    "114204009666480126498598988068661353227729994027245908284047317118776729508729",
+                    "10908343319126407968932702148879309494235373077392168587745165602266941461432",
+                ]
+            },
+            "nfl-hou-bal-2025-10-05": {
+                "nfl-hou-bal-2025-10-05": [
+                    "56000475035677393741169956396668270570927932680177812249294140293966898530062",
+                    "74928466038982974496277916249542527621753690874573143470912424816817426421451",
+                ]
+            },
+            "nfl-mia-car-2025-10-05": {
+                "nfl-mia-car-2025-10-05": [
+                    "68084448308243719854246975871610051761968570728370447138871401970875442177757",
+                    "41988137638825480143232426940096252208489260229549015478650197170228621021309",
+                ]
+            },
+            "nfl-lv-ind-2025-10-05": {
+                "nfl-lv-ind-2025-10-05": [
+                    "39776529917489782886581316106515944976587782455677969594375604572831524328753",
+                    "21125806582911629541029940823362691410160008963235247497826057305016310513957",
+                ]
+            },
+            "nfl-nyg-no-2025-10-05": {
+                "nfl-nyg-no-2025-10-05": [
+                    "114832868348245885112365404037390104744342460282784068176484006931730443695975",
+                    "103130443595162172275047538978280036809437782292294916724197145511024620322711",
+                ]
+            },
+            "nfl-dal-nyj-2025-10-05": {
+                "nfl-dal-nyj-2025-10-05": [
+                    "99581089644756197688783501329166725654583008864074624095412304296206532899683",
+                    "110525978396126803333520764889362777946712321304097972954781990176071960228670",
+                ]
+            },
+            "nfl-den-phi-2025-10-05": {
+                "nfl-den-phi-2025-10-05": [
+                    "17787898615945523893776653810057373334098686515613177580132863982007299835402",
+                    "7411363018045433213933430722609660984039709672589871156586147729351626667053",
+                ]
+            },
+            "nfl-ten-ari-2025-10-05": {
+                "nfl-ten-ari-2025-10-05": [
+                    "86355235052701054740692936723992713083794043350392007631311135939576140535513",
+                    "27504102811212409420235747630249931707512072583521299696475254136620432438179",
+                ]
+            },
+            "nfl-tb-sea-2025-10-05": {
+                "nfl-tb-sea-2025-10-05": [
+                    "9961817888390398859475483082791074482132620461530312143029966060096630245314",
+                    "101026406359014792393779674605712451820034926955592155274135651955495269049540",
+                ]
+            },
+            "nfl-det-cin-2025-10-05": {
+                "nfl-det-cin-2025-10-05": [
+                    "73211925453625332905878592905157392584867495836885774163696629751940610869200",
+                    "65306866271160019490660991993324508468948331092515834685576329018981419454893",
+                ]
+            },
+            "nfl-was-lac-2025-10-05": {
+                "nfl-was-lac-2025-10-05": [
+                    "98775073924345141807959849038638998894506446045110644646254183793502890004910",
+                    "56646628905326522147224335044221621963796891985427506525906651439181629945184",
+                ]
+            },
+            "nfl-ne-buf-2025-10-05": {
+                "nfl-ne-buf-2025-10-05": [
+                    "24131474866636905497374003917758813726655931733512164150199971693679348477772",
+                    "77826227285357185821961364902789089552629882868189037595035671685258168663678",
+                ]
+            },
+            "nfl-kc-jax-2025-10-06": {
+                "nfl-kc-jax-2025-10-06": [
+                    "48796443692893205230111782877212155706069076666275568314621241534505572363580",
+                    "27924733395446062545587979072749182408671191217777211201081876786090294186139",
+                ]
+            },
+        },
+        "mlb": {
+            "mlb-nyy-tor-2025-10-05": {
+                "mlb-nyy-tor-2025-10-05": [
+                    "44606734599746162867838515599768277993680817892069981304672006469360794497115",
+                    "89980934791257112061637637849986848038336261275329158055758700742533073168421",
+                ]
+            },
+            "mlb-det-sea-2025-10-05": {
+                "mlb-det-sea-2025-10-05": [
+                    "68205604454591708941454210316648078771279952401097457795359514415857130129685",
+                    "83302436909526826724509735137446586437883910462679601788865516788230433967472",
+                ]
+            },
+        },
+    }
+    # 创建线程列表
+    threads = []
+
+    logger.info(f"🚀 Starting multi-threaded Polymarket Auto Trader...")
+
+    # 为每个事件创建独立的线程和交易机器人
+    for series_name, events in seriese.items():
+        for event_name, markets in events.items():
+            thread = threading.Thread(
+                target=run_trader_for_event,
+                args=(event_name, markets, ws_url, 1.0),  # 固定交易金额 $1
+                name=f"Trader-{event_name}",
+                daemon=True,
+            )
+            threads.append(thread)
+            thread.start()
+            logger.info(f"✅ Started thread for event: {event_name}")
+
+    try:
+        # 等待所有线程完成
+        for thread in threads:
+            thread.join()
+    except KeyboardInterrupt:
+        logger.warning("⚠️ Interrupted by user, shutting down...")
+    except Exception as e:
+        logger.error(f"❌ Unexpected error in main: {e}")
+
+        logger.info("🛑 All traders stopped")
