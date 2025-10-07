@@ -119,11 +119,19 @@ def main():
         # 橄榄球
         "nfl": {
             "series_id": "10187",
-            "event_week": 5,
+            "event_week": 6,
         },
         "mlb": {
             "series_id": "3",
-            "event_week": 28,
+            "event_week": 29,
+        },
+        "nhl": {
+            "series_id": "10346",
+            "event_week": 1,
+        },
+        "nba": {
+            "series_id": "10345",
+            "event_week": 2,
         },
     }
 

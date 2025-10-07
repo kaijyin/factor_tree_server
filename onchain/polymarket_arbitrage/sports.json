@@ -1,0 +1,282 @@
+[
+    {
+        "sport": "ncaab",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/marchmadness.jpeg",
+        "resolution": "https://www.ncaa.com/march-madness-live/bracket",
+        "ordering": "home",
+        "tags": "1,100149,100639",
+        "series": "39"
+    },
+    {
+        "sport": "epl",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/Repetitive-markets/premier+league.jpg",
+        "resolution": "https://www.premierleague.com/",
+        "ordering": "home",
+        "tags": "1,82,306,100639,100350",
+        "series": "10188"
+    },
+    {
+        "sport": "lal",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-lal.png",
+        "resolution": "https://www.laliga.com/en-GB",
+        "ordering": "home",
+        "tags": "1,780,100639,100350",
+        "series": "10193"
+    },
+    {
+        "sport": "cbb",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/ncaab1.png",
+        "resolution": "https://www.ncaa.com/",
+        "ordering": "away",
+        "tags": "1,101178,100639,101954",
+        "series": "10050"
+    },
+    {
+        "sport": "ipl",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/ipl-logo-mWgZFOEQvE23.jpg",
+        "resolution": "https://www.iplt20.com/",
+        "ordering": "home",
+        "tags": "1,101977,100639,517,518",
+        "series": "44"
+    },
+    {
+        "sport": "wnba",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/wnba-logo-PAR4befDAubM.png",
+        "resolution": "https://www.wnba.com/",
+        "ordering": "away",
+        "tags": "1,100639,100254",
+        "series": "10105"
+    },
+    {
+        "sport": "bun",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-bun.jpg",
+        "resolution": "https://www.bundesliga.com/en/bundesliga",
+        "ordering": "home",
+        "tags": "1,1494,100639,100350",
+        "series": "10194"
+    },
+    {
+        "sport": "mlb",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/Repetitive-markets/MLB.jpg",
+        "resolution": "https://www.mlb.com/",
+        "ordering": "away",
+        "tags": "1,100639,100381",
+        "series": "3"
+    },
+    {
+        "sport": "cfb",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/espn+college+football+logo.png",
+        "resolution": "https://www.ncaa.com/",
+        "ordering": "away",
+        "tags": "1,100351,100639",
+        "series": "10210"
+    },
+    {
+        "sport": "nfl",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/nfl.png",
+        "resolution": "https://www.nfl.com/",
+        "ordering": "away",
+        "tags": "1,450,100639",
+        "series": "10187"
+    },
+    {
+        "sport": "fl1",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/league-fl1.png",
+        "resolution": "https://ligue1.com/en",
+        "ordering": "home",
+        "tags": "1,100639,102070,100350",
+        "series": "10195"
+    },
+    {
+        "sport": "sea",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/Serie-A-Logo.png",
+        "resolution": "https://www.legaseriea.it/en",
+        "ordering": "home",
+        "tags": "1,100639,101962,100350",
+        "series": "10203"
+    },
+    {
+        "sport": "ucl",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/champions-league-pic-QIUFsL8vaDdq.png",
+        "resolution": "https://www.uefa.com/uefachampionsleague/",
+        "ordering": "home",
+        "tags": "1,100977,100639,1234,100350",
+        "series": "10204"
+    },
+    {
+        "sport": "uel",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/uel.png",
+        "resolution": "https://www.uefa.com/uefaeuropaleague/",
+        "ordering": "home",
+        "tags": "1,100639,101787,100350",
+        "series": "10209"
+    },
+    {
+        "sport": "afc",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/afc.png",
+        "resolution": "https://www.the-afc.com/en/home.html",
+        "ordering": "home",
+        "tags": "1,100639,100350,101680",
+        "series": "10241"
+    },
+    {
+        "sport": "ofc",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/ofc.png",
+        "resolution": "https://www.oceaniafootball.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102566",
+        "series": "10294"
+    },
+    {
+        "sport": "fif",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/fif.png",
+        "resolution": "https://www.fifa.com/en",
+        "ordering": "home",
+        "tags": "1,100639,100350,102539",
+        "series": "10238"
+    },
+    {
+        "sport": "ere",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/ere.png",
+        "resolution": "https://eredivisie.eu/competition/",
+        "ordering": "home",
+        "tags": "1,100639,100350,101735",
+        "series": "10286"
+    },
+    {
+        "sport": "arg",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/arg.png",
+        "resolution": "https://www.afa.com.ar/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102561",
+        "series": "10285"
+    },
+    {
+        "sport": "itc",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/itc.png",
+        "resolution": "https://www.legaseriea.it/en/coppa-italia",
+        "ordering": "home",
+        "tags": "1,100639,100350,102008",
+        "series": "10287"
+    },
+    {
+        "sport": "mex",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/mex.png",
+        "resolution": "https://www.ligamx.net/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102448",
+        "series": "10290"
+    },
+    {
+        "sport": "lcs",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/lcs.png",
+        "resolution": "https://www.leaguescup.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102449",
+        "series": "10288"
+    },
+    {
+        "sport": "lib",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/lib.png",
+        "resolution": "https://conmebollibertadores.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102562",
+        "series": "10289"
+    },
+    {
+        "sport": "sud",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/sud.png",
+        "resolution": "https://conmebolsudamericana.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102563",
+        "series": "10291"
+    },
+    {
+        "sport": "tur",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/tur.png",
+        "resolution": "https://tff.org/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102564",
+        "series": "10292"
+    },
+    {
+        "sport": "con",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/con.png",
+        "resolution": "https://www.conmebol.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,100787",
+        "series": "10246"
+    },
+    {
+        "sport": "cof",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/cof.png",
+        "resolution": "https://www.concacaf.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,101280",
+        "series": "10244"
+    },
+    {
+        "sport": "uef",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/uef.png",
+        "resolution": "https://www.uefa.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102544",
+        "series": "10243"
+    },
+    {
+        "sport": "caf",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/caf.png",
+        "resolution": "https://www.cafonline.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102540",
+        "series": "10240"
+    },
+    {
+        "sport": "rus",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/rus.png",
+        "resolution": "https://premierliga.ru",
+        "ordering": "home",
+        "tags": "1,100639,100350,102593",
+        "series": "10306"
+    },
+    {
+        "sport": "efa",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/efa.png",
+        "resolution": "https://www.thefa.com/competitions/thefacup",
+        "ordering": "home",
+        "tags": "1,100639,100350,102594",
+        "series": "10307"
+    },
+    {
+        "sport": "efl",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/efl.png",
+        "resolution": "https://www.efl.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,102595",
+        "series": "10230"
+    },
+    {
+        "sport": "mls",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/mls.png",
+        "resolution": "https://www.mls.com/",
+        "ordering": "home",
+        "tags": "1,100639,100350,100100",
+        "series": "10189"
+    },
+    {
+        "sport": "nba",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/super+cool+basketball+in+red+and+blue+wow.png",
+        "resolution": "https://www.nba.com/",
+        "ordering": "away",
+        "tags": "1,745,100639",
+        "series": "10345"
+    },
+    {
+        "sport": "nhl",
+        "image": "https://polymarket-upload.s3.us-east-2.amazonaws.com/nhl.png",
+        "resolution": "https://www.nhl.com/",
+        "ordering": "away",
+        "tags": "1,899,100639",
+        "series": "10346"
+    }
+]

@@ -345,7 +345,7 @@ def process_trades_fields_by_month(
     )
 
     futures = []
-    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
+    with ProcessPoolExecutor(max_workers=2) as executor:
         for symbol in symbols:
             for month in months:
                 futures.append(
@@ -376,7 +376,7 @@ if __name__ == "__main__":
     process_trades_fields_by_month(
         start_month=config.start_month,
         end_month=config.end_month,
-        symbols=config.symbols,
+        symbols=config.cs_symbols_240501_full,
         frequency=config.frequency,
         force=config.force_download,
     )
