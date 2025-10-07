@@ -214,8 +214,7 @@ class PolymarketAutoTrader:
         # 记录订单簿历史数据
         self.record_orderbook_snapshot(asset_id, book)
 
-        logger.info(f"📖 [{self.event_name}] Book updated for {asset_id[:8]}...")
-        logger.info(f"[{self.event_name}] initial book: {book}")
+        logger.info(f"[{self.event_name}] book update: {book}")
 
     def handle_price_change(self, data: dict):
         """处理价格变化事件"""
@@ -340,14 +339,14 @@ class PolymarketAutoTrader:
                     logger.error(f"❌ [{self.event_name}] BUY ORDER FAILED: {order_id}")
                     return
 
-                size_matched = float(order_info.get("size_matched"))
-                create_at = order_info.get("create_at")
-                price = order_info.get("price")
+                volume = float(order_info.get("size_matched"))
+                create_at = int(order_info.get("create_at"))
+                price = float(order_info.get("price"))
                 logger.info(f"✅ [{self.event_name}] BUY ORDER SUCCESS: {order_info}")
 
                 # 记录持仓
                 self.positions[token_id] = {
-                    "volume": float(size_matched),
+                    "volume": volume,
                     "entry_price": price,
                     "order_id": order_id,
                     "timestamp": create_at,
@@ -357,11 +356,14 @@ class PolymarketAutoTrader:
                     {
                         "action": "BUY",
                         "token_id": token_id,
+                        "order_id": order_id,
                         "price": price,
-                        "volume": float(size_matched),
-                        "amount": price * size_matched,
+                        "volume": volume,
+                        "amount": price * volume,
+                        "entry_price": price,
+                        "best_bid": best_bid,
+                        "best_ask": best_ask,
                         "timestamp": create_at,
-                        "response": resp,
                     }
                 )
 
@@ -413,6 +415,7 @@ class PolymarketAutoTrader:
                     {
                         "action": "SELL",
                         "token_id": token_id,
+                        "order_id": order_id,
                         "price": price,
                         "volume": volume,
                         "amount": price * volume,
@@ -420,7 +423,6 @@ class PolymarketAutoTrader:
                         "best_bid": best_bid,
                         "best_ask": best_ask,
                         "timestamp": create_at,
-                        "response": resp,
                     }
                 )
 
