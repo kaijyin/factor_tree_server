@@ -377,7 +377,7 @@ if __name__ == "__main__":
         start_month=config.start_month,
         end_month=config.end_month,
         symbols=config.cs_symbols_240501_full,
-        frequency=config.frequency,
+        frequency=config.field_frequency,
         force=config.force_download,
     )
 

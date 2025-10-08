@@ -10,7 +10,7 @@ import time
 import logging
 import pandas as pd
 import os
-import threading
+from py_clob_client.clob_types import TradeParams
 from datetime import datetime, timedelta
 import pytz
 from py_clob_client.client import ClobClient
@@ -106,15 +106,15 @@ class PolymarketMarketFetcher:
             response = self.session.get(url, params=params, timeout=30)
             response.raise_for_status()
             markets = response.json()
-            print("初始市场数量", len(markets))
-            for market in markets:
-                # print("volume", market.get("volume"))
-                print("end_date", market.get("endDate"))
-                if market.get("endDate") < end_date_max:
-                    print(
-                        "slug", market.get("slug"), "question", market.get("question")
-                    )
-            print(len(markets))
+            # print("初始市场数量", len(markets))
+            # for market in markets:
+            # print("volume", market.get("volume"))
+            # print("end_date", market.get("endDate"))
+            # if market.get("endDate") < end_date_max:
+            #     print(
+            #         "slug", market.get("slug"), "question", market.get("question")
+            #     )
+            # print(len(markets))
 
             filtered_markets = []
 
@@ -204,6 +204,7 @@ class AllMarketArbitrageBot:
         tags=None,
         spread_limit=0.05,
         price_in_limit=0.8,
+        stop_loss_limit=0.5,
         amount=1.0,
         check_interval=5,
     ):
@@ -216,6 +217,7 @@ class AllMarketArbitrageBot:
             tags: 标签列表
             spread_limit: 价差限制
             price_in_limit: 买入价格限制
+            stop_loss_limit: 止损价格限制
             amount: 交易金额
             check_interval: 检查间隔（秒）
         """
@@ -224,6 +226,7 @@ class AllMarketArbitrageBot:
         self.tags = tags
         self.spread_limit = spread_limit
         self.price_in_limit = price_in_limit
+        self.stop_loss_limit = stop_loss_limit
         self.amount = amount
         self.check_interval = check_interval
 
@@ -239,11 +242,19 @@ class AllMarketArbitrageBot:
         self.trade_history = []
         self.positions = {}  # {token_id: position_info}
 
+        # 订单簿历史数据存储
+        self.orderbook_history = {}  # {token_id: [snapshot1, snapshot2, ...]}
+
         # 数据保存配置
         self.data_save_interval = 300  # 5分钟保存一次
         self.last_save_time = time.time()
-        self.data_dir = os.path.join(LOG_DIR, "arbitrage_data")
+        self.data_dir = os.path.join(LOG_DIR, "ab_data")
         os.makedirs(self.data_dir, exist_ok=True)
+
+        # 止盈检查配置
+        self.take_profit_interval = 600  # 10分钟检查一次止盈
+        self.last_take_profit_check = time.time()
+        self.take_profit_threshold = 0.999  # 止盈阈值
 
         # 初始化 Polymarket 客户端
         self.client = ClobClient(
@@ -268,7 +279,10 @@ class AllMarketArbitrageBot:
         logger.info(f"🤖 全市场套利机器人初始化完成")
         logger.info(f"📊 参数: minutes={minutes}, min_volume={min_volume}, tags={tags}")
         logger.info(
-            f"💰 交易参数: spread_limit={spread_limit}, price_in_limit={price_in_limit}, amount={amount}"
+            f"💰 交易参数: spread_limit={spread_limit}, price_in_limit={price_in_limit}, stop_loss_limit={stop_loss_limit}, amount={amount}"
+        )
+        logger.info(
+            f"🎯 止盈参数: take_profit_threshold={self.take_profit_threshold}, check_interval={self.take_profit_interval}秒"
         )
 
     def load_markets(self):
@@ -306,7 +320,7 @@ class AllMarketArbitrageBot:
         return True
 
     def check_arbitrage_opportunities(self):
-        """检查套利机会"""
+        """检查套利机会和止损条件"""
         if not self.all_token_ids:
             return
 
@@ -326,16 +340,40 @@ class AllMarketArbitrageBot:
                     continue
 
                 # 获取最优买卖价
-                best_bid = float(bids[0]["price"])
+                best_bid = float(bids[-1]["price"])
                 best_ask = float(asks[-1]["price"])
 
                 # 计算价差
                 spread = best_ask - best_bid
+                logger.info(
+                    f"question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')}, spread: {spread:.2f}, best_ask: {best_ask:.2f}, best_bid: {best_bid:.2f}"
+                )
+
+                # 检查止损条件：如果有持仓且best_ask达到止损线
+                if token_id in self.positions and (
+                    best_ask <= self.stop_loss_limit or best_bid >= 0.999
+                ):
+                    if best_ask <= self.stop_loss_limit:
+                        logger.warning(
+                            f"🛑 触发止损: {token_id[:8]}... "
+                            f"Entry: {self.positions[token_id]['entry_price']:.3f}, "
+                            f"Current Ask: {best_ask:.3f}, Stop Loss: {self.stop_loss_limit:.3f}"
+                        )
+                        self.clear_position(token_id, "STOP_LOSS_SELL")
+                    elif best_bid >= 0.999:
+                        logger.warning(
+                            f"🛑 触发止盈: {token_id[:8]}... "
+                            f"Entry: {self.positions[token_id]['entry_price']:.3f}, "
+                            f"Current Bid: {best_bid:.3f}, Take Profit: {0.999:.3f}"
+                        )
+                        self.clear_position(token_id, "TAKE_PROFIT_BUY")
+                    continue
 
                 # 检查套利条件
                 if (
                     spread < self.spread_limit
                     and best_ask >= self.price_in_limit
+                    and best_ask <= 0.99
                     and token_id not in self.positions
                 ):
                     market_info = self.token_to_market.get(token_id, {})
@@ -361,8 +399,11 @@ class AllMarketArbitrageBot:
                 continue
 
         # 异步执行套利交易
-        # if opportunities:
-        # self.execute_arbitrage_trades_async(opportunities)
+        if opportunities:
+            self.execute_arbitrage_trades_async(opportunities)
+
+        # 保存订单簿数据
+        self.save_orderbook_data(orderbooks)
 
     def execute_arbitrage_trades_async(self, opportunities):
         """异步执行多个套利交易"""
@@ -413,6 +454,7 @@ class AllMarketArbitrageBot:
         """执行套利交易"""
         token_id = opportunity["token_id"]
         best_ask = opportunity["best_ask"]
+        best_bid = opportunity["best_bid"]
         market_slug = opportunity["market_slug"]
 
         try:
@@ -426,16 +468,32 @@ class AllMarketArbitrageBot:
             )
 
             signed_order = self.client.create_market_order(order_args)
+            timestamp = int(time.time()) - 1
             resp = self.client.post_order(signed_order, OrderType.FAK)
+            if not resp.get("success"):
+                logger.error(f"❌ 套利交易失败: {token_id[:8]}... {resp}")
+                return False
+            trades = self.client.get_trades(
+                TradeParams(asset_id=token_id, after=timestamp)
+            )
+            if not trades or len(trades) == 0:
+                logger.error(f"❌ 获取交易数据失败: {token_id[:8]}... {trades}")
+                return False
+            trade = trades[-1]
+            price = float(trade["price"])
+            volume = float(trade["size"])
+            timestamp = int(trade["match_time"])
+            outcome = trade["outcome"]
+            transaction_hash = trade["transaction_hash"]
+            trade_hash = trade["id"]
 
             if resp.get("success"):
                 order_id = resp.get("orderID")
-                volume = self.amount / best_ask
 
                 # 记录持仓
                 self.positions[token_id] = {
                     "volume": volume,
-                    "entry_price": best_ask,
+                    "entry_price": price,
                     "order_id": order_id,
                     "market_slug": market_slug,
                     "timestamp": time.time(),
@@ -446,19 +504,111 @@ class AllMarketArbitrageBot:
                     "action": "ARBITRAGE_BUY",
                     "token_id": token_id,
                     "order_id": order_id,
-                    "price": best_ask,
+                    "price": price,
                     "volume": volume,
                     "amount": self.amount,
+                    "best_bid": best_bid,
+                    "best_ask": best_ask,
+                    "outcome": outcome,
+                    "transaction_hash": transaction_hash,
+                    "trade_hash": trade_hash,
+                    "entry_price": price,  # 买入时入场价格就是当前价格
+                    "entry_amount": self.amount,  # 买入时入场金额
+                    "pnl": 0.0,  # 买入时盈亏为0
                     "market_slug": market_slug,
                     "question": opportunity["question"],
                     "spread": opportunity["spread"],
-                    "timestamp": time.time(),
-                    "datetime": datetime.now(pytz.timezone("Asia/Shanghai")),
+                    "timestamp": timestamp,
+                    "real_time": int(time.time() * 1000),
                 }
 
                 self.trade_history.append(trade_record)
 
-                logger.info(f"✅ 套利交易成功: {token_id[:8]}... Order ID: {order_id}")
+                logger.info(
+                    f"✅ 套利交易成功: question:{opportunity['question']}... {trade_record}"
+                )
+
+                # 保存交易记录
+                self.save_trade_record(trade_record)
+
+                return True
+
+        except Exception as e:
+            logger.error(f"❌ 执行套利交易时出错: {e}")
+            return False
+
+    def clear_position(self, token_id, action):
+        """执行平仓交易"""
+        try:
+            position = self.positions.get(token_id)
+            if not position:
+                logger.warning(f"⚠️ 没有找到 {token_id[:8]}... 的持仓信息")
+                return False
+
+            # 创建市价卖单
+            order_args = MarketOrderArgs(
+                token_id=token_id,
+                amount=position["volume"],  # 卖出全部持仓
+                side=SELL,
+            )
+
+            signed_order = self.client.create_market_order(order_args)
+            resp = self.client.post_order(signed_order, OrderType.FAK)
+            timestamp = int(time.time()) - 1
+            trades = self.client.get_trades(
+                TradeParams(asset_id=token_id, after=timestamp)
+            )
+            if not trades or len(trades) == 0:
+                logger.error(f"❌ 获取交易数据失败: {token_id[:8]}... {trades}")
+                return False
+            trade = trades[-1]
+            price = float(trade["price"])
+            volume = float(trade["size"])
+            timestamp = int(trade["match_time"])
+            outcome = trade["outcome"]
+            transaction_hash = trade["transaction_hash"]
+            trade_id = trade["id"]
+
+            if resp.get("success"):
+                order_id = resp.get("orderID")
+                entry_price = position["entry_price"]
+                exit_amount = volume * price
+                entry_amount = position["amount"]
+                pnl = exit_amount - entry_amount
+
+                # 记录交易
+                trade_record = {
+                    "action": action,
+                    "token_id": token_id,
+                    "order_id": order_id,
+                    "price": price,
+                    "volume": volume,
+                    "amount": exit_amount,
+                    "entry_price": entry_price,
+                    "entry_amount": entry_amount,
+                    "transaction_hash": transaction_hash,
+                    "trade_hash": trade_id,
+                    "outcome": outcome,
+                    "best_bid": price,
+                    "best_ask": price,
+                    "pnl": pnl,
+                    "market_slug": position.get("market_slug", "Unknown"),
+                    "question": self.token_to_market.get(token_id, {}).get(
+                        "question", "Unknown"
+                    ),
+                    "spread": None,  # 止损时没有价差概念
+                    "timestamp": timestamp,
+                    "real_time": int(time.time() * 1000),
+                }
+
+                self.trade_history.append(trade_record)
+
+                # 移除持仓
+                del self.positions[token_id]
+
+                logger.info(
+                    f"✅ 平仓交易成功: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')}... {trade_record}"
+                )
 
                 # 保存交易记录
                 self.save_trade_record(trade_record)
@@ -466,11 +616,11 @@ class AllMarketArbitrageBot:
                 return True
 
             else:
-                logger.error(f"❌ 套利交易失败: {token_id[:8]}... {resp}")
+                logger.error(f"❌ 平仓交易失败: {token_id[:8]}... {resp}")
                 return False
 
         except Exception as e:
-            logger.error(f"❌ 执行套利交易时出错: {e}")
+            logger.error(f"❌ 执行平仓交易时出错: {e}")
             return False
 
     def save_trade_record(self, trade_record):
@@ -491,11 +641,210 @@ class AllMarketArbitrageBot:
         except Exception as e:
             logger.error(f"❌ 保存交易记录失败: {e}")
 
+    def save_orderbook_data(self, orderbooks):
+        """存储订单簿前三档数据到内存"""
+        try:
+            for token_id, book_data in orderbooks.items():
+                market_info = self.token_to_market.get(token_id, {})
+                market_slug = market_info.get("slug", "unknown")
+                question = market_info.get("question", "Unknown")
+
+                bids = book_data.get("bids", [])
+                asks = book_data.get("asks", [])
+
+                if not bids or not asks:
+                    continue
+
+                # 获取前三档数据
+                top_bids = bids[:3] if len(bids) >= 3 else bids
+                top_asks = asks[-3:] if len(asks) >= 3 else asks
+
+                # 构建快照数据
+                snapshot = {
+                    "timestamp": int(time.time() * 1000),
+                    "datetime": datetime.now(pytz.timezone("Asia/Shanghai")),
+                    "token_id": token_id,
+                    "market_slug": market_slug,
+                    "question": question,
+                    "spread": (
+                        float(asks[-1]["price"]) - float(bids[-1]["price"])
+                        if asks and bids
+                        else None
+                    ),
+                }
+
+                # 添加买单前三档数据
+                for i, bid in enumerate(top_bids):
+                    snapshot[f"bid_{i+1}_price"] = float(bid["price"])
+                    snapshot[f"bid_{i+1}_size"] = float(bid["size"])
+
+                # 添加卖单前三档数据
+                for i, ask in enumerate(top_asks):
+                    snapshot[f"ask_{i+1}_price"] = float(ask["price"])
+                    snapshot[f"ask_{i+1}_size"] = float(ask["size"])
+
+                # 存储到内存中
+                if token_id not in self.orderbook_history:
+                    self.orderbook_history[token_id] = []
+                self.orderbook_history[token_id].append(snapshot)
+
+        except Exception as e:
+            logger.error(f"❌ 存储订单簿数据失败: {e}")
+
+    def check_take_profit(self):
+        """检查持仓token的止盈条件"""
+        if not self.positions:
+            return
+
+        current_time = time.time()
+        if current_time - self.last_take_profit_check < self.take_profit_interval:
+            return
+
+        logger.info(f"🔍 检查 {len(self.positions)} 个持仓的止盈条件...")
+
+        # 获取所有持仓token的订单簿
+        position_token_ids = list(self.positions.keys())
+        orderbooks = self.orderbook_fetcher.get_orderbooks(position_token_ids)
+
+        for token_id, book_data in orderbooks.items():
+            try:
+                bids = book_data.get("bids", [])
+                asks = book_data.get("asks", [])
+
+                if not bids or not asks:
+                    continue
+
+                # 获取最优买卖价
+                best_bid = float(bids[-1]["price"])
+                best_ask = float(asks[-1]["price"])
+
+                # 检查止盈条件：best_bid >= 0.999
+                if best_bid >= self.take_profit_threshold:
+                    position = self.positions[token_id]
+                    logger.warning(
+                        f"🎯 触发止盈: {token_id[:8]}... "
+                        f"Entry: {position['entry_price']:.3f}, "
+                        f"Current Bid: {best_bid:.3f}, Take Profit: {self.take_profit_threshold:.3f}"
+                    )
+                    self.clear_position(token_id, "TAKE_PROFIT_SELL")
+
+            except Exception as e:
+                logger.error(f"❌ 检查止盈时处理token {token_id[:8]}... 出错: {e}")
+                continue
+
+        # 更新最后检查时间
+        self.last_take_profit_check = current_time
+
+    def check_and_save_data(self):
+        """检查并保存数据到文件"""
+        current_time = time.time()
+        if current_time - self.last_save_time >= self.data_save_interval:
+            self.save_all_data_to_files()
+            self.last_save_time = current_time
+
+    def save_all_data_to_files(self):
+        """保存所有数据到文件"""
+        try:
+            logger.info("💾 开始保存数据到文件...")
+
+            # 保存订单簿数据
+            for token_id, history_list in self.orderbook_history.items():
+                if not history_list:
+                    continue
+
+                market_info = self.token_to_market.get(token_id, {})
+                market_slug = market_info.get("slug", "unknown")
+
+                # 创建文件名：{market_slug}__{token_id}
+                filename = f"{market_slug}__{token_id}.parquet"
+                filepath = os.path.join(self.data_dir, filename)
+
+                # 将历史数据转换为 DataFrame
+                df_current = pd.DataFrame(history_list)
+
+                # 如果文件已存在，追加数据
+                if os.path.exists(filepath):
+                    existing_df = pd.read_parquet(filepath)
+                    combined_df = pd.concat(
+                        [existing_df, df_current], ignore_index=True
+                    )
+                else:
+                    combined_df = df_current
+
+                combined_df.to_parquet(filepath, index=False)
+                logger.info(f"💾 保存了 {len(history_list)} 条订单簿数据到 {filename}")
+
+                # 清空该 token_id 的历史数据
+                self.orderbook_history[token_id] = []
+
+            # 保存交易数据
+            if self.trade_history:
+                trades_file = os.path.join(self.data_dir, "arbitrage_trades.parquet")
+                df_trades = pd.DataFrame(self.trade_history)
+                if not df_trades.empty:
+                    if os.path.exists(trades_file):
+                        existing_trades = pd.read_parquet(trades_file)
+                        combined_trades = pd.concat(
+                            [existing_trades, df_trades], ignore_index=True
+                        )
+                    else:
+                        combined_trades = df_trades
+                    combined_trades.to_parquet(trades_file, index=False)
+                    logger.info(f"💾 保存了 {len(df_trades)} 条交易记录")
+                    # 清空交易历史
+                    self.trade_history = []
+
+        except Exception as e:
+            logger.error(f"❌ 保存数据到文件失败: {e}")
+
+    def print_status(self):
+        """打印当前状态"""
+        if not self.positions and not self.trade_history:
+            return
+
+        status_msg = []
+        status_msg.append("=" * 60)
+        status_msg.append("📊 全市场套利机器人状态")
+        status_msg.append("=" * 60)
+
+        # 显示当前持仓
+        status_msg.append(f"📈 当前持仓: {len(self.positions)} 个")
+        for token_id, pos in self.positions.items():
+            market_info = self.token_to_market.get(token_id, {})
+            question = (
+                market_info.get("question", "Unknown")[:50] + "..."
+                if len(market_info.get("question", "")) > 50
+                else market_info.get("question", "Unknown")
+            )
+            status_msg.append(
+                f"  {token_id[:8]}... Entry: {pos['entry_price']:.3f}, "
+                f"Volume: {pos['volume']:.2f}, Stop Loss: {self.stop_loss_limit:.3f}, "
+                f"Take Profit: {self.take_profit_threshold:.3f}"
+            )
+            status_msg.append(f"    Question: {question}")
+
+        # 显示最近交易
+        if self.trade_history:
+            status_msg.append(f"📋 交易历史: {len(self.trade_history)} 笔")
+            recent_trades = self.trade_history[-3:]  # 显示最近3笔交易
+            for trade in recent_trades:
+                pnl_str = f", PnL: {trade.get('pnl', 0):.4f}" if "pnl" in trade else ""
+                status_msg.append(
+                    f"  {trade['action']} {trade['token_id'][:8]}... @ {trade['price']:.3f}{pnl_str}"
+                )
+
+        status_msg.append("=" * 60)
+
+        # 使用 logger 输出状态信息
+        for msg in status_msg:
+            logger.info(msg)
+
     def run(self):
         """运行套利机器人"""
         logger.info("🚀 启动全市场套利机器人...")
 
         self.running = True
+        status_counter = 0  # 状态打印计数器
 
         try:
             while self.running:
@@ -507,6 +856,18 @@ class AllMarketArbitrageBot:
 
                 # 检查套利机会
                 self.check_arbitrage_opportunities()
+
+                # 检查止盈条件
+                self.check_take_profit()
+
+                # 检查是否需要保存数据
+                self.check_and_save_data()
+
+                # 每10次循环打印一次状态（约50秒）
+                status_counter += 1
+                if status_counter >= 10:
+                    self.print_status()
+                    status_counter = 0
 
                 # 等待下次检查
                 time.sleep(self.check_interval)
@@ -523,6 +884,14 @@ class AllMarketArbitrageBot:
         """停止机器人"""
         self.running = False
 
+        # 保存剩余数据
+        if (
+            any(history for history in self.orderbook_history.values())
+            or self.trade_history
+        ):
+            logger.info("💾 保存剩余数据...")
+            self.save_all_data_to_files()
+
         # 关闭线程池
         logger.info("🛑 正在关闭线程池...")
         self.executor.shutdown(wait=True)
@@ -530,13 +899,14 @@ class AllMarketArbitrageBot:
 
 
 def main():
-    minutes = 20
+    minutes = 10
     min_volume = 100
     tags = None
-    spread_limit = 0.10
-    price_in_limit = 0.8
+    spread_limit = 0.05
+    price_in_limit = 0.98
+    stop_loss_limit = 0.8
     amount = 1.0
-    check_interval = 5
+    check_interval = 1
 
     # 创建套利机器人
     bot = AllMarketArbitrageBot(
@@ -545,6 +915,7 @@ def main():
         tags=tags,
         spread_limit=spread_limit,
         price_in_limit=price_in_limit,
+        stop_loss_limit=stop_loss_limit,
         amount=amount,
         check_interval=check_interval,
     )

@@ -440,6 +440,7 @@ class PolymarketAutoTrader:
                 "timestamp": timestamp,
                 "datetime": datetime.fromtimestamp(timestamp / 1000),
                 "asset_id": asset_id,
+                "event_name": self.event_name,
                 "event_type": "book_snapshot",
                 "spread": (
                     book["best_ask"] - book["best_bid"]
@@ -481,7 +482,10 @@ class PolymarketAutoTrader:
                 if not history_list:  # 如果没有数据则跳过
                     continue
 
-                orderbook_file = os.path.join(self.data_dir, f"{asset_id}.parquet")
+                # 使用 {event_name}__{asset_id} 格式命名
+                orderbook_file = os.path.join(
+                    self.data_dir, f"{self.event_name}__{asset_id}.parquet"
+                )
 
                 # 将当前历史数据转换为 DataFrame
                 df_current = pd.DataFrame(history_list)

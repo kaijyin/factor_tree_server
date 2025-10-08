@@ -103,10 +103,12 @@ expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
 expression = "minus(imbalance(ts_sum(@buy_vol,5),ts_sum(@sell_vol,5)))"
 expression = "less(@volume, if(ts_ols_beta(@large_amt_imb, @low, 120) > 0, (@close * @sell_amt), if(@amount > 0, @p_acorr, @high)))"
 expression = "(@minp_240 / (ts_sum(@huge_amt_rt_5, 240) * ((log1p(ts_wstd(@huge_amt_imb, @ret_rv_mom_120, 120)) / ts_mom(relu(@large_cnt_rt_30), 10)) / @minp_240)))"
-expression = "@amt_imb"
+expression = "ts_sum(@large_cnt_rt_10, 240)"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "30m"  # Time frequency
+
+field_frequency = "5m"
 
 # 调仓频率
 reb_frequency = "1m"
@@ -129,7 +131,8 @@ end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 start_month = "202405"  #
-end_month = "202508"  #
+end_month = "202507"  #
+
 
 factor_start_month = "202401"  # Start date
 factor_end_month = "202508"  # End date

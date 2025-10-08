@@ -1,6 +1,8 @@
 from py_clob_client.client import ClobClient
 from py_clob_client.clob_types import OrderArgs, OrderType, MarketOrderArgs
 from py_clob_client.order_builder.constants import BUY
+from py_clob_client.clob_types import TradeParams
+import time
 import sys
 import os
 
@@ -11,7 +13,7 @@ from env_config import (
 )
 
 token_id = (
-    "27920639460319698007995410878522247654430337351918852095284845027266428667920"
+    "75662380910516595836713877605277832183886163391379455962356909608435996726535"
 )
 
 poly_key = POLY_PRIVATE_KEY
@@ -29,32 +31,16 @@ client = ClobClient(
 
 client.set_api_creds(client.create_or_derive_api_creds())
 
-# order_args = MarketOrderArgs(
-#     token_id=token_id,
-#     amount=1.00,
-#     side=BUY,
-# )
-# signed_order = client.create_market_order(order_args)
-
-# resp = client.post_order(signed_order, OrderType.FAK)
-# print(resp)
-
-order = client.get_order(
-    "0x478cc01e727a9631421ec94dd4c59a19984f8bad88e78c68f26454500b57fb56"
+order_args = MarketOrderArgs(
+    token_id=token_id,
+    amount=2.00,
+    side=BUY,
 )
-# order = client.get_order(
-#     "0xb816482a5187a3d3db49cbaf6fe3ddf24f53e6c712b5a4bf5e01d0ec7b11dabc"
-# )
-print(order)
+signed_order = client.create_market_order(order_args)
 
-# {
-#     "errorMsg": "",
-#     "orderID": "0x6f290f9e0d0296122c2575d13bfa88fd87bd27f188e7037302b36106315b27a5",
-#     "takingAmount": "2.222221",
-#     "makingAmount": "0.999999",
-#     "status": "matched",
-#     "transactionsHashes": [
-#         "0x478cc01e727a9631421ec94dd4c59a19984f8bad88e78c68f26454500b57fb56"
-#     ],
-#     "success": True,
-# }
+timestamp = int(time.time()) - 1
+print(timestamp)
+resp = client.post_order(signed_order, OrderType.FAK)
+print(resp)
+trades = client.get_trades(TradeParams(asset_id=token_id, after=timestamp))
+print(trades)
