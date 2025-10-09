@@ -121,6 +121,10 @@ class PolymarketMarketFetcher:
             for market in markets:
                 # 检查是否有token IDs
                 clob_token_ids = market.get("clobTokenIds", [])
+                question = market.get("question", "")
+                key_words = ["Bitcoin", "Ethereum", "Solana", "XRP"]
+                if not any(keyword in question for keyword in key_words):
+                    continue
                 if not clob_token_ids:
                     continue
                 # 检查volume是否大于min_volume
@@ -252,7 +256,7 @@ class AllMarketArbitrageBot:
         os.makedirs(self.data_dir, exist_ok=True)
 
         # 止盈检查配置
-        self.take_profit_interval = 600  # 10分钟检查一次止盈
+        self.take_profit_interval = 5  # 5秒检查一次止盈
         self.last_take_profit_check = time.time()
         self.take_profit_threshold = 0.999  # 止盈阈值
 
@@ -310,6 +314,7 @@ class AllMarketArbitrageBot:
                 self.token_to_market[token_id] = {
                     "market": market,
                     "question": market.get("question", "Unknown"),
+                    "outcome": market.get("outcome", "Unknown"),
                     "slug": market.get("slug", "Unknown"),
                     "event": market.get("event", "Unknown"),
                 }
@@ -333,6 +338,12 @@ class AllMarketArbitrageBot:
 
         for token_id, book_data in orderbooks.items():
             try:
+                question = self.token_to_market.get(token_id, {}).get(
+                    "question", "Unknown"
+                )
+                outcome = self.token_to_market.get(token_id, {}).get(
+                    "outcome", "Unknown"
+                )
                 bids = book_data.get("bids", [])
                 asks = book_data.get("asks", [])
 
@@ -351,24 +362,14 @@ class AllMarketArbitrageBot:
 
                 # 检查止损条件：如果有持仓且best_ask达到止损线
                 if token_id in self.positions and (
-                    best_ask <= self.stop_loss_limit or best_bid >= 0.999
+                    best_ask <= self.stop_loss_limit or spread >= 0.2
                 ):
-                    if best_ask <= self.stop_loss_limit:
-                        logger.warning(
-                            f"🛑 触发止损: {token_id[:8]}... "
-                            f"Entry: {self.positions[token_id]['entry_price']:.3f}, "
-                            f"Current Ask: {best_ask:.3f}, Stop Loss: {self.stop_loss_limit:.3f}"
-                        )
-                        self.clear_position(token_id, "STOP_LOSS_SELL")
-                    elif best_bid >= 0.999:
-                        logger.warning(
-                            f"🛑 触发止盈: {token_id[:8]}... "
-                            f"Entry: {self.positions[token_id]['entry_price']:.3f}, "
-                            f"Current Bid: {best_bid:.3f}, Take Profit: {0.999:.3f}"
-                        )
-                        self.clear_position(token_id, "TAKE_PROFIT_BUY")
-                    continue
-
+                    self.clear_position(token_id, "STOP_LOSS_SELL")
+                    logger.warning(
+                        f"🛑 止损结束: question:{question} outcome:{outcome}..."
+                        f"Entry: {self.positions[token_id]['entry_price']:.3f}, "
+                        f"Current Ask: {best_ask:.3f}, Stop Loss: {self.stop_loss_limit:.3f}"
+                    )
                 # 检查套利条件
                 if (
                     spread < self.spread_limit
@@ -377,10 +378,14 @@ class AllMarketArbitrageBot:
                     and token_id not in self.positions
                 ):
                     market_info = self.token_to_market.get(token_id, {})
+                    market_slug = market_info.get("slug", "Unknown")
+                    question = market_info.get("question", "Unknown")
+                    outcome = market_info.get("outcome", "Unknown")
                     opportunity = {
                         "token_id": token_id,
-                        "market_slug": market_info.get("slug", "Unknown"),
-                        "question": market_info.get("question", "Unknown"),
+                        "market_slug": market_slug,
+                        "question": question,
+                        "outcome": outcome,
                         "best_bid": best_bid,
                         "best_ask": best_ask,
                         "spread": spread,
@@ -389,13 +394,15 @@ class AllMarketArbitrageBot:
                     opportunities.append(opportunity)
 
                     logger.info(
-                        f"🎯 发现套利机会: {token_id[:8]}... "
+                        f"🎯 发现套利机会: question:{question} outcome:{outcome}"
                         f"Bid: {best_bid:.3f}, Ask: {best_ask:.3f}, "
                         f"Spread: {spread:.3f}"
                     )
 
             except Exception as e:
-                logger.error(f"❌ 处理token {token_id[:8]}... 时出错: {e}")
+                logger.error(
+                    f"❌ 处理token question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... 时出错: {e}"
+                )
                 continue
 
         # 异步执行套利交易
@@ -419,8 +426,6 @@ class AllMarketArbitrageBot:
             logger.info("⚠️ 所有套利机会都在处理中，跳过本轮")
             return
 
-        logger.info(f"🚀 异步执行 {len(available_opportunities)} 个套利交易...")
-
         # 提交异步任务
         for opportunity in available_opportunities:
             token_id = opportunity["token_id"]
@@ -439,11 +444,17 @@ class AllMarketArbitrageBot:
                 try:
                     result = future.result()
                     if result:
-                        logger.info(f"✅ 异步交易完成: {token_id[:8]}...")
+                        logger.info(
+                            f"✅ 异步交易完成: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}"
+                        )
                     else:
-                        logger.warning(f"⚠️ 异步交易失败: {token_id[:8]}...")
+                        logger.warning(
+                            f"⚠️ 异步交易失败: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}..."
+                        )
                 except Exception as e:
-                    logger.error(f"❌ 异步交易异常: {token_id[:8]}... {e}")
+                    logger.error(
+                        f"❌ 异步交易异常: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... {e}"
+                    )
 
         # 清理已完成的任务
         for token_id in completed_tokens:
@@ -458,7 +469,9 @@ class AllMarketArbitrageBot:
         market_slug = opportunity["market_slug"]
 
         try:
-            logger.info(f"🚀 执行套利交易: {token_id[:8]}... @ {best_ask:.3f}")
+            logger.info(
+                f"🚀 执行套利交易: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')} @ {best_ask:.3f}"
+            )
 
             # 创建市价买单
             order_args = MarketOrderArgs(
@@ -471,19 +484,22 @@ class AllMarketArbitrageBot:
             timestamp = int(time.time()) - 1
             resp = self.client.post_order(signed_order, OrderType.FAK)
             if not resp.get("success"):
-                logger.error(f"❌ 套利交易失败: {token_id[:8]}... {resp}")
+                logger.error(
+                    f"❌ 套利交易失败: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... {resp}"
+                )
                 return False
             trades = self.client.get_trades(
                 TradeParams(asset_id=token_id, after=timestamp)
             )
             if not trades or len(trades) == 0:
-                logger.error(f"❌ 获取交易数据失败: {token_id[:8]}... {trades}")
+                logger.error(
+                    f"❌ 获取交易数据失败: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... {trades}"
+                )
                 return False
             trade = trades[-1]
             price = float(trade["price"])
             volume = float(trade["size"])
             timestamp = int(trade["match_time"])
-            outcome = trade["outcome"]
             transaction_hash = trade["transaction_hash"]
             trade_hash = trade["id"]
 
@@ -493,6 +509,7 @@ class AllMarketArbitrageBot:
                 # 记录持仓
                 self.positions[token_id] = {
                     "volume": volume,
+                    "amount": self.amount,
                     "entry_price": price,
                     "order_id": order_id,
                     "market_slug": market_slug,
@@ -509,7 +526,6 @@ class AllMarketArbitrageBot:
                     "amount": self.amount,
                     "best_bid": best_bid,
                     "best_ask": best_ask,
-                    "outcome": outcome,
                     "transaction_hash": transaction_hash,
                     "trade_hash": trade_hash,
                     "entry_price": price,  # 买入时入场价格就是当前价格
@@ -517,6 +533,7 @@ class AllMarketArbitrageBot:
                     "pnl": 0.0,  # 买入时盈亏为0
                     "market_slug": market_slug,
                     "question": opportunity["question"],
+                    "outcome": opportunity["outcome"],
                     "spread": opportunity["spread"],
                     "timestamp": timestamp,
                     "real_time": int(time.time() * 1000),
@@ -525,7 +542,7 @@ class AllMarketArbitrageBot:
                 self.trade_history.append(trade_record)
 
                 logger.info(
-                    f"✅ 套利交易成功: question:{opportunity['question']}... {trade_record}"
+                    f"✅ 套利交易成功: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... {trade_record}"
                 )
 
                 # 保存交易记录
@@ -542,7 +559,9 @@ class AllMarketArbitrageBot:
         try:
             position = self.positions.get(token_id)
             if not position:
-                logger.warning(f"⚠️ 没有找到 {token_id[:8]}... 的持仓信息")
+                logger.warning(
+                    f"⚠️ 没有找到 question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... 的持仓信息"
+                )
                 return False
 
             # 创建市价卖单
@@ -553,13 +572,20 @@ class AllMarketArbitrageBot:
             )
 
             signed_order = self.client.create_market_order(order_args)
-            resp = self.client.post_order(signed_order, OrderType.FAK)
             timestamp = int(time.time()) - 1
+            resp = self.client.post_order(signed_order, OrderType.FAK)
+            if not resp.get("success"):
+                logger.error(
+                    f"❌ 平仓交易失败: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... {resp}"
+                )
+                return False
             trades = self.client.get_trades(
                 TradeParams(asset_id=token_id, after=timestamp)
             )
             if not trades or len(trades) == 0:
-                logger.error(f"❌ 获取交易数据失败: {token_id[:8]}... {trades}")
+                logger.error(
+                    f"❌ 获取交易数据失败: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... {trades}"
+                )
                 return False
             trade = trades[-1]
             price = float(trade["price"])
@@ -607,7 +633,7 @@ class AllMarketArbitrageBot:
                 del self.positions[token_id]
 
                 logger.info(
-                    f"✅ 平仓交易成功: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')}... {trade_record}"
+                    f"✅ 平仓交易成功: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... {trade_record}"
                 )
 
                 # 保存交易记录
@@ -616,7 +642,9 @@ class AllMarketArbitrageBot:
                 return True
 
             else:
-                logger.error(f"❌ 平仓交易失败: {token_id[:8]}... {resp}")
+                logger.error(
+                    f"❌ 平仓交易失败: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... {resp}"
+                )
                 return False
 
         except Exception as e:
@@ -648,6 +676,7 @@ class AllMarketArbitrageBot:
                 market_info = self.token_to_market.get(token_id, {})
                 market_slug = market_info.get("slug", "unknown")
                 question = market_info.get("question", "Unknown")
+                outcome = market_info.get("outcome", "Unknown")
 
                 bids = book_data.get("bids", [])
                 asks = book_data.get("asks", [])
@@ -661,11 +690,12 @@ class AllMarketArbitrageBot:
 
                 # 构建快照数据
                 snapshot = {
-                    "timestamp": int(time.time() * 1000),
+                    "timestamp": book_data["timestamp"],
                     "datetime": datetime.now(pytz.timezone("Asia/Shanghai")),
                     "token_id": token_id,
                     "market_slug": market_slug,
                     "question": question,
+                    "outcome": outcome,
                     "spread": (
                         float(asks[-1]["price"]) - float(bids[-1]["price"])
                         if asks and bids
@@ -711,25 +741,29 @@ class AllMarketArbitrageBot:
                 bids = book_data.get("bids", [])
                 asks = book_data.get("asks", [])
 
-                if not bids or not asks:
-                    continue
-
                 # 获取最优买卖价
-                best_bid = float(bids[-1]["price"])
-                best_ask = float(asks[-1]["price"])
+                best_bid = float(bids[-1]["price"] if bids else 0)
+                best_ask = float(asks[-1]["price"] if asks else 0)
+
+                logger.info(
+                    f"🔍 检查止盈: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... "
+                    f"Best Bid: {best_bid:.3f}, Best Ask: {best_ask:.3f}"
+                )
 
                 # 检查止盈条件：best_bid >= 0.999
                 if best_bid >= self.take_profit_threshold:
                     position = self.positions[token_id]
                     logger.warning(
-                        f"🎯 触发止盈: {token_id[:8]}... "
+                        f"🎯 触发止盈: question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... "
                         f"Entry: {position['entry_price']:.3f}, "
                         f"Current Bid: {best_bid:.3f}, Take Profit: {self.take_profit_threshold:.3f}"
                     )
                     self.clear_position(token_id, "TAKE_PROFIT_SELL")
 
             except Exception as e:
-                logger.error(f"❌ 检查止盈时处理token {token_id[:8]}... 出错: {e}")
+                logger.error(
+                    f"❌ 检查止盈时处理token question:{self.token_to_market.get(token_id, {}).get('question', 'Unknown')} outcome:{self.token_to_market.get(token_id, {}).get('outcome', 'Unknown')}... 出错: {e}"
+                )
                 continue
 
         # 更新最后检查时间
@@ -858,7 +892,7 @@ class AllMarketArbitrageBot:
                 self.check_arbitrage_opportunities()
 
                 # 检查止盈条件
-                self.check_take_profit()
+                # self.check_take_profit()
 
                 # 检查是否需要保存数据
                 self.check_and_save_data()
@@ -903,10 +937,12 @@ def main():
     min_volume = 100
     tags = None
     spread_limit = 0.05
-    price_in_limit = 0.98
-    stop_loss_limit = 0.8
+    price_in_limit = 0.97
+    stop_loss_limit = 0.85
     amount = 1.0
     check_interval = 1
+    # TODO:https://api.fifa.com/api/v3/live/football/400021078?language=en
+    # 去做ACF的事件套利
 
     # 创建套利机器人
     bot = AllMarketArbitrageBot(

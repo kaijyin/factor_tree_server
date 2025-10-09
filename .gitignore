@@ -11,6 +11,7 @@ wheels/
 
 .env
 
+
 .cache
 
 # log
@@ -23,5 +24,6 @@ plots/*
 
 model/current_model/
 
+*.log
 *.png
 nohup.out

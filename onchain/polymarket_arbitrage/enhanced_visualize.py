@@ -12,7 +12,7 @@ def plot_enhanced_orderbook_analysis():
     Enhanced visualization of orderbook data with trading points
     """
     # Data paths and token ID
-    dir_path = "/home/yinqiang/code/factor_tree_server/onchain/polymarket_arbitrage/logs/orderbook_data"
+    dir_path = "/home/yinqiang/code/factor_tree_server/onchain/polymarket_arbitrage/logs/ab_data"
     token_ids = [
         # "10964880356586371509627424193260110238841722752459021743905512393255001826362",
         # "6731672914811391795438806354322485363887145514694986405377525968283720007831"
@@ -81,9 +81,10 @@ def plot_enhanced_orderbook_analysis():
         # "9868078633505131286262253243280824161842548366390464255251636632324106796786",
         # "98775073924345141807959849038638998894506446045110644646254183793502890004910",
         # "56646628905326522147224335044221621963796891985427506525906651439181629945184",
-        "17787898615945523893776653810057373334098686515613177580132863982007299835402",
-        "7411363018045433213933430722609660984039709672589871156586147729351626667053",
+        # "17787898615945523893776653810057373334098686515613177580132863982007299835402",
+        # "7411363018045433213933430722609660984039709672589871156586147729351626667053",
         #     ],
+        "eth-up-or-down-15m-1759980600__110340777040447796128429801148081260831824839470346451475368614613317787266425",
         # },
     ]
 
@@ -93,9 +94,12 @@ def plot_enhanced_orderbook_analysis():
         df = pd.read_parquet(os.path.join(dir_path, f"{token_id}.parquet"))
 
         # Load trade history data
-        trade_history_df = pd.read_parquet(os.path.join(dir_path, "trades.parquet"))
-        trade_history_df = trade_history_df[trade_history_df["token_id"] == token_id]
-        trade_history_df["timestamp"] = (trade_history_df["timestamp"]).astype(int)
+        # trade_history_df = pd.read_parquet(
+        #     os.path.join(dir_path, "arbitrage_trades.parquet")
+        # )
+        # trade_history_df = trade_history_df[trade_history_df["token_id"] == token_id]
+        # trade_history_df["timestamp"] = (trade_history_df["timestamp"]).astype(int)
+        trade_history_df = pd.DataFrame()
 
         # Convert timestamps to datetime and convert to Beijing time
         utc_timezone = pytz.UTC
@@ -104,9 +108,9 @@ def plot_enhanced_orderbook_analysis():
         df["datetime"] = pd.to_datetime(
             df["timestamp"], unit="ms", utc=True
         ).dt.tz_convert(beijing_timezone)
-        trade_history_df["datetime"] = pd.to_datetime(
-            trade_history_df["timestamp"], unit="ms", utc=True
-        ).dt.tz_convert(beijing_timezone)
+        # trade_history_df["datetime"] = pd.to_datetime(
+        #     trade_history_df["timestamp"], unit="ms", utc=True
+        # ).dt.tz_convert(beijing_timezone)
 
         # Calculate spreads
         df["spread_abs"] = df["ask_1_price"] - df["bid_1_price"]
@@ -157,8 +161,10 @@ def plot_enhanced_orderbook_analysis():
         )
 
         # Mark trading points
-        buy_trades = trade_history_df[trade_history_df["action"] == "BUY"]
-        sell_trades = trade_history_df[trade_history_df["action"] == "SELL"]
+        # buy_trades = trade_history_df[trade_history_df["action"] == "BUY"]
+        # sell_trades = trade_history_df[trade_history_df["action"] == "SELL"]
+        buy_trades = pd.DataFrame()
+        sell_trades = pd.DataFrame()
 
         if not buy_trades.empty:
             ax1.scatter(
