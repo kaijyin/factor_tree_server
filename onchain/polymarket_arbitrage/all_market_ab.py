@@ -21,8 +21,7 @@ from env_config import (
     PROXY_ADDRESS,
     LOG_DIR,
 )
-import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 import queue
 
 
