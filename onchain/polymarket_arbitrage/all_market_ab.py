@@ -932,6 +932,7 @@ class AllMarketArbitrageBot:
         logger.info("✅ 线程池已关闭")
 
 
+# todo:新的套利假设。除了体育市场和币的预测市场，其他政治和事件预测市场，大于%95反转的概率非常低。
 def main():
     minutes = 10
     min_volume = 100
@@ -941,8 +942,6 @@ def main():
     stop_loss_limit = 0.85
     amount = 1.0
     check_interval = 1
-    # TODO:https://api.fifa.com/api/v3/live/football/400021078?language=en
-    # 去做ACF的事件套利
 
     # 创建套利机器人
     bot = AllMarketArbitrageBot(
