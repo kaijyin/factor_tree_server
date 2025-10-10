@@ -5,8 +5,6 @@
 
 import os
 import sys
-import pandas as pd
-import numpy as np
 import logging
 from itertools import product
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -95,21 +93,20 @@ class StrategyOptimizer:
         # 定义参数搜索空间
 
         output_path = os.path.join(
-            config.outputdir, "optimize_trades_fields_corr_more_symbols_more_factors"
+            config.outputdir, "optimize_trades_fields_corr_5m_buy_sell"
         )
         os.makedirs(output_path, exist_ok=True)
+        # 加入纯多头和纯空头的图，不要corr筛选试试,5m的间隔
         param_grid = {
             "factor_name": factor_names,
-            "direction": ["both"],
+            "direction": ["buy", "sell"],
             "factor_quantile": [0.0, 0.75],
             "factor_wrap_func": [
                 "ts_mean",  # 均值平稳化，反映因子在窗口内的平均水平
-                # "ts_autocorr",  # 自相关，autocorr越大趋势越明显
-                # "ts_std",  # 标准差，衡量因子的波动性
             ],
             # "factor_window": [30, 60, 120, 180, 360, 720],
             # "mom_window": [30, 60, 120, 180, 360, 720],
-            "return_window": [30, 60, 120, 180, 360, 720],
+            "return_window": [5, 15, 30, 60, 120, 180, 360, 720],
             "output_dir": [output_path],
             "id": ["trades_factor_strategy_corr"],
         }
@@ -152,7 +149,7 @@ def run_optimization():
         symbols=config.symbols,
         start_month="202405",
         end_month="202504",
-        frequency="30m",
+        frequency="5m",
     )
 
 

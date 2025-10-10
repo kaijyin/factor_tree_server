@@ -655,7 +655,6 @@ class PnLCorrelationFilterByField:
 
         plt.tight_layout()
         plt.savefig("field_performance_comparison.png", dpi=300, bbox_inches="tight")
-        plt.show()
 
     def save_results(self, output_dir: str = "correlation_filter_results_by_field"):
         """保存筛选结果"""
@@ -696,13 +695,15 @@ class PnLCorrelationFilterByField:
 
 def main():
     """主函数"""
-    base_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr/usefull_both"
+    base_dir = (
+        "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_5m"
+    )
 
     # 创建筛选器
     filter_tool = PnLCorrelationFilterByField(base_dir)
-    min_sharpe = 1.5
+    min_sharpe = 1
     corr_threshold = 0.5
-    split_date = "2025-02-01"
+    split_date = "2025-05-01"
 
     # 步骤1: 按字段收集符合条件的参数（BTC和ETH样本内sharpe都大于1）
     filter_tool.collect_qualified_params_by_field(min_sharpe=min_sharpe)

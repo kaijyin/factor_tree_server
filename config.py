@@ -47,20 +47,20 @@ proxy_url = "http://127.0.0.1:7890"
 symbols = [
     "BTCUSDT",
     "ETHUSDT",
-    "BNBUSDT",
-    "SOLUSDT",
-    "XRPUSDT",
-    "DOGEUSDT",
-    "ADAUSDT",
-    "DOTUSDT",
-    "LTCUSDT",
-    "AVAXUSDT",
-    "UNIUSDT",
-    "LINKUSDT",
-    "ATOMUSDT",
-    "ETCUSDT",
-    "FILUSDT",
-    "1000SHIBUSDT",
+    # "BNBUSDT",
+    # "SOLUSDT",
+    # "XRPUSDT",
+    # "DOGEUSDT",
+    # "ADAUSDT",
+    # "DOTUSDT",
+    # "LTCUSDT",
+    # "AVAXUSDT",
+    # "UNIUSDT",
+    # "LINKUSDT",
+    # "ATOMUSDT",
+    # "ETCUSDT",
+    # "FILUSDT",
+    # "1000SHIBUSDT",
 ]
 
 
@@ -130,15 +130,15 @@ start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
-start_month = "202405"  #
-end_month = "202507"  #
+start_month = "202508"  #
+end_month = "202509"  #
 
 
 factor_start_month = "202401"  # Start date
 factor_end_month = "202508"  # End date
 
 # 最大线程数
-max_workers = 5
+max_workers = 100
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
@@ -152,7 +152,7 @@ filter_deleted = True
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时
 # k线或者因子数据
-force_download = False
+force_download = True
 
 # 接受的因子表达式与现有因子表达式的相关性阈值
 correlation_threshold = 0.3

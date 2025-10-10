@@ -13,9 +13,7 @@ from collections import defaultdict
 
 def extract_best_results():
     # 基础路径
-    base_dir = (
-        "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr"
-    )
+    base_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_5m_buy_sell"
 
     # 遍历所有子目录
     for subdir in os.listdir(base_dir):
@@ -38,7 +36,7 @@ def extract_best_results():
 
         # 遍历该目录下的所有json文件
         for filename in os.listdir(subdir_path):
-            if not filename.endswith(".json"):
+            if (not filename.endswith(".json")) or filename.endswith("metrics.json"):
                 continue
 
             total_files += 1
@@ -50,21 +48,21 @@ def extract_best_results():
 
                 # 提取return_window、factor_wrap_func、mom_window和所有标的的IC值
                 return_window = data["params"]["return_window"]
-                factor_window = data["params"]["factor_window"]
+                # factor_window = data["params"]["factor_window"]
                 factor_wrap_func = data["params"]["factor_wrap_func"]
                 direction = data["params"]["direction"]
-                if direction != "both":
-                    continue
+                # if direction != "both":
+                #     continue
                 factor_quantile = data["params"]["factor_quantile"]
-                mom_window = data["params"]["mom_window"]
+                # mom_window = data["params"]["mom_window"]
 
                 # 获取IC和original_ic数据
                 ic_metrics = data["result"]["metrics"]["ic"]
                 original_ic_metrics = data["result"]["metrics"]["original_ic"]
 
                 # 检查条件1: mom_window和return_window必须一致
-                if mom_window != return_window or mom_window != factor_window:
-                    continue
+                # if mom_window != return_window or mom_window != factor_window:
+                #     continue
                 if factor_wrap_func != "ts_mean":
                     continue
                 if factor_quantile not in [0, 0.75]:

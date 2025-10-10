@@ -17,7 +17,7 @@ sys.path.append(
 from technical_strategy.mom_correlation.trades_factor_strategy import (
     TradesFactorStrategy,
 )
-from util.evaluate import draw_curve
+from util.evaluate import draw_curve, draw_pos_neg_curve
 from util.helper import norm_signals
 import config
 
@@ -180,6 +180,9 @@ def run_single_strategy(json_file_path: str):
             # 生成输出文件名
             base_name = os.path.splitext(os.path.basename(json_file_path))[0]
             plot_path = os.path.join(file_dir, f"{base_name}_{symbol}.png")
+            pos_neg_plot_path = os.path.join(
+                file_dir, f"{base_name}_{symbol}_pos_neg.png"
+            )
             metrics_path = os.path.join(file_dir, f"{base_name}_{symbol}_metrics.json")
             pnl_path = os.path.join(file_dir, f"{base_name}_{symbol}_pnl.csv")
 
@@ -191,6 +194,14 @@ def run_single_strategy(json_file_path: str):
                     fee=0.0003,  # 交易手续费
                     if_draw=True,  # 画图
                     plot_path=plot_path,  # 保存图片
+                    factor_name=params["factor_name"],
+                )
+
+                draw_pos_neg_curve(
+                    df_close=close_df_single,
+                    sig=sig_df,
+                    fee=0.000,
+                    plot_path=pos_neg_plot_path,
                     factor_name=params["factor_name"],
                 )
 
@@ -230,7 +241,7 @@ def batch_run_strategies():
     批量运行所有筛选出来的策略
     """
     # 设置路径
-    usefull_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_more_symbols/usefull"
+    usefull_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_5m_buy_sell/usefull_both"
 
     # 查找所有JSON文件
     json_files = []
@@ -246,7 +257,6 @@ def batch_run_strategies():
     failed_count = 0
 
     from concurrent.futures import ProcessPoolExecutor, as_completed
-    import multiprocessing
 
     max_workers = config.max_workers
 

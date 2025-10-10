@@ -64,9 +64,9 @@ class TradesFactorStrategy:
             "ret_acorr": "@ret_acorr",
             "dir_swt_rt": "@dir_swt_rt",
             # 已经测试过:
-            # "large_order_amount_imbalance": "imbalance(@huge_buy_amt,@huge_sell_amt)",
-            # "price_correlation": "@p_acorr",
-            # "large_order_concentration": "(@huge_amt/@amount)",
+            "large_order_amount_imbalance": "imbalance(@huge_buy_amt,@huge_sell_amt)",
+            "price_correlation": "@p_acorr",
+            "large_order_concentration": "(@huge_amt/@amount)",
         }
 
     def load_data(
@@ -190,7 +190,7 @@ class TradesFactorStrategy:
 
         # 根据因子值生成仓位信号
         ic = {}
-        rolling_window = int(60 * 24 * 7 / int(frequency.replace("m", "")))
+        rolling_window = int(60 * 24 * 30 / int(frequency.replace("m", "")))
 
         for symbol in factor_values_df.columns:
             factor_values = factor_values_df[symbol]

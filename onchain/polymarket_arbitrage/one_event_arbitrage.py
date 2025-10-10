@@ -200,12 +200,13 @@ class OneEventArbitrageBot:
         """处理单个消息"""
         event_type = data.get("event_type")
 
-        if event_type == "book":
-            self.handle_book_update(data)
-        elif event_type == "price_change":
+        # if event_type == "book":
+        #     self.handle_book_update(data)
+        # elif
+        if event_type == "price_change":
             self.handle_price_change(data)
-        elif event_type == "last_trade_price":
-            self.handle_trade(data)
+        # elif event_type == "last_trade_price":
+        # self.handle_trade(data)
 
     def handle_trade(self, data: dict):
         """处理交易事件"""
