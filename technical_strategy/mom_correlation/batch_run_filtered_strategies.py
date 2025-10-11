@@ -241,7 +241,7 @@ def batch_run_strategies():
     批量运行所有筛选出来的策略
     """
     # 设置路径
-    usefull_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_5m_buy_sell/usefull_both"
+    usefull_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_30m"
 
     # 查找所有JSON文件
     json_files = []

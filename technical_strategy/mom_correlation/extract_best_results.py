@@ -13,7 +13,7 @@ from collections import defaultdict
 
 def extract_best_results():
     # 基础路径
-    base_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_5m_buy_sell"
+    base_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_30m_buy_sell"
 
     # 遍历所有子目录
     for subdir in os.listdir(base_dir):

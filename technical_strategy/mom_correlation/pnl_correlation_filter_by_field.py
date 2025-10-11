@@ -696,13 +696,13 @@ class PnLCorrelationFilterByField:
 def main():
     """主函数"""
     base_dir = (
-        "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_5m"
+        "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_30m"
     )
 
     # 创建筛选器
     filter_tool = PnLCorrelationFilterByField(base_dir)
-    min_sharpe = 1
-    corr_threshold = 0.5
+    min_sharpe = 1.5
+    corr_threshold = 0.8
     split_date = "2025-05-01"
 
     # 步骤1: 按字段收集符合条件的参数（BTC和ETH样本内sharpe都大于1）
