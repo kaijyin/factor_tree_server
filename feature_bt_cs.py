@@ -249,7 +249,7 @@ def evaluate_cs_factor_for_interval(
             frequency=frequency,
             columns=(list(set(input_columns + ["close"]))),
         )
-        df["return"] = df["close"].pct_change(ret_step).shift(-ret_step)
+        df["return"] = df["close"].shift(-ret_step) / df["close"] - 1
         df.fillna(0, inplace=True)
         data_frames[symbol] = df
 
@@ -282,22 +282,29 @@ def evaluate_cs_factor_for_interval(
     ).T  # shape: (T, N)
 
     # 计算IC值，返回pd.Series，index为时间戳
+    rankic_values = []
     ic_values = []
     index = data_frames[symbols[0]].index
     for t in range(factor_matrix.shape[0]):
         factor_row = factor_matrix[t]
         return_row = return_matrix[t]
         if np.nanstd(return_row) == 0.0 or np.nanstd(factor_row) == 0.0:
+            rank_ic = np.nan
             ic = np.nan
         else:
             import scipy
 
-            ic = scipy.stats.spearmanr(factor_row, return_row)[0]
+            rank_ic = scipy.stats.spearmanr(factor_row, return_row)[0]
+            ic = np.corrcoef(factor_row, return_row)[0, 1]
+        rankic_values.append(rank_ic)
         ic_values.append(ic)
+    rankic_series = pd.Series(rankic_values, index=index)
     ic_series = pd.Series(ic_values, index=index)
 
     # 计算多空收益，返回pd.Series，index为时间戳
     long_short_returns = []
+    long_top_returns = []
+    short_bottom_returns = []
     # n_top = max(1, int(n_symbols * 0.1))
     # n_bottom = max(1, int(n_symbols * 0.1))
     n_top = 5
@@ -309,6 +316,8 @@ def evaluate_cs_factor_for_interval(
         # 排序，获取头部和尾部的索引
         if np.all(np.isnan(factor_row)) or np.all(np.isnan(return_row)):
             long_short_returns.append(np.nan)
+            long_top_returns.append(np.nan)
+            short_bottom_returns.append(np.nan)
             continue
         sorted_idx = np.argsort(factor_row)
         top_idx = sorted_idx[-n_top:]
@@ -321,10 +330,20 @@ def evaluate_cs_factor_for_interval(
         short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
         # 扣除手续费，假设多头和空头各自开仓和平仓各收一次手续费
         long_short_return = long_mean - short_mean - 2 * fee
+        long_top_returns.append(long_mean - 2 * fee)
+        short_bottom_returns.append(-short_mean - 2 * fee)
         long_short_returns.append(long_short_return)
     long_short_series = pd.Series(long_short_returns, index=index)
+    long_top_series = pd.Series(long_top_returns, index=index)
+    short_bottom_series = pd.Series(short_bottom_returns, index=index)
 
-    return {"ic_values": ic_series, "long_short_returns": long_short_series}
+    return {
+        "rankic_values": rankic_series,
+        "ic_values": ic_series,
+        "long_short_returns": long_short_series,
+        "long_top_returns": long_top_series,
+        "short_bottom_returns": short_bottom_series,
+    }
 
 
 def evaluate_cs_factor_parallel(
@@ -341,7 +360,10 @@ def evaluate_cs_factor_parallel(
     按照月份分段回测，支持并行和串行两种模式
     """
     ic_values = []
+    rankic_values = []
     long_short_returns = []
+    long_top_returns = []
+    short_bottom_returns = []
     months = get_month_range(start_month, end_month)
 
     if parallel:
@@ -368,12 +390,18 @@ def evaluate_cs_factor_parallel(
                 try:
                     result = future.result()
                     ic_vals = result["ic_values"]
+                    rankic_vals = result["rankic_values"]
                     long_short_rets = result["long_short_returns"]
+                    long_top_rets = result["long_top_returns"]
+                    short_bottom_rets = result["short_bottom_returns"]
                     logger.info(
-                        f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 多空收益: {np.nanmean(long_short_rets)}"
+                        f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 秩相关系数: {np.nanmean(rankic_vals)}, 多空收益: {np.nanmean(long_short_rets)}"
                     )
                     ic_values.append(ic_vals)
+                    rankic_values.append(rankic_vals)
                     long_short_returns.append(long_short_rets)
+                    long_top_returns.append(long_top_rets)
+                    short_bottom_returns.append(short_bottom_rets)
                 except Exception as e:
                     msg = f"Error in calculating metrics for month {month}: {e}"
                     logger.error(f"{msg}")
@@ -391,18 +419,30 @@ def evaluate_cs_factor_parallel(
                     month=month,
                 )
                 ic_vals = result["ic_values"]
+                rankic_vals = result["rankic_values"]
                 long_short_rets = result["long_short_returns"]
+                long_top_rets = result["long_top_returns"]
+                short_bottom_rets = result["short_bottom_returns"]
                 logger.info(
-                    f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 多空收益: {np.nanmean(long_short_rets)}"
+                    f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 秩相关系数: {np.nanmean(rankic_vals)}, 多头收益: {np.nanmean(long_top_rets)}, 空头收益: {np.nanmean(short_bottom_rets)}, 多空收益: {np.nanmean(long_short_rets)}"
                 )
                 ic_values.append(ic_vals)
+                rankic_values.append(rankic_vals)
                 long_short_returns.append(long_short_rets)
+                long_top_returns.append(long_top_rets)
+                short_bottom_returns.append(short_bottom_rets)
             except Exception as e:
                 msg = f"Error in calculating metrics for month {month}: {e}"
                 logger.error(f"{msg}")
                 continue
 
-    return {"ic_values": ic_values, "long_short_returns": long_short_returns}
+    return {
+        "ic_values": ic_values,
+        "rankic_values": rankic_values,
+        "long_short_returns": long_short_returns,
+        "long_top_returns": long_top_returns,
+        "short_bottom_returns": short_bottom_returns,
+    }
 
 
 def evaluate_cs_factor(
@@ -484,15 +524,25 @@ def evaluate_cs_factor(
     )
 
     ic_values = result["ic_values"]
+    long_top_returns = result["long_top_returns"]
+    short_bottom_returns = result["short_bottom_returns"]
     long_short_returns = result["long_short_returns"]
+    rankic_values = result["rankic_values"]
     ic_values = pd.concat(ic_values).sort_index()
+    long_top_returns = pd.concat(long_top_returns).sort_index()
+    short_bottom_returns = pd.concat(short_bottom_returns).sort_index()
     long_short_returns = pd.concat(long_short_returns).sort_index()
+    rankic_values = pd.concat(rankic_values).sort_index()
 
     ic_mean = np.nanmean(ic_values)
     ic_std = np.nanstd(ic_values)
     ir = ic_mean / ic_std
-
+    rankic_mean = np.nanmean(rankic_values)
+    rankic_std = np.nanstd(rankic_values)
+    rankir = rankic_mean / rankic_std
     long_short_mean = np.nanmean(long_short_returns)
+    long_top_mean = np.nanmean(long_top_returns)
+    short_bottom_mean = np.nanmean(short_bottom_returns)
 
     elapse = time.perf_counter() - start_ts
     logger.info(
@@ -500,35 +550,66 @@ def evaluate_cs_factor(
     )
 
     # 绘制图表
-    # import matplotlib.pyplot as plt
+    import matplotlib.pyplot as plt
 
-    # # 计算多空收益的累计净值曲线
-    # pnl = long_short_returns.cumsum()
-    # plt.figure(figsize=(10, 5))
-    # plt.plot(pnl.index, pnl.values, label="Long-Short PnL")
-    # plt.xlabel("Date")
-    # plt.ylabel("Cumulative Return")
-    # plt.title(f"Long-Short PnL Curve for {expression}")
-    # plt.legend()
-    # plt.grid(True)
-    # plt.tight_layout()
-    # plt.savefig(os.path.join(base_output_dir, "long_short_pnl_curve.png"))
-    # plt.close()
+    # 计算多空收益的累计净值曲线
+    pnl = long_short_returns.cumsum()
+    plt.figure(figsize=(10, 5))
+    plt.plot(pnl.index, pnl.values, label="Long-Short PnL")
+    plt.xlabel("Date")
+    plt.ylabel("Cumulative Return")
+    plt.title(f"Long-Short PnL Curve for {expression}")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(os.path.join(base_output_dir, "long_short_pnl_curve.png"))
+    plt.close()
+
+    long_top_pnl = long_top_returns.cumsum()
+
+    # 画出多头收益曲线
+    plt.figure(figsize=(10, 5))
+    plt.plot(long_top_pnl.index, long_top_pnl.values, label="Long Top Returns")
+    plt.xlabel("Date")
+    plt.ylabel("Long Top Returns")
+    plt.title(f"Long Top Returns Curve for {expression}")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(os.path.join(base_output_dir, "long_top_returns_curve.png"))
+    plt.close()
+
+    short_bottom_pnl = short_bottom_returns.cumsum()
+    # 画出空头收益曲线
+    plt.figure(figsize=(10, 5))
+    plt.plot(
+        short_bottom_pnl.index,
+        short_bottom_pnl.values,
+        label="Short Bottom Returns",
+    )
+    plt.xlabel("Date")
+    plt.ylabel("Short Bottom Returns")
+    plt.title(f"Short Bottom Returns Curve for {expression}")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(os.path.join(base_output_dir, "short_bottom_returns_curve.png"))
+    plt.close()
 
     # # 画出ic随着时间变化的图，rolling 1个月的平均来平滑
-    # ic_series = ic_values.sort_index()
-    # real_window = int(1440 * 7 / int(frequency.replace("m", "")))
-    # ic_rolling = ic_series.rolling(window=real_window, min_periods=real_window).mean()
-    # plt.figure(figsize=(10, 5))
-    # plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
-    # plt.xlabel("Date")
-    # plt.ylabel("IC Value")
-    # plt.title(f"IC Over Time (Rolling Mean) for {expression}")
-    # plt.legend()
-    # plt.grid(True)
-    # plt.tight_layout()
-    # plt.savefig(os.path.join(base_output_dir, "ic_rolling_curve.png"))
-    # plt.close()
+    ic_series = ic_values.sort_index()
+    real_window = int(1440 * 7 / int(frequency.replace("m", "")))
+    ic_rolling = ic_series.rolling(window=real_window, min_periods=real_window).mean()
+    plt.figure(figsize=(10, 5))
+    plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
+    plt.xlabel("Date")
+    plt.ylabel("IC Value")
+    plt.title(f"IC Over Time (Rolling Mean) for {expression}")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(os.path.join(base_output_dir, "ic_rolling_curve.png"))
+    plt.close()
 
     # 构建返回结果
     metric = {
@@ -536,6 +617,10 @@ def evaluate_cs_factor(
         "ir": ir,
         "long_short_mean": long_short_mean,
         "ic_std": ic_std,
+        "rankic_mean": rankic_mean,
+        "rankir": rankir,
+        "long_top_mean": long_top_mean,
+        "short_bottom_mean": short_bottom_mean,
         "begin_dt": ic_values.index.min().strftime("%Y-%m-%d %H:%M:%S"),
         "end_dt": ic_values.index.max().strftime("%Y-%m-%d %H:%M:%S"),
         "args": {
@@ -568,29 +653,29 @@ def evaluate_cs_factor(
 
     logger.info(f"Results saved to {base_output_dir}")
 
-    return {"ic": ic_mean, "ir": ir, "long_short_mean": long_short_mean}
+    return metric
 
 
 if __name__ == "__main__":
 
-    save_factors(
-        high_value_file=config.saved_factors_cs,
-        all_file=config.all_factors_cs,
-        clean_file=False,
-    )
-
-    # result = evaluate_cs_factor(
-    #     symbols=config.cs_symbols,
-    #     expression=config.expression,
-    #     reason=config.reason,
-    #     start_month=config.factor_start_month,
-    #     end_month=config.factor_end_month,
-    #     frequency=config.frequency,
-    #     ret_frequency=config.ret_frequency,
-    #     force_bt=True,
-    #     parallel=False,  # 默认使用并行处理
+    # save_factors(
+    #     high_value_file=config.saved_factors_cs,
+    #     all_file=config.all_factors_cs,
+    #     clean_file=False,
     # )
-    # if "error" in result:
-    #     logger.error(f"测试结果: {result['error']}")
-    #     exit(1)
-    # logger.info(f"测试结果: {result}")
+
+    result = evaluate_cs_factor(
+        symbols=config.cs_symbols_240501_full,
+        expression=config.expression,
+        reason=config.reason,
+        start_month=config.factor_start_month,
+        end_month=config.factor_end_month,
+        frequency=config.frequency,
+        ret_frequency=config.ret_frequency,
+        force_bt=True,
+        parallel=True,  # 默认使用并行处理
+    )
+    if "error" in result:
+        logger.error(f"测试结果: {result['error']}")
+        exit(1)
+    logger.info(f"测试结果: {result}")

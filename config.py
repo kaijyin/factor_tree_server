@@ -103,17 +103,19 @@ expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
 expression = "minus(imbalance(ts_sum(@buy_vol,5),ts_sum(@sell_vol,5)))"
 expression = "less(@volume, if(ts_ols_beta(@large_amt_imb, @low, 120) > 0, (@close * @sell_amt), if(@amount > 0, @p_acorr, @high)))"
 expression = "(@minp_240 / (ts_sum(@huge_amt_rt_5, 240) * ((log1p(ts_wstd(@huge_amt_imb, @ret_rv_mom_120, 120)) / ts_mom(relu(@large_cnt_rt_30), 10)) / @minp_240)))"
-expression = "ts_sum(@large_cnt_rt_10, 240)"
+expression = "minus(ts_sum(@large_cnt_rt_10, 240))"
+expression = "minus(ts_max(@price_ret_60, 60))"
+expression = "(ts_wstd(@price_ret_240, @price_ret_120, 30) / minus(@minp_60))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "30m"  # Time frequency
 
-field_frequency = "5m"
+field_frequency = "30m"
 
 # 调仓频率
 reb_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "5m"  # Return frequency
+ret_frequency = "1d"  # Return frequency
 
 draw = False
 min_sharpe = 2.0
@@ -134,8 +136,8 @@ start_month = "202508"  #
 end_month = "202509"  #
 
 
-factor_start_month = "202401"  # Start date
-factor_end_month = "202508"  # End date
+factor_start_month = "202405"  # Start date
+factor_end_month = "202507"  # End date
 
 # 最大线程数
 max_workers = 100
