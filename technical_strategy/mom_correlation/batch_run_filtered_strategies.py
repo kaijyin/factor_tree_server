@@ -158,6 +158,8 @@ def run_single_strategy(json_file_path: str):
         positions_df = norm_signals(
             signals=positions_df, window=rolling_window, norm_func="zscore"
         )
+        # 没啥区别
+        positions_df = positions_df.clip(lower=-5, upper=5)
         ret_step = int(
             (60 * params["return_window"]) / (int(frequency.replace("m", "")))
         )
@@ -241,7 +243,9 @@ def batch_run_strategies():
     批量运行所有筛选出来的策略
     """
     # 设置路径
-    usefull_dir = "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_30m"
+    usefull_dir = (
+        "/home/yinqiang/code/factor_tree_server/output/optimize_trades_fields_corr_30m"
+    )
 
     # 查找所有JSON文件
     json_files = []

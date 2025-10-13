@@ -77,13 +77,9 @@ class StrategyOptimizer:
             "factor_name": ["origin_donchian_breakout"],
             "factor_quantile": [1],
             "entry_window": [720, 1440, 2880, 1440 * 3, 1440 * 7],  # 突破通道周期
-            "exit_window": [100000],  # 退出通道周期
             "stop_loss_pct": [0.003, 0.005, 0.01],  # 止损百分比
             "take_profit_pct": [0.1],  # 止盈百分比
             "trailing_stop_pct": [0.01, 0.02, 0.03],  # 追踪止损百分比
-            "max_hold_periods": [10000],  # 最大持仓周期
-            "use_ma_filter": [False, True],  # 是否使用均线过滤
-            "ma_window": [30, 60, 120, 180, 360, 720],  # 均线窗口
         }
 
         output_path = os.path.join(
