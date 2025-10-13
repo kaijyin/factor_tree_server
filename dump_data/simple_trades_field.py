@@ -102,7 +102,7 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
 
     if not df.index.is_monotonic_increasing:
         logger.error(f"{symbol} {month} 时间索引不连续，已排序")
-        raise ValueError(f"{file_path} 时间索引不连续")
+        df = df.sort_index()
 
     # 数量
     vol_col = "qty"
@@ -128,31 +128,6 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
 
 # 如果我不知道这个字段有什么用，就不要加入进去
 # 编写的字段不能只在这个k线或者下根有用，是可以求和，求平均,可以被聚合的
-def _get_previous_month_quantiles(month: str, symbol: str) -> np.ndarray:
-    """获取上一个月的成交额分位数，用于避免未来数据泄露"""
-    try:
-        # 计算上一个月
-        current_date = pd.to_datetime(month, format="%Y%m")
-        previous_date = current_date - pd.DateOffset(months=1)
-        previous_month = previous_date.strftime("%Y%m")
-
-        # 尝试加载上一个月的数据
-        prev_df = _load_trades_df(previous_month, symbol)
-
-        if len(prev_df) > 0:
-            # 使用上一个月的数据计算分位数
-            qs = prev_df["amount"].quantile(SIZE_BUCKET_QUANTILES).to_numpy()
-            logger.info(f"使用 {previous_month} 的分位数进行分桶: {symbol}")
-            return qs
-        else:
-            logger.warning(
-                f"上一个月 {previous_month} 数据为空，将使用当月分位数: {symbol}"
-            )
-            return None
-
-    except Exception as e:
-        logger.warning(f"无法加载上一个月数据，将使用当月分位数: {symbol}, 错误: {e}")
-        return None
 
 
 def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataFrame:
@@ -175,14 +150,23 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     # 计算对数成交额并基于分位数打桶
     amt = df["amount"]
 
-    # 尝试使用上一个月的分位数，避免未来数据泄露
-    qs = _get_previous_month_quantiles(month, symbol)
+    # 用前5天数据计算分位数，但不修改原始df
+    start_date = pd.to_datetime(month, format="%Y%m")
+    end_date = pd.to_datetime(month, format="%Y%m") + pd.DateOffset(days=5)
 
-    if qs is None:
-        # 如果上一个月数据不可用，使用当月分位数
-        qs = amt.quantile(SIZE_BUCKET_QUANTILES).to_numpy()
-        logger.info(f"使用当月 {month} 的分位数进行分桶: {symbol}")
+    # 确保时区匹配
+    if df.index.tz is not None:
+        start_date = start_date.tz_localize(df.index.tz)
+        end_date = end_date.tz_localize(df.index.tz)
+
+    df_for_quantile = df[(df.index >= start_date) & (df.index <= end_date)]
+    if len(df_for_quantile) == 0:
+        raise ValueError(f"前5天数据为空: {symbol} {month}")
+    qs = df_for_quantile["amount"].quantile(SIZE_BUCKET_QUANTILES).to_numpy()
     edges = np.concatenate(([-np.inf], qs, [np.inf]))
+    logger.info(
+        f"使用前5天数据计算 {month} 的分位数进行分桶: {symbol} amt quantiles: {qs}"
+    )
     df["size_bucket"] = pd.cut(
         amt, bins=edges, labels=SIZE_BUCKET_LABELS, include_lowest=True
     )
