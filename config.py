@@ -103,9 +103,9 @@ expression = "minus(ts_rankcorr(@ret_oc,@ret_rv,30))"
 expression = "minus(imbalance(ts_sum(@buy_vol,5),ts_sum(@sell_vol,5)))"
 expression = "less(@volume, if(ts_ols_beta(@large_amt_imb, @low, 120) > 0, (@close * @sell_amt), if(@amount > 0, @p_acorr, @high)))"
 expression = "(@minp_240 / (ts_sum(@huge_amt_rt_5, 240) * ((log1p(ts_wstd(@huge_amt_imb, @ret_rv_mom_120, 120)) / ts_mom(relu(@large_cnt_rt_30), 10)) / @minp_240)))"
-expression = "minus(ts_sum(@large_cnt_rt_10, 240))"
 expression = "minus(ts_max(@price_ret_60, 60))"
 expression = "(ts_wstd(@price_ret_240, @price_ret_120, 30) / minus(@minp_60))"
+expression = "minus(ts_sum(@large_cnt_rt_10, 240))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "30m"  # Time frequency
@@ -137,10 +137,10 @@ end_month = "202509"  #
 
 
 factor_start_month = "202405"  # Start date
-factor_end_month = "202507"  # End date
+factor_end_month = "202509"  # End date
 
 # 最大线程数
-max_workers = 100
+max_workers = 20
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False

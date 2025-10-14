@@ -665,7 +665,7 @@ if __name__ == "__main__":
     # )
 
     result = evaluate_cs_factor(
-        symbols=config.cs_symbols_240501_full,
+        symbols=config.cs_symbols,
         expression=config.expression,
         reason=config.reason,
         start_month=config.factor_start_month,
