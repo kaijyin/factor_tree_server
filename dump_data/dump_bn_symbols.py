@@ -5,6 +5,7 @@ from datetime import datetime
 import logging
 import sys
 import os
+import math
 
 # 添加项目根目录到路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -58,61 +59,60 @@ def get_binance_perpetual_symbols():
                 print(symbol_info)
 
                 # 获取价格和数量精度
-                price_precision = None
-                amount_precision = None
-                min_qty = None
-                max_qty = None
-                min_price = None
-                max_price = None
+                min_notional = None  # 最小下单金额
+                market_min_qty = None  # 市价单最小数量
+                market_step_size = None  # 市价单步进
 
                 for filter_info in symbol_info.get("filters", []):
-                    if filter_info["filterType"] == "PRICE_FILTER":
-                        min_price = float(filter_info["minPrice"])
-                        max_price = float(filter_info["maxPrice"])
-                        # 计算价格精度
-                        tick_size = float(filter_info["tickSize"])
-                        price_precision = len(str(tick_size).split(".")[-1].rstrip("0"))
-                    elif filter_info["filterType"] == "LOT_SIZE":
-                        min_qty = float(filter_info["minQty"])
-                        max_qty = float(filter_info["maxQty"])
-                        # 计算数量精度
-                        step_size = float(filter_info["stepSize"])
-                        amount_precision = len(
-                            str(step_size).split(".")[-1].rstrip("0")
-                        )
+                    # 计算数量精度
+                    if filter_info["filterType"] == "MIN_NOTIONAL":
+                        min_notional = float(filter_info["notional"])
+                    if filter_info["filterType"] == "MARKET_LOT_SIZE":
+                        market_min_qty = float(filter_info.get("minQty", 0))
+                        market_step_size = float(filter_info.get("stepSize", 0))
 
                 # 获取24小时交易量和交易额
                 symbol_name = symbol_info["symbol"]
                 ticker_info = ticker_data.get(symbol_name, {})
-                volume_24h = float(ticker_info.get("volume", 0))  # 24小时交易量
                 quote_volume_24h = float(
                     ticker_info.get("quoteVolume", 0)
                 )  # 24小时交易额(USDT)
+                price = float(ticker_info.get("lastPrice", 0))  # 最新价格
 
                 # 获取上市时间
                 listing_time = listing_time = datetime.fromtimestamp(
                     symbol_info["onboardDate"] / 1000
                 ).strftime("%Y-%m-%d")
 
+                # 计算满足所有约束的最小合法成交量
+                valid_min_qty = None
+                if (
+                    market_min_qty is not None
+                    and market_step_size is not None
+                    and min_notional is not None
+                    and price > 0
+                ):
+                    # 首先计算满足最小名义价值的数量
+                    qty_for_notional = min_notional / price
+                    # 取最小数量和名义价值要求的较大值
+                    min_qty_required = max(market_min_qty, qty_for_notional)
+                    # 向上取整到最近的步进倍数
+                    if market_step_size > 0:
+                        steps = math.ceil(min_qty_required / market_step_size)
+                        valid_min_qty = round(steps * market_step_size, 5)
+
                 symbols_data.append(
                     {
                         "symbol": f"{symbol_info['baseAsset']}{symbol_info['quoteAsset']}",
-                        "base": symbol_info["baseAsset"],
                         "quote": symbol_info["quoteAsset"],
-                        "active": symbol_info["status"] == "TRADING",
                         "type": "future",
-                        "contract": "perpetual",
-                        "contractSize": None,
-                        "precision_amount": amount_precision,
-                        "precision_price": price_precision,
-                        "limits_amount_min": min_qty,
-                        "limits_amount_max": max_qty,
-                        "limits_price_min": min_price,
-                        "limits_price_max": max_price,
-                        "volume_24h": volume_24h,
+                        "price": price,  # 最新价格
+                        "min_notional": min_notional,  # 最小下单金额(USDT)
+                        "market_min_qty": market_min_qty,
+                        "market_step_size": market_step_size,
+                        "valid_min_qty": valid_min_qty,  # 满足所有约束的最小合法成交量
                         "quote_volume_24h": quote_volume_24h,
                         "listing_date": listing_time,
-                        "info": symbol_info["symbol"],
                     }
                 )
 
@@ -137,14 +137,10 @@ def save_symbols_to_csv(df, filename="symbols.csv"):
     filepath = os.path.join(config.repositorydir, filename)
 
     # 保留listing_date在20240501之前上市的币，取成交量前80%，并按成交量排序
-    df_filtered = df[df["listing_date"] < "2024-01-01"]
-    # top_n = int(len(df_filtered) * 0.8)
-    top_n = 200
-    df_sorted = (
-        df_filtered.sort_values("quote_volume_24h", ascending=False)
-        .head(top_n)
-        .reset_index(drop=True)
-    )
+    df_filtered = df[df["listing_date"] < "2024-05-01"]
+    df_sorted = df_filtered.sort_values(
+        "quote_volume_24h", ascending=False
+    ).reset_index(drop=True)
 
     # 保存到CSV
     df_sorted.to_csv(filepath, index=False, encoding="utf-8")
