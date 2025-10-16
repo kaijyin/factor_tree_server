@@ -105,7 +105,7 @@ expression = "minus(ts_max(@price_ret_60, 60))"
 expression = "(ts_wstd(@price_ret_240, @price_ret_120, 30) / minus(@minp_60))"
 expression = "minus(ts_sum(@large_cnt_rt_10, 240))"
 expression = "minus(imbalance(@buy_vol,@sell_vol))"
-expression = "minus(ts_std(@ret_oc, 30))"
+expression = "minus(@ret_rv_10)"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "30m"  # Time frequency

@@ -600,9 +600,9 @@ def evaluate_cs_factor_for_interval(
         long_mean_per_period = long_mean / ret_step
         short_mean_per_period = short_mean / ret_step
         # 扣除手续费，假设多头和空头各自开仓和平仓各收一次手续费
-        # 多头收益：做多高因子值标的（使用50%资金）
+        # 多头收益：做多高因子值标的
         long_return = long_mean_per_period - fee
-        # 空头收益：做空低因子值标的（使用50%资金）
+        # 空头收益：做空低因子值标的
         short_return = -short_mean_per_period - fee
         # 多空组合收益：多头50% + 空头50%，所以总收益要除以2
         long_short_return = (long_return + short_return) / 2
@@ -872,26 +872,27 @@ def evaluate_cs_factor(
         logger.warning(f"Failed to load BTC returns: {e}")
 
     # Plot comprehensive analysis charts
-    plot_comprehensive_analysis(
-        ic_values=ic_values,
-        rankic_values=rankic_values,
-        long_short_returns=long_short_returns,
-        long_top_returns=long_top_returns,
-        short_bottom_returns=short_bottom_returns,
-        btc_returns=btc_returns,
-        ic=ic,
-        ic_std=ic_std,
-        ic_ir=ic_ir,
-        sharpe_ratio=sharpe_ratio,
-        max_drawdown=max_drawdown,
-        calmar_ratio=calmar_ratio,
-        win_rate=win_rate,
-        annual_return=annual_return,
-        long_short_mean=long_short_mean,
-        origin_expression=origin_expression,
-        ret_frequency=ret_frequency,
-        output_dir=base_output_dir,
-    )
+    if config.draw:
+        plot_comprehensive_analysis(
+            ic_values=ic_values,
+            rankic_values=rankic_values,
+            long_short_returns=long_short_returns,
+            long_top_returns=long_top_returns,
+            short_bottom_returns=short_bottom_returns,
+            btc_returns=btc_returns,
+            ic=ic,
+            ic_std=ic_std,
+            ic_ir=ic_ir,
+            sharpe_ratio=sharpe_ratio,
+            max_drawdown=max_drawdown,
+            calmar_ratio=calmar_ratio,
+            win_rate=win_rate,
+            annual_return=annual_return,
+            long_short_mean=long_short_mean,
+            origin_expression=origin_expression,
+            ret_frequency=ret_frequency,
+            output_dir=base_output_dir,
+        )
 
     # 构建返回结果
     metric = {

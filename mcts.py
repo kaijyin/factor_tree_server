@@ -59,7 +59,7 @@ class FactorNode:
         child.parent = self
         self.children.append(child)
 
-    def is_fully_expanded(self, max_children: int = 10) -> bool:
+    def is_fully_expanded(self, max_children: int = 3) -> bool:
         """判断节点是否已完全扩展"""
         return len(self.children) >= max_children
 
@@ -555,17 +555,6 @@ class MCTSFactorMiner:
     def _simulate(self, node: FactorNode) -> float:
         """模拟阶段：评估节点"""
         if node.eval_metric is None:
-            ret_frequency_weight = {
-                "5m": 1,
-                "10m": 2,
-                "20m": 2,
-                "30m": 4,
-            }
-            # ret_frequency = random.choices(
-            #     list(ret_frequency_weight.keys()),
-            #     weights=list(ret_frequency_weight.values()),
-            #     k=1,
-            # )[0]
             ret_frequency = config.ret_frequency
             node.eval_metric = self.evaluator.evaluate_factor(
                 node.expression, ret_frequency
@@ -586,8 +575,8 @@ class MCTSFactorMiner:
     def _is_terminal(self, node: FactorNode) -> bool:
         """判断是否为终端节点"""
         # 限制表达式复杂度
-        complexity = node.expression.count("(") + node.expression.count("ts_")
-        return complexity > 8
+        complexity = node.expression.count("(")
+        return complexity > 4
 
     def _update_best_factors(
         self, node: FactorNode, qualified_eval_metric: float = 0.01
