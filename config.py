@@ -1,4 +1,4 @@
-diskdir = "/media/yin/Fanxiang7702TB"
+diskdir = "/media/yin/Fanxiang7702TB1"
 datadir = f"{diskdir}/crypto_data"
 
 repositorydir = "/home/yin/code/agent/factor_tree_server"
@@ -104,6 +104,8 @@ expression = "(@minp_240 / (ts_sum(@huge_amt_rt_5, 240) * ((log1p(ts_wstd(@huge_
 expression = "minus(ts_max(@price_ret_60, 60))"
 expression = "(ts_wstd(@price_ret_240, @price_ret_120, 30) / minus(@minp_60))"
 expression = "minus(ts_sum(@large_cnt_rt_10, 240))"
+expression = "minus(imbalance(@buy_vol,@sell_vol))"
+expression = "minus(ts_std(@ret_oc, 30))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "30m"  # Time frequency
@@ -113,7 +115,7 @@ field_frequency = "30m"
 # 调仓频率
 reb_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "1d"  # Return frequency
+ret_frequency = "30m"  # Return frequency
 
 draw = False
 min_sharpe = 2.0
@@ -138,7 +140,7 @@ factor_start_month = "202405"  # Start date
 factor_end_month = "202509"  # End date
 
 # 最大线程数
-max_workers = 20
+max_workers = 12
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False

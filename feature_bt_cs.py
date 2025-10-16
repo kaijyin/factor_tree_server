@@ -57,6 +57,7 @@ def plot_comprehensive_analysis(
     long_short_returns: pd.Series,
     long_top_returns: pd.Series,
     short_bottom_returns: pd.Series,
+    btc_returns: pd.Series,
     ic: float,
     ic_std: float,
     ic_ir: float,
@@ -79,6 +80,7 @@ def plot_comprehensive_analysis(
         long_short_returns: Time series of long-short returns
         long_top_returns: Time series of long returns
         short_bottom_returns: Time series of short returns
+        btc_returns: Time series of BTC returns for comparison
         ic: Mean IC value
         ic_std: Standard deviation of IC
         ic_ir: IC Information Ratio
@@ -136,9 +138,23 @@ def plot_comprehensive_analysis(
         color="#D45D79",
         linewidth=2,
     )
+    # Add BTC returns
+    if btc_returns is not None and len(btc_returns) > 0:
+        btc_pnl = btc_returns.cumsum()
+        ax2.plot(
+            btc_pnl.index,
+            btc_pnl.values,
+            label="BTC",
+            color="#F7931A",
+            linewidth=2,
+            alpha=0.7,
+            linestyle="--",
+        )
     ax2.set_xlabel("Date", fontsize=10)
     ax2.set_ylabel("Cumulative Return", fontsize=10)
-    ax2.set_title("Long vs Short Cumulative Returns", fontsize=12, fontweight="bold")
+    ax2.set_title(
+        "Long vs Short vs BTC Cumulative Returns", fontsize=12, fontweight="bold"
+    )
     ax2.legend(loc="best", fontsize=9)
     ax2.grid(True, alpha=0.3)
     ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
@@ -558,10 +574,8 @@ def evaluate_cs_factor_for_interval(
     long_short_returns = []
     long_top_returns = []
     short_bottom_returns = []
-    # n_top = max(1, int(n_symbols * 0.1))
-    # n_bottom = max(1, int(n_symbols * 0.1))
-    n_top = 20
-    n_bottom = 20
+    n_top = 10
+    n_bottom = 10
     fee = 0.0000
     for t in range(factor_matrix.shape[0]):
         factor_row = factor_matrix[t]
@@ -581,13 +595,17 @@ def evaluate_cs_factor_for_interval(
         # 等权平均
         long_mean = np.nanmean(long_returns) if len(long_returns) > 0 else 0.0
         short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
+        # 将 ret_step 期的收益转换为单个 frequency 期的收益
+        # 比如如果 ret_step=48（1天），那么除以48得到每30分钟的收益
+        long_mean_per_period = long_mean / ret_step
+        short_mean_per_period = short_mean / ret_step
         # 扣除手续费，假设多头和空头各自开仓和平仓各收一次手续费
-        # 多头收益：做多高因子值标的
-        long_return = long_mean - fee
-        # 空头收益：做空低因子值标的，收益为负的short_mean
-        short_return = -short_mean - fee
-        # 多空收益
-        long_short_return = long_return + short_return
+        # 多头收益：做多高因子值标的（使用50%资金）
+        long_return = long_mean_per_period - fee
+        # 空头收益：做空低因子值标的（使用50%资金）
+        short_return = -short_mean_per_period - fee
+        # 多空组合收益：多头50% + 空头50%，所以总收益要除以2
+        long_short_return = (long_return + short_return) / 2
         long_top_returns.append(long_return)
         short_bottom_returns.append(short_return)
         long_short_returns.append(long_short_return)
@@ -806,7 +824,9 @@ def evaluate_cs_factor(
     long_short_std = np.nanstd(long_short_returns)
 
     # 计算年化指标
-    periods_per_year = 365 * 24 * 60 / pd.Timedelta(ret_frequency).total_seconds()
+    # 注意：由于已经将收益除以ret_step，现在每期收益是frequency期的收益
+    # 所以应该使用frequency来计算年化，而不是ret_frequency
+    periods_per_year = 365 * 24 * 60 / pd.Timedelta(frequency).total_seconds()
     annual_return = long_short_mean * periods_per_year
     annual_std = long_short_std * np.sqrt(periods_per_year)
     sharpe_ratio = (
@@ -834,6 +854,23 @@ def evaluate_cs_factor(
         f"Total time taken for backtest cs factor {expression}: {elapse:.2f} seconds"
     )
 
+    # 计算 BTC 的收益率用于对比
+    btc_returns = pd.Series(dtype=float)
+    try:
+        btc_df = get_trade_field_by_month(
+            symbol="BTCUSDT",
+            start_month=start_month,
+            end_month=end_month,
+            frequency=frequency,
+            columns=["close"],
+        )
+        # 直接计算单期收益率（每个 frequency 周期的实际收益）
+        btc_df["return"] = btc_df["close"].pct_change()
+        btc_returns = btc_df["return"].fillna(0)
+        logger.info(f"Successfully loaded BTC returns for comparison")
+    except Exception as e:
+        logger.warning(f"Failed to load BTC returns: {e}")
+
     # Plot comprehensive analysis charts
     plot_comprehensive_analysis(
         ic_values=ic_values,
@@ -841,6 +878,7 @@ def evaluate_cs_factor(
         long_short_returns=long_short_returns,
         long_top_returns=long_top_returns,
         short_bottom_returns=short_bottom_returns,
+        btc_returns=btc_returns,
         ic=ic,
         ic_std=ic_std,
         ic_ir=ic_ir,
