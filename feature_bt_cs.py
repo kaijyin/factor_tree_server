@@ -307,8 +307,8 @@ def evaluate_cs_factor_for_interval(
     short_bottom_returns = []
     # n_top = max(1, int(n_symbols * 0.1))
     # n_bottom = max(1, int(n_symbols * 0.1))
-    n_top = 5
-    n_bottom = 5
+    n_top = 20
+    n_bottom = 20
     fee = 0.0000
     for t in range(factor_matrix.shape[0]):
         factor_row = factor_matrix[t]
@@ -534,12 +534,12 @@ def evaluate_cs_factor(
     long_short_returns = pd.concat(long_short_returns).sort_index()
     rankic_values = pd.concat(rankic_values).sort_index()
 
-    ic_mean = np.nanmean(ic_values)
+    ic = np.nanmean(ic_values)
     ic_std = np.nanstd(ic_values)
-    ir = ic_mean / ic_std
-    rankic_mean = np.nanmean(rankic_values)
+    ic_ir = ic / ic_std
+    rankic = np.nanmean(rankic_values)
     rankic_std = np.nanstd(rankic_values)
-    rankir = rankic_mean / rankic_std
+    rankir = rankic / rankic_std
     long_short_mean = np.nanmean(long_short_returns)
     long_top_mean = np.nanmean(long_top_returns)
     short_bottom_mean = np.nanmean(short_bottom_returns)
@@ -549,80 +549,77 @@ def evaluate_cs_factor(
         f"Total time taken for backtest cs factor {expression}: {elapse:.2f} seconds"
     )
 
-    # 绘制图表
-    import matplotlib.pyplot as plt
+    # # 绘制图表
+    # import matplotlib.pyplot as plt
 
-    # 计算多空收益的累计净值曲线
-    pnl = long_short_returns.cumsum()
-    plt.figure(figsize=(10, 5))
-    plt.plot(pnl.index, pnl.values, label="Long-Short PnL")
-    plt.xlabel("Date")
-    plt.ylabel("Cumulative Return")
-    plt.title(f"Long-Short PnL Curve for {expression}")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.savefig(os.path.join(base_output_dir, "long_short_pnl_curve.png"))
-    plt.close()
+    # # 计算多空收益的累计净值曲线
+    # pnl = long_short_returns.cumsum()
+    # plt.figure(figsize=(10, 5))
+    # plt.plot(pnl.index, pnl.values, label="Long-Short PnL")
+    # plt.xlabel("Date")
+    # plt.ylabel("Cumulative Return")
+    # plt.title(f"Long-Short PnL Curve for {expression}")
+    # plt.legend()
+    # plt.grid(True)
+    # plt.tight_layout()
+    # plt.savefig(os.path.join(base_output_dir, "long_short_pnl_curve.png"))
+    # plt.close()
 
-    long_top_pnl = long_top_returns.cumsum()
+    # long_top_pnl = long_top_returns.cumsum()
 
-    # 画出多头收益曲线
-    plt.figure(figsize=(10, 5))
-    plt.plot(long_top_pnl.index, long_top_pnl.values, label="Long Top Returns")
-    plt.xlabel("Date")
-    plt.ylabel("Long Top Returns")
-    plt.title(f"Long Top Returns Curve for {expression}")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.savefig(os.path.join(base_output_dir, "long_top_returns_curve.png"))
-    plt.close()
+    # # 画出多头收益曲线
+    # plt.figure(figsize=(10, 5))
+    # plt.plot(long_top_pnl.index, long_top_pnl.values, label="Long Top Returns")
+    # plt.xlabel("Date")
+    # plt.ylabel("Long Top Returns")
+    # plt.title(f"Long Top Returns Curve for {expression}")
+    # plt.legend()
+    # plt.grid(True)
+    # plt.tight_layout()
+    # plt.savefig(os.path.join(base_output_dir, "long_top_returns_curve.png"))
+    # plt.close()
 
-    short_bottom_pnl = short_bottom_returns.cumsum()
-    # 画出空头收益曲线
-    plt.figure(figsize=(10, 5))
-    plt.plot(
-        short_bottom_pnl.index,
-        short_bottom_pnl.values,
-        label="Short Bottom Returns",
-    )
-    plt.xlabel("Date")
-    plt.ylabel("Short Bottom Returns")
-    plt.title(f"Short Bottom Returns Curve for {expression}")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.savefig(os.path.join(base_output_dir, "short_bottom_returns_curve.png"))
-    plt.close()
+    # short_bottom_pnl = short_bottom_returns.cumsum()
+    # # 画出空头收益曲线
+    # plt.figure(figsize=(10, 5))
+    # plt.plot(
+    #     short_bottom_pnl.index,
+    #     short_bottom_pnl.values,
+    #     label="Short Bottom Returns",
+    # )
+    # plt.xlabel("Date")
+    # plt.ylabel("Short Bottom Returns")
+    # plt.title(f"Short Bottom Returns Curve for {expression}")
+    # plt.legend()
+    # plt.grid(True)
+    # plt.tight_layout()
+    # plt.savefig(os.path.join(base_output_dir, "short_bottom_returns_curve.png"))
+    # plt.close()
 
-    # # 画出ic随着时间变化的图，rolling 1个月的平均来平滑
-    ic_series = ic_values.sort_index()
-    real_window = int(1440 * 7 / int(frequency.replace("m", "")))
-    ic_rolling = ic_series.rolling(window=real_window, min_periods=real_window).mean()
-    plt.figure(figsize=(10, 5))
-    plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
-    plt.xlabel("Date")
-    plt.ylabel("IC Value")
-    plt.title(f"IC Over Time (Rolling Mean) for {expression}")
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.savefig(os.path.join(base_output_dir, "ic_rolling_curve.png"))
-    plt.close()
+    # # # 画出ic随着时间变化的图，rolling 1个月的平均来平滑
+    # ic_series = ic_values.sort_index()
+    # real_window = int(1440 * 7 / int(frequency.replace("m", "")))
+    # ic_rolling = ic_series.rolling(window=real_window, min_periods=real_window).mean()
+    # plt.figure(figsize=(10, 5))
+    # plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
+    # plt.xlabel("Date")
+    # plt.ylabel("IC Value")
+    # plt.title(f"IC Over Time (Rolling Mean) for {expression}")
+    # plt.legend()
+    # plt.grid(True)
+    # plt.tight_layout()
+    # plt.savefig(os.path.join(base_output_dir, "ic_rolling_curve.png"))
+    # plt.close()
 
     # 构建返回结果
     metric = {
-        "ic": ic_mean,
-        "ir": ir,
+        "ic": ic,
+        "icir": ic_ir,
         "long_short_mean": long_short_mean,
-        "ic_std": ic_std,
-        "rankic_mean": rankic_mean,
-        "rankir": rankir,
+        "rankic": rankic,
+        "rankicir": rankir,
         "long_top_mean": long_top_mean,
         "short_bottom_mean": short_bottom_mean,
-        "begin_dt": ic_values.index.min().strftime("%Y-%m-%d %H:%M:%S"),
-        "end_dt": ic_values.index.max().strftime("%Y-%m-%d %H:%M:%S"),
         "args": {
             "symbols": symbols,
             "expression": expression,
