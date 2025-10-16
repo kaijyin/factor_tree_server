@@ -9,6 +9,7 @@ import random
 import re
 import datetime as dt
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import scipy.stats
 
 import factor_tree_py as ft
 
@@ -19,6 +20,239 @@ from util.math import calculate_seg_return
 import config
 
 logger = logging.getLogger(__name__)
+
+
+def parse_frequency_to_minutes(frequency: str) -> int:
+    """
+    Parse frequency string to minutes.
+
+    Args:
+        frequency: Frequency string like "5m", "1h", "1d"
+
+    Returns:
+        Number of minutes
+    """
+    import re
+
+    match = re.match(r"(\d+)([mhd])", frequency.lower())
+    if not match:
+        raise ValueError(f"Invalid frequency format: {frequency}")
+
+    value = int(match.group(1))
+    unit = match.group(2)
+
+    if unit == "m":
+        return value
+    elif unit == "h":
+        return value * 60
+    elif unit == "d":
+        return value * 24 * 60
+    else:
+        raise ValueError(f"Unsupported frequency unit: {unit}")
+
+
+def plot_comprehensive_analysis(
+    ic_values: pd.Series,
+    rankic_values: pd.Series,
+    long_short_returns: pd.Series,
+    long_top_returns: pd.Series,
+    short_bottom_returns: pd.Series,
+    ic: float,
+    ic_std: float,
+    ic_ir: float,
+    sharpe_ratio: float,
+    max_drawdown: float,
+    calmar_ratio: float,
+    win_rate: float,
+    annual_return: float,
+    long_short_mean: float,
+    origin_expression: str,
+    ret_frequency: str,
+    output_dir: str,
+) -> None:
+    """
+    Plot comprehensive analysis charts for factor backtesting.
+
+    Args:
+        ic_values: Time series of IC values
+        rankic_values: Time series of Rank IC values
+        long_short_returns: Time series of long-short returns
+        long_top_returns: Time series of long returns
+        short_bottom_returns: Time series of short returns
+        ic: Mean IC value
+        ic_std: Standard deviation of IC
+        ic_ir: IC Information Ratio
+        sharpe_ratio: Sharpe ratio
+        max_drawdown: Maximum drawdown
+        calmar_ratio: Calmar ratio
+        win_rate: Win rate
+        annual_return: Annualized return
+        long_short_mean: Mean of long-short returns
+        origin_expression: Original factor expression
+        ret_frequency: Return frequency (e.g., "30m", "1h", "1d")
+        output_dir: Directory to save the chart
+    """
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+    from matplotlib.gridspec import GridSpec
+
+    # Create a large figure with GridSpec layout
+    fig = plt.figure(figsize=(20, 12))
+    gs = GridSpec(3, 2, figure=fig, hspace=0.3, wspace=0.3)
+
+    # 1. Long-Short Cumulative Returns (Top Left)
+    ax1 = fig.add_subplot(gs[0, 0])
+    long_short_pnl = long_short_returns.cumsum()
+    ax1.plot(
+        long_short_pnl.index,
+        long_short_pnl.values,
+        label="Long-Short",
+        color="#2E86AB",
+        linewidth=2,
+    )
+    ax1.set_xlabel("Date", fontsize=10)
+    ax1.set_ylabel("Cumulative Return", fontsize=10)
+    ax1.set_title("Long-Short Cumulative Returns", fontsize=12, fontweight="bold")
+    ax1.legend(loc="best", fontsize=9)
+    ax1.grid(True, alpha=0.3)
+    ax1.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45, ha="right")
+
+    # 2. Long and Short Cumulative Returns (Top Right)
+    ax2 = fig.add_subplot(gs[0, 1])
+    long_top_pnl = long_top_returns.cumsum()
+    short_bottom_pnl = short_bottom_returns.cumsum()
+    ax2.plot(
+        long_top_pnl.index,
+        long_top_pnl.values,
+        label="Long",
+        color="#06A77D",
+        linewidth=2,
+    )
+    ax2.plot(
+        short_bottom_pnl.index,
+        short_bottom_pnl.values,
+        label="Short",
+        color="#D45D79",
+        linewidth=2,
+    )
+    ax2.set_xlabel("Date", fontsize=10)
+    ax2.set_ylabel("Cumulative Return", fontsize=10)
+    ax2.set_title("Long vs Short Cumulative Returns", fontsize=12, fontweight="bold")
+    ax2.legend(loc="best", fontsize=9)
+    ax2.grid(True, alpha=0.3)
+    ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45, ha="right")
+
+    # 3. IC Over Time (Middle Left)
+    ax3 = fig.add_subplot(gs[1, 0])
+    ic_series = ic_values.sort_index()
+    # Calculate rolling mean for smoothing (7 days window)
+    try:
+        ret_minutes = parse_frequency_to_minutes(ret_frequency)
+        real_window = max(1, int(1440 * 7 / ret_minutes))
+    except Exception as e:
+        logger.warning(
+            f"Failed to parse ret_frequency {ret_frequency}: {e}, using default window 100"
+        )
+        real_window = 100
+
+    ic_rolling = ic_series.rolling(window=real_window, min_periods=1).mean()
+    ax3.plot(
+        ic_series.index,
+        ic_series.values,
+        label="IC Raw",
+        color="#95B8D1",
+        linewidth=0.5,
+        alpha=0.5,
+    )
+    ax3.plot(
+        ic_rolling.index,
+        ic_rolling.values,
+        label=f"IC Rolling Mean ({real_window})",
+        color="#2E86AB",
+        linewidth=2,
+    )
+    ax3.axhline(y=0, color="gray", linestyle="--", linewidth=1, alpha=0.5)
+    ax3.set_xlabel("Date", fontsize=10)
+    ax3.set_ylabel("IC Value", fontsize=10)
+    ax3.set_title("IC Over Time", fontsize=12, fontweight="bold")
+    ax3.legend(loc="best", fontsize=9)
+    ax3.grid(True, alpha=0.3)
+    ax3.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    plt.setp(ax3.xaxis.get_majorticklabels(), rotation=45, ha="right")
+
+    # 4. IC Distribution (Middle Right)
+    ax4 = fig.add_subplot(gs[1, 1])
+    ic_clean = ic_values.dropna()
+    ax4.hist(ic_clean.values, bins=50, color="#A23B72", alpha=0.7, edgecolor="black")
+    ax4.axvline(x=ic, color="red", linestyle="--", linewidth=2, label=f"Mean: {ic:.4f}")
+    ax4.axvline(x=0, color="gray", linestyle="--", linewidth=1, alpha=0.5)
+    ax4.set_xlabel("IC Value", fontsize=10)
+    ax4.set_ylabel("Frequency", fontsize=10)
+    ax4.set_title(
+        f"IC Distribution (Mean={ic:.4f}, Std={ic_std:.4f})",
+        fontsize=12,
+        fontweight="bold",
+    )
+    ax4.legend(loc="best", fontsize=9)
+    ax4.grid(True, alpha=0.3, axis="y")
+
+    # 5. Returns Distribution (Bottom, spans both columns)
+    ax5 = fig.add_subplot(gs[2, :])
+
+    # Plot returns distribution
+    returns_clean = long_short_returns.dropna()
+    ax5.hist(
+        returns_clean.values, bins=50, color="#F18F01", alpha=0.7, edgecolor="black"
+    )
+    ax5.axvline(
+        x=long_short_mean,
+        color="red",
+        linestyle="--",
+        linewidth=2,
+        label=f"Mean: {long_short_mean:.6f}",
+    )
+    ax5.axvline(x=0, color="gray", linestyle="--", linewidth=1, alpha=0.5)
+    ax5.set_xlabel("Period Return", fontsize=10)
+    ax5.set_ylabel("Frequency", fontsize=10)
+    ax5.set_title("Long-Short Returns Distribution", fontsize=12, fontweight="bold")
+    ax5.legend(loc="best", fontsize=9)
+    ax5.grid(True, alpha=0.3, axis="y")
+
+    # Add statistics text at the top of the figure
+    stats_text = (
+        f"Sharpe Ratio: {sharpe_ratio:.4f} | "
+        f"Max Drawdown: {max_drawdown:.4f} | "
+        f"Calmar Ratio: {calmar_ratio:.4f} | "
+        f"Win Rate: {win_rate:.4f} | "
+        f"Annual Return: {annual_return:.4f} | "
+        f"ICIR: {ic_ir:.4f}"
+    )
+    fig.text(
+        0.5,
+        0.97,
+        stats_text,
+        ha="center",
+        va="top",
+        fontsize=11,
+        bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8),
+    )
+
+    # Add main title
+    fig.suptitle(
+        f"Factor Backtesting Comprehensive Analysis\n{origin_expression}",
+        fontsize=14,
+        fontweight="bold",
+        y=0.995,
+    )
+
+    # Save the figure
+    output_path = os.path.join(output_dir, "comprehensive_analysis.png")
+    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+    plt.close()
+
+    logger.info(f"Comprehensive analysis chart saved to {output_path}")
 
 
 def save_factors(
@@ -123,9 +357,21 @@ def save_factors(
     df_high_value = df_high_value.drop("abs_return", axis=1)
     columns = [
         "ic",
-        "ir",
+        "icir",
+        "rankic",
+        "rankicir",
         "long_short_mean",
+        "long_top_mean",
+        "short_bottom_mean",
         "ic_std",
+        "rankic_std",
+        "long_short_std",
+        "annual_return",
+        "annual_std",
+        "sharpe_ratio",
+        "max_drawdown",
+        "calmar_ratio",
+        "win_rate",
         "ret_frequency",
         "frequency",
         "expression",
@@ -288,14 +534,21 @@ def evaluate_cs_factor_for_interval(
     for t in range(factor_matrix.shape[0]):
         factor_row = factor_matrix[t]
         return_row = return_matrix[t]
-        if np.nanstd(return_row) == 0.0 or np.nanstd(factor_row) == 0.0:
+
+        # 过滤掉NaN值
+        valid_mask = ~(np.isnan(factor_row) | np.isnan(return_row))
+        if valid_mask.sum() < 100:  # 至少需要100个有效样本
             rank_ic = np.nan
             ic = np.nan
         else:
-            import scipy
-
-            rank_ic = scipy.stats.spearmanr(factor_row, return_row)[0]
-            ic = np.corrcoef(factor_row, return_row)[0, 1]
+            valid_factor = factor_row[valid_mask]
+            valid_return = return_row[valid_mask]
+            if np.std(valid_factor) < 1e-8 or np.std(valid_return) < 1e-8:
+                rank_ic = np.nan
+                ic = np.nan
+            else:
+                rank_ic = scipy.stats.spearmanr(valid_factor, valid_return)[0]
+                ic = np.corrcoef(valid_factor, valid_return)[0, 1]
         rankic_values.append(rank_ic)
         ic_values.append(ic)
     rankic_series = pd.Series(rankic_values, index=index)
@@ -329,9 +582,14 @@ def evaluate_cs_factor_for_interval(
         long_mean = np.nanmean(long_returns) if len(long_returns) > 0 else 0.0
         short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
         # 扣除手续费，假设多头和空头各自开仓和平仓各收一次手续费
-        long_short_return = long_mean - short_mean - 2 * fee
-        long_top_returns.append(long_mean - 2 * fee)
-        short_bottom_returns.append(-short_mean - 2 * fee)
+        # 多头收益：做多高因子值标的
+        long_return = long_mean - fee
+        # 空头收益：做空低因子值标的，收益为负的short_mean
+        short_return = -short_mean - fee
+        # 多空收益
+        long_short_return = long_return + short_return
+        long_top_returns.append(long_return)
+        short_bottom_returns.append(short_return)
         long_short_returns.append(long_short_return)
     long_short_series = pd.Series(long_short_returns, index=index)
     long_top_series = pd.Series(long_top_returns, index=index)
@@ -536,90 +794,92 @@ def evaluate_cs_factor(
 
     ic = np.nanmean(ic_values)
     ic_std = np.nanstd(ic_values)
-    ic_ir = ic / ic_std
+    ic_ir = ic / ic_std if ic_std > 1e-8 else np.nan
     rankic = np.nanmean(rankic_values)
     rankic_std = np.nanstd(rankic_values)
-    rankir = rankic / rankic_std
+    rankir = rankic / rankic_std if rankic_std > 1e-8 else np.nan
+
+    # 收益指标
     long_short_mean = np.nanmean(long_short_returns)
     long_top_mean = np.nanmean(long_top_returns)
     short_bottom_mean = np.nanmean(short_bottom_returns)
+    long_short_std = np.nanstd(long_short_returns)
+
+    # 计算年化指标
+    periods_per_year = 365 * 24 * 60 / pd.Timedelta(ret_frequency).total_seconds()
+    annual_return = long_short_mean * periods_per_year
+    annual_std = long_short_std * np.sqrt(periods_per_year)
+    sharpe_ratio = (
+        (long_short_mean / long_short_std * np.sqrt(periods_per_year))
+        if long_short_std > 1e-8
+        else np.nan
+    )
+
+    # 计算最大回撤
+    cumulative_returns = (1 + long_short_returns).cumprod()
+    running_max = cumulative_returns.expanding().max()
+    drawdown = (cumulative_returns - running_max) / running_max
+    max_drawdown = drawdown.min()
+
+    # 计算卡尔玛比率
+    calmar_ratio = (
+        annual_return / abs(max_drawdown) if abs(max_drawdown) > 1e-8 else np.nan
+    )
+
+    # 计算胜率
+    win_rate = (long_short_returns > 0).sum() / len(long_short_returns)
 
     elapse = time.perf_counter() - start_ts
     logger.info(
         f"Total time taken for backtest cs factor {expression}: {elapse:.2f} seconds"
     )
 
-    # # 绘制图表
-    # import matplotlib.pyplot as plt
-
-    # # 计算多空收益的累计净值曲线
-    # pnl = long_short_returns.cumsum()
-    # plt.figure(figsize=(10, 5))
-    # plt.plot(pnl.index, pnl.values, label="Long-Short PnL")
-    # plt.xlabel("Date")
-    # plt.ylabel("Cumulative Return")
-    # plt.title(f"Long-Short PnL Curve for {expression}")
-    # plt.legend()
-    # plt.grid(True)
-    # plt.tight_layout()
-    # plt.savefig(os.path.join(base_output_dir, "long_short_pnl_curve.png"))
-    # plt.close()
-
-    # long_top_pnl = long_top_returns.cumsum()
-
-    # # 画出多头收益曲线
-    # plt.figure(figsize=(10, 5))
-    # plt.plot(long_top_pnl.index, long_top_pnl.values, label="Long Top Returns")
-    # plt.xlabel("Date")
-    # plt.ylabel("Long Top Returns")
-    # plt.title(f"Long Top Returns Curve for {expression}")
-    # plt.legend()
-    # plt.grid(True)
-    # plt.tight_layout()
-    # plt.savefig(os.path.join(base_output_dir, "long_top_returns_curve.png"))
-    # plt.close()
-
-    # short_bottom_pnl = short_bottom_returns.cumsum()
-    # # 画出空头收益曲线
-    # plt.figure(figsize=(10, 5))
-    # plt.plot(
-    #     short_bottom_pnl.index,
-    #     short_bottom_pnl.values,
-    #     label="Short Bottom Returns",
-    # )
-    # plt.xlabel("Date")
-    # plt.ylabel("Short Bottom Returns")
-    # plt.title(f"Short Bottom Returns Curve for {expression}")
-    # plt.legend()
-    # plt.grid(True)
-    # plt.tight_layout()
-    # plt.savefig(os.path.join(base_output_dir, "short_bottom_returns_curve.png"))
-    # plt.close()
-
-    # # # 画出ic随着时间变化的图，rolling 1个月的平均来平滑
-    # ic_series = ic_values.sort_index()
-    # real_window = int(1440 * 7 / int(frequency.replace("m", "")))
-    # ic_rolling = ic_series.rolling(window=real_window, min_periods=real_window).mean()
-    # plt.figure(figsize=(10, 5))
-    # plt.plot(ic_rolling.index, ic_rolling.values, label="IC (1M Rolling Mean)")
-    # plt.xlabel("Date")
-    # plt.ylabel("IC Value")
-    # plt.title(f"IC Over Time (Rolling Mean) for {expression}")
-    # plt.legend()
-    # plt.grid(True)
-    # plt.tight_layout()
-    # plt.savefig(os.path.join(base_output_dir, "ic_rolling_curve.png"))
-    # plt.close()
+    # Plot comprehensive analysis charts
+    plot_comprehensive_analysis(
+        ic_values=ic_values,
+        rankic_values=rankic_values,
+        long_short_returns=long_short_returns,
+        long_top_returns=long_top_returns,
+        short_bottom_returns=short_bottom_returns,
+        ic=ic,
+        ic_std=ic_std,
+        ic_ir=ic_ir,
+        sharpe_ratio=sharpe_ratio,
+        max_drawdown=max_drawdown,
+        calmar_ratio=calmar_ratio,
+        win_rate=win_rate,
+        annual_return=annual_return,
+        long_short_mean=long_short_mean,
+        origin_expression=origin_expression,
+        ret_frequency=ret_frequency,
+        output_dir=base_output_dir,
+    )
 
     # 构建返回结果
     metric = {
+        # IC相关指标
         "ic": ic,
+        "ic_std": ic_std,
         "icir": ic_ir,
-        "long_short_mean": long_short_mean,
         "rankic": rankic,
+        "rankic_std": rankic_std,
         "rankicir": rankir,
+        # 收益指标
+        "long_short_mean": long_short_mean,
         "long_top_mean": long_top_mean,
         "short_bottom_mean": short_bottom_mean,
+        "long_short_std": long_short_std,
+        # 年化指标
+        "annual_return": annual_return,
+        "annual_std": annual_std,
+        "sharpe_ratio": sharpe_ratio,
+        "max_drawdown": max_drawdown,
+        "calmar_ratio": calmar_ratio,
+        "win_rate": win_rate,
+        # 时间范围
+        "begin_dt": ic_values.index.min().strftime("%Y-%m-%d %H:%M:%S"),
+        "end_dt": ic_values.index.max().strftime("%Y-%m-%d %H:%M:%S"),
+        # 参数
         "args": {
             "symbols": symbols,
             "expression": expression,
@@ -634,13 +894,6 @@ def evaluate_cs_factor(
 
     # 序列化并保存结果
     metric = serialize_for_json(metric, decimals=4)
-
-    # 打印详细指标
-    for key, value in metric.items():
-        if isinstance(value, float):
-            print(f"{key}: {value:.4f}")
-        else:
-            print(f"{key}: {value}")
 
     # 保存到 JSON 文件
     with open(
