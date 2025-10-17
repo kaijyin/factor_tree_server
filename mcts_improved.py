@@ -71,7 +71,7 @@ class FactorNode:
         child.parent = self
         self.children.append(child)
 
-    def is_fully_expanded(self, max_children: int = 3) -> bool:
+    def is_fully_expanded(self, max_children: int = 10) -> bool:
         """判断节点是否已完全扩展"""
         return len(self.children) >= max_children or self.is_pruned
 
@@ -135,7 +135,7 @@ class FactorValidator:
     """因子验证器"""
 
     def __init__(self):
-        self.max_complexity = 8
+        self.max_complexity = 6
         self.min_complexity = 1
 
     def validate(self, expression: str) -> tuple[bool, str]:
@@ -155,15 +155,6 @@ class FactorValidator:
         parse_result = parse_expression(expression)
         if parse_result["parse_expression"] == "":
             return False, f"Parse failed: {parse_result.get('error', 'Unknown')}"
-
-        # 3. 检查是否包含基础字段
-        has_field = any(field in expression for field in ["@", "ts_"])
-        if not has_field:
-            return False, "No field found"
-
-        # 4. 检查重复嵌套（如 ts_mean(ts_mean(ts_mean(...)))）
-        if self._has_excessive_nesting(expression):
-            return False, "Excessive nesting detected"
 
         return True, "Valid"
 
@@ -193,9 +184,9 @@ class CompositeEvaluator:
         """评估因子表达式，返回完整结果"""
         logger.info(f"评估因子: {expression}")
 
-        # 改进的缓存 key
-        cache_key = f"{expression}_{ret_frequency}_{config.factor_start_month}_{config.factor_end_month}"
-
+        cache_key = (
+            f"{expression}_{ret_frequency}_{config.start_month}_{config.end_month}"
+        )
         cached_result = self.cache.get(cache_key)
         if cached_result is not None:
             logger.info(f"使用缓存结果: {expression}")
@@ -213,7 +204,6 @@ class CompositeEvaluator:
             self.cache.set(cache_key, result)
             logger.info(
                 f"因子评估结果 - IC: {result.get('ic', 0):.4f}, "
-                f"Sharpe: {result.get('sharpe_ratio', 0):.4f}, "
                 f"综合评分: {result['composite_score']:.4f}"
             )
 
@@ -227,17 +217,9 @@ class CompositeEvaluator:
         """计算综合评分"""
         # 提取各项指标
         ic = abs(result.get("ic", 0.0))
-        sharpe = result.get("sharpe_ratio", 0.0)
-        long_short_mean = abs(result.get("long_short_mean", 0.0))
-        icir = abs(result.get("icir", 0.0))
 
         # 加权综合（权重可调整）
-        score = (
-            abs(ic) * 0.35  # IC权重
-            + abs(sharpe) * 0.25  # Sharpe权重（负的不算）
-            + abs(long_short_mean) * 100 * 0.25  # 收益权重（放大到合适范围）
-            + abs(icir) * 0.05  # ICIR权重
-        )
+        score = abs(ic)
 
         return max(0, score)  # 确保非负
 
@@ -249,11 +231,11 @@ class CompositeEvaluator:
             logger.info(f"开始真实评估因子: {expression}")
 
             result = evaluate_cs_factor(
-                symbols=config.cs_symbols,
+                symbols=config.cs_symbols_240501_full,
                 expression=expression,
                 reason=f"MCTS_Improved",
-                start_month=config.factor_start_month,
-                end_month=config.factor_end_month,
+                start_month=config.start_month,
+                end_month=config.end_month,
                 frequency=config.frequency,
                 ret_frequency=ret_frequency,
                 parallel=False,
@@ -325,15 +307,21 @@ class SmartFactorGenerator:
     def __init__(self):
         # 基础字段
         self.base_fields = [
+            "@open",
+            "@high",
+            "@low",
             "@close",
             "@volume",
             "@amount",
             "@count",
+            "@buy_cnt",
+            "@sell_cnt",
+            "@buy_vol",
+            "@sell_vol",
+            "@buy_amt",
+            "@sell_amt",
             "@pv_corr",
             "@p_acorr",
-            "@amt_imb",
-            "@vol_imb",
-            "@cnt_imb",
             "@ret_oc",
             "@ret_rv",
         ]
@@ -404,7 +392,7 @@ class SmartFactorGenerator:
         """智能变异：根据因子质量调整变异策略"""
 
         # 如果是高质量因子，保守变异
-        if composite_score is not None and composite_score > 0.1:
+        if composite_score is not None and composite_score > 0.001:
             choice_weight = {
                 "window": 5,  # 主要调整窗口
                 "field": 2,
@@ -560,10 +548,7 @@ class ImprovedMCTSFactorMiner:
 
         for iteration in range(self.max_iterations):
             if iteration % 50 == 0:
-                logger.info(
-                    f"MCTS迭代进度: {iteration}/{self.max_iterations}, "
-                    f"最佳评分: {self.best_factors[0]['composite_score']:.4f if self.best_factors else 0:.4f}"
-                )
+                logger.info(f"MCTS迭代进度: {iteration}/{self.max_iterations}")
 
             # 动态调整探索权重
             exp_weight = self._dynamic_exploration_weight(iteration)
@@ -670,9 +655,7 @@ class ImprovedMCTSFactorMiner:
             node.composite_score = result["composite_score"]
             node.eval_metric = result.get("ic", 0.0)
 
-        # 改进的奖励函数：线性映射，保留更多信息
-        # composite_score 通常在 [0, 0.5] 范围
-        reward = min(1.0, node.composite_score * 2)
+        reward = node.composite_score
 
         return reward
 
@@ -690,12 +673,12 @@ class ImprovedMCTSFactorMiner:
         if complexity > 6:
             return True
 
-        # 2. 质量太低
-        if node.composite_score is not None and node.composite_score < 0.001:
-            return True
+        # # 2. 质量太低
+        # if node.composite_score is not None and node.composite_score < 0.001:
+        #     return True
 
         # 3. 质量很高，不需要继续扩展
-        if node.composite_score is not None and node.composite_score > 0.2:
+        if node.composite_score is not None and node.composite_score > 0.03:
             return True
 
         return False
@@ -791,13 +774,13 @@ def search_single_seed_improved(seed_info: tuple) -> list[dict]:
         # 创建改进的MCTS挖掘器
         miner = ImprovedMCTSFactorMiner(
             exploration_weight=1.414,
-            max_iterations=100,
+            max_iterations=1000,
             use_real_evaluation=True,
             prune_threshold=0.005,
         )
 
         # 执行搜索
-        results = miner.search(initial_expression=seed, seed_info=seed_data)
+        results = miner.search()
 
         # 为每个结果添加种子信息
         for result in results:
@@ -821,9 +804,7 @@ def search_single_seed_improved(seed_info: tuple) -> list[dict]:
 def run_improved_mcts():
     """运行改进的MCTS因子挖掘"""
     start_time = time.time()
-    logger.info("=" * 80)
     logger.info("开始改进的并行MCTS因子挖掘")
-    logger.info("=" * 80)
 
     # 使用 FIELD_MAP 中的因子作为种子
     seed_factors = [factor for factor in FIELD_MAP.keys()]

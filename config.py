@@ -105,7 +105,7 @@ expression = "minus(ts_max(@price_ret_60, 60))"
 expression = "(ts_wstd(@price_ret_240, @price_ret_120, 30) / minus(@minp_60))"
 expression = "minus(ts_sum(@large_cnt_rt_10, 240))"
 expression = "minus(imbalance(@buy_vol,@sell_vol))"
-expression = "minus(@ret_rv_10)"
+expression = "minus(@vwap_pos_5)"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "30m"  # Time frequency
@@ -115,9 +115,9 @@ field_frequency = "30m"
 # 调仓频率
 reb_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "30m"  # Return frequency
+ret_frequency = "1d"  # Return frequency
 
-draw = False
+draw = True
 min_sharpe = 2.0
 
 
@@ -133,11 +133,7 @@ end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 start_month = "202405"  #
-end_month = "202509"  #
-
-
-factor_start_month = "202405"  # Start date
-factor_end_month = "202509"  # End date
+end_month = "202505"  #
 
 # 最大线程数
 max_workers = 12

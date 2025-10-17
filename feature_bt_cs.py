@@ -298,7 +298,8 @@ def save_factors(
             # ic计算不合理的因子不要
             if ic == 0:
                 return False
-            return abs(long_short_mean) > 0.001
+            # return abs(long_short_mean) > 0.001
+            return True
         except Exception as e:
             logger.error(f"Error in filter_func: {e}")
             return False
@@ -331,7 +332,7 @@ def save_factors(
                     row_data["reason"] = args.get("reason", "")
                     row_data["frequency"] = args.get("frequency", "")
                     row_data["ret_frequency"] = args.get("ret_frequency", "")
-                    row_data["symbols"] = str(args.get("symbols", []))  # 转为字符串
+                    row_data["symbol_num"] = args.get("symbol_num", 0)
 
                 row_data["save_time"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 if filter_func(row_data):
@@ -390,10 +391,10 @@ def save_factors(
         "win_rate",
         "ret_frequency",
         "frequency",
+        "symbol_num",
         "expression",
         "reason",
         "origin_expression",
-        "symbols",
         "begin_dt",
         "end_dt",
         "save_time",
@@ -826,7 +827,7 @@ def evaluate_cs_factor(
     # 计算年化指标
     # 注意：由于已经将收益除以ret_step，现在每期收益是frequency期的收益
     # 所以应该使用frequency来计算年化，而不是ret_frequency
-    periods_per_year = 365 * 24 * 60 / pd.Timedelta(frequency).total_seconds()
+    periods_per_year = 365 * 24 * 60 * 60 / pd.Timedelta(frequency).total_seconds()
     annual_return = long_short_mean * periods_per_year
     annual_std = long_short_std * np.sqrt(periods_per_year)
     sharpe_ratio = (
@@ -920,7 +921,7 @@ def evaluate_cs_factor(
         "end_dt": ic_values.index.max().strftime("%Y-%m-%d %H:%M:%S"),
         # 参数
         "args": {
-            "symbols": symbols,
+            "symbol_num": len(symbols),
             "expression": expression,
             "origin_expression": origin_expression,
             "reason": reason,
@@ -947,24 +948,24 @@ def evaluate_cs_factor(
 
 if __name__ == "__main__":
 
-    # save_factors(
-    #     high_value_file=config.saved_factors_cs,
-    #     all_file=config.all_factors_cs,
-    #     clean_file=False,
-    # )
-
-    result = evaluate_cs_factor(
-        symbols=config.cs_symbols,
-        expression=config.expression,
-        reason=config.reason,
-        start_month=config.factor_start_month,
-        end_month=config.factor_end_month,
-        frequency=config.frequency,
-        ret_frequency=config.ret_frequency,
-        force_bt=True,
-        parallel=True,  # 默认使用并行处理
+    save_factors(
+        high_value_file=config.saved_factors_cs,
+        all_file=config.all_factors_cs,
+        clean_file=True,
     )
-    if "error" in result:
-        logger.error(f"测试结果: {result['error']}")
-        exit(1)
-    logger.info(f"测试结果: {result}")
+
+    # result = evaluate_cs_factor(
+    #     symbols=config.cs_symbols,
+    #     expression=config.expression,
+    #     reason=config.reason,
+    #     start_month=config.factor_start_month,
+    #     end_month=config.factor_end_month,
+    #     frequency=config.frequency,
+    #     ret_frequency=config.ret_frequency,
+    #     force_bt=True,
+    #     parallel=True,  # 默认使用并行处理
+    # )
+    # if "error" in result:
+    #     logger.error(f"测试结果: {result['error']}")
+    #     exit(1)
+    # logger.info(f"测试结果: {result}")
