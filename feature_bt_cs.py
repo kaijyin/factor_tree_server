@@ -281,11 +281,17 @@ def save_factors(
         try:
             rankic = factor_data.get("rankic", None)
             rankicir = factor_data.get("rankicir", None)
+            sharpe = factor_data.get("sharpe_ratio", None)
             ic = factor_data.get("ic", None)
+            expression = factor_data.get("expression", None)
+            if "large" in expression or "huge" in expression:
+                return False
             annual_return = factor_data.get("annual_return", None)
             if not rankic or isnan(rankic) or not annual_return or isnan(annual_return):
                 return False
             if abs(rankic) < 0.01 or abs(ic) < 0.01:
+                return False
+            if abs(sharpe) < 1:
                 return False
             if abs(annual_return) < 0.2:
                 return False
@@ -360,9 +366,6 @@ def save_factors(
     # df_high_value["abs_ic"] = df_high_value["ic"].abs()
     # df_high_value = df_high_value.sort_values("abs_ic", ascending=False)
     # df_high_value = df_high_value.drop("abs_ic", axis=1)
-    df["abs_return"] = df["long_short_mean"].abs()
-    df = df.sort_values("abs_return", ascending=False)
-    df = df.drop("abs_return", axis=1)
 
     df_high_value["abs_return"] = df_high_value["long_short_mean"].abs()
     df_high_value = df_high_value.sort_values("abs_return", ascending=False)
@@ -1082,20 +1085,20 @@ def evaluate_cs_factor(
 if __name__ == "__main__":
 
     # 选项1: 保存因子
-    # save_factors(
-    #     high_value_file=config.saved_factors_cs,
-    #     all_file=config.all_factors_cs,
-    #     clean_file=True,
-    # )
+    save_factors(
+        high_value_file=config.saved_factors_cs,
+        all_file=config.all_factors_cs,
+        clean_file=False,
+    )
 
     # 选项2: 重新运行保存的因子
-    rerun_saved_factors(
-        high_value_file=config.saved_factors_cs,
-        symbols=config.cs_symbols_240501_full,
-        parallel=True,
-        if_draw=True,
-        force_bt=True,
-    )
+    # rerun_saved_factors(
+    #     high_value_file=config.saved_factors_cs,
+    #     symbols=config.cs_symbols_240501_full,
+    #     parallel=True,
+    #     if_draw=True,
+    #     force_bt=True,
+    # )
 
     # 选项3: 运行单个因子
     # result = evaluate_cs_factor(

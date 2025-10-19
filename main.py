@@ -26,11 +26,14 @@ def evaluate_crossection_factor(expression: str, reason: str) -> dict:
     return evaluate_cs_factor(
         expression=expression,
         reason=reason,
-        ret_frequency=config.ret_frequency,
-        symbols=config.cs_symbols,
-        start_month=config.factor_start_month,
-        end_month=config.factor_end_month,
+        symbols=config.cs_symbols_240501_full,
+        start_month=config.train_start_month,
+        end_month=config.train_end_month,
         frequency=config.frequency,
+        ret_frequency=config.ret_frequency,
+        parallel=True,
+        if_draw=True,
+        force_bt=True,
     )
 
 

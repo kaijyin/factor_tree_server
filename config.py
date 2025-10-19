@@ -137,6 +137,9 @@ end_date = "20250501"  # End date
 start_month = "202405"  #
 end_month = "202509"  #
 
+train_start_month = "202405"
+train_end_month = "202505"
+
 # 最大线程数
 max_workers = 12
 

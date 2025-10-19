@@ -21,11 +21,15 @@ alwaysApply: false
 ```
 评估方式：
 因子值大小就是截面股票标的的评分
-计算因子值排名和收益率排名的相关性，也就是spearman,得到ic。
-每次都取评分前5%等权做多，评分后5%等权做空，得到多空收益率(long_short_mean)。
+计算因子值排名和收益率排名的相关性，也就是ic。
+每次都取评分头部的标的等权做多，尾部的标的等权做空，得到多空收益率(long_short_return)。
+通过每一期的long_short_return，计算出收益率的sharpe，anual_return，max_drawdown等多个指标。
 
 优质因子：
-ic>0.04
+abs(ic)>0.04，abs(icir)>0.5, abs(sharpe)>2
+
+低质因子：
+abs(ic)<0.01，abs(icir)<0.2, abs(sharpe)<1
 
 硬性约束
 - 查看基础数据字段文档，确定可以使用的基础字段。再查看算子文档，确定可以使用的算子。
