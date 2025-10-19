@@ -283,9 +283,9 @@ def save_factors(
             rankicir = factor_data.get("rankicir", None)
             sharpe = factor_data.get("sharpe_ratio", None)
             ic = factor_data.get("ic", None)
-            # expression = factor_data.get("expression", None)
-            # if "large" in expression or "huge" in expression:
-            #     return False
+            expression = factor_data.get("expression", None)
+            if "large" in expression or "huge" in expression:
+                return False
             annual_return = factor_data.get("annual_return", None)
             if not rankic or isnan(rankic) or not annual_return or isnan(annual_return):
                 return False
