@@ -1102,8 +1102,8 @@ class SmallCapShortStrategy:
 def main():
     """主函数"""
     # 策略参数
-    start_month = "202506"
-    end_month = "202509"
+    start_month = "202405"
+    end_month = "202505"
     frequency = "30m"  # 改为1分钟数据以获得更精确的月度收益
 
     # 获取代币列表
@@ -1131,7 +1131,7 @@ def main():
     strategy.calculate_equal_weight_short_returns()
 
     # 计算BTC对冲收益 (对冲比例可以调整)
-    hedge_ratio = 0.6  # 1:1对冲比例
+    hedge_ratio = 0.5  # 1:1对冲比例
     strategy.calculate_btc_hedged_returns(hedge_ratio)
 
     # 创建输出目录

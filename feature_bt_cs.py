@@ -439,6 +439,116 @@ def save_factors(
                 logger.info(f"Deleted folder {folder_path}")
 
 
+def rerun_saved_factors(
+    high_value_file: str,
+    symbols: list[str] = None,
+    parallel: bool = True,
+    if_draw: bool = True,
+    force_bt: bool = True,
+    max_factors: int = None,
+):
+    """
+    重新运行保存在 CSV 文件中的因子
+
+    Args:
+        high_value_file: 保存因子的 CSV 文件路径
+        symbols: 交易对列表，如果为 None 则使用 config 中的默认值
+        parallel: 是否并行处理
+        if_draw: 是否绘制图表
+        force_bt: 是否强制重新回测
+        max_factors: 最多运行多少个因子，None 表示全部运行
+    """
+    if not os.path.exists(high_value_file):
+        logger.error(f"File {high_value_file} does not exist")
+        return
+
+    # 读取 CSV 文件
+    df = pd.read_csv(high_value_file)
+    logger.info(f"Loaded {len(df)} factors from {high_value_file}")
+
+    # 限制因子数量
+    if max_factors is not None:
+        df = df.head(max_factors)
+        logger.info(f"Will rerun first {len(df)} factors")
+
+    # 如果 symbols 为 None，使用配置中的默认值
+    if symbols is None:
+        symbols = config.cs_symbols_240501_full
+
+    # 遍历每个因子并重新运行
+    total = len(df)
+    failed_count = 0
+    success_count = 0
+
+    for idx, row in df.iterrows():
+        try:
+            expression = row["expression"]
+            reason = row.get("reason", "rerun")
+            ret_frequency = row.get("ret_frequency", "1d")
+            frequency = row.get("frequency", "30m")
+
+            # 使用配置中的默认值
+            start_month = config.start_month
+            end_month = config.end_month
+
+            logger.info(f"\n{'='*80}")
+            logger.info(f"Rerunning factor {idx+1}/{total}")
+            logger.info(f"Expression: {expression}")
+            logger.info(f"Reason: {reason}")
+            logger.info(f"Time range: {start_month} to {end_month}")
+            logger.info(f"Frequency: {frequency}, Return frequency: {ret_frequency}")
+            logger.info(f"{'='*80}")
+
+            # 重新运行因子
+            result = evaluate_cs_factor(
+                symbols=symbols,
+                expression=expression,
+                reason=reason,
+                start_month=start_month,
+                end_month=end_month,
+                frequency=frequency,
+                ret_frequency=ret_frequency,
+                force_bt=force_bt,
+                parallel=parallel,
+                if_draw=if_draw,
+            )
+
+            if "error" in result:
+                logger.error(f"Factor {idx+1} failed: {result['error']}")
+                failed_count += 1
+            else:
+                logger.info(f"Factor {idx+1} succeeded")
+                ic_val = result.get("ic", np.nan)
+                rankic_val = result.get("rankic", np.nan)
+                sharpe_val = result.get("sharpe_ratio", np.nan)
+                annual_ret_val = result.get("annual_return", np.nan)
+
+                ic_str = f"{ic_val:.4f}" if not np.isnan(ic_val) else "N/A"
+                rankic_str = f"{rankic_val:.4f}" if not np.isnan(rankic_val) else "N/A"
+                sharpe_str = f"{sharpe_val:.4f}" if not np.isnan(sharpe_val) else "N/A"
+                annual_ret_str = (
+                    f"{annual_ret_val:.4f}" if not np.isnan(annual_ret_val) else "N/A"
+                )
+
+                logger.info(
+                    f"IC: {ic_str}, "
+                    f"RankIC: {rankic_str}, "
+                    f"Sharpe: {sharpe_str}, "
+                    f"Annual Return: {annual_ret_str}"
+                )
+                success_count += 1
+
+        except Exception as e:
+            logger.error(f"Error rerunning factor {idx+1}: {e}")
+            failed_count += 1
+            continue
+
+    logger.info(f"\n{'='*80}")
+    logger.info(f"Rerun completed!")
+    logger.info(f"Total: {total}, Success: {success_count}, Failed: {failed_count}")
+    logger.info(f"{'='*80}")
+
+
 # def evaluate_cs_factor_for_interval(
 #     symbols: list[str],
 #     expression: str,
@@ -971,12 +1081,23 @@ def evaluate_cs_factor(
 
 if __name__ == "__main__":
 
-    save_factors(
+    # 选项1: 保存因子
+    # save_factors(
+    #     high_value_file=config.saved_factors_cs,
+    #     all_file=config.all_factors_cs,
+    #     clean_file=True,
+    # )
+
+    # 选项2: 重新运行保存的因子
+    rerun_saved_factors(
         high_value_file=config.saved_factors_cs,
-        all_file=config.all_factors_cs,
-        clean_file=False,
+        symbols=config.cs_symbols_240501_full,
+        parallel=True,
+        if_draw=True,
+        force_bt=True,
     )
 
+    # 选项3: 运行单个因子
     # result = evaluate_cs_factor(
     #     symbols=config.cs_symbols_240501_full,
     #     expression=config.expression,
