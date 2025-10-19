@@ -9,7 +9,7 @@ import shutil
 import random
 import re
 import datetime as dt
-from concurrent.futures import ProcessPoolExecutor, as_completed
+import multiprocessing as mp
 import scipy.stats
 
 import factor_tree_py as ft
@@ -283,9 +283,9 @@ def save_factors(
             rankicir = factor_data.get("rankicir", None)
             sharpe = factor_data.get("sharpe_ratio", None)
             ic = factor_data.get("ic", None)
-            expression = factor_data.get("expression", None)
-            if "large" in expression or "huge" in expression:
-                return False
+            # expression = factor_data.get("expression", None)
+            # if "large" in expression or "huge" in expression:
+            #     return False
             annual_return = factor_data.get("annual_return", None)
             if not rankic or isnan(rankic) or not annual_return or isnan(annual_return):
                 return False
@@ -358,6 +358,15 @@ def save_factors(
     df_high_value = df_high_value.sort_values(
         "save_time", ascending=False
     ).drop_duplicates(subset=["expression"], keep="first")
+
+    # 合并后对所有因子（包括已有的）重新应用筛选规则
+    # 这样可以确保如果筛选规则改变，之前的因子也会被重新评估
+    df_high_value = df_high_value[
+        df_high_value.apply(lambda row: filter_func(row.to_dict()), axis=1)
+    ]
+    logger.info(
+        f"After re-filtering with current rules: {len(df_high_value)} high-value factors remain"
+    )
     # 按IC绝对值降序排序
     # df["abs_ic"] = df["ic"].abs()
     # df = df.sort_values("abs_ic", ascending=False)
@@ -783,27 +792,28 @@ def evaluate_cs_factor_parallel(
 
     if parallel:
         # 并行处理
-        with ProcessPoolExecutor(
-            max_workers=min(len(months), config.max_workers)
-        ) as executor:
-            future_to_month = {}
+        mp.set_start_method("spawn", force=True)
+        worker_count = min(len(months), config.max_workers)
+        with mp.Pool(processes=worker_count) as pool:
+            async_results = []
             for month in months:
-                future = executor.submit(
+                async_result = pool.apply_async(
                     evaluate_cs_factor_for_interval,
-                    symbols=symbols,
-                    expression=expression,
-                    input_columns=input_columns,
-                    ret_frequency=ret_frequency,
-                    frequency=frequency,
-                    month=month,
+                    kwds=dict(
+                        symbols=symbols,
+                        expression=expression,
+                        input_columns=input_columns,
+                        ret_frequency=ret_frequency,
+                        frequency=frequency,
+                        month=month,
+                    ),
                 )
-                future_to_month[future] = month
+                async_results.append((month, async_result))
 
-            # 收集结果
-            for future in as_completed(future_to_month):
-                month = future_to_month[future]
+            # 收集结果（按提交顺序获取）
+            for month, async_result in async_results:
                 try:
-                    result = future.result()
+                    result = async_result.get()
                     ic_vals = result["ic_values"]
                     rankic_vals = result["rankic_values"]
                     long_short_rets = result["long_short_returns"]
@@ -1088,7 +1098,7 @@ if __name__ == "__main__":
     save_factors(
         high_value_file=config.saved_factors_cs,
         all_file=config.all_factors_cs,
-        clean_file=False,
+        clean_file=True,
     )
 
     # 选项2: 重新运行保存的因子

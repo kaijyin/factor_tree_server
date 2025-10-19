@@ -559,7 +559,7 @@ def download_trades_by_month_with_listing_filter(
             continue
 
         # 使用原有的download_trades_by_month函数下载单个月的数据
-        with ProcessPoolExecutor(max_workers=1) as executor:
+        with ProcessPoolExecutor(max_workers=2) as executor:
             futures = []
             for symbol in month_symbols:
                 futures.append(
