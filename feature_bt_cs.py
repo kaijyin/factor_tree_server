@@ -1,3 +1,4 @@
+from math import isnan
 import numpy as np
 import pandas as pd
 import logging
@@ -14,9 +15,9 @@ import scipy.stats
 import factor_tree_py as ft
 
 from load_data.trades_field_loader import get_trade_field_by_month
-from util.factor_helper import parse_expression, is_stable
+from util.factor_helper import parse_expression
+from util.evaluate import PortfolioMetrics
 from util.helper import get_month_range, serialize_for_json
-from util.math import calculate_seg_return
 import config
 
 logger = logging.getLogger(__name__)
@@ -57,19 +58,25 @@ def plot_comprehensive_analysis(
     long_short_returns: pd.Series,
     long_top_returns: pd.Series,
     short_bottom_returns: pd.Series,
-    btc_returns: pd.Series,
     ic: float,
     ic_std: float,
     ic_ir: float,
     sharpe_ratio: float,
+    sortino_ratio: float,
     max_drawdown: float,
+    max_drawdown_duration: float,
     calmar_ratio: float,
-    win_rate: float,
     annual_return: float,
     long_short_mean: float,
+    return_std: float,
+    return_skew: float,
+    return_kurt: float,
     origin_expression: str,
     ret_frequency: str,
+    frequency: str,
     output_dir: str,
+    start_month: str,
+    end_month: str,
 ) -> None:
     """
     Plot comprehensive analysis charts for factor backtesting.
@@ -87,20 +94,37 @@ def plot_comprehensive_analysis(
         sharpe_ratio: Sharpe ratio
         max_drawdown: Maximum drawdown
         calmar_ratio: Calmar ratio
-        win_rate: Win rate
         annual_return: Annualized return
         long_short_mean: Mean of long-short returns
         origin_expression: Original factor expression
         ret_frequency: Return frequency (e.g., "30m", "1h", "1d")
+        frequency: Frequency (e.g., "30m", "1h", "1d")
         output_dir: Directory to save the chart
+        start_month: Start month
+        end_month: End month
     """
     import matplotlib.pyplot as plt
     import matplotlib.dates as mdates
     from matplotlib.gridspec import GridSpec
 
-    # Create a large figure with GridSpec layout
+    # Create a large figure with GridSpec layout (2x2 symmetric layout)
     fig = plt.figure(figsize=(20, 12))
-    gs = GridSpec(3, 2, figure=fig, hspace=0.3, wspace=0.3)
+    gs = GridSpec(2, 2, figure=fig, hspace=0.35, wspace=0.3)
+    btc_returns = pd.Series(dtype=float)
+    try:
+        btc_df = get_trade_field_by_month(
+            symbol="BTCUSDT",
+            start_month=start_month,
+            end_month=end_month,
+            frequency=frequency,
+            columns=["close"],
+        )
+        # 直接计算单期收益率（每个 frequency 周期的实际收益）
+        btc_df["return"] = btc_df["close"].shift(-1) / btc_df["close"] - 1
+        btc_returns = btc_df["return"].fillna(0)
+        logger.info(f"Successfully loaded BTC returns for comparison")
+    except Exception as e:
+        logger.warning(f"Failed to load BTC returns: {e}")
 
     # 1. Long-Short Cumulative Returns (Top Left)
     ax1 = fig.add_subplot(gs[0, 0])
@@ -160,107 +184,73 @@ def plot_comprehensive_analysis(
     ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
     plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45, ha="right")
 
-    # 3. IC Over Time (Middle Left)
+    # 3. IC Distribution (Bottom Left)
     ax3 = fig.add_subplot(gs[1, 0])
-    ic_series = ic_values.sort_index()
-    # Calculate rolling mean for smoothing (7 days window)
-    try:
-        ret_minutes = parse_frequency_to_minutes(ret_frequency)
-        real_window = max(1, int(1440 * 7 / ret_minutes))
-    except Exception as e:
-        logger.warning(
-            f"Failed to parse ret_frequency {ret_frequency}: {e}, using default window 100"
-        )
-        real_window = 100
-
-    ic_rolling = ic_series.rolling(window=real_window, min_periods=1).mean()
-    ax3.plot(
-        ic_series.index,
-        ic_series.values,
-        label="IC Raw",
-        color="#95B8D1",
-        linewidth=0.5,
-        alpha=0.5,
-    )
-    ax3.plot(
-        ic_rolling.index,
-        ic_rolling.values,
-        label=f"IC Rolling Mean ({real_window})",
-        color="#2E86AB",
-        linewidth=2,
-    )
-    ax3.axhline(y=0, color="gray", linestyle="--", linewidth=1, alpha=0.5)
-    ax3.set_xlabel("Date", fontsize=10)
-    ax3.set_ylabel("IC Value", fontsize=10)
-    ax3.set_title("IC Over Time", fontsize=12, fontweight="bold")
-    ax3.legend(loc="best", fontsize=9)
-    ax3.grid(True, alpha=0.3)
-    ax3.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
-    plt.setp(ax3.xaxis.get_majorticklabels(), rotation=45, ha="right")
-
-    # 4. IC Distribution (Middle Right)
-    ax4 = fig.add_subplot(gs[1, 1])
     ic_clean = ic_values.dropna()
-    ax4.hist(ic_clean.values, bins=50, color="#A23B72", alpha=0.7, edgecolor="black")
-    ax4.axvline(x=ic, color="red", linestyle="--", linewidth=2, label=f"Mean: {ic:.4f}")
-    ax4.axvline(x=0, color="gray", linestyle="--", linewidth=1, alpha=0.5)
-    ax4.set_xlabel("IC Value", fontsize=10)
-    ax4.set_ylabel("Frequency", fontsize=10)
-    ax4.set_title(
+    ax3.hist(ic_clean.values, bins=50, color="#A23B72", alpha=0.7, edgecolor="black")
+    ax3.axvline(x=ic, color="red", linestyle="--", linewidth=2, label=f"Mean: {ic:.4f}")
+    ax3.axvline(x=0, color="gray", linestyle="--", linewidth=1, alpha=0.5)
+    ax3.set_xlabel("IC Value", fontsize=10)
+    ax3.set_ylabel("Frequency", fontsize=10)
+    ax3.set_title(
         f"IC Distribution (Mean={ic:.4f}, Std={ic_std:.4f})",
         fontsize=12,
         fontweight="bold",
     )
-    ax4.legend(loc="best", fontsize=9)
-    ax4.grid(True, alpha=0.3, axis="y")
+    ax3.legend(loc="best", fontsize=9)
+    ax3.grid(True, alpha=0.3, axis="y")
 
-    # 5. Returns Distribution (Bottom, spans both columns)
-    ax5 = fig.add_subplot(gs[2, :])
+    # 4. Returns Distribution (Bottom Right)
+    ax4 = fig.add_subplot(gs[1, 1])
 
     # Plot returns distribution
     returns_clean = long_short_returns.dropna()
-    ax5.hist(
+    ax4.hist(
         returns_clean.values, bins=50, color="#F18F01", alpha=0.7, edgecolor="black"
     )
-    ax5.axvline(
+    ax4.axvline(
         x=long_short_mean,
         color="red",
         linestyle="--",
         linewidth=2,
         label=f"Mean: {long_short_mean:.6f}",
     )
-    ax5.axvline(x=0, color="gray", linestyle="--", linewidth=1, alpha=0.5)
-    ax5.set_xlabel("Period Return", fontsize=10)
-    ax5.set_ylabel("Frequency", fontsize=10)
-    ax5.set_title("Long-Short Returns Distribution", fontsize=12, fontweight="bold")
-    ax5.legend(loc="best", fontsize=9)
-    ax5.grid(True, alpha=0.3, axis="y")
-
-    # Add statistics text at the top of the figure
-    stats_text = (
-        f"Sharpe Ratio: {sharpe_ratio:.4f} | "
-        f"Max Drawdown: {max_drawdown:.4f} | "
-        f"Calmar Ratio: {calmar_ratio:.4f} | "
-        f"Win Rate: {win_rate:.4f} | "
-        f"Annual Return: {annual_return:.4f} | "
-        f"ICIR: {ic_ir:.4f}"
-    )
-    fig.text(
-        0.5,
-        0.97,
-        stats_text,
-        ha="center",
-        va="top",
-        fontsize=11,
-        bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8),
-    )
+    ax4.axvline(x=0, color="gray", linestyle="--", linewidth=1, alpha=0.5)
+    ax4.set_xlabel("Period Return", fontsize=10)
+    ax4.set_ylabel("Frequency", fontsize=10)
+    ax4.set_title("Long-Short Returns Distribution", fontsize=12, fontweight="bold")
+    ax4.legend(loc="best", fontsize=9)
+    ax4.grid(True, alpha=0.3, axis="y")
 
     # Add main title
     fig.suptitle(
         f"Factor Backtesting Comprehensive Analysis\n{origin_expression}",
         fontsize=14,
         fontweight="bold",
-        y=0.995,
+        y=0.985,
+    )
+
+    # Add statistics text below the title
+    stats_text = (
+        f"Sharpe: {sharpe_ratio:.4f} | "
+        f"Sortino: {sortino_ratio:.4f} | "
+        f"Annual Return: {annual_return:.4f} | "
+        f"Max DD: {max_drawdown:.4f} | "
+        f"DD Days: {abs(max_drawdown_duration):.0f} | "
+        f"Calmar: {calmar_ratio:.4f} | "
+        f"ICIR: {ic_ir:.4f}\n"
+        f"Std: {return_std:.6f} | "
+        f"Skew: {return_skew:.4f} | "
+        f"Kurt: {return_kurt:.4f}"
+    )
+    fig.text(
+        0.5,
+        0.935,
+        stats_text,
+        ha="center",
+        va="top",
+        fontsize=10,
+        bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8),
     )
 
     # Save the figure
@@ -289,16 +279,21 @@ def save_factors(
 
     def filter_func(factor_data: dict) -> bool:
         try:
-            ic = factor_data.get("ic", 0)
-            long_short_mean = factor_data.get("long_short_mean", 0)
-            # return abs(ic) > 0.01 and abs(long_short_mean) > 0.001
-            # 方向相反的因子不要
-            if ic * long_short_mean < 0:
+            rankic = factor_data.get("rankic", None)
+            rankicir = factor_data.get("rankicir", None)
+            ic = factor_data.get("ic", None)
+            annual_return = factor_data.get("annual_return", None)
+            if not rankic or isnan(rankic) or not annual_return or isnan(annual_return):
                 return False
-            # ic计算不合理的因子不要
-            if ic == 0:
+            if abs(rankic) < 0.01 or abs(ic) < 0.01:
                 return False
-            # return abs(long_short_mean) > 0.001
+            if abs(annual_return) < 0.2:
+                return False
+            if abs(rankicir) < 0.1:
+                return False
+            reason = factor_data.get("reason", "")
+            if reason == "test":
+                return False
             return True
         except Exception as e:
             logger.error(f"Error in filter_func: {e}")
@@ -337,8 +332,8 @@ def save_factors(
                 row_data["save_time"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 if filter_func(row_data):
                     high_value_factors.append(row_data)
-                else:
-                    all_factors.append(row_data)
+
+                all_factors.append(row_data)
 
     # 转换为DataFrame并保存
     df = pd.DataFrame(all_factors)
@@ -377,28 +372,58 @@ def save_factors(
         "icir",
         "rankic",
         "rankicir",
+        "annual_return",
+        "sharpe_ratio",
         "long_short_mean",
         "long_top_mean",
         "short_bottom_mean",
-        "ic_std",
-        "rankic_std",
-        "long_short_std",
-        "annual_return",
-        "annual_std",
-        "sharpe_ratio",
+        "origin_expression",
         "max_drawdown",
+        "max_drawdown_duration",
+        "sortino_ratio",
         "calmar_ratio",
-        "win_rate",
+        "return_std",
+        "return_skew",
+        "return_kurt",
         "ret_frequency",
         "frequency",
         "symbol_num",
         "expression",
         "reason",
-        "origin_expression",
         "begin_dt",
         "end_dt",
         "save_time",
     ]
+
+    # 为缺失的列添加默认值
+    # 数值类型列默认为 0，字符串类型列默认为空字符串
+    numeric_cols = {
+        "ic",
+        "icir",
+        "rankic",
+        "rankicir",
+        "long_short_mean",
+        "long_top_mean",
+        "short_bottom_mean",
+        "annual_return",
+        "sharpe_ratio",
+        "sortino_ratio",
+        "max_drawdown",
+        "max_drawdown_duration",
+        "calmar_ratio",
+        "return_std",
+        "return_skew",
+        "return_kurt",
+        "symbol_num",
+    }
+
+    for col in columns:
+        default_value = 0 if col in numeric_cols else ""
+        if col not in df.columns:
+            df[col] = default_value
+        if col not in df_high_value.columns:
+            df_high_value[col] = default_value
+
     df_high_value.to_csv(
         high_value_file, columns=columns, index=False, encoding="utf-8"
     )
@@ -575,8 +600,8 @@ def evaluate_cs_factor_for_interval(
     long_short_returns = []
     long_top_returns = []
     short_bottom_returns = []
-    n_top = 10
-    n_bottom = 10
+    n_top = 20
+    n_bottom = 20
     fee = 0.0000
     for t in range(factor_matrix.shape[0]):
         factor_row = factor_matrix[t]
@@ -596,7 +621,7 @@ def evaluate_cs_factor_for_interval(
         # 等权平均
         long_mean = np.nanmean(long_returns) if len(long_returns) > 0 else 0.0
         short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
-        # 将 ret_step 期的收益转换为单个 frequency 期的收益
+        # 将 ret_step 期的收益平均仓位为单个 frequency 期的收益
         # 比如如果 ret_step=48（1天），那么除以48得到每30分钟的收益
         long_mean_per_period = long_mean / ret_step
         short_mean_per_period = short_mean / ret_step
@@ -732,6 +757,7 @@ def evaluate_cs_factor(
     ret_frequency: str,
     force_bt: bool = False,
     parallel: bool = False,
+    if_draw: bool = False,
 ) -> dict:
     """
     按照 interval_days 分段回测，计算 IC、IR等指标。
@@ -811,12 +837,41 @@ def evaluate_cs_factor(
     long_short_returns = pd.concat(long_short_returns).sort_index()
     rankic_values = pd.concat(rankic_values).sort_index()
 
-    ic = np.nanmean(ic_values)
-    ic_std = np.nanstd(ic_values)
-    ic_ir = ic / ic_std if ic_std > 1e-8 else np.nan
-    rankic = np.nanmean(rankic_values)
-    rankic_std = np.nanstd(rankic_values)
-    rankir = rankic / rankic_std if rankic_std > 1e-8 else np.nan
+    # 计算 IC，如果超过 50% 的值是 NaN，则设置为 NaN
+    ic_nan_ratio = np.isnan(ic_values).sum() / len(ic_values)
+    if ic_nan_ratio > 0.5:
+        ic = np.nan
+        ic_std = np.nan
+        ic_ir = np.nan
+    else:
+        ic = np.nanmean(ic_values)
+        ic_std = np.nanstd(ic_values)
+        ic_ir = ic / ic_std if ic_std > 1e-8 else np.nan
+
+    # 计算 Rank IC，如果超过 50% 的值是 NaN，则设置为 NaN
+    rankic_nan_ratio = np.isnan(rankic_values).sum() / len(rankic_values)
+    if rankic_nan_ratio > 0.5:
+        rankic = np.nan
+        rankic_std = np.nan
+        rankir = np.nan
+    else:
+        rankic = np.nanmean(rankic_values)
+        rankic_std = np.nanstd(rankic_values)
+        rankir = rankic / rankic_std if rankic_std > 1e-8 else np.nan
+    portfolio_metrics = PortfolioMetrics(
+        sig=pd.DataFrame(long_short_returns),
+        pnl=pd.DataFrame(long_short_returns),
+    )
+    portfolio_metrics.calculate_pnl_metrics()
+    annual_return = portfolio_metrics.metrics["Annualized Return"]
+    sharpe_ratio = portfolio_metrics.metrics["Sharpe Ratio"]
+    sortino_ratio = portfolio_metrics.metrics["Sortino Ratio"]
+    max_drawdown = portfolio_metrics.metrics["Max Drawdown"]
+    max_drawdown_duration = portfolio_metrics.metrics["Max Drawdown Days"]
+    calmar_ratio = portfolio_metrics.metrics["Calmar Ratio"]
+    return_std = portfolio_metrics.metrics["Std"]
+    return_skew = portfolio_metrics.metrics["Skew"]
+    return_kurt = portfolio_metrics.metrics["Kurt"]
 
     # 收益指标
     long_short_mean = np.nanmean(long_short_returns)
@@ -824,75 +879,39 @@ def evaluate_cs_factor(
     short_bottom_mean = np.nanmean(short_bottom_returns)
     long_short_std = np.nanstd(long_short_returns)
 
-    # 计算年化指标
-    # 注意：由于已经将收益除以ret_step，现在每期收益是frequency期的收益
-    # 所以应该使用frequency来计算年化，而不是ret_frequency
-    periods_per_year = 365 * 24 * 60 * 60 / pd.Timedelta(frequency).total_seconds()
-    annual_return = long_short_mean * periods_per_year
-    annual_std = long_short_std * np.sqrt(periods_per_year)
-    sharpe_ratio = (
-        (long_short_mean / long_short_std * np.sqrt(periods_per_year))
-        if long_short_std > 1e-8
-        else np.nan
-    )
-
-    # 计算最大回撤
-    cumulative_returns = (1 + long_short_returns).cumprod()
-    running_max = cumulative_returns.expanding().max()
-    drawdown = (cumulative_returns - running_max) / running_max
-    max_drawdown = drawdown.min()
-
-    # 计算卡尔玛比率
-    calmar_ratio = (
-        annual_return / abs(max_drawdown) if abs(max_drawdown) > 1e-8 else np.nan
-    )
-
-    # 计算胜率
-    win_rate = (long_short_returns > 0).sum() / len(long_short_returns)
-
     elapse = time.perf_counter() - start_ts
     logger.info(
         f"Total time taken for backtest cs factor {expression}: {elapse:.2f} seconds"
     )
 
     # 计算 BTC 的收益率用于对比
-    btc_returns = pd.Series(dtype=float)
-    try:
-        btc_df = get_trade_field_by_month(
-            symbol="BTCUSDT",
-            start_month=start_month,
-            end_month=end_month,
-            frequency=frequency,
-            columns=["close"],
-        )
-        # 直接计算单期收益率（每个 frequency 周期的实际收益）
-        btc_df["return"] = btc_df["close"].pct_change()
-        btc_returns = btc_df["return"].fillna(0)
-        logger.info(f"Successfully loaded BTC returns for comparison")
-    except Exception as e:
-        logger.warning(f"Failed to load BTC returns: {e}")
-
     # Plot comprehensive analysis charts
-    if config.draw:
+    if if_draw:
         plot_comprehensive_analysis(
             ic_values=ic_values,
             rankic_values=rankic_values,
             long_short_returns=long_short_returns,
             long_top_returns=long_top_returns,
             short_bottom_returns=short_bottom_returns,
-            btc_returns=btc_returns,
             ic=ic,
             ic_std=ic_std,
             ic_ir=ic_ir,
             sharpe_ratio=sharpe_ratio,
+            sortino_ratio=sortino_ratio,
             max_drawdown=max_drawdown,
+            max_drawdown_duration=max_drawdown_duration,
             calmar_ratio=calmar_ratio,
-            win_rate=win_rate,
             annual_return=annual_return,
             long_short_mean=long_short_mean,
+            return_std=return_std,
+            return_skew=return_skew,
+            return_kurt=return_kurt,
             origin_expression=origin_expression,
             ret_frequency=ret_frequency,
+            frequency=frequency,
             output_dir=base_output_dir,
+            start_month=start_month,
+            end_month=end_month,
         )
 
     # 构建返回结果
@@ -909,13 +928,17 @@ def evaluate_cs_factor(
         "long_top_mean": long_top_mean,
         "short_bottom_mean": short_bottom_mean,
         "long_short_std": long_short_std,
-        # 年化指标
+        # 风险与收益指标
         "annual_return": annual_return,
-        "annual_std": annual_std,
         "sharpe_ratio": sharpe_ratio,
+        "sortino_ratio": sortino_ratio,
         "max_drawdown": max_drawdown,
+        "max_drawdown_duration": max_drawdown_duration,
         "calmar_ratio": calmar_ratio,
-        "win_rate": win_rate,
+        # 统计特征
+        "return_std": return_std,
+        "return_skew": return_skew,
+        "return_kurt": return_kurt,
         # 时间范围
         "begin_dt": ic_values.index.min().strftime("%Y-%m-%d %H:%M:%S"),
         "end_dt": ic_values.index.max().strftime("%Y-%m-%d %H:%M:%S"),
@@ -933,7 +956,7 @@ def evaluate_cs_factor(
     }
 
     # 序列化并保存结果
-    metric = serialize_for_json(metric, decimals=4)
+    metric = serialize_for_json(metric, decimals=6)
 
     # 保存到 JSON 文件
     with open(
@@ -951,19 +974,20 @@ if __name__ == "__main__":
     save_factors(
         high_value_file=config.saved_factors_cs,
         all_file=config.all_factors_cs,
-        clean_file=True,
+        clean_file=False,
     )
 
     # result = evaluate_cs_factor(
-    #     symbols=config.cs_symbols,
+    #     symbols=config.cs_symbols_240501_full,
     #     expression=config.expression,
     #     reason=config.reason,
-    #     start_month=config.factor_start_month,
-    #     end_month=config.factor_end_month,
+    #     start_month=config.start_month,
+    #     end_month=config.end_month,
     #     frequency=config.frequency,
     #     ret_frequency=config.ret_frequency,
     #     force_bt=True,
     #     parallel=True,  # 默认使用并行处理
+    #     if_draw=True,
     # )
     # if "error" in result:
     #     logger.error(f"测试结果: {result['error']}")

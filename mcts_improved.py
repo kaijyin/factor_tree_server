@@ -71,7 +71,7 @@ class FactorNode:
         child.parent = self
         self.children.append(child)
 
-    def is_fully_expanded(self, max_children: int = 10) -> bool:
+    def is_fully_expanded(self, max_children: int = 20) -> bool:
         """判断节点是否已完全扩展"""
         return len(self.children) >= max_children or self.is_pruned
 
@@ -774,7 +774,7 @@ def search_single_seed_improved(seed_info: tuple) -> list[dict]:
         # 创建改进的MCTS挖掘器
         miner = ImprovedMCTSFactorMiner(
             exploration_weight=1.414,
-            max_iterations=1000,
+            max_iterations=100000,
             use_real_evaluation=True,
             prune_threshold=0.005,
         )

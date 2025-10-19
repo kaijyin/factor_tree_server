@@ -27,6 +27,15 @@ class PortfolioMetrics:
         self.metrics["run_days"] = (
             self.metrics["end_dt"] - self.metrics["begin_dt"]
         ).days
+    def calculate_pnl_metrics(self):
+        self.calculate_annualized_return()
+        self.calculate_sharpe_ratio()
+        self.calculate_sortino_ratio()
+        self.calculate_return_statas()
+        self.calculate_max_drawdown()
+        self.calculate_max_drawdown_duration()
+        self.calculate_calmar()
+        self.calculate_not_empty_days()
 
     def calculate_all_metrics(self):
         self.calculate_annualized_return()

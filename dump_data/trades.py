@@ -8,6 +8,7 @@ import sys
 import logging
 from tqdm import tqdm
 import datetime as dt
+from datetime import datetime
 
 
 # 将上层目录添加到模块搜索路径
@@ -449,22 +450,177 @@ def download_trades_by_month(
         logger.info(f"下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个")
 
 
+def load_symbols_with_listing_date(symbols_file_path: str) -> pd.DataFrame:
+    """
+    从CSV文件加载symbols及其上市日期
+
+    Args:
+        symbols_file_path: symbols.csv文件路径
+
+    Returns:
+        包含symbol和listing_date列的DataFrame
+    """
+    df = pd.read_csv(symbols_file_path)
+
+    # 确保必要的列存在
+    if "symbol" not in df.columns or "listing_date" not in df.columns:
+        raise ValueError("symbols.csv文件必须包含'symbol'和'listing_date'列")
+
+    # 转换listing_date为datetime类型
+    df["listing_date"] = pd.to_datetime(df["listing_date"])
+
+    return df[["symbol", "listing_date"]]
+
+
+def get_symbols_listed_before_month(
+    symbols_df: pd.DataFrame, target_month: str
+) -> list:
+    """
+    获取在指定月份1号之前上市的所有symbol
+
+    Args:
+        symbols_df: 包含symbol和listing_date的DataFrame
+        target_month: 目标月份 (格式: YYYYMM)
+
+    Returns:
+        符合条件的symbol列表
+    """
+    # 解析目标月份，构建该月1号的日期
+    year = int(target_month[:4])
+    month = int(target_month[4:6])
+    month_first_day = datetime(year, month, 1)
+
+    # 过滤出在该月1号之前上市的symbols
+    filtered_symbols = symbols_df[symbols_df["listing_date"] < month_first_day][
+        "symbol"
+    ].tolist()
+
+    return filtered_symbols
+
+
+def download_trades_by_month_with_listing_filter(
+    base_path: str,
+    start_month: str,
+    end_month: str,
+    symbols_file_path: str,
+    force_download: bool = False,
+):
+    """
+    按月下载trades数据，每个月只下载在该月1号之前上市的币的数据
+
+    Args:
+        base_path: 保存数据的基础路径
+        start_month: 起始月份 (格式: YYYYMM)
+        end_month: 结束月份 (格式: YYYYMM)
+        symbols_file_path: symbols.csv文件路径
+        force_download: 是否强制重新下载
+    """
+    # 加载symbols及其上市日期
+    logger.info(f"正在从 {symbols_file_path} 加载symbols及上市日期信息...")
+    symbols_df = load_symbols_with_listing_date(symbols_file_path)
+    logger.info(f"成功加载 {len(symbols_df)} 个交易对信息")
+
+    # 解析起始月份和结束月份
+    start_year = int(start_month[:4])
+    start_month_num = int(start_month[4:6])
+    end_year = int(end_month[:4])
+    end_month_num = int(end_month[4:6])
+
+    # 生成所有需要下载的月份
+    months = []
+    current_year = start_year
+    current_month = start_month_num
+
+    while current_year < end_year or (
+        current_year == end_year and current_month <= end_month_num
+    ):
+        months.append(f"{current_year}{current_month:02d}")
+        # 更新到下一个月
+        if current_month == 12:
+            current_year += 1
+            current_month = 1
+        else:
+            current_month += 1
+
+    logger.info(f"准备处理 {len(months)} 个月的数据")
+    logger.info(f"月份范围: {months}")
+
+    # 对每个月份，获取符合条件的symbols并下载
+    for month in months:
+        # 获取在该月1号之前上市的symbols
+        month_symbols = get_symbols_listed_before_month(symbols_df, month)
+
+        logger.info(f"\n处理月份 {month}:")
+        logger.info(f"  符合条件的交易对数量: {len(month_symbols)}")
+        logger.info(f"  交易对列表: {month_symbols}")
+
+        if not month_symbols:
+            logger.warning(f"月份 {month} 没有符合条件的交易对，跳过")
+            continue
+
+        # 使用原有的download_trades_by_month函数下载单个月的数据
+        with ProcessPoolExecutor(max_workers=1) as executor:
+            futures = []
+            for symbol in month_symbols:
+                futures.append(
+                    executor.submit(
+                        download_and_convert_trades_for_month,
+                        base_path,
+                        month,
+                        symbol,
+                        force_download,
+                    )
+                )
+
+            failed_tasks = 0
+            completed_tasks = 0
+
+            # 等待所有任务完成
+            for future in tqdm(
+                as_completed(futures), total=len(futures), desc=f"下载 {month} 进度"
+            ):
+                try:
+                    future.result()
+                    completed_tasks += 1
+                except Exception as e:
+                    logger.error(f"任务失败: {e}")
+                    failed_tasks += 1
+
+            logger.info(
+                f"月份 {month} 下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个"
+            )
+
+    logger.info(f"\n所有月份下载完成！")
+
+
 if __name__ == "__main__":
     # 构建保存路径
     base_path = os.path.join(config.datadir, config.market_type, "trades", "origin")
 
-    # 按月下载trades数据
-    download_trades_by_month(
+    # 获取symbols.csv文件路径
+    symbols_file_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "symbols.csv"
+    )
+
+    # 方法一：使用新函数，根据上市日期过滤下载（推荐）
+    download_trades_by_month_with_listing_filter(
         base_path=base_path,
         start_month=config.start_month,
         end_month=config.end_month,
-        symbols=config.cs_symbols_240501_full,
+        symbols_file_path=symbols_file_path,
         force_download=config.force_download,
     )
-    # logger.info(
-    #     f"trades数据下载完成，base_path:{base_path} start_month:{config.start_month}, "
-    #     f"end_month:{config.end_month}, symbols数量:{len(config.symbols)}"
+
+    # 方法二：传统方式，固定symbols列表下载（已注释）
+    # download_trades_by_month(
+    #     base_path=base_path,
+    #     start_month=config.start_month,
+    #     end_month=config.end_month,
+    #     symbols=config.cs_symbols_240501_full,
+    #     force_download=config.force_download,
     # )
+
+    # 方法三：按日下载（已注释）
     # download_trades_by_day(
     #     base_path=base_path,
     #     start_date=config.start_month + "01",
