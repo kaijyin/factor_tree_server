@@ -394,7 +394,7 @@ if __name__ == "__main__":
         end_month=config.end_month,
         symbols=config.cs_symbols_240501_full,
         frequency=config.field_frequency,
-        force=config.force_download,
+        force=True,
     )
 
     logger.info(

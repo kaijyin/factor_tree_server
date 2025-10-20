@@ -284,19 +284,23 @@ def save_factors(
             sharpe = factor_data.get("sharpe_ratio", None)
             ic = factor_data.get("ic", None)
             expression = factor_data.get("expression", None)
-            if "large" in expression or "huge" in expression:
-                return False
+            max_drawdown_duration = factor_data.get("max_drawdown_duration", None)
+            calmar_ratio = factor_data.get("calmar_ratio", None)
+            # if "large" in expression or "huge" in expression:
+            #     return False
             annual_return = factor_data.get("annual_return", None)
             if not rankic or isnan(rankic) or not annual_return or isnan(annual_return):
                 return False
-            if abs(rankic) < 0.01 or abs(ic) < 0.01:
+            if ic < 0:
                 return False
-            if abs(sharpe) < 1:
+            if sharpe < 1.5:
                 return False
-            if abs(annual_return) < 0.2:
+            if max_drawdown_duration > 150:
                 return False
-            if abs(rankicir) < 0.1:
+            if calmar_ratio < 1.5:
                 return False
+            # if abs(rankicir) < 0.1:
+            #     return False
             reason = factor_data.get("reason", "")
             if reason == "test":
                 return False
@@ -458,6 +462,7 @@ def rerun_saved_factors(
     if_draw: bool = True,
     force_bt: bool = True,
     max_factors: int = None,
+    only_negative_sharpe: bool = False,
 ):
     """
     重新运行保存在 CSV 文件中的因子
@@ -469,6 +474,7 @@ def rerun_saved_factors(
         if_draw: 是否绘制图表
         force_bt: 是否强制重新回测
         max_factors: 最多运行多少个因子，None 表示全部运行
+        only_negative_sharpe: 是否只重新运行 sharpe < 0 的因子，并对表达式取反
     """
     if not os.path.exists(high_value_file):
         logger.error(f"File {high_value_file} does not exist")
@@ -477,6 +483,20 @@ def rerun_saved_factors(
     # 读取 CSV 文件
     df = pd.read_csv(high_value_file)
     logger.info(f"Loaded {len(df)} factors from {high_value_file}")
+
+    # 如果只运行 sharpe < 0 的因子，则过滤
+    if only_negative_sharpe:
+        if "sharpe_ratio" in df.columns:
+            original_count = len(df)
+            df = df[df["sharpe_ratio"] < 0].copy()
+            logger.info(
+                f"Filtered to {len(df)} factors with sharpe_ratio < 0 "
+                f"(from {original_count} total factors)"
+            )
+        else:
+            logger.warning(
+                "sharpe_ratio column not found, cannot filter by negative sharpe"
+            )
 
     # 限制因子数量
     if max_factors is not None:
@@ -495,6 +515,8 @@ def rerun_saved_factors(
     for idx, row in df.iterrows():
         try:
             expression = row["expression"]
+            if only_negative_sharpe:
+                expression = "minus(" + expression + ")"
             reason = row.get("reason", "rerun")
             ret_frequency = row.get("ret_frequency", "1d")
             frequency = row.get("frequency", "30m")
@@ -558,6 +580,177 @@ def rerun_saved_factors(
     logger.info(f"\n{'='*80}")
     logger.info(f"Rerun completed!")
     logger.info(f"Total: {total}, Success: {success_count}, Failed: {failed_count}")
+    logger.info(f"{'='*80}")
+
+
+def update_saved_factors_with_negative_sharpe_results(
+    saved_factors_file: str,
+    feature_bt_cs_dir: str = None,
+):
+    """
+    更新 saved_factors_cs.csv，用取反后的因子结果替换掉 sharpe < 0 的因子
+
+    具体步骤：
+    1. 从 output/feature_bt_cs/ 目录中找到最新运行的带 minus() 的因子结果
+    2. 去掉 minus() 得到原始表达式
+    3. 从 saved_factors_cs.csv 中找到对应的 origin_expression
+    4. 对 expression 和 origin_expression 都加上 minus()
+    5. 删除 saved_factors_cs.csv 中 sharpe < 0 的因子
+    6. 用新的取反后的因子结果替换
+
+    Args:
+        saved_factors_file: saved_factors_cs.csv 文件路径
+        feature_bt_cs_dir: 因子回测结果目录，默认使用 config 中的路径
+    """
+    if feature_bt_cs_dir is None:
+        feature_bt_cs_dir = os.path.join(config.outputdir, "feature_bt_cs")
+
+    if not os.path.exists(saved_factors_file):
+        logger.error(f"File {saved_factors_file} does not exist")
+        return
+
+    # 读取现有的 saved_factors_cs.csv
+    df_saved = pd.read_csv(saved_factors_file)
+    logger.info(f"Loaded {len(df_saved)} factors from {saved_factors_file}")
+
+    # 找到 sharpe < 0 的因子
+    negative_sharpe_factors = df_saved[df_saved["sharpe_ratio"] < 0].copy()
+    logger.info(f"Found {len(negative_sharpe_factors)} factors with sharpe < 0")
+
+    if len(negative_sharpe_factors) == 0:
+        logger.info("No negative sharpe factors found, nothing to update")
+        return
+
+    # 创建一个字典，key 是原始表达式（不带minus），value 是原始的 origin_expression
+    expr_to_origin = {}
+    for _, row in negative_sharpe_factors.iterrows():
+        expr = row["expression"]
+        origin_expr = row["origin_expression"]
+        expr_to_origin[expr] = origin_expr
+
+    # 收集所有带 minus() 的新因子结果
+    new_factors = []
+
+    # 遍历所有数字命名的文件夹
+    for folder_name in os.listdir(feature_bt_cs_dir):
+        folder_path = os.path.join(feature_bt_cs_dir, folder_name)
+        # 检查是否为目录且文件夹名全为数字
+        if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
+            json_file = os.path.join(folder_path, "metrics.json")
+            if os.path.exists(json_file):
+                # 读取JSON文件
+                with open(json_file, "r", encoding="utf-8") as f:
+                    factor_data = json.load(f)
+
+                # 检查是否是带 minus() 的表达式
+                if "args" in factor_data:
+                    args = factor_data["args"]
+                    expression = args.get("expression", "")
+
+                    # 检查是否以 minus( 开头并以 ) 结尾
+                    if expression.startswith("minus(") and expression.endswith(")"):
+                        # 去掉外层的 minus()
+                        original_expr = expression[6:-1]  # 去掉 "minus(" 和 ")"
+                        print(original_expr)
+
+                        # 检查这个原始表达式是否在我们要替换的列表中
+                        if original_expr in expr_to_origin:
+                            # 创建新的因子数据
+                            row_data = {}
+
+                            # 复制所有基础指标
+                            for key, value in factor_data.items():
+                                if key != "args":
+                                    key = key.replace(" ", "_").lower().strip()
+                                    row_data[key] = value
+
+                            # 提取args中的特定字段
+                            row_data["expression"] = f"minus({original_expr})"
+                            row_data["origin_expression"] = (
+                                f"minus({expr_to_origin[original_expr]})"
+                            )
+                            row_data["reason"] = args.get("reason", "")
+                            row_data["frequency"] = args.get("frequency", "")
+                            row_data["ret_frequency"] = args.get("ret_frequency", "")
+                            row_data["symbol_num"] = args.get("symbol_num", 0)
+                            row_data["save_time"] = dt.datetime.now().strftime(
+                                "%Y-%m-%d %H:%M:%S"
+                            )
+
+                            new_factors.append(row_data)
+                            logger.info(
+                                f"Found reversed factor for: {original_expr[:50]}... "
+                                f"(sharpe: {row_data.get('sharpe_ratio', 'N/A'):.4f})"
+                            )
+
+    logger.info(f"Found {len(new_factors)} new reversed factors")
+
+    if len(new_factors) == 0:
+        logger.warning("No new reversed factors found in output directory")
+        return
+
+    # 删除原来 sharpe < 0 的因子
+    expressions_to_remove = set(negative_sharpe_factors["expression"].tolist())
+    df_filtered = df_saved[~df_saved["expression"].isin(expressions_to_remove)].copy()
+    logger.info(f"Removed {len(df_saved) - len(df_filtered)} negative sharpe factors")
+
+    # 添加新的取反后的因子
+    df_new = pd.DataFrame(new_factors)
+    df_updated = pd.concat([df_filtered, df_new], ignore_index=True)
+
+    # 按照 save_time 排序，保留最新的
+    df_updated = df_updated.sort_values("save_time", ascending=False).drop_duplicates(
+        subset=["expression"], keep="first"
+    )
+
+    # 按 abs(sharpe_ratio) 降序排序
+    df_updated["abs_sharpe"] = df_updated["sharpe_ratio"].abs()
+    df_updated = df_updated.sort_values("abs_sharpe", ascending=False)
+    df_updated = df_updated.drop("abs_sharpe", axis=1)
+
+    # 保存更新后的文件
+    columns = [
+        "ic",
+        "icir",
+        "rankic",
+        "rankicir",
+        "annual_return",
+        "sharpe_ratio",
+        "long_short_mean",
+        "long_top_mean",
+        "short_bottom_mean",
+        "origin_expression",
+        "max_drawdown",
+        "max_drawdown_duration",
+        "sortino_ratio",
+        "calmar_ratio",
+        "return_std",
+        "return_skew",
+        "return_kurt",
+        "ret_frequency",
+        "frequency",
+        "symbol_num",
+        "expression",
+        "reason",
+        "begin_dt",
+        "end_dt",
+        "save_time",
+    ]
+
+    # 确保所有列都存在
+    for col in columns:
+        if col not in df_updated.columns:
+            df_updated[col] = ""
+
+    df_updated.to_csv(
+        saved_factors_file, columns=columns, index=False, encoding="utf-8"
+    )
+
+    logger.info(f"\n{'='*80}")
+    logger.info(f"Successfully updated {saved_factors_file}")
+    logger.info(f"Total factors: {len(df_updated)}")
+    logger.info(f"Removed negative sharpe factors: {len(expressions_to_remove)}")
+    logger.info(f"Added reversed factors: {len(new_factors)}")
     logger.info(f"{'='*80}")
 
 
@@ -985,6 +1178,9 @@ def evaluate_cs_factor(
         sig=pd.DataFrame(long_short_returns),
         pnl=pd.DataFrame(long_short_returns),
     )
+
+    # TODO:换手率也应该是考察的一项，目前是没有手续费。
+    # 如果两个sharpe和盈利曲线一样，但一个信号两天都不咋变化，另一个因子每次都是独立的，第一个肯定更稳。
     portfolio_metrics.calculate_pnl_metrics()
     annual_return = portfolio_metrics.metrics["Annualized Return"]
     sharpe_ratio = portfolio_metrics.metrics["Sharpe Ratio"]
@@ -1101,16 +1297,22 @@ if __name__ == "__main__":
         clean_file=True,
     )
 
-    # 选项2: 重新运行保存的因子
+    # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(
     #     high_value_file=config.saved_factors_cs,
     #     symbols=config.cs_symbols_240501_full,
+    #     only_negative_sharpe=True,
     #     parallel=True,
     #     if_draw=True,
     #     force_bt=True,
     # )
 
-    # 选项3: 运行单个因子
+    # 选项3: 更新保存的因子（用取反后的结果替换 negative sharpe 因子）
+    # update_saved_factors_with_negative_sharpe_results(
+    #     saved_factors_file=config.saved_factors_cs,
+    # )
+
+    # 选项4: 运行单个因子
     # result = evaluate_cs_factor(
     #     symbols=config.cs_symbols_240501_full,
     #     expression=config.expression,
