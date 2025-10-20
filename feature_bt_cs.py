@@ -1294,7 +1294,7 @@ if __name__ == "__main__":
     save_factors(
         high_value_file=config.saved_factors_cs,
         all_file=config.all_factors_cs,
-        clean_file=True,
+        clean_file=False,
     )
 
     # 选项2: 重新运行保存的因子（negative sharpe）
