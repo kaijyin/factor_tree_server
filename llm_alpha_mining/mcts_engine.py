@@ -16,7 +16,6 @@ from .prompts import (
 from .expr_utils import (
     contains_forbidden,
     validate_formula,
-    auto_correct_formula,
     extract_formula_from_llm_output,
 )
 from .evaluator import evaluate_formula
@@ -129,11 +128,7 @@ class LlmMctsMiner:
                 extracted = extract_formula_from_llm_output(raw_output)
                 logger.debug(f"Extracted formula (attempt {attempt+1}): {extracted}")
 
-                # Auto-correct common issues
-                corrected, was_corrected = auto_correct_formula(extracted)
-                if was_corrected:
-                    logger.info(f"Formula auto-corrected: {extracted} → {corrected}")
-
+                corrected = extracted
                 # Validate
                 is_valid, error_msg = validate_formula(corrected)
                 if is_valid:

@@ -106,8 +106,9 @@ expression = "(ts_wstd(@price_ret_240, @price_ret_120, 30) / minus(@minp_60))"
 expression = "minus(ts_sum(@large_cnt_rt_10, 240))"
 expression = "minus(imbalance(@buy_vol,@sell_vol))"
 expression = "-ts_corr(ts_rsi(@highlow_60, 120), ts_std(@amt_imb_10, 20), 120)"
-expression = "minus(@large_cnt_rt_5)"
-expression = "ts_min(@vwap_pos_5, 20)"
+expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
+# expression = "ts_rsi(@close, 60) * ts_mean(@amt_imb, 30)"
+expression = "cs_zscore(-ts_rsi(@close,60))"
 reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "30m"  # Time frequency

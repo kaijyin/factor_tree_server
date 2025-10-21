@@ -1,3 +1,4 @@
+from operator import not_
 import os
 import sys
 import logging
@@ -6,6 +7,7 @@ import numpy as np
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from tqdm import tqdm
+from datetime import datetime
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -342,6 +344,54 @@ def aggregate_and_save_trades_field_for_month(
     os.remove(not_finish_flag)
 
 
+def load_symbols_with_listing_date(symbols_file_path: str) -> pd.DataFrame:
+    """
+    从CSV文件加载symbols及其上市日期
+
+    Args:
+        symbols_file_path: symbols.csv文件路径
+
+    Returns:
+        包含symbol和listing_date列的DataFrame
+    """
+    df = pd.read_csv(symbols_file_path)
+
+    # 确保必要的列存在
+    if "symbol" not in df.columns or "listing_date" not in df.columns:
+        raise ValueError("symbols.csv文件必须包含'symbol'和'listing_date'列")
+
+    # 转换listing_date为datetime类型
+    df["listing_date"] = pd.to_datetime(df["listing_date"])
+
+    return df[["symbol", "listing_date"]]
+
+
+def get_symbols_listed_before_month(
+    symbols_df: pd.DataFrame, target_month: str
+) -> list:
+    """
+    获取在指定月份1号之前上市的所有symbol
+
+    Args:
+        symbols_df: 包含symbol和listing_date的DataFrame
+        target_month: 目标月份 (格式: YYYYMM)
+
+    Returns:
+        符合条件的symbol列表
+    """
+    # 解析目标月份，构建该月1号的日期
+    year = int(target_month[:4])
+    month = int(target_month[4:6])
+    month_first_day = datetime(year, month, 1)
+
+    # 过滤出在该月1号之前上市的symbols
+    filtered_symbols = symbols_df[symbols_df["listing_date"] < month_first_day][
+        "symbol"
+    ].tolist()
+
+    return filtered_symbols
+
+
 def process_trades_fields_by_month(
     start_month: str,
     end_month: str,
@@ -387,16 +437,104 @@ def process_trades_fields_by_month(
         logger.info(f"聚合完成: 成功 {completed} 个，失败 {failed} 个")
 
 
-if __name__ == "__main__":
+def process_trades_fields_by_month_with_listing_filter(
+    start_month: str,
+    end_month: str,
+    symbols_file_path: str,
+    frequency: str = "1m",
+    force: bool = False,
+):
+    """
+    按月处理trades字段聚合，每个月只处理在该月1号之前上市的币的数据
 
-    process_trades_fields_by_month(
+    Args:
+        start_month: 起始月份 (格式: YYYYMM)
+        end_month: 结束月份 (格式: YYYYMM)
+        symbols_file_path: symbols.csv文件路径
+        frequency: 聚合频率
+        force: 是否强制重新计算
+    """
+    if frequency not in FREQUENCY_MAP:
+        raise ValueError(
+            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
+        )
+
+    # 加载symbols及其上市日期
+    logger.info(f"正在从 {symbols_file_path} 加载symbols及上市日期信息...")
+    symbols_df = load_symbols_with_listing_date(symbols_file_path)
+    logger.info(f"成功加载 {len(symbols_df)} 个交易对信息")
+
+    # 生成所有需要处理的月份
+    months = get_month_range(start_month, end_month)
+    logger.info(f"准备处理 {len(months)} 个月的数据")
+    logger.info(f"月份范围: {months}")
+
+    # 对每个月份，获取符合条件的symbols并处理
+    for month in months:
+        # 获取在该月1号之前上市的symbols
+        month_symbols = get_symbols_listed_before_month(symbols_df, month)
+
+        logger.info(f"\n处理月份 {month}:")
+        logger.info(f"  符合条件的交易对数量: {len(month_symbols)}")
+        logger.info(f"  交易对列表: {month_symbols}")
+
+        if not month_symbols:
+            logger.warning(f"月份 {month} 没有符合条件的交易对，跳过")
+            continue
+
+        # 处理该月的所有符合条件的symbols
+        with ProcessPoolExecutor(max_workers=1) as executor:
+            futures = []
+            for symbol in month_symbols:
+                futures.append(
+                    executor.submit(
+                        aggregate_and_save_trades_field_for_month,
+                        month,
+                        symbol,
+                        frequency,
+                        force,
+                    )
+                )
+
+            completed = 0
+            failed = 0
+            for future in tqdm(
+                as_completed(futures), total=len(futures), desc=f"聚合 {month} 进度"
+            ):
+                try:
+                    future.result()
+                    completed += 1
+                except Exception as e:
+                    logger.error(f"任务失败: {e}")
+                    failed += 1
+
+            logger.info(f"月份 {month} 聚合完成: 成功 {completed} 个，失败 {failed} 个")
+
+    logger.info(f"\n所有月份聚合完成！")
+
+
+if __name__ == "__main__":
+    # 获取symbols.csv文件路径
+    symbols_file_path = os.path.join(config.repositorydir, "symbols.csv")
+
+    # 方法一：使用新函数，根据上市日期过滤处理（推荐）
+    process_trades_fields_by_month_with_listing_filter(
         start_month=config.start_month,
         end_month=config.end_month,
-        symbols=config.cs_symbols_240501_full,
+        symbols_file_path=symbols_file_path,
         frequency=config.field_frequency,
-        force=True,
+        force=False,
     )
 
+    # 方法二：传统方式，固定symbols列表处理（已注释）
+    # process_trades_fields_by_month(
+    #     start_month=config.start_month,
+    #     end_month=config.end_month,
+    #     symbols=config.cs_symbols_240501_full,
+    #     frequency=config.field_frequency,
+    #     force=True,
+    # )
+
     logger.info(
-        f"trades字段聚合完成: {config.start_month} - {config.end_month}, symbols: {config.symbols}, frequency: {config.frequency}"
+        f"trades字段聚合完成: {config.start_month} - {config.end_month}, frequency: {config.field_frequency}"
     )
