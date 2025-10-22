@@ -7,6 +7,61 @@ import os
 from util.math import ols
 
 
+def load_symbols_with_listing_date(symbols_file_path: str) -> pd.DataFrame:
+    """
+    从CSV文件加载symbols及其上市日期
+
+    Args:
+        symbols_file_path: symbols.csv文件路径
+
+    Returns:
+        包含symbol和listing_date列的DataFrame
+    """
+    df = pd.read_csv(symbols_file_path)
+
+    # 确保必要的列存在
+    if "symbol" not in df.columns or "listing_date" not in df.columns:
+        raise ValueError("symbols.csv文件必须包含'symbol'和'listing_date'列")
+
+    # 转换listing_date为datetime类型
+    df["listing_date"] = pd.to_datetime(df["listing_date"])
+
+    return df[["symbol", "listing_date"]]
+
+
+def get_symbols_listed_before_month(
+    symbols_df: pd.DataFrame, target_month: str, delay_month: int = 0
+) -> list:
+    """
+    获取在指定月份1号之前上市的所有symbol，并可选择增加上市时间延迟
+
+    Args:
+        symbols_df: 包含symbol和listing_date的DataFrame
+        target_month: 目标月份 (格式: YYYYMM)
+        delay_month: 上市延迟月数，只聚合上市超过delay_month之后的数据 (默认: 0)
+
+    Returns:
+        符合条件的symbol列表
+    """
+    # 解析目标月份，构建该月1号的日期
+    year = int(target_month[:4])
+    month = int(target_month[4:6])
+    month_first_day = dt.datetime(year, month, 1)
+
+    # 过滤出在该月1号之前上市的symbols，同时考虑delay_month
+    # listing_date + delay_month < target_month_first_day
+    if delay_month > 0:
+        filtered_symbols = symbols_df[
+            symbols_df["listing_date"] + pd.DateOffset(months=delay_month)
+            < month_first_day
+        ]["symbol"].tolist()
+    else:
+        filtered_symbols = symbols_df[symbols_df["listing_date"] < month_first_day][
+            "symbol"
+        ].tolist()
+
+    return filtered_symbols
+
 
 # 转化为可以dump为json字符串的格式
 def serialize_for_json(obj, decimals=4):

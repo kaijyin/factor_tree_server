@@ -17,7 +17,12 @@ import factor_tree_py as ft
 from load_data.trades_field_loader import get_trade_field_by_month
 from util.factor_helper import parse_expression
 from util.evaluate import PortfolioMetrics
-from util.helper import get_month_range, serialize_for_json
+from util.helper import (
+    get_month_range,
+    serialize_for_json,
+    load_symbols_with_listing_date,
+    get_symbols_listed_before_month,
+)
 import config
 
 logger = logging.getLogger(__name__)
@@ -118,11 +123,14 @@ def plot_comprehensive_analysis(
             end_month=end_month,
             frequency=frequency,
             columns=["close"],
+            print_info=False,
         )
         # 直接计算单期收益率（每个 frequency 周期的实际收益）
         btc_df["return"] = btc_df["close"].shift(-1) / btc_df["close"] - 1
         btc_returns = btc_df["return"].fillna(0)
-        logger.info(f"Successfully loaded BTC returns for comparison")
+        logger.info(
+            f"Successfully loaded BTC returns from {start_month} to {end_month} for comparison"
+        )
     except Exception as e:
         logger.warning(f"Failed to load BTC returns: {e}")
 
@@ -375,15 +383,6 @@ def save_factors(
     logger.info(
         f"After re-filtering with current rules: {len(df_high_value)} high-value factors remain"
     )
-    # 按IC绝对值降序排序
-    # df["abs_ic"] = df["ic"].abs()
-    # df = df.sort_values("abs_ic", ascending=False)
-    # df = df.drop("abs_ic", axis=1)
-
-    # df_high_value["abs_ic"] = df_high_value["ic"].abs()
-    # df_high_value = df_high_value.sort_values("abs_ic", ascending=False)
-    # df_high_value = df_high_value.drop("abs_ic", axis=1)
-
     df_high_value["abs_return"] = df_high_value["long_short_mean"].abs()
     df_high_value = df_high_value.sort_values("abs_return", ascending=False)
     df_high_value = df_high_value.drop("abs_return", axis=1)
@@ -461,7 +460,8 @@ def save_factors(
 
 def rerun_saved_factors(
     high_value_file: str,
-    symbols: list[str] = None,
+    symbols_file_path: str = config.symbols_file_path,
+    delay_month: int = 3,
     parallel: bool = True,
     if_draw: bool = True,
     force_bt: bool = True,
@@ -473,7 +473,8 @@ def rerun_saved_factors(
 
     Args:
         high_value_file: 保存因子的 CSV 文件路径
-        symbols: 交易对列表，如果为 None 则使用 config 中的默认值
+        symbols_file_path: symbols.csv文件路径
+        delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
         parallel: 是否并行处理
         if_draw: 是否绘制图表
         force_bt: 是否强制重新回测
@@ -507,10 +508,6 @@ def rerun_saved_factors(
         df = df.head(max_factors)
         logger.info(f"Will rerun first {len(df)} factors")
 
-    # 如果 symbols 为 None，使用配置中的默认值
-    if symbols is None:
-        symbols = config.cs_symbols_240501_full
-
     # 遍历每个因子并重新运行
     total = len(df)
     failed_count = 0
@@ -539,13 +536,14 @@ def rerun_saved_factors(
 
             # 重新运行因子
             result = evaluate_cs_factor(
-                symbols=symbols,
+                symbols_file_path=symbols_file_path,
                 expression=expression,
                 reason=reason,
                 start_month=start_month,
                 end_month=end_month,
                 frequency=frequency,
                 ret_frequency=ret_frequency,
+                delay_month=delay_month,
                 force_bt=force_bt,
                 parallel=parallel,
                 if_draw=if_draw,
@@ -759,12 +757,13 @@ def update_saved_factors_with_negative_sharpe_results(
 
 
 def evaluate_cs_factor_for_interval_upgrade(
-    symbols: list[str],
+    symbols_df: pd.DataFrame,
     expression: str,
     input_columns: list[str],
     month: str,
     ret_frequency: str,
     frequency: str,
+    delay_month: int = 0,
 ) -> dict:
     """
     使用直接截面数据传入的方式计算因子指标（升级版）
@@ -774,17 +773,34 @@ def evaluate_cs_factor_for_interval_upgrade(
     - 而不是为每个symbol创建独立的 FactorTree
 
     参数:
-        symbols: 品种列表，例如 ["BTCUSDT", "ETHUSDT"]
+        symbols_df: 包含symbol和listing_date的DataFrame
         expression: 因子表达式，例如 "ts_mean(@close, 30)"
         input_columns: 输入特征列，例如 ["close", "volume"]
         month: 月份，例如 "202405"
         ret_frequency: 收益频率，例如 "1d"
         frequency: 时间频率，例如 "30m"
+        delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
 
     返回:
         dict: 包含 rankic_values, ic_values, long_short_returns 等的字典
     """
-    logger.info(f"计算因子{expression}在{month}的IC值（升级版-直接截面传入）")
+    # 根据月份获取符合条件的symbols
+    symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
+
+    if not symbols or len(symbols) < 100:
+        logger.warning(
+            f"月份 {month} 符合条件的交易对数量不足100个 (当前: {len(symbols)})，跳过该月"
+        )
+        # 返回空结果
+        return {
+            "rankic_values": pd.Series([]),
+            "ic_values": pd.Series([]),
+            "long_short_returns": pd.Series([]),
+            "long_top_returns": pd.Series([]),
+            "short_bottom_returns": pd.Series([]),
+        }
+
+    logger.info(f"计算因子{expression}在{month}的IC值，交易对数量: {len(symbols)}")
 
     ret_step = int(
         pd.Timedelta(ret_frequency).total_seconds()
@@ -800,6 +816,7 @@ def evaluate_cs_factor_for_interval_upgrade(
             end_month=month,
             frequency=frequency,
             columns=(list(set(input_columns + ["close"]))),
+            print_info=False,
         )
         df["return"] = df["close"].shift(-ret_step) / df["close"] - 1
         df.fillna(0, inplace=True)
@@ -837,7 +854,7 @@ def evaluate_cs_factor_for_interval_upgrade(
 
     n_top = 20
     n_bottom = 20
-    fee = 0.001
+    fee = 0.000
 
     for t in range(time_length):
         # 提取当前时刻所有symbol的数据，shape: (N,) for each column
@@ -847,6 +864,7 @@ def evaluate_cs_factor_for_interval_upgrade(
         # 一次性计算所有symbol的因子值，返回 shape: (N,)
         factor_values = factor_tree.update(current_data)
         # logger.info("factor_values: %s", factor_values)
+        # TODO：之前计算是分开的，为什么现在又有问题
 
         # 获取当前时刻所有symbol的收益，shape: (N,)
         return_values = data["return"][t, :]
@@ -890,12 +908,12 @@ def evaluate_cs_factor_for_interval_upgrade(
 
             # 将 ret_step 期的收益平均分配为单个 frequency 期的收益
             long_mean_per_period = (long_mean - fee) / ret_step
-            short_mean_per_period = (short_mean - fee) / ret_step
+            short_mean_per_period = (-short_mean - fee) / ret_step
 
             # 多头收益：做多高因子值标的
             long_return = long_mean_per_period
             # 空头收益：做空低因子值标的
-            short_return = -short_mean_per_period
+            short_return = short_mean_per_period
             # 多空组合收益：多头50% + 空头50%
             long_short_return = (long_return + short_return) / 2
 
@@ -909,7 +927,6 @@ def evaluate_cs_factor_for_interval_upgrade(
     long_short_series = pd.Series(long_short_returns, index=index)
     long_top_series = pd.Series(long_top_returns, index=index)
     short_bottom_series = pd.Series(short_bottom_returns, index=index)
-    logger.info("ic values: %s", ic_values)
 
     return {
         "rankic_values": rankic_series,
@@ -920,152 +937,168 @@ def evaluate_cs_factor_for_interval_upgrade(
     }
 
 
-# def evaluate_cs_factor_for_interval(
-#     symbols: list[str],
-#     expression: str,
-#     input_columns: list[str],
-#     month: str,
-#     ret_frequency: str,
-#     frequency: str,
-# ) -> dict:
-#     """
-#     对每个symbol单独计算其因子值，最后统一计算IC。
-#     """
-#     ret_step = int(
-#         pd.Timedelta(ret_frequency).total_seconds()
-#         / pd.Timedelta(frequency).total_seconds()
-#     )
-#     data_frames = {}
-#     for symbol in symbols:
-#         df = get_trade_field_by_month(
-#             symbol=symbol,
-#             start_month=month,
-#             end_month=month,
-#             frequency=frequency,
-#             columns=(list(set(input_columns + ["close"]))),
-#         )
-#         df["return"] = df["close"].shift(-ret_step) / df["close"] - 1
-#         df.fillna(0, inplace=True)
-#         data_frames[symbol] = df
+def evaluate_cs_factor_for_interval(
+    symbols_df: pd.DataFrame,
+    expression: str,
+    input_columns: list[str],
+    month: str,
+    ret_frequency: str,
+    frequency: str,
+    delay_month: int = 0,
+) -> dict:
+    """
+    对每个symbol单独计算其因子值，最后统一计算IC。
+    """
+    # 根据月份获取符合条件的symbols
+    symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
 
-#     # 为每个symbol单独创建factor_tree，stock=1
-#     factor_trees = {}
-#     factor_values_dict = {}
-#     for symbol in symbols:
-#         factor_tree = ft.FactorTree(1)
-#         factor_tree.create_tree(expression)
-#         factor_trees[symbol] = factor_tree
-#         factor_values_dict[symbol] = []
+    ret_step = int(
+        pd.Timedelta(ret_frequency).total_seconds()
+        / pd.Timedelta(frequency).total_seconds()
+    )
+    data_frames = {}
+    for symbol in symbols:
+        df = get_trade_field_by_month(
+            symbol=symbol,
+            start_month=month,
+            end_month=month,
+            frequency=frequency,
+            columns=(list(set(input_columns + ["close"]))),
+        )
+        df["return"] = df["close"].shift(-ret_step) / df["close"] - 1
+        df.fillna(0, inplace=True)
+        data_frames[symbol] = df
 
-#     # 统一对所有symbol的每个时刻计算因子值
-#     index = data_frames[symbols[0]].index
-#     for i in range(len(index)):
-#         for symbol in symbols:
-#             df = data_frames[symbol]
-#             # 构造当前时刻的输入数据，shape为(1,)
-#             current_data = {col: np.array([df[col].iloc[i]]) for col in input_columns}
-#             factor_value = factor_trees[symbol].update(current_data)
-#             # factor_value shape: (1,)
-#             factor_values_dict[symbol].append(factor_value[0])
+    # 为每个symbol单独创建factor_tree，stock=1
+    factor_trees = {}
+    factor_values_dict = {}
+    for symbol in symbols:
+        factor_tree = ft.FactorTree(1)
+        factor_tree.create_tree(expression)
+        factor_trees[symbol] = factor_tree
+        factor_values_dict[symbol] = []
 
-#     # 构造因子值和收益的二维数组，shape=(时刻数, symbol数)
-#     factor_matrix = np.array(
-#         [factor_values_dict[symbol] for symbol in symbols]
-#     ).T  # shape: (T, N)
-#     return_matrix = np.array(
-#         [data_frames[symbol]["return"].values for symbol in symbols]
-#     ).T  # shape: (T, N)
+    # 统一对所有symbol的每个时刻计算因子值
+    index = data_frames[symbols[0]].index
+    for i in range(len(index)):
+        for symbol in symbols:
+            df = data_frames[symbol]
+            # 构造当前时刻的输入数据，shape为(1,)
+            current_data = {col: np.array([df[col].iloc[i]]) for col in input_columns}
+            factor_value = factor_trees[symbol].update(current_data)
+            # factor_value shape: (1,)
+            factor_values_dict[symbol].append(factor_value[0])
 
-#     # 计算IC值，返回pd.Series，index为时间戳
-#     rankic_values = []
-#     ic_values = []
-#     index = data_frames[symbols[0]].index
-#     for t in range(factor_matrix.shape[0]):
-#         factor_row = factor_matrix[t]
-#         return_row = return_matrix[t]
+    # 构造因子值和收益的二维数组，shape=(时刻数, symbol数)
+    factor_matrix = np.array(
+        [factor_values_dict[symbol] for symbol in symbols]
+    ).T  # shape: (T, N)
+    return_matrix = np.array(
+        [data_frames[symbol]["return"].values for symbol in symbols]
+    ).T  # shape: (T, N)
 
-#         # 过滤掉NaN值
-#         valid_mask = ~(np.isnan(factor_row) | np.isnan(return_row))
-#         if valid_mask.sum() < 100:  # 至少需要100个有效样本
-#             rank_ic = np.nan
-#             ic = np.nan
-#         else:
-#             valid_factor = factor_row[valid_mask]
-#             valid_return = return_row[valid_mask]
-#             if np.std(valid_factor) < 1e-8 or np.std(valid_return) < 1e-8:
-#                 rank_ic = np.nan
-#                 ic = np.nan
-#             else:
-#                 rank_ic = scipy.stats.spearmanr(valid_factor, valid_return)[0]
-#                 ic = np.corrcoef(valid_factor, valid_return)[0, 1]
-#         rankic_values.append(rank_ic)
-#         ic_values.append(ic)
-#     rankic_series = pd.Series(rankic_values, index=index)
-#     ic_series = pd.Series(ic_values, index=index)
+    # 计算IC值，返回pd.Series，index为时间戳
+    rankic_values = []
+    ic_values = []
+    index = data_frames[symbols[0]].index
+    for t in range(factor_matrix.shape[0]):
+        factor_row = factor_matrix[t]
+        return_row = return_matrix[t]
 
-#     # 计算多空收益，返回pd.Series，index为时间戳
-#     long_short_returns = []
-#     long_top_returns = []
-#     short_bottom_returns = []
-#     n_top = 20
-#     n_bottom = 20
-#     fee = 0.001
-#     for t in range(factor_matrix.shape[0]):
-#         factor_row = factor_matrix[t]
-#         return_row = return_matrix[t]
-#         # 排序，获取头部和尾部的索引
-#         if np.all(np.isnan(factor_row)) or np.all(np.isnan(return_row)):
-#             long_short_returns.append(np.nan)
-#             long_top_returns.append(np.nan)
-#             short_bottom_returns.append(np.nan)
-#             continue
-#         sorted_idx = np.argsort(factor_row)
-#         top_idx = sorted_idx[-n_top:]
-#         bottom_idx = sorted_idx[:n_bottom]
-#         # 取对应的收益
-#         long_returns = return_row[top_idx]
-#         short_returns = return_row[bottom_idx]
-#         # 等权平均
-#         long_mean = np.nanmean(long_returns) if len(long_returns) > 0 else 0.0
-#         short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
-#         # 将 ret_step 期的收益平均仓位为单个 frequency 期的收益
-#         # 比如如果 ret_step=48（1天），那么除以48得到每30分钟的收益
-#         long_mean_per_period = (long_mean - fee) / ret_step
-#         short_mean_per_period = (short_mean - fee) / ret_step
-#         # 多头收益：做多高因子值标的
-#         long_return = long_mean_per_period
-#         # 空头收益：做空低因子值标的
-#         short_return = -short_mean_per_period
-#         # 多空组合收益：多头50% + 空头50%，所以总收益要除以2
-#         long_short_return = (long_return + short_return) / 2
-#         long_top_returns.append(long_return)
-#         short_bottom_returns.append(short_return)
-#         long_short_returns.append(long_short_return)
-#     long_short_series = pd.Series(long_short_returns, index=index)
-#     long_top_series = pd.Series(long_top_returns, index=index)
-#     short_bottom_series = pd.Series(short_bottom_returns, index=index)
+        # 过滤掉NaN值
+        valid_mask = ~(np.isnan(factor_row) | np.isnan(return_row))
+        if valid_mask.sum() < 100:  # 至少需要100个有效样本
+            rank_ic = np.nan
+            ic = np.nan
+        else:
+            valid_factor = factor_row[valid_mask]
+            valid_return = return_row[valid_mask]
+            if np.std(valid_factor) < 1e-8 or np.std(valid_return) < 1e-8:
+                rank_ic = np.nan
+                ic = np.nan
+            else:
+                rank_ic = scipy.stats.spearmanr(valid_factor, valid_return)[0]
+                ic = np.corrcoef(valid_factor, valid_return)[0, 1]
+        rankic_values.append(rank_ic)
+        ic_values.append(ic)
+    rankic_series = pd.Series(rankic_values, index=index)
+    ic_series = pd.Series(ic_values, index=index)
 
-#     return {
-#         "rankic_values": rankic_series,
-#         "ic_values": ic_series,
-#         "long_short_returns": long_short_series,
-#         "long_top_returns": long_top_series,
-#         "short_bottom_returns": short_bottom_series,
-#     }
+    # 计算多空收益，返回pd.Series，index为时间戳
+    long_short_returns = []
+    long_top_returns = []
+    short_bottom_returns = []
+    n_top = 20
+    n_bottom = 20
+    fee = 0.000
+    for t in range(factor_matrix.shape[0]):
+        factor_row = factor_matrix[t]
+        return_row = return_matrix[t]
+        # 排序，获取头部和尾部的索引
+        if np.all(np.isnan(factor_row)) or np.all(np.isnan(return_row)):
+            long_short_returns.append(np.nan)
+            long_top_returns.append(np.nan)
+            short_bottom_returns.append(np.nan)
+            continue
+        sorted_idx = np.argsort(factor_row)
+        top_idx = sorted_idx[-n_top:]
+        bottom_idx = sorted_idx[:n_bottom]
+        # 取对应的收益
+        long_returns = return_row[top_idx]
+        short_returns = return_row[bottom_idx]
+        # 等权平均
+        long_mean = np.nanmean(long_returns) if len(long_returns) > 0 else 0.0
+        short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
+        # 将 ret_step 期的收益平均仓位为单个 frequency 期的收益
+        # 比如如果 ret_step=48（1天），那么除以48得到每30分钟的收益
+        long_mean_per_period = (long_mean - fee) / ret_step
+        short_mean_per_period = (-short_mean - fee) / ret_step
+        # 多头收益：做多高因子值标的
+        long_return = long_mean_per_period
+        # 空头收益：做空低因子值标的
+        short_return = -short_mean_per_period
+        # 多空组合收益：多头50% + 空头50%，所以总收益要除以2
+        long_short_return = (long_return + short_return) / 2
+        long_top_returns.append(long_return)
+        short_bottom_returns.append(short_return)
+        long_short_returns.append(long_short_return)
+    long_short_series = pd.Series(long_short_returns, index=index)
+    long_top_series = pd.Series(long_top_returns, index=index)
+    short_bottom_series = pd.Series(short_bottom_returns, index=index)
+
+    return {
+        "rankic_values": rankic_series,
+        "ic_values": ic_series,
+        "long_short_returns": long_short_series,
+        "long_top_returns": long_top_series,
+        "short_bottom_returns": short_bottom_series,
+    }
 
 
 def evaluate_cs_factor_parallel(
-    symbols: list[str],
+    symbols_df: pd.DataFrame,
     expression: str,
     input_columns: list[str],
     start_month: str,
     end_month: str,
     frequency: str,
     ret_frequency: str,
+    delay_month: int = 0,
     parallel: bool = False,
 ) -> dict:
     """
     按照月份分段回测，支持并行和串行两种模式
+
+    参数:
+        symbols_df: 包含symbol和listing_date的DataFrame
+        expression: 因子表达式
+        input_columns: 输入特征列
+        start_month: 起始月份
+        end_month: 结束月份
+        frequency: 时间频率
+        ret_frequency: 收益频率
+        delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
+        parallel: 是否并行处理
     """
     ic_values = []
     rankic_values = []
@@ -1082,14 +1115,15 @@ def evaluate_cs_factor_parallel(
             async_results = []
             for month in months:
                 async_result = pool.apply_async(
-                    evaluate_cs_factor_for_interval_upgrade,
+                    evaluate_cs_factor_for_interval,
                     kwds=dict(
-                        symbols=symbols,
+                        symbols_df=symbols_df,
                         expression=expression,
                         input_columns=input_columns,
                         ret_frequency=ret_frequency,
                         frequency=frequency,
                         month=month,
+                        delay_month=delay_month,
                     ),
                 )
                 async_results.append((month, async_result))
@@ -1119,13 +1153,14 @@ def evaluate_cs_factor_parallel(
         # 串行处理
         for month in months:
             try:
-                result = evaluate_cs_factor_for_interval_upgrade(
-                    symbols=symbols,
+                result = evaluate_cs_factor_for_interval(
+                    symbols_df=symbols_df,
                     expression=expression,
                     input_columns=input_columns,
                     ret_frequency=ret_frequency,
                     frequency=frequency,
                     month=month,
+                    delay_month=delay_month,
                 )
                 ic_vals = result["ic_values"]
                 rankic_vals = result["rankic_values"]
@@ -1155,13 +1190,14 @@ def evaluate_cs_factor_parallel(
 
 
 def evaluate_cs_factor(
-    symbols: list[str],
+    symbols_file_path: str,
     expression: str,
     reason: str,
     start_month: str,
     end_month: str,
     frequency: str,
     ret_frequency: str,
+    delay_month: int = 3,
     force_bt: bool = False,
     parallel: bool = False,
     if_draw: bool = False,
@@ -1170,11 +1206,17 @@ def evaluate_cs_factor(
     按照 interval_days 分段回测，计算 IC、IR等指标。
 
     参数:
-        symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
+        symbols_file_path: symbols.csv文件路径
         expression: 因子表达式，例如 "ts_mean(@close, 5)"
+        reason: 因子逻辑说明
         start_month: 回测开始日期，例如 "202301"
         end_month: 回测结束日期，例如 "202312"
         frequency: 时间频率，例如 "5m"
+        ret_frequency: 收益频率，例如 "1d"
+        delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
+        force_bt: 是否强制回测
+        parallel: 是否并行处理
+        if_draw: 是否绘图
 
     返回:
         dict: 包含 IC、IR等指标的字典
@@ -1182,6 +1224,10 @@ def evaluate_cs_factor(
 
     start_ts = time.perf_counter()
     logger.info(f"Testing performance of expression: {expression} reason: {reason}")
+
+    # 加载symbols及其上市日期
+    symbols_df = load_symbols_with_listing_date(symbols_file_path)
+    logger.info(f"成功加载 {len(symbols_df)} 个交易对信息")
 
     # 检查是否已经回测过
     if not force_bt:
@@ -1223,13 +1269,14 @@ def evaluate_cs_factor(
 
     # 调用并行处理函数
     result = evaluate_cs_factor_parallel(
-        symbols=symbols,
+        symbols_df=symbols_df,
         expression=expression,
         input_columns=input_columns,
         start_month=start_month,
         end_month=end_month,
         frequency=frequency,
         ret_frequency=ret_frequency,
+        delay_month=delay_month,
         parallel=parallel,
     )
 
@@ -1354,7 +1401,7 @@ def evaluate_cs_factor(
         "end_dt": ic_values.index.max().strftime("%Y-%m-%d %H:%M:%S"),
         # 参数
         "args": {
-            "symbol_num": len(symbols),
+            "symbol_num": len(symbols_df),  # 总的交易对数量
             "expression": expression,
             "origin_expression": origin_expression,
             "reason": reason,
@@ -1362,6 +1409,7 @@ def evaluate_cs_factor(
             "end_month": end_month,
             "frequency": frequency,
             "ret_frequency": ret_frequency,
+            "delay_month": delay_month,
         },
     }
 
@@ -1405,7 +1453,8 @@ if __name__ == "__main__":
 
     # 选项4: 运行单个因子
     result = evaluate_cs_factor(
-        symbols=config.cs_symbols_240501_full,
+        symbols_file_path=config.symbols_file_path,
+        delay_month=3,
         expression=config.expression,
         reason=config.reason,
         start_month=config.start_month,

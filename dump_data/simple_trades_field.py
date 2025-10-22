@@ -7,13 +7,17 @@ import numpy as np
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from tqdm import tqdm
-from datetime import datetime
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from util.helper import get_month_range, create_complete_time_index
+from util.helper import (
+    get_month_range,
+    create_complete_time_index,
+    load_symbols_with_listing_date,
+    get_symbols_listed_before_month,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -344,54 +348,6 @@ def aggregate_and_save_trades_field_for_month(
     os.remove(not_finish_flag)
 
 
-def load_symbols_with_listing_date(symbols_file_path: str) -> pd.DataFrame:
-    """
-    从CSV文件加载symbols及其上市日期
-
-    Args:
-        symbols_file_path: symbols.csv文件路径
-
-    Returns:
-        包含symbol和listing_date列的DataFrame
-    """
-    df = pd.read_csv(symbols_file_path)
-
-    # 确保必要的列存在
-    if "symbol" not in df.columns or "listing_date" not in df.columns:
-        raise ValueError("symbols.csv文件必须包含'symbol'和'listing_date'列")
-
-    # 转换listing_date为datetime类型
-    df["listing_date"] = pd.to_datetime(df["listing_date"])
-
-    return df[["symbol", "listing_date"]]
-
-
-def get_symbols_listed_before_month(
-    symbols_df: pd.DataFrame, target_month: str
-) -> list:
-    """
-    获取在指定月份1号之前上市的所有symbol
-
-    Args:
-        symbols_df: 包含symbol和listing_date的DataFrame
-        target_month: 目标月份 (格式: YYYYMM)
-
-    Returns:
-        符合条件的symbol列表
-    """
-    # 解析目标月份，构建该月1号的日期
-    year = int(target_month[:4])
-    month = int(target_month[4:6])
-    month_first_day = datetime(year, month, 1)
-
-    # 过滤出在该月1号之前上市的symbols
-    filtered_symbols = symbols_df[symbols_df["listing_date"] < month_first_day][
-        "symbol"
-    ].tolist()
-
-    return filtered_symbols
-
-
 def process_trades_fields_by_month(
     start_month: str,
     end_month: str,
@@ -443,6 +399,7 @@ def process_trades_fields_by_month_with_listing_filter(
     symbols_file_path: str,
     frequency: str = "1m",
     force: bool = False,
+    delay_month: int = 0,
 ):
     """
     按月处理trades字段聚合，每个月只处理在该月1号之前上市的币的数据
@@ -453,6 +410,7 @@ def process_trades_fields_by_month_with_listing_filter(
         symbols_file_path: symbols.csv文件路径
         frequency: 聚合频率
         force: 是否强制重新计算
+        delay_month: 上市延迟月数，只聚合上市超过delay_month之后的数据，避免刚上市时的极端情况 (默认: 0)
     """
     if frequency not in FREQUENCY_MAP:
         raise ValueError(
@@ -468,11 +426,15 @@ def process_trades_fields_by_month_with_listing_filter(
     months = get_month_range(start_month, end_month)
     logger.info(f"准备处理 {len(months)} 个月的数据")
     logger.info(f"月份范围: {months}")
+    if delay_month > 0:
+        logger.info(
+            f"上市延迟: {delay_month} 个月 (跳过新上市币种的前 {delay_month} 个月数据)"
+        )
 
     # 对每个月份，获取符合条件的symbols并处理
     for month in months:
-        # 获取在该月1号之前上市的symbols
-        month_symbols = get_symbols_listed_before_month(symbols_df, month)
+        # 获取在该月1号之前上市的symbols (考虑delay_month)
+        month_symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
 
         logger.info(f"\n处理月份 {month}:")
         logger.info(f"  符合条件的交易对数量: {len(month_symbols)}")
@@ -524,6 +486,7 @@ if __name__ == "__main__":
         symbols_file_path=symbols_file_path,
         frequency=config.field_frequency,
         force=False,
+        delay_month=3,
     )
 
     # 方法二：传统方式，固定symbols列表处理（已注释）

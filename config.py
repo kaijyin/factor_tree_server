@@ -24,6 +24,7 @@ all_factors_cs = f"{repositorydir}/features/all_factors_cs.csv"
 
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
+symbols_file_path = f"{repositorydir}/symbols.csv"
 
 featuresdir = f"{repositorydir}/features"
 feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
@@ -108,8 +109,8 @@ expression = "minus(imbalance(@buy_vol,@sell_vol))"
 expression = "-ts_corr(ts_rsi(@highlow_60, 120), ts_std(@amt_imb_10, 20), 120)"
 expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
 # expression = "ts_rsi(@close, 60) * ts_mean(@amt_imb, 30)"
-expression = "cs_zscore(-ts_rsi(@close,60))"
-reason = "test"
+# expression = "-ts_sum(ts_ret(@close,120),30)"
+reason = "大单占比取反"
 # 回测数据频率,以及调仓频率
 frequency = "30m"  # Time frequency
 
@@ -118,7 +119,7 @@ field_frequency = "30m"
 # 调仓频率
 reb_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "1d"  # Return frequency
+ret_frequency = "2d"  # Return frequency
 
 draw = False
 min_sharpe = 2.0
@@ -151,7 +152,7 @@ check_corr_within_bt = False
 limit_download_speed = 1  # sleep 1 seconds
 
 # 是否在同步因子数据时过滤标记为删除的因子
-filter_deleted = True
+filter_deleted = False
 
 
 # 下载数据时是否强制重新下载,即使文件已经存在;用于文件格式/内容改变时

@@ -23,9 +23,12 @@ import config
 from util.helper import get_month_range, get_previous_month
 
 
-def load_factor_mapping():
+def load_factor_mapping(factor_type: str = "cs"):
     """加载因子表达式与ID的映射关系"""
-    base_dir = os.path.join(config.datadir, config.market_type, "factors")
+    if factor_type == "cs":
+        base_dir = os.path.join(config.datadir, config.market_type, "factors_cs")
+    else:
+        base_dir = os.path.join(config.datadir, config.market_type, "factors")
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
 
     if not os.path.exists(mapping_file):

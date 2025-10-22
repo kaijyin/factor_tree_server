@@ -21,6 +21,7 @@ def get_trade_field_by_month(
     end_month: str,
     frequency: str,
     columns: list[str] = None,
+    print_info: bool = False,
 ) -> pd.DataFrame:
     """
     读取按月聚合的 trade fields 数据，并按时间拼接返回。
@@ -50,10 +51,10 @@ def get_trade_field_by_month(
     parts = []
     for month in months:
         file_path = os.path.join(base_path, month, f"{symbol}.parquet")
-        # if not os.path.exists(file_path):
-        #     raise FileNotFoundError(
-        #         f"文件不存在: {file_path}. 请先运行 dump_trades_field 生成。"
-        #     )
+        if not os.path.exists(file_path):
+            raise FileNotFoundError(
+                f"文件不存在: {file_path}. 请先运行 dump_trades_field 生成。"
+            )
 
         df = pd.read_parquet(file_path, columns=columns)
 
@@ -78,9 +79,10 @@ def get_trade_field_by_month(
         )
         result = result.reindex(full_index)
 
-    logger.info(
-        f"成功加载 {symbol} 的 trade fields 数据 ({frequency}), 从 {start_month} 到 {end_month} 共 {len(result)} 行, 列: {list(result.columns)}"
-    )
+    if print_info:
+        logger.info(
+            f"成功加载 {symbol} 的 trade fields 数据 ({frequency}), 从 {start_month} 到 {end_month} 共 {len(result)} 行, 列: {list(result.columns)}"
+        )
     return result
 
 

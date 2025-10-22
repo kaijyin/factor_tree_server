@@ -8,13 +8,17 @@ import sys
 import logging
 from tqdm import tqdm
 import datetime as dt
-from datetime import datetime
 
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
-from util.helper import trades_loss_ratio
+
+from util.helper import (
+    trades_loss_ratio,
+    load_symbols_with_listing_date,
+    get_symbols_listed_before_month,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -448,54 +452,6 @@ def download_trades_by_month(
                 failed_tasks += 1
 
         logger.info(f"下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个")
-
-
-def load_symbols_with_listing_date(symbols_file_path: str) -> pd.DataFrame:
-    """
-    从CSV文件加载symbols及其上市日期
-
-    Args:
-        symbols_file_path: symbols.csv文件路径
-
-    Returns:
-        包含symbol和listing_date列的DataFrame
-    """
-    df = pd.read_csv(symbols_file_path)
-
-    # 确保必要的列存在
-    if "symbol" not in df.columns or "listing_date" not in df.columns:
-        raise ValueError("symbols.csv文件必须包含'symbol'和'listing_date'列")
-
-    # 转换listing_date为datetime类型
-    df["listing_date"] = pd.to_datetime(df["listing_date"])
-
-    return df[["symbol", "listing_date"]]
-
-
-def get_symbols_listed_before_month(
-    symbols_df: pd.DataFrame, target_month: str
-) -> list:
-    """
-    获取在指定月份1号之前上市的所有symbol
-
-    Args:
-        symbols_df: 包含symbol和listing_date的DataFrame
-        target_month: 目标月份 (格式: YYYYMM)
-
-    Returns:
-        符合条件的symbol列表
-    """
-    # 解析目标月份，构建该月1号的日期
-    year = int(target_month[:4])
-    month = int(target_month[4:6])
-    month_first_day = datetime(year, month, 1)
-
-    # 过滤出在该月1号之前上市的symbols
-    filtered_symbols = symbols_df[symbols_df["listing_date"] < month_first_day][
-        "symbol"
-    ].tolist()
-
-    return filtered_symbols
 
 
 def download_trades_by_month_with_listing_filter(

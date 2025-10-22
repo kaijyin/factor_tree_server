@@ -5,7 +5,6 @@ import pandas as pd
 import numpy as np
 import logging
 import sys
-import datetime
 
 
 import factor_tree_py as ft
@@ -196,6 +195,7 @@ def dump_factors_by_month(
     frequency: str,
     data_format: str = "parquet",
     force_download: bool = False,
+    factor_type: str = "cs",
 ):
     """
     并行计算一批因子的结果，并按月保存到文件，同时更新表达式映射文件。
@@ -213,7 +213,10 @@ def dump_factors_by_month(
     logger.info(
         f"Start month: {start_month}, end month: {end_month}, frequency: {frequency}"
     )
-    base_dir = os.path.join(config.datadir, config.market_type, "factors")
+    if factor_type == "cs":
+        base_dir = os.path.join(config.datadir, config.market_type, "factors_cs")
+    else:
+        base_dir = os.path.join(config.datadir, config.market_type, "factors")
     os.makedirs(base_dir, exist_ok=True)
 
     months = get_month_range(start_month, end_month)
@@ -464,10 +467,10 @@ def sync_factors_by_month(
 if __name__ == "__main__":
     # 按月份调用 sync_factors
     sync_factors_by_month(
-        csv_file=config.saved_factors,
-        symbols=config.symbols,  # 从配置中读取 symbols
-        start_month=config.factor_start_month,
-        end_month=config.factor_end_month,
+        csv_file=config.saved_factors_cs,
+        symbols=config.cs_symbols_240501_full,  # 从配置中读取 symbols
+        start_month=config.start_month,
+        end_month=config.end_month,
         frequency=config.frequency,
         data_format=config.data_format,
         filter_deleted=config.filter_deleted,

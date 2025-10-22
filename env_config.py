@@ -16,7 +16,6 @@ def load_env():
 
         env_path = ".env"
         load_dotenv(env_path)
-        print(f"✅ Loaded environment from {env_path}")
     except ImportError:
         print(
             "💡 python-dotenv not installed. Using system environment variables only."
