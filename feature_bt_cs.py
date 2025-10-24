@@ -1343,7 +1343,7 @@ def evaluate_cs_factor(
 
     # 计算 BTC 的收益率用于对比
     # Plot comprehensive analysis charts
-    if if_draw:
+    if if_draw and sharpe_ratio > 1.5:
         plot_comprehensive_analysis(
             ic_values=ic_values,
             rankic_values=rankic_values,

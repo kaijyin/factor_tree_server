@@ -22,6 +22,17 @@ from .prompts import (
 logger = logging.getLogger(__name__)
 
 
+def _count_left_brackets(expression: str) -> int:
+    """统计表达式中左括号的数量。"""
+    return expression.count("(")
+
+
+def _is_expression_too_complex(expression: str, max_brackets: int = 10) -> bool:
+    """检查表达式是否过于复杂（左括号数量超过阈值）。"""
+    count = _count_left_brackets(expression)
+    return count > max_brackets
+
+
 class SimpleFactorOptimizer:
     """Simplified factor optimizer using tree-based exploration."""
 
@@ -156,6 +167,14 @@ class SimpleFactorOptimizer:
                 reasoning = factor["reasoning"]
 
                 logger.info(f"  Candidate {i+1}: {expression[:80]}...")
+
+                # 检查表达式复杂度
+                if _is_expression_too_complex(expression):
+                    bracket_count = _count_left_brackets(expression)
+                    logger.warning(
+                        f"  -> 表达式过于复杂（左括号数量={bracket_count}>10），跳过"
+                    )
+                    continue
 
                 reason = f"SimpleLLM-T{tree_id}-Root-C{i+1}: {reasoning}"
                 result = self.mcp_client.evaluate_factor(expression, reason)
@@ -306,6 +325,14 @@ class SimpleFactorOptimizer:
                 reasoning = factor["reasoning"]
 
                 logger.info(f"  Candidate {i+1}: {expression[:80]}...")
+
+                # 检查表达式复杂度
+                if _is_expression_too_complex(expression):
+                    bracket_count = _count_left_brackets(expression)
+                    logger.warning(
+                        f"  -> 表达式过于复杂（左括号数量={bracket_count}>10），跳过"
+                    )
+                    continue
 
                 reason = (
                     f"SimpleLLM-T{tree_id}-D{depth}-{opt_short}-C{i+1}: {reasoning}"
