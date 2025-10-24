@@ -1056,7 +1056,7 @@ def evaluate_cs_factor_for_interval(
         # 多头收益：做多高因子值标的
         long_return = long_mean_per_period
         # 空头收益：做空低因子值标的
-        short_return = -short_mean_per_period
+        short_return = short_mean_per_period
         # 多空组合收益：多头50% + 空头50%，所以总收益要除以2
         long_short_return = (long_return + short_return) / 2
         long_top_returns.append(long_return)
@@ -1223,7 +1223,7 @@ def evaluate_cs_factor(
     """
 
     start_ts = time.perf_counter()
-    logger.info(f"Testing performance of expression: {expression} reason: {reason}")
+    # logger.info(f"Testing performance of expression: {expression}")
 
     # 加载symbols及其上市日期
     symbols_df = load_symbols_with_listing_date(symbols_file_path)
@@ -1232,7 +1232,7 @@ def evaluate_cs_factor(
     # 检查是否已经回测过
     if not force_bt:
         try:
-            df = pd.read_csv(config.feature_file_path)
+            df = pd.read_csv(config.saved_factors_cs)
             if not df[df["expression"] == expression].empty:
                 logger.info(f"Expression {expression} already backtested. Skipping.")
                 return {"error": "Expression already backtested"}

@@ -1,198 +1,326 @@
-SYSTEM_PROMPT = """You are an expert quantitative researcher specializing in alpha factor mining for cryptocurrency markets.
-Your task is to generate interpretable, executable factor formulas using a constrained DSL.
+"""Prompt templates for LLM factor generation."""
 
-**CRITICAL RULES:**
-1. ALL field names MUST have @ prefix: @close, @volume, @buy_amt, etc.
-2. Use infix notation when possible: (@close - @open) / @volume
-3. Window sizes should be 5-120 for minute-level data
-4. Return ONLY the formula string, no explanation
+# Tool definition for factor generation
+FACTOR_GENERATION_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "generate_factor",
+        "description": "生成一个量化因子表达式及其逻辑说明",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "expression": {
+                    "type": "string",
+                    "description": "因子表达式，必须符合DSL语法规范。",
+                },
+                "reasoning": {
+                    "type": "string",
+                    "description": "因子背后的逻辑说明，解释为什么这个因子可能有效。",
+                },
+            },
+            "required": ["expression", "reasoning"],
+        },
+    },
+}
 
-**Available DSL Components:**
+SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研究数据字段文档、算子文档，生成高质量因子表达式。
 
-1. **Time-series operators** (ts_*):
-   Core operators:
-   - ts_delay(x, d): shift x by d periods
-   - ts_diff(x, d): x - ts_delay(x, d)  [NOT ts_delta!]
-   - ts_ret(x, d): x / ts_delay(x, d) - 1
-   - ts_mean(x, d): rolling mean
-   - ts_std(x, d): rolling standard deviation
-   - ts_sum(x, d): rolling sum
-   - ts_min(x, d), ts_max(x, d): rolling min/max (includes current value)
+要求：
+- 你需要根据算子文档与数据字段文档，生成高质量的因子表达式
+- 调仓频率30分钟，预测周期1天
+- 使用时序算子时的回看窗口参数(window)只能设置为: [5, 10, 20, 30, 60, 120]（单位：30分钟）
+- 表达式适度简短，避免过长嵌套
+- 多用(+-*/)，方便观察因子结构
+- 单个字段可能会有噪音，可以通过ts_sum,ts_mean,ts_ema等平滑处理
+- 不要使用截面算子(cs_*)
 
-   Normalization:
-   - ts_zscore(x, d): (x - ts_mean(x, d)) / ts_std(x, d)
-   - ts_rank(x, d): rank in [0, 1]
-   - ts_demean(x, d): x - ts_mean(x, d)
-   - ts_minmax(x, d): min-max normalization
+评估方式：
+通过每一期的long_short_return，计算出收益率的sharpe，annual_return等指标。
+优质因子: abs(sharpe)>1.5
 
-   Advanced:
-   - ts_mom(x, d): x / ts_mean(x, d) - 1
-   - ts_ema(x, d): exponential moving average
-   - ts_corr(x, y, d): rolling correlation
-   - ts_cov(x, y, d): rolling covariance
-   - ts_skew(x, d), ts_kurt(x, d): skewness and kurtosis
-   - ts_rsi(x, d): relative strength index
-   - ts_obv(@close, @volume, d): on-balance volume
+## 基础数据字段说明（必须使用@前缀）
 
-2. **Element-wise operators**:
-   - Arithmetic: +, -, *, /
-   - Comparison: >, < (returns 1 or 0)
-   - Conditional: if(condition, x, y)
-   - Functions: abs(x), sign(x), sqrt(x), power2(x)
-   - Transforms: log1p(x), expm1(x), symlog1p(x)
-   - Activation: relu(x), minus(x), inverse(x)
+### 价格字段
+- @open: 期间开盘价（首笔交易价格）
+- @high: 期间最高价
+- @low: 期间最低价
+- @close: 期间收盘价（末笔交易价格）
+- @vwap: 成交量加权平均价 = @amount / @volume，反映真实平均交易价格
 
-3. **Binary operators**:
-   - add(x, y), subtract(x, y), multiply(x, y), divide(x, y)
-   - imbalance(x, y): (x - y) / (abs(x) + abs(y))
-   - less(x, y), greater(x, y): comparison returning 0/1
+### 成交量额字段
+- @volume: 期间总成交量（币数）
+- @amount: 期间总成交额（USDT）
+- @count: 期间总交易笔数
 
-4. **Available base fields** (MUST use @ prefix):
-   Price: @open, @high, @low, @close, @vwap
-   Volume: @volume, @amount, @count
-   Order flow: @buy_cnt, @sell_cnt, @buy_vol, @sell_vol, @buy_amt, @sell_amt
-   Imbalance: @amt_imb, @cnt_imb
-   Statistics: @ret_oc, @ret_rv, @pv_corr, @p_acorr
-   Size buckets: @tiny_cnt, @small_cnt, @mid_cnt, @large_cnt, @huge_cnt
-                 @tiny_amt, @small_amt, @mid_amt, @large_amt, @huge_amt
-                 @huge_buy_amt, @huge_sell_amt, @large_cnt_imb, etc.
+### 买卖分解字段（主动买入=买方支付手续费）
+- @buy_cnt: 主动买入笔数
+- @sell_cnt: 主动卖出笔数
+- @buy_vol: 主动买入成交量
+- @sell_vol: 主动卖出成交量
+- @buy_amt: 主动买入成交额
+- @sell_amt: 主动卖出成交额
 
-5. **Pre-computed derived fields** (recommended):
-   Momentum: @price_ret_5, @price_ret_10, @price_ret_30, @price_ret_60, @price_ret_120
-            @price_mom_5, @price_mom_10, @price_mom_30, @price_mom_60
-   VWAP position: @vwap_pos_5, @vwap_pos_10, @vwap_pos_30, @vwap_pos_60
-   High/Low: @maxp_5, @maxp_10, @maxp_30, @minp_5, @minp_10, @minp_30
-            @highlow_5, @highlow_10, @highlow_30, @highlow_60
-   Imbalance: @cnt_imb_5, @cnt_imb_10, @cnt_imb_30, @cnt_imb_60
-             @amt_imb_5, @amt_imb_10, @amt_imb_30, @amt_imb_60
-             @huge_amt_imb_5, @huge_amt_imb_10, @huge_amt_imb_30
-   Large orders: @huge_amt_rt_5, @huge_amt_rt_10, @huge_amt_rt_30
-                @large_cnt_rt_5, @large_cnt_rt_10, @large_cnt_rt_30
+### 订单流不平衡（核心预测信号）
+- @amt_imb: 成交额不平衡度 = (@buy_amt - @sell_amt) / (@buy_amt + @sell_amt)，范围[-1,1]，正值表示买方占优
+- @cnt_imb: 交易笔数不平衡度 = (@buy_cnt - @sell_cnt) / (@buy_cnt + @sell_cnt)
 
-**Output format:** Return ONLY the formula string with @ prefix for all fields."""
+### 统计指标
+- @ret_oc: 期间收益率 = @close/@open - 1
+- @ret_rv: 已实现波动率 = sqrt(sum(ret²))
+- @pv_corr: 价格与成交量相关系数
+- @p_acorr: 价格与时间序列相关系数（正相关=上涨趋势）
 
-REFINEMENT_INSTRUCTIONS = """Task: Improve the given alpha formula along the specified evaluation dimension.
+### 分桶字段（按成交额分位数分桶）
+分桶边界：(0,0.30,0.90,0.99,1)，标签： small, mid, large, huge
 
-**Improvement strategies by dimension:**
+每个桶都有以下字段（以huge为例）：
+- @huge_cnt: 该桶交易笔数
+- @huge_vol: 该桶成交量
+- @huge_amt: 该桶成交额
+- @huge_buy_cnt: 该桶主动买入笔数
+- @huge_sell_cnt: 该桶主动卖出笔数
+- @huge_buy_amt: 该桶主动买入成交额
+- @huge_sell_amt: 该桶主动卖出成交额
 
-- **ic** (Information Coefficient): Increase predictive power
-  * Use momentum signals: @price_ret_30, @price_mom_60, ts_ret(@close, 10)
-  * Add order flow: @amt_imb_30, @huge_amt_imb_10, imbalance(@buy_amt, @sell_amt)
-  * Combine timeframes: ts_mean(@close, 5) / ts_mean(@close, 30) - 1
-  * Use price position: @vwap_pos_30, @highlow_60
-  * Add large order signals: @huge_amt_rt_10, @large_cnt_rt_30
+### 预计算衍生字段（推荐使用）
+#### 价格动量系列
+- @price_ret_5/10/30/60/120: ts_ret(@close, window)，过去N期价格收益率
+- @price_mom_5/10/30/60/120: @close/ts_mean(@close, window) - 1，相对均值动量
+- @vwap_pos_5/10/30/60: @close/ts_mean(@vwap, window) - 1，相对VWAP位置
 
-- **icir** (IC Information Ratio): Improve stability
-  * Use zscore normalization: ts_zscore(@amt_imb, 30)
-  * Add smoothing: ts_mean(@huge_amt_imb_5, 10)
-  * Use EMA instead of mean: ts_ema(@close, 20)
-  * Combine multiple stable signals: (@amt_imb_30 + @cnt_imb_30) / 2
-  * Use longer windows: 30-120 periods
+#### 价格位置系列
+- @maxp_30: @close/ts_max(@high, 30)，当前价格占历史最高价比例
+- @minp_30: ts_min(@low, 30)/@close，历史最低价占当前价格比例
+- @highlow_30: (@close-ts_min(@low,30))/(ts_max(@high,30)-ts_min(@low,30))-0.5，在区间中的位置
 
-- **long_short_mean** (Long-Short Return): Enhance separability
-  * Amplify signals: sign(@amt_imb_30) * log1p(abs(@huge_amt_rt_10))
-  * Use non-linear transforms: relu(@price_mom_30), symlog1p(@amt_imb_60)
-  * Combine price and volume: @price_ret_30 * sign(@amt_imb_30)
-  * Use imbalance signals: @huge_amt_imb_30, @large_cnt_imb
-  * Filter by conditions: if(@huge_amt_rt_10 > ts_mean(@huge_amt_rt_10, 30), @amt_imb, 0)
+#### 订单流系列
+- @amt_imb_5/10/30/60: imbalance(ts_sum(@buy_amt,w), ts_sum(@sell_amt,w))，累积订单流
+- @cnt_imb_5/10/30/60: 累积笔数不平衡
+- @huge_amt_imb_5/10/30/60: 大单累积买卖不平衡
+- @huge_amt_rt_5/10/30: ts_sum(@huge_amt,w)/ts_sum(@amount,w)，大单占比
 
-- **diversity** (Orthogonality): Reduce correlation
-  * Use different data sources: @ret_rv, @pv_corr, @p_acorr
-  * Add size bucket features: @large_cnt_rt_30, @huge_amt_rt_10
-  * Use correlation operators: ts_corr(@close, @volume, 20)
-  * Combine uncorrelated signals: @amt_imb_30 - ts_corr(@close, @amt_imb, 30)
-  * Use different timeframes: mix 5, 30, 120 windows
+#### 波动率系列
+- @ret_rv_5/10/30/60: ts_mean(@ret_rv, window)，平均已实现波动率
+- @vol_mean: @volume/@count，平均每笔成交量
+- @vol_cv: 成交量变异系数
 
-**Crypto-specific insights:**
-- Large orders (@huge_amt, @large_cnt) often predict short-term moves
-- Order flow imbalance (@amt_imb, @cnt_imb) is highly predictive
-- VWAP deviation (@vwap_pos_*) captures institutional activity
-- Combine price momentum with order flow for best results
-- Use 5-30 min windows for high-frequency, 60-120 for trends
+## 核心算子说明（带计算公式）
 
-**Rules:**
-1. ALWAYS use @ prefix for field names
-2. Avoid forbidden sub-expressions (provided in context)
-3. Keep formula depth ≤ 5 nested levels
-4. Use reasonable window sizes: 5-120 periods
-5. Ensure numerical stability (avoid division by zero)
-6. Return ONLY the new formula, no explanation
+### 时序统计算子（ts_前缀）
+- ts_mean(x, window): 滑动窗口均值 = sum(x[t-window+1:t+1]) / window
+- ts_std(x, window): 滑动窗口标准差 = sqrt(var(x))
+- ts_sum(x, window): 滑动窗口总和
+- ts_min(x, window): 滑动窗口最小值（包含当前值）
+- ts_max(x, window): 滑动窗口最大值（包含当前值）
+- ts_ema(x, window): 指数移动平均，alpha=2/(window+1)
 
-**Example transformations:**
-- Simple → Complex: @close → ts_zscore(ts_diff(@close, 1), 20)
-- Add order flow: @close → @price_ret_30 * sign(@amt_imb_30)
-- Multi-timeframe: ts_mean(@amt_imb, 5) → ts_mean(@amt_imb, 5) / ts_mean(@amt_imb, 30) - 1
-- Large orders: @amt_imb → imbalance(@huge_amt_imb_10, @amt_imb_30)
-- Conditional: @price_mom_30 → if(@huge_amt_rt_10 > 0.1, @price_mom_30, 0)
+### 时序变换算子
+- ts_delay(x, d): 延迟d期，返回x[t-d]
+- ts_diff(x, d): 差分 = x[t] - x[t-d]
+- ts_ret(x, d): 收益率 = x[t]/x[t-d] - 1
+- ts_mom(x, window): 动量 = x / ts_mean(x, window)
+- ts_zscore(x, window): Z-score标准化 = (x - ts_mean(x,w)) / ts_std(x,w)
+- ts_rank(x, window): 百分位排名 = rank(x) / window，范围[0,1]
+- ts_demean(x, window): 去均值 = x - ts_mean(x, window)
+
+### 高阶统计算子
+- ts_skew(x, window): 偏度，衡量分布的偏斜程度
+- ts_kurt(x, window): 峰度，衡量分布的尖峭程度
+- ts_accelerate(x, window): 加速度 = x[t] - 2*x[t-w] + x[t-2w]，二阶差分
+- ts_rsi(x, window): 相对强弱 = ts_mean(relu(ts_ret(x,1)),w) / ts_mean(abs(ts_ret(x,1)),w)
+
+### 双变量算子
+- ts_corr(x, y, window): Pearson相关系数，范围[-1,1]
+- ts_cov(x, y, window): 协方差
+- ts_wmean(x, y, window): y加权的x均值 = sum(x*y) / sum(y)
+- ts_ols_beta(x, y, window): 线性回归斜率，y对x回归
+
+### 元素运算
+- 四则运算: +, -, *, /
+- 比较运算: > 和 < （返回1或0）
+- 条件运算: if(condition, x, y)，condition>0时返回x，否则返回y
+- 数学函数: abs(x), sign(x), minus(x)=-x, sqrt(x), power2(x)=x²
+- 变换函数: log1p(x)=log(1+x), expm1(x)=e^x-1, symlog1p(x)=sign(x)*log1p(abs(x))
+- 激活函数: relu(x)=max(0,x)
+
+### 二元函数
+- imbalance(x, y): (x-y)/(abs(x)+abs(y))，计算不平衡度，范围[-1,1]
+- add(x,y), subtract(x,y), multiply(x,y), divide(x,y): 等同于运算符但可用于函数式
+
+硬性约束:
+- 表达式括号一一匹配；参数个数正确
+- 窗口大小只能是: [5, 10, 20, 30, 60, 120]
+- 建议使用中缀表达式(+-*/)，结构清晰
+
+你需要调用 generate_factor 工具来生成因子，工具会自动进行回测评估。
 """
 
-SEED_GENERATION_PROMPT = """You are tasked with generating a novel alpha factor seed based on financial theory or mathematical intuition.
 
-**Task**: Generate ONE initial factor formula from scratch based on a specific financial theory or trading hypothesis.
+ROOT_GENERATION_PROMPT = """请根据你的经验、对市场的理解，以及已有的基础字段和算子，生成一个新的因子表达式。
 
-**Financial theories and intuitions to consider:**
+{context}
 
-1. **Momentum & Mean Reversion**
-   - Price momentum: assets with recent gains continue to rise
-   - Reversal: overbought/oversold conditions lead to reversals
-   - Example hypothesis: "Strong recent price momentum combined with increasing order flow predicts continuation"
+## 构建建议
 
-2. **Order Flow & Liquidity**
-   - Large orders (smart money) predict price direction
-   - Order imbalance signals supply/demand shifts
-   - Example hypothesis: "When large buy orders increase faster than average, price rises"
+请结合经典金融技术指标（如移动平均线、相对强弱指标RSI、布林带、MACD、KDJ等）与因子设计。例如，利用价格与其移动平均线的偏离、波动率极端状态、动量与反转信号等思想进行创新性组合。你也可以参考金融数学中的均值回归、动量效应、极端事件响应、协整理论、套利逻辑等原理，深入理解市场微观结构，挖掘因子背后的经济含义。
 
-3. **Volatility & Risk**
-   - High volatility periods precede trend changes
-   - Realized volatility vs expected volatility gaps
-   - Example hypothesis: "Decreasing volatility with accumulating volume signals breakout"
+你可以用如下思路启发自己的因子创新：
+- 技术指标融合：将经典指标（如RSI、Bollinger Bands）通过参数或数学关系与订单流、成交分布数据结合，强化交易信号。
+- 金融数学理论应用：考虑因子是否体现动量、反转、均值回复、波动聚集、流动性溢价等核心现象。
+- 极端状态利用：结合分位数、相关性、偏度/峰度等衡量，捕捉市场极端行为或情绪突变。
 
-4. **Market Microstructure**
-   - VWAP deviation captures institutional trading
-   - Tick-level imbalances predict short-term moves
-   - Example hypothesis: "Price trading above VWAP with positive order imbalance sustains"
+鼓励你用金融技术指标和现代金融数理分析的思想，对基础字段和算子进行创造性组合，形成有经济解释和实战价值的新因子。
 
-5. **Statistical Arbitrage**
-   - Correlation breakdowns create opportunities
-   - Mean reversion to statistical norms
-   - Example hypothesis: "Price deviation from moving average normalized by volatility predicts reversion"
 
-6. **Volume-Price Relationship**
-   - Price moves on high volume are more sustainable
-   - Volume precedes price (accumulation/distribution)
-   - Example hypothesis: "Price momentum amplified by volume imbalance is stronger"
+**构建原则**:
+1. **简洁有效**: 从简单开始，2-3层嵌套即可，表达式嵌套不超过3层。
+2. **逻辑清晰**: 每个算子都有明确的作用,逻辑清晰,容易理解，reason不要超过50字。
+3. **窗口选择**: 只能使用[5,10,20,30,60,120]
 
-7. **Multi-timeframe Analysis**
-   - Alignment across timeframes confirms trends
-   - Short-term vs long-term divergences signal reversals
-   - Example hypothesis: "Short-term momentum diverging from long-term trend predicts correction"
+**常用模式**（仅供参考，鼓励创新）:
+- 信号融合: `signal1 * signal2` 或 `ts_corr(x, y, window)`
+- 条件过滤: `if(condition, strong_signal, weak_signal)`
+- 相对变化: `signal / ts_mean(signal, window) - 1`
+- 多周期: `ts_mean(x, short) / ts_mean(x, long) - 1`
 
-**Requirements:**
-1. Base your formula on ONE specific financial theory or hypothesis
-2. Use appropriate operators and fields from the DSL
-3. Keep initial formulas relatively simple (2-3 nested operators)
-4. Ensure the formula is executable and syntactically correct
-5. Use @ prefix for all field names
+## 创新要求
 
-**Output format:**
-Return ONLY the formula string, no explanation or hypothesis statement.
+请基于上述框架，发挥你的创造力：
+1. **独特视角**: 提出自己对市场的理解和洞察
+2. **新颖组合**: 尝试还未充分探索的字段和算子组合
+3. **逻辑清晰**: 能够清楚解释因子的经济直觉
+4. **避免重复**: 尽量与已有因子思路不同，不要出现重复思路
 
-Example outputs (for reference, generate a NEW formula):
-- ts_zscore(@amt_imb_30, 60)
-- @price_ret_30 * sign(@huge_amt_imb_10)
-- ts_rank(ts_diff(@close, 5), 30) * ts_rank(@amt_imb, 30)
+请调用 generate_factor 工具来生成因子。
+"""
 
-Generate a novel seed formula:"""
 
-GEN_USER_TEMPLATE = """Current formula: {formula}
+OPTIMIZATION_PROMPT = """请对当前因子进行优化，目标是{optimization_goal}。
 
-Target dimension to improve: {dimension}
+当前迭代路径：
+{path_info}
 
-Forbidden sub-expressions (DO NOT use these):
-{forbidden}
+{context}
 
-Examples of effective formulas (few-shot):
-{few_shot}
+## 优化目标理解
 
-Generate an improved formula that enhances the target dimension while avoiding forbidden patterns.
-Return ONLY the formula string:"""
+### improve_return（提升年化收益AR）
+**目标**: 增强信号的预测能力，提高因子捕捉未来收益的准确性
+
+**核心思考方向**:
+1. **信号强度**: 如何让有效信号更突出，弱信号被抑制？
+2. **信息融合**: 能否引入新的维度（如价格、波动率、大单信息）增强预测？
+3. **时机把握**: 是否在特定市场状态（如趋势、波动）下信号更有效？
+4. **非线性关系**: 当前因子是否存在非线性特征可以挖掘？
+
+**可用技术工具**:
+- 非线性变换: symlog1p, power2, sqrt, log1p
+- 条件筛选: if(condition, strong_signal, weak_signal)
+- 信号融合: 乘法(×)、相关性(ts_corr)、回归(ts_ols_beta)
+- 大单追踪: @huge_amt_imb, @large_cnt_rt等
+- 时间加权: ts_ema（近期权重更高）
+
+**参考案例**（仅供启发，不要照搬）:
+- 案例A: 某订单流因子通过乘以价格动量，实现了资金流与价格趋势的共振
+- 案例B: 某价格因子通过if条件，只在大单活跃时响应，提高了信号质量
+- 案例C: 某因子通过symlog1p变换，更好地处理了极端值
+
+---
+
+### improve_stability（提升Sharpe稳定性）
+**目标**: 降低因子收益的波动性，提高风险调整后收益
+
+**核心思考方向**:
+1. **噪音过滤**: 如何去除短期随机波动，保留真实信号？
+2. **标准化**: 能否通过标准化减少极端值影响？
+3. **时间平滑**: 使用更长窗口或平滑算子是否有帮助？
+4. **信号集成**: 多个相似信号的平均是否更稳定？
+
+**可能有用的技术工具**:
+- 平滑算子: ts_mean, ts_ema, ts_sum
+- 窗口扩展: 从短窗口（5,10）扩展到长窗口（30,60,120）
+- 相对变化: 使用比值代替绝对值，如 x/ts_mean(x,w)
+- 多信号融合: (signal1 + signal2) / 2
+
+**参考案例**（仅供启发，不要照搬）:
+- 案例A: 某高波动因子通过ts_zscore标准化，显著提升了Sharpe
+- 案例B: 某噪音较大的因子通过ts_ema平滑，收益曲线更平稳
+- 案例C: 某因子将窗口从10扩展到60，虽然灵敏度下降但稳定性提升
+
+---
+
+## 优化思考框架
+
+**第1步: 分析当前因子**
+- 当前因子的核心逻辑是什么？
+- 使用了哪些字段和算子？
+- 可能的问题或改进空间在哪里？
+
+**第2步: 确定优化方向**
+- 如果目标是improve_return: 考虑如何增强信号、融合更多信息、把握时机
+- 如果目标是improve_stability: 考虑如何平滑、标准化、去极值
+
+**第3步: 设计优化方案**
+- 选择合适的技术手段
+- 保持因子核心逻辑不变
+- 避免过度复杂（嵌套不超过4层）
+
+**第4步: 生成新因子**
+- 用清晰的表达式实现优化思路
+- 提供充分的逻辑说明
+
+## 重要提示
+
+1. **发挥创造性**: 不要局限于上述案例，根据当前因子特点设计独特的优化方案
+2. **保持核心逻辑**: 优化是改进而非重构，应保留原因子的核心思想
+3. **渐进式改进**: 每次只优化一个方面，不要试图一次解决所有问题
+4. **窗口限制**: 只能使用[5,10,20,30,60,120]作为窗口参数
+
+请深入思考当前因子的特点和优化目标，设计一个创新的优化方案。
+
+请调用 generate_factor 工具来生成优化后的因子。
+"""
+
+
+def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
+    """Build context string from existing quality trees and failed root attempts."""
+    if not trees and not failed_roots:
+        return ""
+
+    context_lines = []
+
+    # Add quality trees section
+    if trees:
+        context_lines.append("\n已探索的优质因子思路（请避免与这些因子相关性太大）：\n")
+
+        for tree in trees:
+            best_node = tree.best_ar_node
+            if best_node:
+                path = best_node.get_path_from_root()
+                context_lines.append(
+                    f"\n树{tree.tree_id}的最优路径（AR={tree.best_ar:.4f}）："
+                )
+                for i, node in enumerate(path):
+                    if i == 0:
+                        context_lines.append(f"  根: {node.expression}")
+                    else:
+                        context_lines.append(
+                            f"  -> [{node.optimization_direction}] {node.expression}"
+                        )
+                    context_lines.append(f"     逻辑: {node.reasoning}")
+                    context_lines.append(
+                        f"     指标: Sharpe={node.sharpe:.4f}, AR={node.ar:.4f}"
+                    )
+
+    # Add failed roots section
+    if failed_roots:
+        context_lines.append(
+            "\n\n已尝试但不满足条件的因子（|Sharpe|<1.5），请避免在这些思路上继续探索：\n"
+        )
+        for i, root in enumerate(failed_roots[-10:], 1):  # Only show last 10
+            context_lines.append(
+                f"{i}. {root['expression']} "
+                f"(Sharpe={root['sharpe']:.4f}, AR={root['ar']:.4f})"
+            )
+
+    return "\n".join(context_lines)
