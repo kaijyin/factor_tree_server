@@ -1,16 +1,14 @@
 """Main entry point for Simple LLM Alpha Mining."""
 
-import argparse
 import logging
 import sys
-from pathlib import Path
-from datetime import datetime
-
-from .optimizer import SimpleFactorOptimizer
-
 import os
 
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Add project root to path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from llm_alpha_mining.optimizer import SimpleFactorOptimizer
+
 import config
 
 

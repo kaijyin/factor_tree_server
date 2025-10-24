@@ -1,27 +1,48 @@
 """Prompt templates for LLM factor generation."""
 
-# Tool definition for factor generation
-FACTOR_GENERATION_TOOL = {
-    "type": "function",
-    "function": {
-        "name": "generate_factor",
-        "description": "生成一个量化因子表达式及其逻辑说明",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "expression": {
-                    "type": "string",
-                    "description": "因子表达式，必须符合DSL语法规范。",
+from .settings import settings
+
+
+def get_factor_generation_tool():
+    """Get factor generation tool definition with configurable number of candidates."""
+    num = settings.num_candidates_per_generation
+    return {
+        "type": "function",
+        "function": {
+            "name": "generate_factors",
+            "description": f"生成{num}个量化因子表达式及其逻辑说明，系统会自动评估并选择最优因子",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "factors": {
+                        "type": "array",
+                        "description": f"{num}个不同的因子表达式及其逻辑说明",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "expression": {
+                                    "type": "string",
+                                    "description": "因子表达式，必须符合DSL语法规范。",
+                                },
+                                "reasoning": {
+                                    "type": "string",
+                                    "description": "因子背后的逻辑说明，解释为什么这个因子可能有效。",
+                                },
+                            },
+                            "required": ["expression", "reasoning"],
+                        },
+                        "minItems": num,
+                        "maxItems": num,
+                    },
                 },
-                "reasoning": {
-                    "type": "string",
-                    "description": "因子背后的逻辑说明，解释为什么这个因子可能有效。",
-                },
+                "required": ["factors"],
             },
-            "required": ["expression", "reasoning"],
         },
-    },
-}
+    }
+
+
+# Backward compatibility - default tool with 3 candidates
+FACTOR_GENERATION_TOOL = get_factor_generation_tool()
 
 SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研究数据字段文档、算子文档，生成高质量因子表达式。
 
@@ -101,8 +122,6 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 
 #### 波动率系列
 - @ret_rv_5/10/30/60: ts_mean(@ret_rv, window)，平均已实现波动率
-- @vol_mean: @volume/@count，平均每笔成交量
-- @vol_cv: 成交量变异系数
 
 ## 核心算子说明（带计算公式）
 
@@ -152,7 +171,11 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 - 窗口大小只能是: [5, 10, 20, 30, 60, 120]
 - 建议使用中缀表达式(+-*/)，结构清晰
 
-你需要调用 generate_factor 工具来生成因子，工具会自动进行回测评估。
+你需要调用 generate_factors 工具来生成多个不同思路的因子，系统会自动评估这些因子并选择最优的一个。
+请确保每个因子：
+1. 有不同的核心思路和逻辑
+2. 使用不同的字段组合或算子
+3. 都符合语法规范和窗口限制
 """
 
 
@@ -191,7 +214,7 @@ ROOT_GENERATION_PROMPT = """请根据你的经验、对市场的理解，以及�
 3. **逻辑清晰**: 能够清楚解释因子的经济直觉
 4. **避免重复**: 尽量与已有因子思路不同，不要出现重复思路
 
-请调用 generate_factor 工具来生成因子。
+请调用 generate_factors 工具来生成多个不同思路的因子（系统会自动评估并选择最优的）。
 """
 
 
@@ -278,7 +301,7 @@ OPTIMIZATION_PROMPT = """请对当前因子进行优化，目标是{optimization
 
 请深入思考当前因子的特点和优化目标，设计一个创新的优化方案。
 
-请调用 generate_factor 工具来生成优化后的因子。
+请调用 generate_factors 工具来生成多个不同思路的优化因子（系统会自动评估并选择最优的）。
 """
 
 

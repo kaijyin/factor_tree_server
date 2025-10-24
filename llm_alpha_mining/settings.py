@@ -13,13 +13,25 @@ class Settings:
     )
     openai_model: str = os.environ.get("OPENAI_MODEL", "deepseek-reasoner")
 
+    # LLM generation parameters
+    llm_temperature: float = float(
+        os.environ.get("LLM_TEMPERATURE", "1.0")
+    )  # Temperature for LLM generation (0.0-2.0), higher = more creative
+
     # Factor quality thresholds
-    min_sharpe_threshold: float = (
-        1.5  # Minimum |sharpe| for a factor to be considered quality
-    )
+    min_sharpe_threshold: float = float(
+        os.environ.get("MIN_SHARPE_THRESHOLD", "1.5")
+    )  # Minimum |sharpe| for a factor to be considered quality
+
+    # Factor generation settings
+    num_candidates_per_generation: int = int(
+        os.environ.get("NUM_CANDIDATES_PER_GENERATION", "3")
+    )  # Number of candidate factors to generate per LLM call
 
     # Tree exploration settings
-    max_tree_depth: int = 10  # Maximum depth to explore in the tree
+    max_tree_depth: int = int(
+        os.environ.get("MAX_TREE_DEPTH", "10")
+    )  # Maximum depth to explore in the tree
 
     # Output directory
     output_dir: str = "output/simple_llm_alpha_mining"

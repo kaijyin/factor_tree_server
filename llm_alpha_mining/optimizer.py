@@ -16,7 +16,7 @@ from .prompts import (
     ROOT_GENERATION_PROMPT,
     OPTIMIZATION_PROMPT,
     build_context_from_trees,
-    FACTOR_GENERATION_TOOL,
+    get_factor_generation_tool,
 )
 
 logger = logging.getLogger(__name__)
@@ -55,45 +55,69 @@ class SimpleFactorOptimizer:
         self.next_tree_id += 1
         return tree_id
 
-    def _call_llm_tool(self, system: str, user: str) -> Optional[Dict]:
+    def _call_llm_tool(self, system: str, user: str) -> Optional[List[Dict]]:
         """
-        Call LLM with tool to generate factor.
+        Call LLM with tool to generate multiple candidate factors.
 
         Returns:
-            Dict with 'expression' and 'reasoning' keys, or None if failed
+            List of dicts with 'expression' and 'reasoning' keys, or None if failed
         """
         try:
+            expected_num = settings.num_candidates_per_generation
+
             # Call LLM with tool
             tool_call = self.llm_client.chat_with_tools(
                 system=system,
                 user=user,
-                tools=[FACTOR_GENERATION_TOOL],
+                tools=[get_factor_generation_tool()],
                 tool_choice="required",
             )
 
             # Check tool name
-            if tool_call["name"] != "generate_factor":
+            if tool_call["name"] != "generate_factors":
                 logger.error(f"Unexpected tool name: {tool_call['name']}")
                 return None
 
             # Extract arguments
             args = tool_call["arguments"]
-            expression = args.get("expression", "").strip()
-            reasoning = args.get("reasoning", "").strip()
+            factors = args.get("factors", [])
 
-            if not expression or not reasoning:
-                logger.error(f"Missing expression or reasoning in tool call")
+            if not factors:
+                logger.error("No factors returned from LLM")
                 return None
 
-            return {"expression": expression, "reasoning": reasoning}
+            if len(factors) != expected_num:
+                logger.warning(
+                    f"Expected {expected_num} factors, got {len(factors)}. "
+                    f"Will use all valid factors."
+                )
+
+            # Validate each factor
+            result = []
+            for i, factor in enumerate(factors):
+                expression = factor.get("expression", "").strip()
+                reasoning = factor.get("reasoning", "").strip()
+
+                if not expression or not reasoning:
+                    logger.error(f"Missing expression or reasoning in factor {i+1}")
+                    continue
+
+                result.append({"expression": expression, "reasoning": reasoning})
+
+            if len(result) == 0:
+                logger.error("No valid factors in tool call")
+                return None
+
+            return result
 
         except Exception as e:
             logger.error(f"Failed to call LLM tool: {e}")
             return None
 
     def generate_root_factor(self) -> Optional[TreeNode]:
-        """Generate a root factor using LLM."""
-        logger.info("Generating root factor...")
+        """Generate a root factor using LLM - generates multiple candidates and picks best by |sharpe|."""
+        num_candidates = settings.num_candidates_per_generation
+        logger.info(f"Generating root factor (with {num_candidates} candidates)...")
 
         context = build_context_from_trees(self.trees, self.failed_roots)
         logger.info(f"Context: {context}")
@@ -101,52 +125,97 @@ class SimpleFactorOptimizer:
         user_prompt = ROOT_GENERATION_PROMPT.format(context=context)
 
         try:
-            parsed = self._call_llm_tool(SYSTEM_PROMPT, user_prompt)
+            # Get candidate factors from LLM
+            factors = self._call_llm_tool(SYSTEM_PROMPT, user_prompt)
 
-            if parsed is None:
-                logger.error("Failed to get factor from LLM")
+            if factors is None or len(factors) == 0:
+                logger.error("Failed to get factors from LLM")
                 return None
-
-            expression = parsed["expression"]
-            reasoning = parsed["reasoning"]
 
             tree_id = self.next_tree_id
-            reason = f"SimpleLLM-T{tree_id}-Root: {reasoning}"
-            result = self.mcp_client.evaluate_factor(expression, reason)
+            num_candidates = len(factors)
+            logger.info(f"Evaluating {num_candidates} candidate root factors...")
 
-            if "error" in result:
-                logger.error(f"Root factor evaluation failed: {result['error']}")
+            # Evaluate all candidates
+            candidates = []
+            for i, factor in enumerate(factors):
+                expression = factor["expression"]
+                reasoning = factor["reasoning"]
+
+                logger.info(f"  Candidate {i+1}: {expression[:80]}...")
+
+                reason = f"SimpleLLM-T{tree_id}-Root-C{i+1}: {reasoning}"
+                result = self.mcp_client.evaluate_factor(expression, reason)
+
+                if "error" in result:
+                    logger.error(f"  -> Evaluation failed: {result['error']}")
+                    continue
+
+                sharpe = result.get("sharpe_ratio", 0.0)
+                ar = result.get("annual_return", 0.0)
+
+                logger.info(f"  -> Sharpe: {sharpe:.4f}, AR: {ar:.4f}")
+
+                # Try taking minus if sharpe is negative but strong
+                if sharpe < 0 and abs(sharpe) > settings.min_sharpe_threshold:
+                    logger.info(f"  -> Trying minus (sharpe={sharpe:.4f})")
+                    new_expression = f"minus({expression})"
+                    new_reasoning = reasoning + " [取负]"
+
+                    reason_minus = (
+                        f"SimpleLLM-T{tree_id}-Root-C{i+1}[Minus]: {new_reasoning}"
+                    )
+                    result_minus = self.mcp_client.evaluate_factor(
+                        new_expression, reason_minus
+                    )
+
+                    if "error" not in result_minus:
+                        sharpe_minus = result_minus.get("sharpe_ratio", 0.0)
+                        ar_minus = result_minus.get("annual_return", 0.0)
+                        logger.info(
+                            f"  -> After minus: Sharpe: {sharpe_minus:.4f}, AR: {ar_minus:.4f}"
+                        )
+
+                        # Use the better version (by absolute sharpe)
+                        if abs(sharpe_minus) > abs(sharpe):
+                            expression = new_expression
+                            reasoning = new_reasoning
+                            result = result_minus
+                            sharpe = sharpe_minus
+                            ar = ar_minus
+
+                candidates.append(
+                    {
+                        "expression": expression,
+                        "reasoning": reasoning,
+                        "result": result,
+                        "sharpe": sharpe,
+                        "ar": ar,
+                    }
+                )
+
+            if len(candidates) == 0:
+                logger.error("No valid candidate factors")
                 return None
 
-            sharpe = result.get("sharpe_ratio", 0.0)
-            ar = result.get("annual_return", 0.0)
-
-            if sharpe < 0 and abs(sharpe) > settings.min_sharpe_threshold:
-                logger.info(f"Sharpe is negative ({sharpe:.4f}), taking minus")
-                new_expression = f"minus({expression})"
-                reasoning += " [取负]"
-
-                reason = f"SimpleLLM-T{tree_id}-Root[Minus]: {reasoning}"
-                result = self.mcp_client.evaluate_factor(new_expression, reason)
-                if "error" not in result:
-                    expression = new_expression
-                    sharpe = result.get("sharpe_ratio", 0.0)
-                    ar = result.get("annual_return", 0.0)
+            # Select best candidate by absolute sharpe
+            best = max(candidates, key=lambda c: abs(c["sharpe"]))
+            logger.info(f"Selected best candidate by |sharpe|: {best['sharpe']:.4f}")
 
             root = TreeNode(
                 node_id=self._get_next_node_id(),
                 depth=0,
-                expression=expression,
-                reasoning=reasoning,
+                expression=best["expression"],
+                reasoning=best["reasoning"],
                 optimization_direction="root",
-                backtest_result=result,
-                sharpe=sharpe,
-                ar=ar,
-                is_quality=is_quality_factor(sharpe),
+                backtest_result=best["result"],
+                sharpe=best["sharpe"],
+                ar=best["ar"],
+                is_quality=is_quality_factor(best["sharpe"]),
             )
 
             logger.info(
-                f"Root node created - Sharpe: {sharpe:.4f}, AR: {ar:.4f}, "
+                f"Root node created - Sharpe: {root.sharpe:.4f}, AR: {root.ar:.4f}, "
                 f"Quality: {root.is_quality}"
             )
 
@@ -160,15 +229,21 @@ class SimpleFactorOptimizer:
         self, parent: TreeNode, optimization_direction: str
     ) -> Optional[TreeNode]:
         """
-        Optimize a factor in a specific direction.
+        Optimize a factor in a specific direction - generates multiple candidates and picks best.
+
+        Selection strategy:
+        - If parent is root (depth=0): pick by max sharpe (not abs)
+        - If improve_return: pick by max AR
+        - If improve_stability: pick by max sharpe (not abs)
 
         Args:
             parent: Parent node to optimize from
             optimization_direction: "improve_return" or "improve_stability"
         """
+        num_candidates = settings.num_candidates_per_generation
         logger.info(
-            f"Optimizing from node {parent.node_id} "
-            f"(direction: {optimization_direction})"
+            f"Optimizing from node {parent.node_id} (depth={parent.depth}) "
+            f"(direction: {optimization_direction}, {num_candidates} candidates)"
         )
 
         # Build context from existing trees and failed roots
@@ -191,67 +266,120 @@ class SimpleFactorOptimizer:
         )
 
         try:
-            # Call LLM with tool to generate optimized factor
-            parsed = self._call_llm_tool(SYSTEM_PROMPT, user_prompt)
+            # Call LLM with tool to generate optimized factors
+            factors = self._call_llm_tool(SYSTEM_PROMPT, user_prompt)
 
-            if parsed is None:
-                logger.error("Failed to get optimized factor from LLM")
+            if factors is None or len(factors) == 0:
+                logger.error("Failed to get optimized factors from LLM")
                 return None
 
-            expression = parsed["expression"]
-            reasoning = parsed["reasoning"]
-
-            logger.info(f"Generated optimized expression: {expression}")
-            # logger.info(f"Reasoning: {reasoning}")
-
-            # Evaluate the factor using MCP client
             # Build reason with tree structure info
             path = parent.get_path_from_root()
             tree_id = path[0].node_id  # Root node ID as tree identifier
             depth = parent.depth + 1
             opt_short = "AR" if optimization_direction == "improve_return" else "Sharpe"
-            reason = f"SimpleLLM-T{tree_id}-D{depth}-{opt_short}: {reasoning}"
-            result = self.mcp_client.evaluate_factor(expression, reason)
 
-            if "error" in result:
-                logger.error(f"Optimized factor evaluation failed: {result['error']}")
+            num_candidates = len(factors)
+            logger.info(f"Evaluating {num_candidates} candidate optimized factors...")
+
+            # Evaluate all candidates
+            candidates = []
+            for i, factor in enumerate(factors):
+                expression = factor["expression"]
+                reasoning = factor["reasoning"]
+
+                logger.info(f"  Candidate {i+1}: {expression[:80]}...")
+
+                reason = (
+                    f"SimpleLLM-T{tree_id}-D{depth}-{opt_short}-C{i+1}: {reasoning}"
+                )
+                result = self.mcp_client.evaluate_factor(expression, reason)
+
+                if "error" in result:
+                    logger.error(f"  -> Evaluation failed: {result['error']}")
+                    continue
+
+                sharpe = result.get("sharpe_ratio", 0.0)
+                ar = result.get("annual_return", 0.0)
+
+                logger.info(f"  -> Sharpe: {sharpe:.4f}, AR: {ar:.4f}")
+
+                # Try taking minus if sharpe is negative but strong
+                if sharpe < 0 and abs(sharpe) > settings.min_sharpe_threshold:
+                    logger.info(f"  -> Trying minus (sharpe={sharpe:.4f})")
+                    new_expression = f"minus({expression})"
+                    new_reasoning = reasoning + " [取负]"
+
+                    reason_minus = f"SimpleLLM-T{tree_id}-D{depth}-{opt_short}-C{i+1}[Minus]: {new_reasoning}"
+                    result_minus = self.mcp_client.evaluate_factor(
+                        new_expression, reason_minus
+                    )
+
+                    if "error" not in result_minus:
+                        sharpe_minus = result_minus.get("sharpe_ratio", 0.0)
+                        ar_minus = result_minus.get("annual_return", 0.0)
+                        logger.info(
+                            f"  -> After minus: Sharpe: {sharpe_minus:.4f}, AR: {ar_minus:.4f}"
+                        )
+
+                        # Use the better version (by absolute sharpe)
+                        if abs(sharpe_minus) > abs(sharpe):
+                            expression = new_expression
+                            reasoning = new_reasoning
+                            result = result_minus
+                            sharpe = sharpe_minus
+                            ar = ar_minus
+
+                candidates.append(
+                    {
+                        "expression": expression,
+                        "reasoning": reasoning,
+                        "result": result,
+                        "sharpe": sharpe,
+                        "ar": ar,
+                    }
+                )
+
+            if len(candidates) == 0:
+                logger.error("No valid candidate factors")
                 return None
 
-            # Check if sharpe is negative but |sharpe| > 1.5
-            sharpe = result.get("sharpe_ratio", 0.0)
-            ar = result.get("annual_return", 0.0)
-
-            if sharpe < 0 and abs(sharpe) > settings.min_sharpe_threshold:
-                logger.info(f"Sharpe is negative ({sharpe:.4f}), taking minus")
-                new_expression = f"minus({expression})"
-                reasoning += " [取负]"
-
-                # Re-evaluate
-                reason = (
-                    f"SimpleLLM-T{tree_id}-D{depth}-{opt_short}[Minus]: {reasoning}"
+            # Select best candidate based on strategy
+            if parent.depth == 0:
+                # Parent is root: select by max sharpe (not abs)
+                best = max(candidates, key=lambda c: c["sharpe"])
+                logger.info(
+                    f"Selected best candidate (parent is root) by sharpe: {best['sharpe']:.4f}"
                 )
-                result = self.mcp_client.evaluate_factor(new_expression, reason)
-                if "error" not in result:
-                    expression = new_expression
-                    sharpe = result.get("sharpe_ratio", 0.0)
-                    ar = result.get("annual_return", 0.0)
+            elif optimization_direction == "improve_return":
+                # Leaf node optimizing return: select by max AR
+                best = max(candidates, key=lambda c: c["ar"])
+                logger.info(
+                    f"Selected best candidate (improve_return) by AR: {best['ar']:.4f}"
+                )
+            else:  # improve_stability
+                # Leaf node optimizing stability: select by max sharpe (not abs)
+                best = max(candidates, key=lambda c: c["sharpe"])
+                logger.info(
+                    f"Selected best candidate (improve_stability) by sharpe: {best['sharpe']:.4f}"
+                )
 
             # Create child node
             child = TreeNode(
                 node_id=self._get_next_node_id(),
                 depth=parent.depth + 1,
-                expression=expression,
-                reasoning=reasoning,
+                expression=best["expression"],
+                reasoning=best["reasoning"],
                 optimization_direction=optimization_direction,
-                backtest_result=result,
-                sharpe=sharpe,
-                ar=ar,
+                backtest_result=best["result"],
+                sharpe=best["sharpe"],
+                ar=best["ar"],
                 parent=parent,
-                is_quality=is_quality_factor(sharpe),
+                is_quality=is_quality_factor(best["sharpe"]),
             )
 
             logger.info(
-                f"Child node created - Sharpe: {sharpe:.4f}, AR: {ar:.4f}, "
+                f"Child node created - Sharpe: {child.sharpe:.4f}, AR: {child.ar:.4f}, "
                 f"Quality: {child.is_quality}"
             )
 

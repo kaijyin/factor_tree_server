@@ -19,11 +19,15 @@ class LLMClient:
         api_key: Optional[str] = None,
         model: Optional[str] = None,
         timeout: float = 60.0,
+        temperature: Optional[float] = None,
     ) -> None:
         self.base_url = (base_url or settings.openai_base_url).rstrip("/")
         self.api_key = api_key or settings.openai_api_key
         self.model = model or settings.openai_model
         self.timeout = timeout
+        self.temperature = (
+            temperature if temperature is not None else settings.llm_temperature
+        )
         self._headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -38,7 +42,7 @@ class LLMClient:
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
-            "temperature": 1.0,
+            "temperature": self.temperature,
         }
 
         logger.info(f"Sending request to LLM model: {self.model}")
@@ -86,7 +90,7 @@ class LLMClient:
             ],
             "tools": tools,
             "tool_choice": tool_choice,
-            "temperature": 1.0,
+            "temperature": self.temperature,
         }
 
         logger.info(
