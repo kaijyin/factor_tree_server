@@ -1,8 +1,13 @@
 """Main entry point for Simple LLM Alpha Mining."""
 
+import os
+
+# Suppress NumExpr logs before importing any libraries that use it
+os.environ["NUMEXPR_MAX_THREADS"] = "8"
+os.environ["NUMEXPR_NUM_THREADS"] = "8"
+
 import logging
 import sys
-import os
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
