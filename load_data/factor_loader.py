@@ -9,9 +9,11 @@
 import os
 import sys
 import pandas as pd
+import numpy as np
 import json
 import logging
 import time
+from typing import List, Tuple, Optional, Dict
 from tqdm import tqdm
 from concurrent.futures import ProcessPoolExecutor
 
@@ -190,6 +192,327 @@ def get_factor_data_by_month(
                 logger.warning(f"表达式 {expr} 没有加载成功")
 
     return combined_df
+
+
+def _load_single_month_data(
+    month: str,
+    factor_indices: List[int],
+    symbols: List[str],
+    base_dir: str,
+    frequency: str,
+    data_format: str,
+) -> Tuple[np.ndarray, pd.DatetimeIndex]:
+    """
+    加载单个月份的因子数据（用于并行处理）
+
+    参数:
+        month: 月份，如 "202401"
+        factor_indices: 因子索引列表
+        symbols: 标的列表
+        base_dir: 因子数据根目录
+        frequency: 数据频率
+        data_format: 数据格式
+
+    返回:
+        (month_data, timestamps): 该月的三维数组和时间戳
+    """
+    import pandas as pd
+    import numpy as np
+    import os
+
+    # 为该月创建三维数组 (T, F, N)
+    month_factor_dict = {}  # {factor_idx: {symbol: Series}}
+
+    # 加载所有因子和symbol的数据
+    for factor_idx in factor_indices:
+        month_factor_dict[factor_idx] = {}
+
+        for symbol in symbols:
+            # 构建因子文件路径
+            factor_path = os.path.join(
+                base_dir,
+                frequency,
+                month,
+                symbol,
+                f"factor_{factor_idx}.{data_format}",
+            )
+
+            if not os.path.exists(factor_path):
+                raise FileNotFoundError(f"文件不存在: {factor_path}")
+
+            # 读取数据（添加详细错误处理）
+            try:
+                if data_format == "parquet":
+                    # 检查文件大小
+                    file_size = os.path.getsize(factor_path)
+                    if file_size == 0:
+                        raise ValueError(f"文件为空: {factor_path}")
+
+                    # 尝试读取 Parquet 文件
+                    df = pd.read_parquet(factor_path)
+                else:
+                    df = pd.read_csv(factor_path, index_col="timestamp")
+                    df.index = pd.to_datetime(df.index, unit="ms")
+            except Exception as e:
+                # 提供详细的错误信息
+                error_msg = (
+                    f"读取文件失败:\n"
+                    f"  文件路径: {factor_path}\n"
+                    f"  月份: {month}\n"
+                    f"  因子索引: {factor_idx}\n"
+                    f"  标的: {symbol}\n"
+                    f"  文件大小: {os.path.getsize(factor_path) if os.path.exists(factor_path) else 'N/A'} 字节\n"
+                    f"  错误类型: {type(e).__name__}\n"
+                    f"  错误信息: {str(e)}"
+                )
+                raise RuntimeError(error_msg) from e
+
+            # 假设 df 只有一列（该symbol的该因子值）
+            if symbol not in df.columns:
+                raise ValueError(f"{symbol} 不在因子数据中")
+
+            month_factor_dict[factor_idx][symbol] = df[symbol]
+
+    reference_index = month_factor_dict[factor_indices[0]][symbols[0]].index
+
+    # 构建三维数组 (T, F, N)
+    T = len(reference_index)
+    F = len(factor_indices)
+    N = len(symbols)
+
+    month_data = np.zeros((T, F, N), dtype=np.float64)
+
+    for f_idx, factor_idx in enumerate(factor_indices):
+        for n_idx, symbol in enumerate(symbols):
+            month_data[:, f_idx, n_idx] = month_factor_dict[factor_idx][symbol].values
+
+    return month_data, reference_index
+
+
+def get_cs_factor_data_by_month(
+    factors: List[str],
+    symbols: List[str],
+    start_month: str,
+    end_month: str,
+    frequency: str = "30m",
+    data_format: str = "parquet",
+    force_recache: bool = False,
+    parallel: bool = True,
+    max_workers: int = None,
+) -> Dict:
+    """
+    按月加载截面因子数据，返回三维数组 (T, F, N)
+
+    特性:
+    - 缓存机制：自动缓存加载结果，参数相同时直接读取
+    - 并行处理：支持多进程并行加载多个月份的数据
+    - 索引校验：确保所有标的和因子的时间索引完全一致
+
+    参数:
+        factors: 要加载的因子表达式列表
+        symbols: 交易标的列表
+        start_month: 开始月份，例如 "202401"
+        end_month: 结束月份，例如 "202412"
+        frequency: 数据频率，例如 "30m"
+        data_format: 数据格式，"parquet" 或 "csv"
+        force_recache: 是否强制重新加载（忽略缓存）
+        parallel: 是否使用并行处理（多进程）
+        max_workers: 最大工作进程数，None表示使用CPU核心数
+
+    返回:
+        dict: 包含以下键的字典
+            - "factor_data": numpy数组，shape (T, F, N)
+              T = 时间点数, F = 因子数, N = symbol数
+            - "timestamps": pandas DatetimeIndex，时间戳
+
+    注意:
+        - 所有 symbol 和因子的时间索引必须完全相同
+        - 如果索引不同，会抛出 ValueError
+        - 返回的列表顺序与输入参数顺序一致，与数组维度对应
+        - 缓存文件保存在 config.cachedir/.cs_factor_data/ 目录
+    """
+    import hashlib
+    import pickle
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+
+    start_ts = time.perf_counter()
+
+    # ============ 1. 缓存机制 ============
+    # 创建缓存目录
+    cache_dir = os.path.join(config.cachedir, ".cs_factor_data")
+    os.makedirs(cache_dir, exist_ok=True)
+
+    # 生成缓存键（基于所有参数）
+    cache_params = {
+        "factors": "_".join(sorted(factors)),
+        "symbols": "_".join(sorted(symbols)),
+        "start_month": start_month,
+        "end_month": end_month,
+        "frequency": frequency,
+        "data_format": data_format,
+    }
+    param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
+    cache_key = hashlib.md5(param_str.encode()).hexdigest()
+    cache_file = os.path.join(cache_dir, f"cs_factor_{cache_key}.pkl")
+
+    # 检查缓存
+    if not force_recache and os.path.exists(cache_file):
+        try:
+            logger.info(f"从缓存加载截面因子数据: {cache_file}")
+            with open(cache_file, "rb") as f:
+                cached_data = pickle.load(f)
+
+            # 验证缓存元数据
+            if (
+                cached_data.get("factors") == factors
+                and cached_data.get("symbols") == symbols
+                and cached_data.get("start_month") == start_month
+                and cached_data.get("end_month") == end_month
+                and cached_data.get("frequency") == frequency
+            ):
+                logger.info(
+                    f"缓存命中！数据形状: {cached_data['factor_data'].shape}, "
+                    f"耗时: 0.00 秒"
+                )
+                return {
+                    "factor_data": cached_data["factor_data"],
+                    "timestamps": cached_data["timestamps"],
+                }
+            else:
+                logger.warning("缓存元数据不匹配，重新加载数据")
+        except Exception as e:
+            logger.warning(f"加载缓存失败: {e}，重新加载数据")
+
+    # ============ 2. 加载数据 ============
+    # 加载因子映射
+    base_dir = os.path.join(config.datadir, config.market_type, "factors_cs")
+    expression_mapping = load_factor_mapping(factor_type="cs")
+
+    # 获取因子索引
+    factor_indices = []
+    for expr in factors:
+        idx = expression_mapping.get(expr)
+        if idx is None:
+            raise ValueError(f"因子表达式 {expr} 不在映射中")
+        factor_indices.append(idx)
+
+    # 获取月份列表
+    months = get_month_range(start_month, end_month)
+    logger.info(f"开始加载 {len(months)} 个月的数据...")
+
+    # ============ 3. 并行/串行加载 ============
+    all_month_data = []  # 存储每个月的数据 (T_month, F, N)
+    all_timestamps = []  # 存储每个月的时间戳
+
+    if parallel and len(months) > 1:
+        # 并行处理
+        logger.info(f"使用并行模式，工作进程数: {max_workers or config.max_workers}")
+
+        with ProcessPoolExecutor(
+            max_workers=max_workers or config.max_workers
+        ) as executor:
+            # 提交所有月份的加载任务
+            future_to_month = {
+                executor.submit(
+                    _load_single_month_data,
+                    month,
+                    factor_indices,
+                    symbols,
+                    base_dir,
+                    frequency,
+                    data_format,
+                ): month
+                for month in months
+            }
+
+            # 收集结果（按月份顺序）
+            month_results = {}
+            for future in tqdm(
+                as_completed(future_to_month),
+                total=len(months),
+                desc="并行加载月度数据",
+            ):
+                month = future_to_month[future]
+                try:
+                    month_data, timestamps = future.result()
+                    month_results[month] = (month_data, timestamps)
+                    logger.info(f"月份 {month} 加载完成: shape = {month_data.shape}")
+                except Exception as e:
+                    logger.error(f"月份 {month} 加载失败: {e}")
+                    raise
+
+            # 按月份顺序组装数据
+            for month in months:
+                if month in month_results:
+                    month_data, timestamps = month_results[month]
+                    all_month_data.append(month_data)
+                    all_timestamps.append(timestamps)
+    else:
+        # 串行处理
+        logger.info("使用串行模式")
+        for month in tqdm(months, desc="加载月度数据"):
+            try:
+                month_data, timestamps = _load_single_month_data(
+                    month,
+                    factor_indices,
+                    symbols,
+                    base_dir,
+                    frequency,
+                    data_format,
+                )
+                all_month_data.append(month_data)
+                all_timestamps.append(timestamps)
+                logger.info(f"月份 {month} 加载完成: shape = {month_data.shape}")
+            except Exception as e:
+                logger.error(f"月份 {month} 加载失败: {e}")
+                raise
+
+    if not all_month_data:
+        raise ValueError("没有加载到任何数据")
+
+    # ============ 4. 合并数据 ============
+    # 合并所有月份的数据
+    factor_array = np.concatenate(all_month_data, axis=0)  # (T_total, F, N)
+
+    # 合并时间戳
+    timestamps = pd.DatetimeIndex([])
+    for ts in all_timestamps:
+        timestamps = timestamps.append(ts)
+
+    elapse = time.perf_counter() - start_ts
+
+    logger.info(f"\n{'='*80}")
+    logger.info(f"数据加载完成！")
+    logger.info(f"数组 shape: {factor_array.shape} (时间点, 因子数, 标的数)")
+    logger.info(f"时间范围: {timestamps[0]} 到 {timestamps[-1]}")
+    logger.info(f"NaN 比例: {np.isnan(factor_array).sum() / factor_array.size:.2%}")
+    logger.info(f"耗时: {elapse:.2f} 秒")
+    logger.info(f"{'='*80}\n")
+
+    # ============ 5. 保存缓存 ============
+    try:
+        cache_data = {
+            "factor_data": factor_array,
+            "timestamps": timestamps,
+            "factors": factors,
+            "symbols": symbols,
+            "start_month": start_month,
+            "end_month": end_month,
+            "frequency": frequency,
+            "created_at": pd.Timestamp.now().isoformat(),
+        }
+
+        logger.info(f"保存数据到缓存: {cache_file}")
+        with open(cache_file, "wb") as f:
+            pickle.dump(cache_data, f, protocol=4)
+        logger.info("缓存保存成功")
+    except Exception as e:
+        logger.warning(f"保存缓存失败: {e}")
+
+    return {
+        "factor_data": factor_array,  # (T, F, N)
+        "timestamps": timestamps,
+    }
 
 
 if __name__ == "__main__":

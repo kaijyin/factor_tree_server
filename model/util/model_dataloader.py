@@ -104,89 +104,6 @@ class FactorDataLoader:
         logger.info(f"训练集样本数: {len(train_data)}, 验证集样本数: {len(val_data)}")
         return train_data, val_data
 
-    def generate_features(
-        self, factor_df, windows=config.generate_feature_windows, inplace=False
-    ):
-        """生成技术指标特征（并行版本）"""
-        logger.info("开始生成技术指标特征...")
-        if windows is None or len(windows) == 0:
-            logger.warning("不生成任何特征")
-            return factor_df
-
-        # 如果不是就地修改，创建副本
-        if not inplace:
-            df = factor_df.copy()
-        else:
-            df = factor_df
-
-        # 获取因子列名
-        factor_columns = [
-            col for col in df.columns if col not in ["timestamp", "symbol", "index"]
-        ]
-
-        def compute_features(col):
-            features = {}
-
-            for window in windows:
-                # 移动平均
-                # ts_mean(alpha,window)
-                features[f"{col}_ma_{window}"] = df[col].rolling(window=window).mean()
-                # features[f"{col}_lag_{window}"] = df[col].shift(window)
-
-                # 标准差
-                # ts_std(alpha,window)
-                features[f"{col}_std_{window}"] = df[col].rolling(window=window).std()
-
-                # Z-Score
-                # ts_zscore(alpha,window)
-                features[f"{col}_zscore_{window}"] = (
-                    df[col] - features[f"{col}_ma_{window}"]
-                ) / features[f"{col}_std_{window}"].replace(0, 1)
-
-                # 动量（变化率）,实际对应文档的
-                # subtract(divide(@alpha,ts_delay(@alpha,window)),#1)
-                features[f"{col}_mom_{window}"] = df[col] / df[col].shift(window) - 1
-
-                # 相对强度 实际对应文档的
-                # ts_mom(@alpha,window)
-                features[f"{col}_rs_{window}"] = (
-                    df[col] / features[f"{col}_ma_{window}"]
-                )
-            return features
-
-        # 并行计算所有因子的特征
-        new_features = {}
-        with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
-            futures = []
-            for factor in factor_columns:
-                if "btc" in factor and (not config.generate_beta):
-                    continue
-                # 提交任务到线程池
-                futures.append(executor.submit(compute_features, factor))
-            # 等待所有任务完成
-            for future in tqdm(as_completed(futures), desc="计算特征", unit="因子"):
-                try:
-                    feature_dict = future.result()
-                    new_features.update(feature_dict)
-                except Exception as e:
-                    logger.error(f"计算特征失败: {e}")
-
-        # 一次性添加所有新特征
-        new_features_df = pd.DataFrame(new_features, index=df.index)
-        result_df = pd.concat([df, new_features_df], axis=1)
-
-        if config.replace_nan_feature:
-            # 填充NaN值
-            result_df = result_df.fillna(0)
-            # 移除无穷大值
-            result_df = result_df.replace([np.inf, -np.inf], 0)
-
-        logger.info(
-            f"特征生成完成，从 {len(factor_columns)} 个原始特征生成 {len(new_features)} 个衍生特征"
-        )
-
-        return result_df
-
     def get_feature_expressions(self, feature_names: list[str]) -> dict:
         """
         获取特征名到因子表达式的映射
@@ -773,7 +690,6 @@ class FactorDataLoader:
         factors_to_use: List[str],
         target_symbol: str,
         ret_frequency: str,
-        generate_features: bool = True,
         normalize_features: bool = False,
         force_recache=False,
         purpose="model",
@@ -785,7 +701,6 @@ class FactorDataLoader:
             factors_to_use: 要使用的因子列表
             target_symbol: 目标品种
             ret_frequency: 收益率频率
-            generate_features: 是否生成衍生特征
             normalize_features: 是否标准化特征
             force_recache: 是否强制重新计算缓存
             purpose: 数据用途，可选值为"model"、"eval"、"merged"
@@ -801,7 +716,6 @@ class FactorDataLoader:
         # 生成缓存文件名(基于关键参数)
         cache_params = {
             "target": target_symbol,
-            "gen_features": generate_features,
             "normalize_features": normalize_features,
             "feature_windows": config.generate_feature_windows,
             "generate_beta": config.generate_beta,
@@ -844,8 +758,6 @@ class FactorDataLoader:
         nan_count_before = len(factor_df)
 
         # 生成衍生特征
-        if generate_features:
-            factor_df = self.generate_features(factor_df=factor_df)
 
         if normalize_features:
             factor_df = norm_signals(signals=factor_df)
@@ -1282,7 +1194,6 @@ class FactorDataLoader:
         target_symbol: str,
         ret_frequency: str,
         prediction_type: str = "regression",
-        generate_features: bool = True,
         normalize_features: bool = False,
         force_recache=False,
     ) -> dict:
@@ -1294,7 +1205,6 @@ class FactorDataLoader:
         target_symbol: 目标品种
         ret_frequency: 收益率频率
         prediction_type: 预测类型，默认为回归
-        generate_features: 是否生成衍生特征
         normalize_features: 是否标准化特征
         force_recache: 是否强制重新计算缓存
 
@@ -1321,7 +1231,6 @@ class FactorDataLoader:
             factors_to_use=factors_to_use,
             target_symbol=target_symbol,
             ret_frequency=ret_frequency,
-            generate_features=generate_features,
             normalize_features=normalize_features,
             force_recache=force_recache,
             purpose="model",
@@ -1340,7 +1249,6 @@ class FactorDataLoader:
         factors_to_use: List[str],
         target_symbol: str,
         prediction_type: str = "regression",
-        generate_features: bool = True,
         force_recache=False,
     ) -> dict:
         """
@@ -1349,7 +1257,6 @@ class FactorDataLoader:
         Args:
             factors_to_use: 要使用的因子列表
             target_symbol: 目标品种
-            generate_features: 是否生成衍生特征
             force_recache: 是否强制重新计算缓存
 
         Returns:
@@ -1358,7 +1265,6 @@ class FactorDataLoader:
         merged_data = self.prepare_merged_data(
             factors_to_use=factors_to_use,
             target_symbol=target_symbol,
-            generate_features=generate_features,
             force_recache=force_recache,
             purpose="eval",
         )
