@@ -341,9 +341,13 @@ def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
             "\n\n已尝试但不满足条件的因子（|Sharpe|<1.5），请避免在这些思路上继续探索：\n"
         )
         for i, root in enumerate(failed_roots[-10:], 1):  # Only show last 10
+            expression = root["expression"]
+            # Count the number of '(' in the expression
+            num_parens = expression.count("(")
+            complexity_note = " [表达式过于复杂]" if num_parens > 10 else ""
             context_lines.append(
-                f"{i}. {root['expression']} "
-                f"(Sharpe={root['sharpe']:.4f}, AR={root['ar']:.4f})"
+                f"{i}. {expression} "
+                f"(Sharpe={root['sharpe']:.4f}, AR={root['ar']:.4f}){complexity_note}"
             )
 
     return "\n".join(context_lines)
