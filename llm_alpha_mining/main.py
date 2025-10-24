@@ -6,6 +6,7 @@ import os
 os.environ["NUMEXPR_MAX_THREADS"] = "8"
 os.environ["NUMEXPR_NUM_THREADS"] = "8"
 
+import argparse
 import logging
 import sys
 
@@ -20,12 +21,24 @@ import config
 logger = logging.getLogger(__name__)
 
 
-def main() -> None:
-    num_trees = 100000
+def main(
+    num_trees: int = 100000,
+    custom_prompt: str = """
+    本轮挖掘重点关注波动率与动量结合的因子。
+    要求：
+    1. 必须同时使用价格动量和波动率指标
+    2. 优先使用 ts_std, ts_skew, ts_kurt 等高阶统计量
+    3. 可以考虑条件筛选，如在高波动时增强动量信号")
+    4. 只使用k线和基础字段，不要使用订单流不平衡字段
+    """,
+):
     logger.info(f"Mining {num_trees} trees")
+    if custom_prompt:
+        logger.info(f"Custom prompt: {custom_prompt}")
+
     try:
         # Initialize optimizer
-        optimizer = SimpleFactorOptimizer()
+        optimizer = SimpleFactorOptimizer(custom_prompt=custom_prompt)
 
         # Run mining
         trees = optimizer.run(num_trees=num_trees)
@@ -49,4 +62,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+
     main()

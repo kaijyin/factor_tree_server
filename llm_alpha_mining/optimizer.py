@@ -25,13 +25,20 @@ logger = logging.getLogger(__name__)
 class SimpleFactorOptimizer:
     """Simplified factor optimizer using tree-based exploration."""
 
-    def __init__(self):
+    def __init__(self, custom_prompt: str = ""):
+        """
+        Initialize optimizer.
+
+        Args:
+            custom_prompt: Custom prompt to append to all LLM requests
+        """
         self.llm_client = LLMClient()
         self.mcp_client = MCPClient()
         self.trees: List[FactorTree] = []
         self.failed_roots: List[Dict] = []  # Track failed root nodes
         self.next_node_id = 0
         self.next_tree_id = 0
+        self.custom_prompt = custom_prompt  # Store custom prompt
 
         # Global best metrics across all trees
         self.global_best_sharpe = 0.0
@@ -42,6 +49,8 @@ class SimpleFactorOptimizer:
         self.output_dir.mkdir(exist_ok=True)
 
         logger.info(f"Initialized SimpleFactorOptimizer, output dir: {self.output_dir}")
+        if custom_prompt:
+            logger.info(f"Using custom prompt: {custom_prompt}")
 
     def _get_next_node_id(self) -> int:
         """Get next node ID."""
@@ -123,6 +132,10 @@ class SimpleFactorOptimizer:
         logger.info(f"Context: {context}")
 
         user_prompt = ROOT_GENERATION_PROMPT.format(context=context)
+
+        # Append custom prompt if provided
+        if self.custom_prompt:
+            user_prompt = f"{user_prompt}\n\n## 额外要求\n{self.custom_prompt}"
 
         try:
             # Get candidate factors from LLM
@@ -264,6 +277,10 @@ class SimpleFactorOptimizer:
             path_info=path_info,
             context=context,
         )
+
+        # Append custom prompt if provided
+        if self.custom_prompt:
+            user_prompt = f"{user_prompt}\n\n## 额外要求\n{self.custom_prompt}"
 
         try:
             # Call LLM with tool to generate optimized factors
