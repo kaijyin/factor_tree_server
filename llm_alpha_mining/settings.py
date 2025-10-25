@@ -13,9 +13,17 @@ class Settings:
     )
     openai_model: str = os.environ.get("OPENAI_MODEL", "deepseek-reasoner")
 
+    # openai_base_url: str = os.environ.get(
+    #     "OPENAI_BASE_URL", "https://max.brother99.top/v1"
+    # )
+    # openai_api_key: str = os.environ.get(
+    #     "OPENAI_API_KEY", "sk-umy4lE0aFS8XZqrMP4b5lhccRkZGWbpYREPjJQ2Yct5Exmg6"
+    # )
+    # openai_model: str = os.environ.get("OPENAI_MODEL", "gpt-5-chat")
+    # gpt-4-gizmo
     # LLM generation parameters
     llm_temperature: float = float(
-        os.environ.get("LLM_TEMPERATURE", "1.0")
+        os.environ.get("LLM_TEMPERATURE", "0")
     )  # Temperature for LLM generation (0.0-2.0), higher = more creative
 
     # Factor quality thresholds

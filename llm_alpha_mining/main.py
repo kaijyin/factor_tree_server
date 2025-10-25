@@ -24,14 +24,14 @@ logger = logging.getLogger(__name__)
 def main(
     num_trees: int = 100000,
     custom_prompt: str = """
-    本轮挖掘重点关注波动率与动量结合的因子。
+    本轮挖掘重点关注与波动率，成交数，成交量,成交额有关的因子。
     要求：
-    1. 必须同时使用价格动量和波动率指标
-    2. 优先使用 ts_std, ts_skew, ts_kurt 等高阶统计量
-    3. 可以考虑条件筛选，如在高波动时增强动量信号")
-    4. 表达式适度简短，避免过长嵌套
+    1. 表达式适度简短，避免过长嵌套,一个表达式内算子5个左右最好，不要超过10个
+    2. 多尝试很少使用的算子和字段的组合
+    3. 不要用大单相关的字段
     """,
 ):
+    #     2. 不要用imb和大单相关的字段
     logger.info(f"Mining {num_trees} trees")
     if custom_prompt:
         logger.info(f"Custom prompt: {custom_prompt}")
