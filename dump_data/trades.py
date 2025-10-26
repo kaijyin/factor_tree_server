@@ -515,7 +515,7 @@ def download_trades_by_month_with_listing_filter(
             continue
 
         # 使用原有的download_trades_by_month函数下载单个月的数据
-        with ProcessPoolExecutor(max_workers=2) as executor:
+        with ProcessPoolExecutor(max_workers=1) as executor:
             futures = []
             for symbol in month_symbols:
                 futures.append(
@@ -558,13 +558,17 @@ if __name__ == "__main__":
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "symbols.csv"
     )
 
+    start_month = "202401"
+    end_month = "202509"
+    force_download = False
+
     # 方法一：使用新函数，根据上市日期过滤下载（推荐）
     download_trades_by_month_with_listing_filter(
         base_path=base_path,
-        start_month=config.start_month,
-        end_month=config.end_month,
+        start_month=start_month,
+        end_month=end_month,
         symbols_file_path=symbols_file_path,
-        force_download=config.force_download,
+        force_download=force_download,
     )
 
     # 方法二：传统方式，固定symbols列表下载（已注释）

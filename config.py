@@ -19,8 +19,10 @@ normalized_features_file_path = (
 )
 saved_factors = f"{repositorydir}/features/saved_factors.csv"
 saved_factors_cs = f"{repositorydir}/features/saved_factors_cs.csv"
+llm_saved_factors_cs = f"{repositorydir}/features/llm_saved_factors_cs.csv"
 all_factors = f"{repositorydir}/features/all_factors.csv"
 all_factors_cs = f"{repositorydir}/features/all_factors_cs.csv"
+all_llm_factors_cs = f"{repositorydir}/features/all_llm_factors_cs.csv"
 
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
@@ -136,7 +138,7 @@ start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
-start_month = "202401"  #
+start_month = "202405"  #
 end_month = "202509"  #
 
 factor_start_month = "202405"

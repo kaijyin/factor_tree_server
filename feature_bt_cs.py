@@ -76,6 +76,7 @@ def plot_comprehensive_analysis(
     return_std: float,
     return_skew: float,
     return_kurt: float,
+    avg_turnover_rate: float,
     origin_expression: str,
     ret_frequency: str,
     frequency: str,
@@ -249,7 +250,8 @@ def plot_comprehensive_analysis(
         f"ICIR: {ic_ir:.4f}\n"
         f"Std: {return_std:.6f} | "
         f"Skew: {return_skew:.4f} | "
-        f"Kurt: {return_kurt:.4f}"
+        f"Kurt: {return_kurt:.4f} | "
+        f"Turnover Rate: {avg_turnover_rate:.4f}"
     )
     fig.text(
         0.5,
@@ -311,6 +313,8 @@ def save_factors(
                 return False
             if calmar_ratio < 1.5:
                 return False
+            if sharpe < 2 and annual_return < 0.1:
+                return False
             # if abs(rankicir) < 0.1:
             #     return False
             reason = factor_data.get("reason", "")
@@ -346,7 +350,8 @@ def save_factors(
                     args = factor_data["args"]
                     row_data["expression"] = args.get("expression", "")
                     row_data["origin_expression"] = args.get("origin_expression", "")
-                    row_data["reason"] = args.get("reason", "")
+                    reason = args.get("reason", "")
+                    row_data["reason"] = reason.replace("\n", "").replace("\r", "")
                     row_data["frequency"] = args.get("frequency", "")
                     row_data["ret_frequency"] = args.get("ret_frequency", "")
                     row_data["symbol_num"] = args.get("symbol_num", 0)
@@ -383,9 +388,7 @@ def save_factors(
     logger.info(
         f"After re-filtering with current rules: {len(df_high_value)} high-value factors remain"
     )
-    df_high_value["abs_return"] = df_high_value["long_short_mean"].abs()
-    df_high_value = df_high_value.sort_values("abs_return", ascending=False)
-    df_high_value = df_high_value.drop("abs_return", axis=1)
+    df_high_value = df_high_value.sort_values("sharpe_ratio", ascending=False)
     columns = [
         "ic",
         "icir",
@@ -393,6 +396,7 @@ def save_factors(
         "rankicir",
         "annual_return",
         "sharpe_ratio",
+        "turnover_rate",
         "long_short_mean",
         "long_top_mean",
         "short_bottom_mean",
@@ -424,6 +428,7 @@ def save_factors(
         "long_short_mean",
         "long_top_mean",
         "short_bottom_mean",
+        "turnover_rate",
         "annual_return",
         "sharpe_ratio",
         "sortino_ratio",
@@ -585,177 +590,6 @@ def rerun_saved_factors(
     logger.info(f"{'='*80}")
 
 
-def update_saved_factors_with_negative_sharpe_results(
-    saved_factors_file: str,
-    feature_bt_cs_dir: str = None,
-):
-    """
-    更新 saved_factors_cs.csv，用取反后的因子结果替换掉 sharpe < 0 的因子
-
-    具体步骤：
-    1. 从 output/feature_bt_cs/ 目录中找到最新运行的带 minus() 的因子结果
-    2. 去掉 minus() 得到原始表达式
-    3. 从 saved_factors_cs.csv 中找到对应的 origin_expression
-    4. 对 expression 和 origin_expression 都加上 minus()
-    5. 删除 saved_factors_cs.csv 中 sharpe < 0 的因子
-    6. 用新的取反后的因子结果替换
-
-    Args:
-        saved_factors_file: saved_factors_cs.csv 文件路径
-        feature_bt_cs_dir: 因子回测结果目录，默认使用 config 中的路径
-    """
-    if feature_bt_cs_dir is None:
-        feature_bt_cs_dir = os.path.join(config.outputdir, "feature_bt_cs")
-
-    if not os.path.exists(saved_factors_file):
-        logger.error(f"File {saved_factors_file} does not exist")
-        return
-
-    # 读取现有的 saved_factors_cs.csv
-    df_saved = pd.read_csv(saved_factors_file)
-    logger.info(f"Loaded {len(df_saved)} factors from {saved_factors_file}")
-
-    # 找到 sharpe < 0 的因子
-    negative_sharpe_factors = df_saved[df_saved["sharpe_ratio"] < 0].copy()
-    logger.info(f"Found {len(negative_sharpe_factors)} factors with sharpe < 0")
-
-    if len(negative_sharpe_factors) == 0:
-        logger.info("No negative sharpe factors found, nothing to update")
-        return
-
-    # 创建一个字典，key 是原始表达式（不带minus），value 是原始的 origin_expression
-    expr_to_origin = {}
-    for _, row in negative_sharpe_factors.iterrows():
-        expr = row["expression"]
-        origin_expr = row["origin_expression"]
-        expr_to_origin[expr] = origin_expr
-
-    # 收集所有带 minus() 的新因子结果
-    new_factors = []
-
-    # 遍历所有数字命名的文件夹
-    for folder_name in os.listdir(feature_bt_cs_dir):
-        folder_path = os.path.join(feature_bt_cs_dir, folder_name)
-        # 检查是否为目录且文件夹名全为数字
-        if os.path.isdir(folder_path) and re.match(r"^\d+$", folder_name):
-            json_file = os.path.join(folder_path, "metrics.json")
-            if os.path.exists(json_file):
-                # 读取JSON文件
-                with open(json_file, "r", encoding="utf-8") as f:
-                    factor_data = json.load(f)
-
-                # 检查是否是带 minus() 的表达式
-                if "args" in factor_data:
-                    args = factor_data["args"]
-                    expression = args.get("expression", "")
-
-                    # 检查是否以 minus( 开头并以 ) 结尾
-                    if expression.startswith("minus(") and expression.endswith(")"):
-                        # 去掉外层的 minus()
-                        original_expr = expression[6:-1]  # 去掉 "minus(" 和 ")"
-                        print(original_expr)
-
-                        # 检查这个原始表达式是否在我们要替换的列表中
-                        if original_expr in expr_to_origin:
-                            # 创建新的因子数据
-                            row_data = {}
-
-                            # 复制所有基础指标
-                            for key, value in factor_data.items():
-                                if key != "args":
-                                    key = key.replace(" ", "_").lower().strip()
-                                    row_data[key] = value
-
-                            # 提取args中的特定字段
-                            row_data["expression"] = f"minus({original_expr})"
-                            row_data["origin_expression"] = (
-                                f"minus({expr_to_origin[original_expr]})"
-                            )
-                            row_data["reason"] = args.get("reason", "")
-                            row_data["frequency"] = args.get("frequency", "")
-                            row_data["ret_frequency"] = args.get("ret_frequency", "")
-                            row_data["symbol_num"] = args.get("symbol_num", 0)
-                            row_data["save_time"] = dt.datetime.now().strftime(
-                                "%Y-%m-%d %H:%M:%S"
-                            )
-
-                            new_factors.append(row_data)
-                            logger.info(
-                                f"Found reversed factor for: {original_expr[:50]}... "
-                                f"(sharpe: {row_data.get('sharpe_ratio', 'N/A'):.4f})"
-                            )
-
-    logger.info(f"Found {len(new_factors)} new reversed factors")
-
-    if len(new_factors) == 0:
-        logger.warning("No new reversed factors found in output directory")
-        return
-
-    # 删除原来 sharpe < 0 的因子
-    expressions_to_remove = set(negative_sharpe_factors["expression"].tolist())
-    df_filtered = df_saved[~df_saved["expression"].isin(expressions_to_remove)].copy()
-    logger.info(f"Removed {len(df_saved) - len(df_filtered)} negative sharpe factors")
-
-    # 添加新的取反后的因子
-    df_new = pd.DataFrame(new_factors)
-    df_updated = pd.concat([df_filtered, df_new], ignore_index=True)
-
-    # 按照 save_time 排序，保留最新的
-    df_updated = df_updated.sort_values("save_time", ascending=False).drop_duplicates(
-        subset=["expression"], keep="first"
-    )
-
-    # 按 abs(sharpe_ratio) 降序排序
-    df_updated["abs_sharpe"] = df_updated["sharpe_ratio"].abs()
-    df_updated = df_updated.sort_values("abs_sharpe", ascending=False)
-    df_updated = df_updated.drop("abs_sharpe", axis=1)
-
-    # 保存更新后的文件
-    columns = [
-        "ic",
-        "icir",
-        "rankic",
-        "rankicir",
-        "annual_return",
-        "sharpe_ratio",
-        "long_short_mean",
-        "long_top_mean",
-        "short_bottom_mean",
-        "origin_expression",
-        "max_drawdown",
-        "max_drawdown_duration",
-        "sortino_ratio",
-        "calmar_ratio",
-        "return_std",
-        "return_skew",
-        "return_kurt",
-        "ret_frequency",
-        "frequency",
-        "symbol_num",
-        "expression",
-        "reason",
-        "begin_dt",
-        "end_dt",
-        "save_time",
-    ]
-
-    # 确保所有列都存在
-    for col in columns:
-        if col not in df_updated.columns:
-            df_updated[col] = ""
-
-    df_updated.to_csv(
-        saved_factors_file, columns=columns, index=False, encoding="utf-8"
-    )
-
-    logger.info(f"\n{'='*80}")
-    logger.info(f"Successfully updated {saved_factors_file}")
-    logger.info(f"Total factors: {len(df_updated)}")
-    logger.info(f"Removed negative sharpe factors: {len(expressions_to_remove)}")
-    logger.info(f"Added reversed factors: {len(new_factors)}")
-    logger.info(f"{'='*80}")
-
-
 def evaluate_cs_factor_for_interval_upgrade(
     symbols_df: pd.DataFrame,
     expression: str,
@@ -764,6 +598,7 @@ def evaluate_cs_factor_for_interval_upgrade(
     ret_frequency: str,
     frequency: str,
     delay_month: int = 0,
+    fixed_symbols: list = None,
 ) -> dict:
     """
     使用直接截面数据传入的方式计算因子指标（升级版）
@@ -780,12 +615,18 @@ def evaluate_cs_factor_for_interval_upgrade(
         ret_frequency: 收益频率，例如 "1d"
         frequency: 时间频率，例如 "30m"
         delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
+        fixed_symbols: 固定标的池，如果提供则使用固定标的，否则动态更新
 
     返回:
         dict: 包含 rankic_values, ic_values, long_short_returns 等的字典
     """
     # 根据月份获取符合条件的symbols
-    symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
+    if fixed_symbols is not None:
+        # 使用固定标的池
+        symbols = fixed_symbols
+    else:
+        # 动态获取符合条件的symbols
+        symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
 
     if not symbols or len(symbols) < 100:
         logger.warning(
@@ -851,10 +692,15 @@ def evaluate_cs_factor_for_interval_upgrade(
     long_short_returns = []
     long_top_returns = []
     short_bottom_returns = []
+    turnover_rates = []
 
     n_top = 20
     n_bottom = 20
-    fee = 0.000
+    fee_rate = 0.0000  # 手续费率 0.05%
+
+    # 维护一个长度为ret_step的持仓历史队列
+    # position_history[i] = (long_positions, short_positions) at time i
+    position_history = [None] * ret_step
 
     for t in range(time_length):
         # 提取当前时刻所有symbol的数据，shape: (N,) for each column
@@ -892,11 +738,18 @@ def evaluate_cs_factor_for_interval_upgrade(
             long_short_returns.append(np.nan)
             long_top_returns.append(np.nan)
             short_bottom_returns.append(np.nan)
+            turnover_rates.append(np.nan)
+            # 记录当前持仓
+            position_history[t % ret_step] = None
         else:
             # 按因子值排序
             sorted_idx = np.argsort(factor_values)
             top_idx = sorted_idx[-n_top:]
             bottom_idx = sorted_idx[:n_bottom]
+
+            # 转换为set方便计算持仓变化
+            current_long_positions = set(top_idx)
+            current_short_positions = set(bottom_idx)
 
             # 取对应的收益
             long_returns = return_values[top_idx]
@@ -906,9 +759,58 @@ def evaluate_cs_factor_for_interval_upgrade(
             long_mean = np.nanmean(long_returns) if len(long_returns) > 0 else 0.0
             short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
 
+            # 计算手续费：比较当前持仓和ret_step之前的持仓
+            # 在t时刻建立的持仓，会在t+ret_step时刻平仓
+            # 所以在t时刻，需要平掉(t-ret_step)时刻建立的持仓
+            transaction_cost = 0.0
+
+            # 获取ret_step之前的持仓（即将到期需要平仓的持仓）
+            prev_positions = position_history[t % ret_step]
+
+            if prev_positions is not None:
+                prev_long_positions, prev_short_positions = prev_positions
+
+                # 计算多头持仓变化
+                long_to_close = (
+                    prev_long_positions - current_long_positions
+                )  # 需要平仓的
+                long_to_open = (
+                    current_long_positions - prev_long_positions
+                )  # 需要开仓的
+                long_turnover = (len(long_to_close) + len(long_to_open)) / (
+                    2 * n_top
+                )  # 多头换手率
+
+                # 计算空头持仓变化
+                short_to_close = prev_short_positions - current_short_positions
+                short_to_open = current_short_positions - prev_short_positions
+                short_turnover = (len(short_to_close) + len(short_to_open)) / (
+                    2 * n_bottom
+                )  # 空头换手率
+
+                # 平均换手率（多空各占50%）
+                avg_turnover = (long_turnover + short_turnover) / 2
+                turnover_rates.append(avg_turnover)
+
+                # 总手续费：(多头换手 + 空头换手) / 2 * 手续费率
+                # 因为多空各占50%的仓位
+                # 注意：这里的手续费是针对1/ret_step的资金，所以不需要再除以ret_step
+                transaction_cost = avg_turnover * fee_rate
+            else:
+                # 首次建仓（前ret_step个时刻），所有标的都需要交易
+                turnover_rates.append(1.0)  # 100%换手
+                transaction_cost = fee_rate  # 100%换手
+
+            # 更新持仓历史
+            position_history[t % ret_step] = (
+                current_long_positions,
+                current_short_positions,
+            )
+
             # 将 ret_step 期的收益平均分配为单个 frequency 期的收益
-            long_mean_per_period = (long_mean - fee) / ret_step
-            short_mean_per_period = (-short_mean - fee) / ret_step
+            # 减去手续费
+            long_mean_per_period = (long_mean - transaction_cost) / ret_step
+            short_mean_per_period = (-short_mean - transaction_cost) / ret_step
 
             # 多头收益：做多高因子值标的
             long_return = long_mean_per_period
@@ -928,12 +830,17 @@ def evaluate_cs_factor_for_interval_upgrade(
     long_top_series = pd.Series(long_top_returns, index=index)
     short_bottom_series = pd.Series(short_bottom_returns, index=index)
 
+    # 换手率也转换为序列，保持与IC一致（时间范围可能比IC短，因为前ret_step个时刻没有换手率）
+    # 为了与IC对齐，前面补NaN
+    turnover_series = pd.Series(turnover_rates, index=index)
+
     return {
         "rankic_values": rankic_series,
         "ic_values": ic_series,
         "long_short_returns": long_short_series,
         "long_top_returns": long_top_series,
         "short_bottom_returns": short_bottom_series,
+        "turnover_rates": turnover_series,
     }
 
 
@@ -1085,6 +992,7 @@ def evaluate_cs_factor_parallel(
     ret_frequency: str,
     delay_month: int = 0,
     parallel: bool = False,
+    fixed_symbols: list = None,
 ) -> dict:
     """
     按照月份分段回测，支持并行和串行两种模式
@@ -1099,12 +1007,14 @@ def evaluate_cs_factor_parallel(
         ret_frequency: 收益频率
         delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
         parallel: 是否并行处理
+        fixed_symbols: 固定标的池，如果提供则使用固定标的，否则动态更新
     """
     ic_values = []
     rankic_values = []
     long_short_returns = []
     long_top_returns = []
     short_bottom_returns = []
+    turnover_rates = []  # 收集每个月的换手率序列
     months = get_month_range(start_month, end_month)
 
     if parallel:
@@ -1115,7 +1025,7 @@ def evaluate_cs_factor_parallel(
             async_results = []
             for month in months:
                 async_result = pool.apply_async(
-                    evaluate_cs_factor_for_interval,
+                    evaluate_cs_factor_for_interval_upgrade,
                     kwds=dict(
                         symbols_df=symbols_df,
                         expression=expression,
@@ -1124,6 +1034,7 @@ def evaluate_cs_factor_parallel(
                         frequency=frequency,
                         month=month,
                         delay_month=delay_month,
+                        fixed_symbols=fixed_symbols,
                     ),
                 )
                 async_results.append((month, async_result))
@@ -1137,14 +1048,19 @@ def evaluate_cs_factor_parallel(
                     long_short_rets = result["long_short_returns"]
                     long_top_rets = result["long_top_returns"]
                     short_bottom_rets = result["short_bottom_returns"]
+                    turnover_vals = result.get("turnover_rates", pd.Series([]))
+                    turnover_mean = (
+                        np.nanmean(turnover_vals) if len(turnover_vals) > 0 else 0.0
+                    )
                     logger.info(
-                        f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 秩相关系数: {np.nanmean(rankic_vals)}, 多空收益: {np.nanmean(long_short_rets)}"
+                        f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 秩相关系数: {np.nanmean(rankic_vals)}, 多空收益: {np.nanmean(long_short_rets)}, 平均换手率: {turnover_mean:.4f}"
                     )
                     ic_values.append(ic_vals)
                     rankic_values.append(rankic_vals)
                     long_short_returns.append(long_short_rets)
                     long_top_returns.append(long_top_rets)
                     short_bottom_returns.append(short_bottom_rets)
+                    turnover_rates.append(turnover_vals)
                 except Exception as e:
                     msg = f"Error in calculating metrics for month {month}: {e}"
                     logger.error(f"{msg}")
@@ -1153,7 +1069,7 @@ def evaluate_cs_factor_parallel(
         # 串行处理
         for month in months:
             try:
-                result = evaluate_cs_factor_for_interval(
+                result = evaluate_cs_factor_for_interval_upgrade(
                     symbols_df=symbols_df,
                     expression=expression,
                     input_columns=input_columns,
@@ -1161,20 +1077,26 @@ def evaluate_cs_factor_parallel(
                     frequency=frequency,
                     month=month,
                     delay_month=delay_month,
+                    fixed_symbols=fixed_symbols,
                 )
                 ic_vals = result["ic_values"]
                 rankic_vals = result["rankic_values"]
                 long_short_rets = result["long_short_returns"]
                 long_top_rets = result["long_top_returns"]
                 short_bottom_rets = result["short_bottom_returns"]
+                turnover_vals = result.get("turnover_rates", pd.Series([]))
+                turnover_mean = (
+                    np.nanmean(turnover_vals) if len(turnover_vals) > 0 else 0.0
+                )
                 logger.info(
-                    f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 秩相关系数: {np.nanmean(rankic_vals)}, 多头收益: {np.nanmean(long_top_rets)}, 空头收益: {np.nanmean(short_bottom_rets)}, 多空收益: {np.nanmean(long_short_rets)}"
+                    f"计算因子{expression}在{month}的IC值: {np.nanmean(ic_vals)}, 秩相关系数: {np.nanmean(rankic_vals)}, 多头收益: {np.nanmean(long_top_rets)}, 空头收益: {np.nanmean(short_bottom_rets)}, 多空收益: {np.nanmean(long_short_rets)}, 平均换手率: {turnover_mean:.4f}"
                 )
                 ic_values.append(ic_vals)
                 rankic_values.append(rankic_vals)
                 long_short_returns.append(long_short_rets)
                 long_top_returns.append(long_top_rets)
                 short_bottom_returns.append(short_bottom_rets)
+                turnover_rates.append(turnover_vals)
             except Exception as e:
                 msg = f"Error in calculating metrics for month {month}: {e}"
                 logger.error(f"{msg}")
@@ -1186,6 +1108,7 @@ def evaluate_cs_factor_parallel(
         "long_short_returns": long_short_returns,
         "long_top_returns": long_top_returns,
         "short_bottom_returns": short_bottom_returns,
+        "turnover_rates": turnover_rates,
     }
 
 
@@ -1201,6 +1124,7 @@ def evaluate_cs_factor(
     force_bt: bool = False,
     parallel: bool = False,
     if_draw: bool = False,
+    append_symbols: bool = True,
 ) -> dict:
     """
     按照 interval_days 分段回测，计算 IC、IR等指标。
@@ -1213,10 +1137,13 @@ def evaluate_cs_factor(
         end_month: 回测结束日期，例如 "202312"
         frequency: 时间频率，例如 "5m"
         ret_frequency: 收益频率，例如 "1d"
-        delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
+        delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 3)
         force_bt: 是否强制回测
         parallel: 是否并行处理
         if_draw: 是否绘图
+        append_symbols: 是否动态添加新上市的币 (默认: True)
+            - True: 动态更新标的池，新上市的币满足条件后可以加入
+            - False: 只使用start_month之前已上市的币，不添加新币
 
     返回:
         dict: 包含 IC、IR等指标的字典
@@ -1228,6 +1155,16 @@ def evaluate_cs_factor(
     # 加载symbols及其上市日期
     symbols_df = load_symbols_with_listing_date(symbols_file_path)
     logger.info(f"成功加载 {len(symbols_df)} 个交易对信息")
+
+    # 如果不添加新币，则固定标的池为start_month时就已存在的币
+    fixed_symbols = None
+    if not append_symbols:
+        fixed_symbols = get_symbols_listed_before_month(
+            symbols_df, start_month, delay_month
+        )
+        logger.info(
+            f"固定标的池模式: 只使用{start_month}之前上市的 {len(fixed_symbols)} 个币"
+        )
 
     # 检查是否已经回测过
     if not force_bt:
@@ -1278,6 +1215,7 @@ def evaluate_cs_factor(
         ret_frequency=ret_frequency,
         delay_month=delay_month,
         parallel=parallel,
+        fixed_symbols=fixed_symbols,
     )
 
     ic_values = result["ic_values"]
@@ -1285,11 +1223,13 @@ def evaluate_cs_factor(
     short_bottom_returns = result["short_bottom_returns"]
     long_short_returns = result["long_short_returns"]
     rankic_values = result["rankic_values"]
+    turnover_rates = result["turnover_rates"]
     ic_values = pd.concat(ic_values).sort_index()
     long_top_returns = pd.concat(long_top_returns).sort_index()
     short_bottom_returns = pd.concat(short_bottom_returns).sort_index()
     long_short_returns = pd.concat(long_short_returns).sort_index()
     rankic_values = pd.concat(rankic_values).sort_index()
+    turnover_rates = pd.concat(turnover_rates).sort_index()
 
     # 计算 IC，如果超过 50% 的值是 NaN，则设置为 NaN
     ic_nan_ratio = np.isnan(ic_values).sum() / len(ic_values)
@@ -1312,6 +1252,13 @@ def evaluate_cs_factor(
         rankic = np.nanmean(rankic_values)
         rankic_std = np.nanstd(rankic_values)
         rankir = rankic / rankic_std if rankic_std > 1e-8 else np.nan
+
+    # 计算平均换手率
+    if len(turnover_rates) > 0:
+        turnover_rate = np.nanmean(turnover_rates)
+    else:
+        turnover_rate = 0.0
+
     portfolio_metrics = PortfolioMetrics(
         sig=pd.DataFrame(long_short_returns),
         pnl=pd.DataFrame(long_short_returns),
@@ -1343,7 +1290,7 @@ def evaluate_cs_factor(
 
     # 计算 BTC 的收益率用于对比
     # Plot comprehensive analysis charts
-    if if_draw and sharpe_ratio > 1.5:
+    if if_draw:
         plot_comprehensive_analysis(
             ic_values=ic_values,
             rankic_values=rankic_values,
@@ -1363,6 +1310,7 @@ def evaluate_cs_factor(
             return_std=return_std,
             return_skew=return_skew,
             return_kurt=return_kurt,
+            avg_turnover_rate=turnover_rate,
             origin_expression=origin_expression,
             ret_frequency=ret_frequency,
             frequency=frequency,
@@ -1396,6 +1344,8 @@ def evaluate_cs_factor(
         "return_std": return_std,
         "return_skew": return_skew,
         "return_kurt": return_kurt,
+        # 换手率
+        "turnover_rate": turnover_rate,
         # 时间范围
         "begin_dt": ic_values.index.min().strftime("%Y-%m-%d %H:%M:%S"),
         "end_dt": ic_values.index.max().strftime("%Y-%m-%d %H:%M:%S"),
@@ -1410,6 +1360,10 @@ def evaluate_cs_factor(
             "frequency": frequency,
             "ret_frequency": ret_frequency,
             "delay_month": delay_month,
+            "append_symbols": append_symbols,
+            "fixed_symbol_num": (
+                len(fixed_symbols) if fixed_symbols is not None else None
+            ),
         },
     }
 
@@ -1430,11 +1384,11 @@ def evaluate_cs_factor(
 if __name__ == "__main__":
 
     # 选项1: 保存因子
-    # save_factors(
-    #     high_value_file=config.saved_factors_cs,
-    #     all_file=config.all_factors_cs,
-    #     clean_file=True,
-    # )
+    save_factors(
+        high_value_file=config.llm_saved_factors_cs,
+        all_file=config.all_llm_factors_cs,
+        clean_file=False,
+    )
 
     # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(
@@ -1450,20 +1404,23 @@ if __name__ == "__main__":
     # update_saved_factors_with_negative_sharpe_results(
     #     saved_factors_file=config.saved_factors_cs,
     # )
+    start_month = "202405"
+    end_month = "202509"
 
     # 选项4: 运行单个因子
     result = evaluate_cs_factor(
         symbols_file_path=config.symbols_file_path,
         delay_month=3,
-        expression=config.expression,
-        reason=config.reason,
-        start_month=config.start_month,
-        end_month=config.end_month,
+        expression="minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))",
+        reason="test",
+        start_month=start_month,
+        end_month=end_month,
         frequency=config.frequency,
         ret_frequency=config.ret_frequency,
         force_bt=True,
         parallel=True,  # 默认使用并行处理
         if_draw=True,
+        append_symbols=True,
     )
     if "error" in result:
         logger.error(f"测试结果: {result['error']}")
