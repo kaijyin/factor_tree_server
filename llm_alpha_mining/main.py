@@ -6,7 +6,6 @@ import os
 os.environ["NUMEXPR_MAX_THREADS"] = "8"
 os.environ["NUMEXPR_NUM_THREADS"] = "8"
 
-import argparse
 import logging
 import sys
 
@@ -24,7 +23,7 @@ logger = logging.getLogger(__name__)
 def main(
     num_trees: int = 100000,
     custom_prompt: str = """
-    本轮挖掘重点关注与波动率，成交数，成交量,成交额有关的因子。
+    本轮挖掘重点关注与动量，成交数，成交量,成交额有关的因子。
     要求：
     1. 表达式适度简短，避免过长嵌套,一个表达式内算子5个左右最好，不要超过10个
     2. 多尝试很少使用的算子和字段的组合

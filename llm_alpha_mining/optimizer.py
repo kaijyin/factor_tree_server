@@ -234,6 +234,27 @@ class SimpleFactorOptimizer:
             best = max(candidates, key=lambda c: abs(c["sharpe"]))
             logger.info(f"Selected best candidate by |sharpe|: {best['sharpe']:.4f}")
 
+            # Record failed candidates (those not selected and not meeting quality threshold)
+            for candidate in candidates:
+                # Skip the selected best candidate
+                if candidate == best:
+                    continue
+
+                # Record if not quality (|sharpe| < threshold)
+                if not is_quality_factor(candidate["sharpe"]):
+                    self.failed_roots.append(
+                        {
+                            "expression": candidate["expression"],
+                            "reasoning": candidate["reasoning"],
+                            "sharpe": candidate["sharpe"],
+                            "ar": candidate["ar"],
+                        }
+                    )
+                    logger.info(
+                        f"  -> Recorded failed candidate: Sharpe={candidate['sharpe']:.4f}, "
+                        f"AR={candidate['ar']:.4f}"
+                    )
+
             root = TreeNode(
                 node_id=self._get_next_node_id(),
                 depth=0,
@@ -550,6 +571,7 @@ class SimpleFactorOptimizer:
             self.failed_roots.append(
                 {
                     "expression": root.expression,
+                    "reasoning": root.reasoning,
                     "sharpe": root.sharpe,
                     "ar": root.ar,
                 }
@@ -598,9 +620,11 @@ class SimpleFactorOptimizer:
         """Save a summary of all trees."""
         summary = {
             "total_trees": len(self.trees),
+            "total_failed_roots": len(self.failed_roots),
             "global_best_sharpe": self.global_best_sharpe,
             "global_best_ar": self.global_best_ar,
             "trees": [],
+            "failed_roots": self.failed_roots,
         }
 
         for tree in self.trees:

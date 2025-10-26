@@ -342,12 +342,24 @@ def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
         )
         for i, root in enumerate(failed_roots[-10:], 1):  # Only show last 10
             expression = root["expression"]
+            reasoning = root.get("reasoning", "")
             # Count the number of '(' in the expression
             num_parens = expression.count("(")
             complexity_note = " [表达式过于复杂]" if num_parens > 10 else ""
+
+            # Format all info in one line
+            reasoning_part = f" | 逻辑: {reasoning}" if reasoning else ""
             context_lines.append(
-                f"{i}. {expression} "
-                f"(Sharpe={root['sharpe']:.4f}, AR={root['ar']:.4f}){complexity_note}"
+                f"{i}. {expression}{reasoning_part} | Sharpe={root['sharpe']:.4f}, AR={root['ar']:.4f}{complexity_note}"
             )
+    context_lines.append(
+        "\n\n请避免与已有优质因子相关性太大，也避免与已有失败因子相关性太大!探索新的因子思路!\n"
+    )
+    context_lines.append(
+        "\n\n请避免与已有优质因子相关性太大，也避免与已有失败因子相关性太大!探索新的因子思路!\n"
+    )
+    context_lines.append(
+        "\n\n请避免与已有优质因子相关性太大，也避免与已有失败因子相关性太大!探索新的因子思路!\n"
+    )
 
     return "\n".join(context_lines)
