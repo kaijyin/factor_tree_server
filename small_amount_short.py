@@ -89,6 +89,8 @@ class SmallAmountShortStrategy:
             short_strategy: 做空策略选择 (默认: "small_amount")
                 - "small_amount": 选择成交额最小的标的做空
                 - "amount_decay": 选择成交额衰减比率最大的标的做空（当期相对上期的衰减）
+                - "price_decay": 选择价格下跌最多的标的做空（当期收益率最负）
+                - "price_decay_accelerate": 选择价格下跌加速度最大的标的做空（两期都下跌且加速下跌）
         """
         self.start_month = start_month
         self.end_month = end_month
@@ -104,10 +106,15 @@ class SmallAmountShortStrategy:
         self.short_strategy = short_strategy
 
         # 验证策略参数
-        if self.short_strategy not in ["small_amount", "amount_decay"]:
+        if self.short_strategy not in [
+            "small_amount",
+            "amount_decay",
+            "price_decay",
+            "price_decay_accelerate",
+        ]:
             raise ValueError(
                 f"不支持的做空策略: {self.short_strategy}. "
-                f"请选择 'small_amount' 或 'amount_decay'"
+                f"请选择 'small_amount'、'amount_decay'、'price_decay' 或 'price_decay_accelerate'"
             )
 
         # 加载symbols及其上市日期
@@ -209,6 +216,7 @@ class SmallAmountShortStrategy:
         根据short_strategy参数选择不同的做空逻辑：
         - "small_amount": 选择排名倒数N个（成交额最小）
         - "amount_decay": 已在df_ranking中计算好衰减比率，选择衰减最大的N个
+        - "price_decay": 已在df_ranking中计算好价格收益率，选择下跌最多的N个
 
         Args:
             df_ranking: 成交额排名数据框
@@ -246,6 +254,50 @@ class SmallAmountShortStrategy:
                 short_symbols = df_ranking.tail(n)["symbol"].tolist()
                 logger.info(
                     f"[amount_decay策略-首周期] 由于没有前期数据，使用成交额最小策略，"
+                    f"选出做空标的 {len(short_symbols)} 个，"
+                    f"成交额范围: {df_ranking.tail(n)['total_amount'].min():.2f} - "
+                    f"{df_ranking.tail(n)['total_amount'].max():.2f}"
+                )
+
+        elif self.short_strategy == "price_decay":
+            # 检查是否有price_return列
+            if "price_return" in df_ranking.columns:
+                # 选择价格下跌最多的N个（price_return最负的）
+                # df_ranking已按price_return升序排列
+                short_symbols = df_ranking.head(n)["symbol"].tolist()
+                logger.info(
+                    f"[price_decay策略] 选出做空标的 {len(short_symbols)} 个，"
+                    f"收益率范围: {df_ranking.head(n)['price_return'].min():.4%} - "
+                    f"{df_ranking.head(n)['price_return'].max():.4%}"
+                )
+            else:
+                # 没有price_return，使用small_amount作为回退策略
+                short_symbols = df_ranking.tail(n)["symbol"].tolist()
+                logger.info(
+                    f"[price_decay策略-回退] 由于没有价格数据，使用成交额最小策略，"
+                    f"选出做空标的 {len(short_symbols)} 个，"
+                    f"成交额范围: {df_ranking.tail(n)['total_amount'].min():.2f} - "
+                    f"{df_ranking.tail(n)['total_amount'].max():.2f}"
+                )
+
+        elif self.short_strategy == "price_decay_accelerate":
+            # 检查是否有price_accelerate列
+            if "price_accelerate" in df_ranking.columns:
+                # 选择下跌加速度最大的N个（price_accelerate最大的）
+                # df_ranking已按price_accelerate降序排列
+                short_symbols = df_ranking.head(n)["symbol"].tolist()
+                logger.info(
+                    f"[price_decay_accelerate策略] 选出做空标的 {len(short_symbols)} 个，"
+                    f"下跌加速度范围: {df_ranking.head(n)['price_accelerate'].min():.4f} - "
+                    f"{df_ranking.head(n)['price_accelerate'].max():.4f}, "
+                    f"当期收益率范围: {df_ranking.head(n)['price_return'].min():.4%} - "
+                    f"{df_ranking.head(n)['price_return'].max():.4%}"
+                )
+            else:
+                # 没有price_accelerate，使用small_amount作为回退策略
+                short_symbols = df_ranking.tail(n)["symbol"].tolist()
+                logger.info(
+                    f"[price_decay_accelerate策略-回退] 由于没有足够数据，使用成交额最小策略，"
                     f"选出做空标的 {len(short_symbols)} 个，"
                     f"成交额范围: {df_ranking.tail(n)['total_amount'].min():.2f} - "
                     f"{df_ranking.tail(n)['total_amount'].max():.2f}"
@@ -331,8 +383,197 @@ class SmallAmountShortStrategy:
 
         df_ranking = pd.DataFrame(amounts)
 
-        # 如果使用amount_decay策略且提供了前一周期数据，计算衰减比率
+        # 如果使用price_decay_accelerate策略，计算价格加速度
         if (
+            self.short_strategy == "price_decay_accelerate"
+            and prev_start_date is not None
+            and prev_end_date is not None
+        ):
+            logger.info(
+                f"计算 {start_date.date()} - {end_date.date()} 期间价格收益率和加速度"
+            )
+
+            # 计算当前周期和前一周期的价格收益率
+            price_returns_current = []
+            price_returns_prev = []
+
+            for _, row in df_ranking.iterrows():
+                symbol = row["symbol"]
+
+                # 计算当前周期收益率
+                try:
+                    start_month = start_date.strftime("%Y%m")
+                    end_month = end_date.strftime("%Y%m")
+
+                    df_price = get_trade_field_by_month(
+                        symbol=symbol,
+                        start_month=start_month,
+                        end_month=end_month,
+                        frequency="30m",
+                        columns=["close"],
+                        print_info=False,
+                    )
+
+                    if not df_price.empty:
+                        df_price = df_price[
+                            (df_price.index >= start_date)
+                            & (df_price.index <= end_date)
+                        ]
+
+                        if len(df_price) >= 2:
+                            start_price = df_price["close"].iloc[0]
+                            end_price = df_price["close"].iloc[-1]
+
+                            if start_price > 0:
+                                price_return = (end_price - start_price) / start_price
+                                price_returns_current.append(price_return)
+                            else:
+                                price_returns_current.append(np.nan)
+                        else:
+                            price_returns_current.append(np.nan)
+                    else:
+                        price_returns_current.append(np.nan)
+                except Exception as e:
+                    logger.debug(f"获取 {symbol} 当期价格数据失败: {e}")
+                    price_returns_current.append(np.nan)
+
+                # 计算前一周期收益率
+                try:
+                    prev_start_month = prev_start_date.strftime("%Y%m")
+                    prev_end_month = prev_end_date.strftime("%Y%m")
+
+                    df_price_prev = get_trade_field_by_month(
+                        symbol=symbol,
+                        start_month=prev_start_month,
+                        end_month=prev_end_month,
+                        frequency="30m",
+                        columns=["close"],
+                        print_info=False,
+                    )
+
+                    if not df_price_prev.empty:
+                        df_price_prev = df_price_prev[
+                            (df_price_prev.index >= prev_start_date)
+                            & (df_price_prev.index <= prev_end_date)
+                        ]
+
+                        if len(df_price_prev) >= 2:
+                            prev_start_price = df_price_prev["close"].iloc[0]
+                            prev_end_price = df_price_prev["close"].iloc[-1]
+
+                            if prev_start_price > 0:
+                                prev_price_return = (
+                                    prev_end_price - prev_start_price
+                                ) / prev_start_price
+                                price_returns_prev.append(prev_price_return)
+                            else:
+                                price_returns_prev.append(np.nan)
+                        else:
+                            price_returns_prev.append(np.nan)
+                    else:
+                        price_returns_prev.append(np.nan)
+                except Exception as e:
+                    logger.debug(f"获取 {symbol} 前期价格数据失败: {e}")
+                    price_returns_prev.append(np.nan)
+
+            df_ranking["price_return"] = price_returns_current
+            df_ranking["price_return_prev"] = price_returns_prev
+
+            # 计算价格加速度：当期收益率 - 前期收益率
+            # 如果当期-10%，前期-5%，加速度=-10%-(-5%)=-5%，负值表示下跌加速
+            # 我们需要找下跌加速的，即当期收益率更负，加速度为负值
+            # 为了方便排序，我们取相反数，即 前期收益率 - 当期收益率
+            # 这样加速度为正表示下跌加速
+            df_ranking["price_accelerate"] = (
+                df_ranking["price_return_prev"] - df_ranking["price_return"]
+            )
+
+            # 筛选条件：两个周期都必须下跌（收益率都为负）
+            df_ranking = df_ranking[
+                (df_ranking["price_return"] < 0) & (df_ranking["price_return_prev"] < 0)
+            ].copy()
+
+            # 筛选条件：加速度为正
+            df_ranking = df_ranking[df_ranking["price_accelerate"] >= 0].copy()
+
+            # 移除没有完整数据的标的
+            df_ranking = df_ranking.dropna(
+                subset=["price_accelerate", "price_return", "price_return_prev"]
+            )
+
+            # 按加速度降序排列（下跌加速最大的排在前面）
+            df_ranking = df_ranking.sort_values(
+                "price_accelerate", ascending=False
+            ).reset_index(drop=True)
+
+            logger.info(
+                f"价格加速度计算完成: {len(df_ranking)} 个标的（两期均下跌）, "
+                f"加速度范围: {df_ranking['price_accelerate'].min():.4f} - {df_ranking['price_accelerate'].max():.4f}, "
+                f"当期收益率范围: {df_ranking['price_return'].min():.4%} - {df_ranking['price_return'].max():.4%}"
+            )
+
+        # 如果使用price_decay策略，计算价格收益率
+        elif self.short_strategy == "price_decay":
+            logger.info(f"计算 {start_date.date()} - {end_date.date()} 期间价格收益率")
+
+            # 计算每个标的在该时间段的价格收益率
+            price_returns = []
+            for _, row in df_ranking.iterrows():
+                symbol = row["symbol"]
+                try:
+                    start_month = start_date.strftime("%Y%m")
+                    end_month = end_date.strftime("%Y%m")
+
+                    df_price = get_trade_field_by_month(
+                        symbol=symbol,
+                        start_month=start_month,
+                        end_month=end_month,
+                        frequency="30m",
+                        columns=["close"],
+                        print_info=False,
+                    )
+
+                    if not df_price.empty:
+                        df_price = df_price[
+                            (df_price.index >= start_date)
+                            & (df_price.index <= end_date)
+                        ]
+
+                        if len(df_price) >= 2:
+                            # 计算收益率：(最后价格 - 第一价格) / 第一价格
+                            start_price = df_price["close"].iloc[0]
+                            end_price = df_price["close"].iloc[-1]
+
+                            if start_price > 0:
+                                price_return = (end_price - start_price) / start_price
+                                price_returns.append(price_return)
+                            else:
+                                price_returns.append(np.nan)
+                        else:
+                            price_returns.append(np.nan)
+                    else:
+                        price_returns.append(np.nan)
+                except Exception as e:
+                    logger.debug(f"获取 {symbol} 价格数据失败: {e}")
+                    price_returns.append(np.nan)
+
+            df_ranking["price_return"] = price_returns
+
+            # 移除没有价格数据的标的
+            df_ranking = df_ranking.dropna(subset=["price_return"])
+
+            # 按价格收益率升序排列（下跌最多的排在前面）
+            df_ranking = df_ranking.sort_values(
+                "price_return", ascending=True
+            ).reset_index(drop=True)
+
+            logger.info(
+                f"价格收益率计算完成: {len(df_ranking)} 个标的, "
+                f"收益率范围: {df_ranking['price_return'].min():.4%} - {df_ranking['price_return'].max():.4%}"
+            )
+
+        # 如果使用amount_decay策略且提供了前一周期数据，计算衰减比率
+        elif (
             self.short_strategy == "amount_decay"
             and prev_start_date is not None
             and prev_end_date is not None
@@ -557,10 +798,13 @@ class SmallAmountShortStrategy:
                 ranking_start_date = all_dates[ranking_start_idx]
                 ranking_end_date = all_dates[ranking_end_idx]
 
-                # 对于amount_decay策略，需要前一周期的数据
+                # 对于amount_decay和price_decay_accelerate策略，需要前一周期的数据
                 prev_start_date = None
                 prev_end_date = None
-                if self.short_strategy == "amount_decay" and period_idx > 0:
+                if (
+                    self.short_strategy in ["amount_decay", "price_decay_accelerate"]
+                    and period_idx > 0
+                ):
                     prev_start_idx = (period_idx - 1) * self.rebalance_days
                     prev_end_idx = min(
                         period_idx * self.rebalance_days - 1, len(all_dates) - 1
@@ -599,11 +843,11 @@ class SmallAmountShortStrategy:
                 ranking_start_date = all_dates[0]
                 ranking_end_date = all_dates[self.rebalance_days - 1]
 
-                # 对于amount_decay策略，买入持有模式无法使用（需要前一周期数据）
+                # 对于amount_decay和price_decay_accelerate策略，买入持有模式无法使用（需要前一周期数据）
                 # 在此情况下使用第二个周期的数据
                 prev_start_date = None
                 prev_end_date = None
-                if self.short_strategy == "amount_decay":
+                if self.short_strategy in ["amount_decay", "price_decay_accelerate"]:
                     if len(all_dates) >= 2 * self.rebalance_days:
                         # 使用第一个周期作为prev，第二个周期作为current
                         prev_start_date = all_dates[0]
@@ -611,11 +855,11 @@ class SmallAmountShortStrategy:
                         ranking_start_date = all_dates[self.rebalance_days]
                         ranking_end_date = all_dates[2 * self.rebalance_days - 1]
                         logger.info(
-                            f"amount_decay策略在买入持有模式下，需要两个周期的数据进行比较"
+                            f"{self.short_strategy}策略在买入持有模式下，需要两个周期的数据进行比较"
                         )
                     else:
                         logger.warning(
-                            f"amount_decay策略需要至少{2 * self.rebalance_days}天的数据，"
+                            f"{self.short_strategy}策略需要至少{2 * self.rebalance_days}天的数据，"
                             f"当前只有{len(all_dates)}天，无法使用"
                         )
 
@@ -627,7 +871,8 @@ class SmallAmountShortStrategy:
                     short_positions = self.get_short_positions(df_ranking)
                     # 在排名周期结束后调仓，后续不再改变
                     if (
-                        self.short_strategy == "amount_decay"
+                        self.short_strategy
+                        in ["amount_decay", "price_decay_accelerate"]
                         and len(all_dates) >= 2 * self.rebalance_days
                     ):
                         rebalance_date = all_dates[2 * self.rebalance_days]
@@ -1210,11 +1455,11 @@ def main():
     start_month = "202405"  # 第一个周期只计算排名，从第二个周期开始交易
     end_month = "202509"
     frequency = "1d"
-    short_strategy = "amount_decay"  # 做空策略: "small_amount" 或 "amount_decay"
-    n_short = 100  # 做空数量
+    short_strategy = "price_decay_accelerate"  # 做空策略: "small_amount"、"amount_decay"、"price_decay" 或 "price_decay_accelerate"
+    n_short = 20  # 做空数量
     hedge_ratio = 0.65  # BTC对冲比例
     fee_rate = 0.0005  # 手续费率
-    delay_month = 3  # 上市延迟月数
+    delay_month = 2  # 上市延迟月数
     append_new_symbol = True  # 是否添加新上市的币
     rebalance = True  # 是否定期调仓
     rebalance_days = 30  # 调仓周期（天）
@@ -1248,7 +1493,19 @@ def main():
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     append_flag = "dynamic" if append_new_symbol else "fixed"
     rebalance_flag = "rebal" if rebalance else "hold"
-    strategy_suffix = "amt" if short_strategy == "small_amount" else "decay"
+
+    # 根据策略类型设置文件名后缀
+    if short_strategy == "small_amount":
+        strategy_suffix = "amt"
+    elif short_strategy == "amount_decay":
+        strategy_suffix = "adecay"
+    elif short_strategy == "price_decay":
+        strategy_suffix = "pdecay"
+    elif short_strategy == "price_decay_accelerate":
+        strategy_suffix = "pdecay_acc"
+    else:
+        strategy_suffix = "unknown"
+
     output_dir = os.path.join(
         config.outputdir,
         "small_amount_short",
