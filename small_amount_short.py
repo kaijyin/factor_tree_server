@@ -65,6 +65,7 @@ class SmallAmountShortStrategy:
         append_new_symbol: bool = True,
         rebalance: bool = True,
         rebalance_days: int = 30,
+        short_strategy: str = "small_amount",
     ):
         """
         初始化策略
@@ -85,6 +86,9 @@ class SmallAmountShortStrategy:
                 - True: 每rebalance_days天根据新的排名调仓
                 - False: 只在第一个周期后建仓一次，后续不再调仓（买入持有）
             rebalance_days: 调仓周期（天数），默认30天
+            short_strategy: 做空策略选择 (默认: "small_amount")
+                - "small_amount": 选择成交额最小的标的做空
+                - "amount_decay": 选择成交额衰减比率最大的标的做空（当期相对上期的衰减）
         """
         self.start_month = start_month
         self.end_month = end_month
@@ -97,6 +101,14 @@ class SmallAmountShortStrategy:
         self.append_new_symbol = append_new_symbol
         self.rebalance = rebalance
         self.rebalance_days = rebalance_days
+        self.short_strategy = short_strategy
+
+        # 验证策略参数
+        if self.short_strategy not in ["small_amount", "amount_decay"]:
+            raise ValueError(
+                f"不支持的做空策略: {self.short_strategy}. "
+                f"请选择 'small_amount' 或 'amount_decay'"
+            )
 
         # 加载symbols及其上市日期
         self.symbols_df = load_symbols_with_listing_date(symbols_file_path)
@@ -192,7 +204,11 @@ class SmallAmountShortStrategy:
 
     def get_short_positions(self, df_ranking: pd.DataFrame) -> list:
         """
-        获取做空的标的列表（排名倒数N个）
+        获取做空的标的列表
+
+        根据short_strategy参数选择不同的做空逻辑：
+        - "small_amount": 选择排名倒数N个（成交额最小）
+        - "amount_decay": 已在df_ranking中计算好衰减比率，选择衰减最大的N个
 
         Args:
             df_ranking: 成交额排名数据框
@@ -203,30 +219,62 @@ class SmallAmountShortStrategy:
         if df_ranking.empty:
             return []
 
-        # 获取排名倒数N个（成交额最小的N个）
         n = min(self.n_short, len(df_ranking))
-        short_symbols = df_ranking.tail(n)["symbol"].tolist()
 
-        logger.info(
-            f"选出做空标的 {len(short_symbols)} 个，"
-            f"成交额范围: {df_ranking.tail(n)['total_amount'].min():.2f} - "
-            f"{df_ranking.tail(n)['total_amount'].max():.2f}"
-        )
+        if self.short_strategy == "small_amount":
+            # 获取排名倒数N个（成交额最小的N个）
+            short_symbols = df_ranking.tail(n)["symbol"].tolist()
+            logger.info(
+                f"[small_amount策略] 选出做空标的 {len(short_symbols)} 个，"
+                f"成交额范围: {df_ranking.tail(n)['total_amount'].min():.2f} - "
+                f"{df_ranking.tail(n)['total_amount'].max():.2f}"
+            )
+
+        elif self.short_strategy == "amount_decay":
+            # 检查是否有decay_ratio列（第一个周期可能没有）
+            if "decay_ratio" in df_ranking.columns:
+                # 选择衰减比率最大的N个（decay_ratio列中最大的）
+                # df_ranking已按decay_ratio降序排列
+                short_symbols = df_ranking.head(n)["symbol"].tolist()
+                logger.info(
+                    f"[amount_decay策略] 选出做空标的 {len(short_symbols)} 个，"
+                    f"衰减比率范围: {df_ranking.head(n)['decay_ratio'].min():.4f} - "
+                    f"{df_ranking.head(n)['decay_ratio'].max():.4f}"
+                )
+            else:
+                # 第一个周期没有decay_ratio，使用small_amount作为回退策略
+                short_symbols = df_ranking.tail(n)["symbol"].tolist()
+                logger.info(
+                    f"[amount_decay策略-首周期] 由于没有前期数据，使用成交额最小策略，"
+                    f"选出做空标的 {len(short_symbols)} 个，"
+                    f"成交额范围: {df_ranking.tail(n)['total_amount'].min():.2f} - "
+                    f"{df_ranking.tail(n)['total_amount'].max():.2f}"
+                )
 
         return short_symbols
 
     def calculate_period_amount_ranking(
-        self, start_date: pd.Timestamp, end_date: pd.Timestamp
+        self,
+        start_date: pd.Timestamp,
+        end_date: pd.Timestamp,
+        prev_start_date: pd.Timestamp = None,
+        prev_end_date: pd.Timestamp = None,
     ) -> pd.DataFrame:
         """
         计算指定时间段内的成交额排名
 
+        如果提供了prev_start_date和prev_end_date，则计算成交额衰减比率
+        衰减比率 = (prev_amount - current_amount) / prev_amount
+
         Args:
-            start_date: 开始日期
-            end_date: 结束日期
+            start_date: 当前周期开始日期
+            end_date: 当前周期结束日期
+            prev_start_date: 前一周期开始日期（可选，用于计算衰减比率）
+            prev_end_date: 前一周期结束日期（可选，用于计算衰减比率）
 
         Returns:
             DataFrame: 包含symbol和amount的排名数据
+                     如果计算衰减，还包含decay_ratio列
         """
         # 获取当前周期的月份范围（用于确定有效标的）
         current_month = end_date.strftime("%Y%m")
@@ -282,15 +330,85 @@ class SmallAmountShortStrategy:
             return pd.DataFrame(columns=["symbol", "total_amount"])
 
         df_ranking = pd.DataFrame(amounts)
-        df_ranking = df_ranking.sort_values("total_amount", ascending=True).reset_index(
-            drop=True
-        )
 
-        logger.info(
-            f"成交额排名完成: {len(df_ranking)} 个标的, "
-            f"最小成交额: {df_ranking['total_amount'].min():.2f}, "
-            f"最大成交额: {df_ranking['total_amount'].max():.2f}"
-        )
+        # 如果使用amount_decay策略且提供了前一周期数据，计算衰减比率
+        if (
+            self.short_strategy == "amount_decay"
+            and prev_start_date is not None
+            and prev_end_date is not None
+        ):
+            logger.info(
+                f"计算 {prev_start_date.date()} - {prev_end_date.date()} 期间成交额（用于衰减比率计算）"
+            )
+
+            # 计算前一周期的成交额
+            prev_amounts = {}
+            for symbol in valid_symbols:
+                try:
+                    prev_start_month = prev_start_date.strftime("%Y%m")
+                    prev_end_month = prev_end_date.strftime("%Y%m")
+
+                    df_prev = get_trade_field_by_month(
+                        symbol=symbol,
+                        start_month=prev_start_month,
+                        end_month=prev_end_month,
+                        frequency="30m",
+                        columns=["amount"],
+                        print_info=False,
+                    )
+
+                    if not df_prev.empty:
+                        df_prev = df_prev[
+                            (df_prev.index >= prev_start_date)
+                            & (df_prev.index <= prev_end_date)
+                        ]
+                        prev_total = df_prev["amount"].sum()
+                        prev_amounts[symbol] = prev_total
+                except Exception as e:
+                    logger.debug(f"获取 {symbol} 前期成交额失败: {e}")
+                    continue
+
+            # 计算衰减比率
+            decay_ratios = []
+            for _, row in df_ranking.iterrows():
+                symbol = row["symbol"]
+                current_amount = row["total_amount"]
+
+                if symbol in prev_amounts and prev_amounts[symbol] > 0:
+                    prev_amount = prev_amounts[symbol]
+                    # 衰减比率 = (prev - current) / prev
+                    # 正值表示衰减，负值表示增长
+                    decay_ratio = (prev_amount - current_amount) / prev_amount
+                    decay_ratios.append(decay_ratio)
+                else:
+                    # 如果没有前期数据，设为NaN或最小值
+                    decay_ratios.append(np.nan)
+
+            df_ranking["decay_ratio"] = decay_ratios
+
+            # 移除没有衰减比率数据的标的
+            df_ranking = df_ranking.dropna(subset=["decay_ratio"])
+
+            # 按衰减比率降序排列（衰减最大的排在前面）
+            df_ranking = df_ranking.sort_values(
+                "decay_ratio", ascending=False
+            ).reset_index(drop=True)
+
+            logger.info(
+                f"衰减比率计算完成: {len(df_ranking)} 个标的, "
+                f"衰减比率范围: {df_ranking['decay_ratio'].min():.4f} - {df_ranking['decay_ratio'].max():.4f}"
+            )
+        else:
+            # small_amount策略，按成交额升序排列
+            df_ranking = df_ranking.sort_values(
+                "total_amount", ascending=True
+            ).reset_index(drop=True)
+
+            logger.info(
+                f"成交额排名完成: {len(df_ranking)} 个标的, "
+                f"最小成交额: {df_ranking['total_amount'].min():.2f}, "
+                f"最大成交额: {df_ranking['total_amount'].max():.2f}"
+            )
 
         return df_ranking
 
@@ -439,9 +557,20 @@ class SmallAmountShortStrategy:
                 ranking_start_date = all_dates[ranking_start_idx]
                 ranking_end_date = all_dates[ranking_end_idx]
 
+                # 对于amount_decay策略，需要前一周期的数据
+                prev_start_date = None
+                prev_end_date = None
+                if self.short_strategy == "amount_decay" and period_idx > 0:
+                    prev_start_idx = (period_idx - 1) * self.rebalance_days
+                    prev_end_idx = min(
+                        period_idx * self.rebalance_days - 1, len(all_dates) - 1
+                    )
+                    prev_start_date = all_dates[prev_start_idx]
+                    prev_end_date = all_dates[prev_end_idx]
+
                 # 计算该周期的排名
                 df_ranking = self.calculate_period_amount_ranking(
-                    ranking_start_date, ranking_end_date
+                    ranking_start_date, ranking_end_date, prev_start_date, prev_end_date
                 )
 
                 if not df_ranking.empty:
@@ -470,21 +599,49 @@ class SmallAmountShortStrategy:
                 ranking_start_date = all_dates[0]
                 ranking_end_date = all_dates[self.rebalance_days - 1]
 
+                # 对于amount_decay策略，买入持有模式无法使用（需要前一周期数据）
+                # 在此情况下使用第二个周期的数据
+                prev_start_date = None
+                prev_end_date = None
+                if self.short_strategy == "amount_decay":
+                    if len(all_dates) >= 2 * self.rebalance_days:
+                        # 使用第一个周期作为prev，第二个周期作为current
+                        prev_start_date = all_dates[0]
+                        prev_end_date = all_dates[self.rebalance_days - 1]
+                        ranking_start_date = all_dates[self.rebalance_days]
+                        ranking_end_date = all_dates[2 * self.rebalance_days - 1]
+                        logger.info(
+                            f"amount_decay策略在买入持有模式下，需要两个周期的数据进行比较"
+                        )
+                    else:
+                        logger.warning(
+                            f"amount_decay策略需要至少{2 * self.rebalance_days}天的数据，"
+                            f"当前只有{len(all_dates)}天，无法使用"
+                        )
+
                 df_ranking = self.calculate_period_amount_ranking(
-                    ranking_start_date, ranking_end_date
+                    ranking_start_date, ranking_end_date, prev_start_date, prev_end_date
                 )
 
                 if not df_ranking.empty:
                     short_positions = self.get_short_positions(df_ranking)
-                    # 在第一个周期结束后调仓，后续不再改变
-                    rebalance_date = all_dates[self.rebalance_days]
-                    rebalance_schedule[rebalance_date] = short_positions
+                    # 在排名周期结束后调仓，后续不再改变
+                    if (
+                        self.short_strategy == "amount_decay"
+                        and len(all_dates) >= 2 * self.rebalance_days
+                    ):
+                        rebalance_date = all_dates[2 * self.rebalance_days]
+                    else:
+                        rebalance_date = all_dates[self.rebalance_days]
 
-                    logger.info(
-                        f"排名周期: {ranking_start_date.date()} - {ranking_end_date.date()}, "
-                        f"将在 {rebalance_date.date()} 建仓，"
-                        f"做空 {len(short_positions)} 个币，后续不再调仓"
-                    )
+                    if rebalance_date:
+                        rebalance_schedule[rebalance_date] = short_positions
+
+                        logger.info(
+                            f"排名周期: {ranking_start_date.date()} - {ranking_end_date.date()}, "
+                            f"将在 {rebalance_date.date()} 建仓，"
+                            f"做空 {len(short_positions)} 个币，后续不再调仓"
+                        )
 
         if not rebalance_schedule:
             logger.error("没有生成任何调仓计划")
@@ -687,6 +844,7 @@ class SmallAmountShortStrategy:
         logger.info("=" * 80)
         logger.info("开始运行小成交额做空策略回测")
         logger.info(f"回测期间: {self.start_month} - {self.end_month}")
+        logger.info(f"做空策略: {self.short_strategy}")
         logger.info(f"做空数量: {self.n_short}")
         logger.info(f"对冲比例: {self.hedge_ratio:.2%}")
         logger.info(f"手续费率: {self.fee_rate:.4%}")
@@ -737,6 +895,7 @@ class SmallAmountShortStrategy:
             "strategy_params": {
                 "start_month": self.start_month,
                 "end_month": self.end_month,
+                "short_strategy": self.short_strategy,
                 "n_short": self.n_short,
                 "hedge_ratio": self.hedge_ratio,
                 "fee_rate": self.fee_rate,
@@ -744,6 +903,7 @@ class SmallAmountShortStrategy:
                 "delay_month": self.delay_month,
                 "append_new_symbol": self.append_new_symbol,
                 "rebalance": self.rebalance,
+                "rebalance_days": self.rebalance_days,
             },
             "performance_metrics": {
                 "annualized_return": portfolio_metrics.metrics["Annualized Return"],
@@ -1050,13 +1210,14 @@ def main():
     start_month = "202405"  # 第一个周期只计算排名，从第二个周期开始交易
     end_month = "202509"
     frequency = "1d"
-    n_short = 50  # 做空数量
+    short_strategy = "amount_decay"  # 做空策略: "small_amount" 或 "amount_decay"
+    n_short = 100  # 做空数量
     hedge_ratio = 0.65  # BTC对冲比例
     fee_rate = 0.0005  # 手续费率
-    delay_month = 0  # 上市延迟月数
+    delay_month = 3  # 上市延迟月数
     append_new_symbol = True  # 是否添加新上市的币
     rebalance = True  # 是否定期调仓
-    rebalance_days = 7  # 调仓周期（天）
+    rebalance_days = 30  # 调仓周期（天）
 
     # 读取symbols列表
     symbols_file = config.symbols_file_path
@@ -1077,6 +1238,7 @@ def main():
         append_new_symbol=append_new_symbol,
         rebalance=rebalance,
         rebalance_days=rebalance_days,
+        short_strategy=short_strategy,
     )
 
     # 运行回测
@@ -1086,10 +1248,11 @@ def main():
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     append_flag = "dynamic" if append_new_symbol else "fixed"
     rebalance_flag = "rebal" if rebalance else "hold"
+    strategy_suffix = "amt" if short_strategy == "small_amount" else "decay"
     output_dir = os.path.join(
         config.outputdir,
         "small_amount_short",
-        f"{start_month}_{end_month}_n{n_short}_hedge{int(hedge_ratio*100)}_{append_flag}_{rebalance_flag}_d{rebalance_days}_{timestamp}",
+        f"{start_month}_{end_month}_{strategy_suffix}_n{n_short}_hedge{int(hedge_ratio*100)}_{append_flag}_{rebalance_flag}_d{rebalance_days}_{timestamp}",
     )
 
     strategy.save_results(results, output_dir)
