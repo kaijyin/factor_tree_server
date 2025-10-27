@@ -66,6 +66,7 @@ class SmallAmountShortStrategy:
         rebalance: bool = True,
         rebalance_days: int = 30,
         short_strategy: str = "small_amount",
+        leverage: float = 1.0,
     ):
         """
         初始化策略
@@ -92,6 +93,9 @@ class SmallAmountShortStrategy:
                 - "amount_decay_accelerate": 选择成交额衰减加速度最大的标的做空（三期都衰减且加速衰减）
                 - "price_decay": 选择价格下跌最多的标的做空（当期收益率最负）
                 - "price_decay_accelerate": 选择价格下跌加速度最大的标的做空（两期都下跌且加速下跌）
+            leverage: 杠杆率 (默认: 1.0，即无杠杆)
+                - 收益率会乘以杠杆率，例如leverage=2时，收益率为原来的2倍
+                - 同时也会放大风险，亏损也会翻倍
         """
         self.start_month = start_month
         self.end_month = end_month
@@ -105,6 +109,7 @@ class SmallAmountShortStrategy:
         self.rebalance = rebalance
         self.rebalance_days = rebalance_days
         self.short_strategy = short_strategy
+        self.leverage = leverage
 
         # 验证策略参数
         if self.short_strategy not in [
@@ -827,7 +832,7 @@ class SmallAmountShortStrategy:
         self, old_positions: list, new_positions: list
     ) -> float:
         """
-        计算调仓的交易成本（考虑等权仓位和对冲比例）
+        计算调仓的交易成本（考虑等权仓位、对冲比例和杠杆率）
 
         逻辑：
         - 总资金分配：(1-hedge_ratio) 用于做空，hedge_ratio 用于对冲
@@ -835,7 +840,9 @@ class SmallAmountShortStrategy:
         - 调仓时：
           * 平仓一个标的，交易规模 = (1-hedge_ratio)/n_old
           * 开仓一个标的，交易规模 = (1-hedge_ratio)/n_new
-          * 手续费 = 交易规模 * fee_rate
+          * 手续费 = 交易规模 * fee_rate * leverage（杠杆倍数）
+
+        注意：使用杠杆时，实际交易的名义金额会增加，手续费也相应增加
 
         Args:
             old_positions: 旧持仓列表
@@ -854,11 +861,13 @@ class SmallAmountShortStrategy:
             # 做空部分占总资金的 (1-hedge_ratio)，手续费 = (1-hedge_ratio) * fee_rate
             # BTC对冲部分占总资金的 hedge_ratio，手续费 = hedge_ratio * fee_rate
             # 总成本 = (1-hedge_ratio) * fee_rate + hedge_ratio * fee_rate = fee_rate
-            transaction_cost = self.fee_rate
+            # 使用杠杆时，交易的名义金额增加，所以手续费也要乘以杠杆率
+            transaction_cost = self.fee_rate * self.leverage
 
             logger.info(
                 f"首次建仓成本计算: 开仓{len(new_positions)}个标的, "
                 f"做空比例={(1-self.hedge_ratio):.2%}, 对冲比例={self.hedge_ratio:.2%}, "
+                f"杠杆率={self.leverage:.1f}x, "
                 f"总成本={transaction_cost:.4%}"
             )
             return transaction_cost
@@ -890,14 +899,18 @@ class SmallAmountShortStrategy:
         # 总交易规模（做空部分）
         total_volume = close_volume + open_volume
 
-        # 总手续费 = 交易规模 * 手续费率 * 做空占比
+        # 总手续费 = 交易规模 * 手续费率 * 做空占比 * 杠杆率
         # 因为做空部分只占总资金的 (1-hedge_ratio)
-        transaction_cost = total_volume * self.fee_rate * (1 - self.hedge_ratio)
+        # 使用杠杆时，交易的名义金额增加，所以手续费也要乘以杠杆率
+        transaction_cost = (
+            total_volume * self.fee_rate * (1 - self.hedge_ratio) * self.leverage
+        )
 
         logger.info(
             f"调仓成本计算: 平仓{len(to_close)}个(规模{close_volume:.2%}), "
             f"开仓{len(to_open)}个(规模{open_volume:.2%}), "
             f"做空占比={(1-self.hedge_ratio):.2%}, "
+            f"杠杆率={self.leverage:.1f}x, "
             f"总成本={transaction_cost:.4%}"
         )
 
@@ -912,6 +925,11 @@ class SmallAmountShortStrategy:
         - 例如：第1-30天的排名 -> 第31天调仓，持有rebalance_days天
         - 第一个周期只计算排名，不进行交易
         - 从第二个周期开始才会有持仓和收益
+
+        收益率说明：
+        - return: 组合策略收益（应用杠杆，扣除交易成本）
+        - short_return: 纯做空收益（不带杠杆，用于对照）
+        - hedge_return: BTC对冲收益（不带杠杆，用于对照）
 
         Returns:
             DataFrame: 包含日期和收益率的数据框
@@ -1261,11 +1279,20 @@ class SmallAmountShortStrategy:
                 short_return * (1 - self.hedge_ratio) + hedge_return * self.hedge_ratio
             )
 
-            # 减去交易成本（如果是调仓日）
-            if rebalanced and transaction_costs:
-                total_return -= transaction_costs[-1]
+            # 应用杠杆率（仅对组合策略应用）
+            # 注意：纯做空和BTC对照保持原始收益，便于对比杠杆效果
+            total_return_with_leverage = total_return * self.leverage
 
-            daily_returns.append(total_return)
+            # 减去交易成本（如果是调仓日）
+            # 注意：交易成本已在calculate_transaction_cost中考虑了杠杆率
+            if rebalanced and transaction_costs:
+                total_return_with_leverage -= transaction_costs[-1]
+
+            # 保存收益率
+            # total_return - 应用杠杆的组合策略收益
+            # short_return - 纯做空收益（不带杠杆，作为对照）
+            # hedge_return - BTC对冲收益（不带杠杆，作为对照）
+            daily_returns.append(total_return_with_leverage)
             daily_returns_short.append(short_return)
             daily_returns_hedge.append(hedge_return)
 
@@ -1317,6 +1344,7 @@ class SmallAmountShortStrategy:
         logger.info(f"做空策略: {self.short_strategy}")
         logger.info(f"做空数量: {self.n_short}")
         logger.info(f"对冲比例: {self.hedge_ratio:.2%}")
+        logger.info(f"杠杆率: {self.leverage:.1f}x")
         logger.info(f"手续费率: {self.fee_rate:.4%}")
         logger.info(f"上市延迟: {self.delay_month} 个月")
         logger.info(f"标的池模式: {'动态' if self.append_new_symbol else '固定'}")
@@ -1374,6 +1402,7 @@ class SmallAmountShortStrategy:
                 "append_new_symbol": self.append_new_symbol,
                 "rebalance": self.rebalance,
                 "rebalance_days": self.rebalance_days,
+                "leverage": self.leverage,
             },
             "performance_metrics": {
                 "annualized_return": portfolio_metrics.metrics["Annualized Return"],
@@ -1428,10 +1457,14 @@ class SmallAmountShortStrategy:
         logger.info("\n" + "=" * 80)
         logger.info("策略对比分析")
         logger.info("=" * 80)
+        logger.info(f"\n说明：")
+        logger.info(f"  - 对冲策略：应用{self.leverage:.1f}x杠杆，包含交易成本")
+        logger.info(f"  - 纯做空对照：不带杠杆，用于对比杠杆效果")
+        logger.info(f"  - BTC对照：不带杠杆，用于对比杠杆效果")
 
         # 1. 总策略（对冲后）
         logger.info("\n" + "=" * 60)
-        logger.info("对冲策略 (Hedged Strategy)")
+        logger.info(f"对冲策略 (Hedged Strategy, {self.leverage:.1f}x杠杆)")
         logger.info("=" * 60)
         logger.info(
             f"年化收益率:        {results['performance_metrics']['annualized_return']:.4%}"
@@ -1469,7 +1502,7 @@ class SmallAmountShortStrategy:
 
         # 2. 纯做空策略
         logger.info("\n" + "=" * 60)
-        logger.info("纯做空策略 (Short Only Strategy)")
+        logger.info("纯做空策略 (Short Only Strategy, 不含杠杆对照)")
         logger.info("=" * 60)
         logger.info(
             f"年化收益率:        {results['short_metrics']['annualized_return']:.4%}"
@@ -1501,7 +1534,7 @@ class SmallAmountShortStrategy:
 
         # 3. BTC对冲部分
         logger.info("\n" + "=" * 60)
-        logger.info("BTC做多策略 (BTC Long Strategy)")
+        logger.info("BTC做多策略 (BTC Long Strategy, 不含杠杆对照)")
         logger.info("=" * 60)
         logger.info(
             f"年化收益率:        {results['btc_metrics']['annualized_return']:.4%}"
@@ -1688,9 +1721,10 @@ def main():
     append_new_symbol = True  # 是否添加新上市的币
     rebalance = True  # 是否定期调仓
     rebalance_days = 30  # 调仓周期（天）
+    leverage = 2.0  # 杠杆率
 
     # 读取symbols列表
-    symbols_file = config.symbols_file_path
+    symbols_file = config.binance_symbols_file_path
     if not os.path.exists(symbols_file):
         logger.error(f"symbols文件不存在: {symbols_file}")
         return
@@ -1709,6 +1743,7 @@ def main():
         rebalance=rebalance,
         rebalance_days=rebalance_days,
         short_strategy=short_strategy,
+        leverage=leverage,
     )
 
     # 运行回测

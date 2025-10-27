@@ -27,6 +27,8 @@ all_llm_factors_cs = f"{repositorydir}/features/all_llm_factors_cs.csv"
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
 symbols_file_path = f"{repositorydir}/symbols/bn_okx_symbols.csv"
+binance_symbols_file_path = f"{repositorydir}/symbols/binance_symbols.csv"
+okx_symbols_file_path = f"{repositorydir}/symbols/okx_symbols.csv"
 
 featuresdir = f"{repositorydir}/features"
 feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
