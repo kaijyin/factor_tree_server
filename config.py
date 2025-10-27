@@ -26,7 +26,7 @@ all_llm_factors_cs = f"{repositorydir}/features/all_llm_factors_cs.csv"
 
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
-symbols_file_path = f"{repositorydir}/symbols.csv"
+symbols_file_path = f"{repositorydir}/symbols/bn_okx_symbols.csv"
 
 featuresdir = f"{repositorydir}/features"
 feature_seg_file_path = f"{repositorydir}/features/features_seg.csv"
@@ -65,7 +65,7 @@ symbols = [
 ]
 
 
-market = "binance"  # 交易所
+market = "binance"  # 交易所 binance or okx
 market_type = "futures"  # 交易类型,futures或者spot
 
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC

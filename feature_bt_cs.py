@@ -1633,42 +1633,42 @@ if __name__ == "__main__":
     # )
 
     # 选项2: 重新运行保存的因子（negative sharpe）
-    rerun_saved_factors(
-        high_value_file=config.saved_factors_cs,
-        symbols_file_path=config.symbols_file_path,
-        only_negative_sharpe=False,
-        parallel=True,
-        if_draw=True,
-        force_bt=True,
-        start_month=start_month,
-        end_month=end_month,
-        test_start_month=test_start_month,
-        test_end_month=test_end_month,
-        delay_month=delay_month,
-        seg_num=seg_num,
-        fee_rate=fee_rate,
-    )
-
-    # # 选项4: 运行单个因子
-    # result = evaluate_cs_factor(
+    # rerun_saved_factors(
+    #     high_value_file=config.saved_factors_cs,
     #     symbols_file_path=config.symbols_file_path,
-    #     delay_month=delay_month,
-    #     expression=expression,
-    #     reason="test",
-    #     seg_num=seg_num,
-    #     fee_rate=fee_rate,
+    #     only_negative_sharpe=False,
+    #     parallel=True,
+    #     if_draw=True,
+    #     force_bt=True,
     #     start_month=start_month,
     #     end_month=end_month,
     #     test_start_month=test_start_month,
     #     test_end_month=test_end_month,
-    #     frequency=config.frequency,
-    #     ret_frequency=config.ret_frequency,
-    #     force_bt=True,
-    #     parallel=True,  # 默认使用并行处理
-    #     if_draw=True,
-    #     append_symbols=True,
+    #     delay_month=delay_month,
+    #     seg_num=seg_num,
+    #     fee_rate=fee_rate,
     # )
-    # if "error" in result:
-    #     logger.error(f"测试结果: {result['error']}")
-    #     exit(1)
-    # logger.info(f"测试结果: {result}")
+
+    # # 选项4: 运行单个因子
+    result = evaluate_cs_factor(
+        symbols_file_path=config.symbols_file_path,
+        delay_month=delay_month,
+        expression=expression,
+        reason="test",
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+        start_month=start_month,
+        end_month=end_month,
+        test_start_month=test_start_month,
+        test_end_month=test_end_month,
+        frequency=config.frequency,
+        ret_frequency=config.ret_frequency,
+        force_bt=True,
+        parallel=True,  # 默认使用并行处理
+        if_draw=True,
+        append_symbols=True,
+    )
+    if "error" in result:
+        logger.error(f"测试结果: {result['error']}")
+        exit(1)
+    logger.info(f"测试结果: {result}")

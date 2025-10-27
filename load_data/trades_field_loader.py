@@ -42,7 +42,7 @@ def get_trade_field_by_month(
         )
 
     base_path = os.path.join(
-        config.datadir, config.market_type, "trades", "field", frequency
+        config.datadir, config.market, config.market_type, "trades", "field", frequency
     )
 
     # 生成月份范围

@@ -23,10 +23,116 @@ from util.helper import (
 logger = logging.getLogger(__name__)
 
 
+def normalize_trades_dataframe(df: pd.DataFrame, market: str) -> pd.DataFrame:
+    """
+    将不同交易所的trades数据标准化为统一格式
+
+    Args:
+        df: 原始数据DataFrame
+        market: 交易所名称 ('binance' 或 'okx')
+
+    Returns:
+        pd.DataFrame: 标准化后的数据，列包括: timestamp, id, price, qty, quote_qty, is_buyer_maker
+    """
+    if market.lower() == "binance":
+        # Binance格式: id,price,qty,quote_qty,time,is_buyer_maker
+        df["timestamp"] = pd.to_datetime(df["time"], unit="ms", utc=True)
+        df = df.drop("time", axis=1)
+        df = df[["timestamp", "id", "price", "qty", "quote_qty", "is_buyer_maker"]]
+
+    elif market.lower() == "okx":
+        # OKX实际格式: instrument_name,trade_id,side,price,size,created_time
+        df["timestamp"] = pd.to_datetime(df["created_time"], unit="ms", utc=True)
+        df = df.drop("created_time", axis=1)
+
+        # 映射OKX字段到标准字段名
+        column_mapping = {
+            "trade_id": "id",
+            "size": "qty",
+            # price保持不变
+        }
+
+        # 重命名列
+        df = df.rename(columns=column_mapping)
+
+        df["is_buyer_maker"] = df["side"].map({"sell": True, "buy": False})
+        df = df.drop("side", axis=1)
+
+        # 删除不需要的列
+        df = df.drop("instrument_name", axis=1)
+
+        df["quote_qty"] = df["price"].astype(float) * df["qty"].astype(float)
+
+        # 确保包含所有必需的列并排序
+        required_columns = [
+            "timestamp",
+            "id",
+            "price",
+            "qty",
+            "quote_qty",
+            "is_buyer_maker",
+        ]
+        df = df[[col for col in required_columns if col in df.columns]]
+    else:
+        raise ValueError(f"不支持的market类型: {market}")
+
+    return df
+
+
+def build_download_url(
+    market: str, symbol: str, year: int, month: int, day: int = None
+) -> tuple[str, str]:
+    """
+    根据market类型构建下载URL和CSV文件名
+
+    Args:
+        market: 交易所名称 ('binance' 或 'okx')
+        symbol: 交易对名称 (如 'BTCUSDT')
+        year: 年份
+        month: 月份
+        day: 日期 (可选，如果是日频数据则需要)
+
+    Returns:
+        tuple[str, str]: (下载URL, CSV文件名)
+    """
+    if market.lower() == "binance":
+        if day is not None:
+            # 日频数据
+            url = f"https://data.binance.vision/data/futures/um/daily/trades/{symbol}/{symbol}-trades-{year}-{month:02d}-{day:02d}.zip"
+            csv_filename = f"{symbol}-trades-{year}-{month:02d}-{day:02d}.csv"
+        else:
+            # 月频数据
+            url = f"https://data.binance.vision/data/futures/um/monthly/trades/{symbol}/{symbol}-trades-{year}-{month:02d}.zip"
+            csv_filename = f"{symbol}-trades-{year}-{month:02d}.csv"
+
+    elif market.lower() == "okx":
+        # OKX的symbol格式转换: BTCUSDT -> BTC-USDT-SWAP
+        # 假设都是USDT永续合约
+        if symbol.endswith("USDT"):
+            base_asset = symbol[:-4]  # 去除USDT
+            okx_symbol = f"{base_asset}-USDT-SWAP"
+        else:
+            okx_symbol = symbol
+
+        if day is not None:
+            # OKX暂时不支持日频数据下载
+            raise NotImplementedError("OKX不支持日频数据下载，请使用月频下载")
+        else:
+            # 月频数据
+            # URL格式: https://static.okx.com/cdn/okex/traderecords/trades/monthly/202509/BTC-USDT-SWAP-trades-2025-09.zip
+            url = f"https://static.okx.com/cdn/okex/traderecords/trades/monthly/{year}{month:02d}/{okx_symbol}-trades-{year}-{month:02d}.zip"
+            csv_filename = f"{okx_symbol}-trades-{year}-{month:02d}.csv"
+    else:
+        raise ValueError(f"不支持的market类型: {market}")
+
+    return url, csv_filename
+
+
 def download_and_convert_trades_for_day(
     base_path: str,
     date: str,
     symbol: str,
+    market: str = None,
     force_download: bool = False,
 ) -> bool:
     """
@@ -36,11 +142,16 @@ def download_and_convert_trades_for_day(
         base_path: 保存数据的基础路径
         date: 日期字符串 (格式: YYYY-MM-DD)
         symbol: 交易对名称
+        market: 交易所名称 ('binance' 或 'okx')，默认使用config.market
         force_download: 是否强制重新下载
 
     Returns:
         bool: 下载是否成功
     """
+    # 使用config中的market配置
+    if market is None:
+        market = config.market
+
     # 解析日期
     date_obj = dt.datetime.strptime(date, "%Y%m%d")
     year = date_obj.year
@@ -70,9 +181,9 @@ def download_and_convert_trades_for_day(
 
     try:
         # 构建下载URL
-        url = f"https://data.binance.vision/data/futures/um/daily/trades/{symbol}/{symbol}-trades-{year}-{month:02d}-{day:02d}.zip"
+        url, csv_filename = build_download_url(market, symbol, year, month, day)
 
-        logger.info(f"开始下载 {symbol} {date} 的trades数据: {url}")
+        logger.info(f"开始下载 {symbol} {date} 的trades数据 ({market}): {url}")
 
         # 设置代理
         proxies = {}
@@ -88,18 +199,14 @@ def download_and_convert_trades_for_day(
 
         # 解压并读取CSV数据
         with zipfile.ZipFile(io.BytesIO(response.content)) as zip_file:
-            csv_filename = f"{symbol}-trades-{year}-{month:02d}-{day:02d}.csv"
             if csv_filename not in zip_file.namelist():
                 raise FileNotFoundError(f"CSV文件 {csv_filename} 不存在于ZIP文件中")
 
             with zip_file.open(csv_filename) as csv_file:
                 df = pd.read_csv(csv_file)
 
-        # 数据预处理
-        df["timestamp"] = pd.to_datetime(df["time"], unit="ms", utc=True)
-        df = df.drop("time", axis=1)
-
-        df = df[["timestamp", "id", "price", "qty", "quote_qty", "is_buyer_maker"]]
+        # 数据预处理：标准化不同交易所的数据格式
+        df = normalize_trades_dataframe(df, market)
         df = df.set_index("timestamp")
 
         if not df.index.is_monotonic_increasing:
@@ -215,6 +322,7 @@ def download_trades_by_day(
     start_date: str,
     end_date: str,
     symbols: list[str],
+    market: str = None,
     force_download: bool = False,
     merge_to_monthly: bool = False,
 ):
@@ -226,9 +334,13 @@ def download_trades_by_day(
         start_date: 起始日期 (格式: YYYYMMDD)
         end_date: 结束日期 (格式: YYYYMMDD)
         symbols: 交易对列表
+        market: 交易所名称 ('binance' 或 'okx')，默认使用config.market
         force_download: 是否强制重新下载
         merge_to_monthly: 是否合并为月频文件
     """
+    # 使用config中的market配置
+    if market is None:
+        market = config.market
     # 生成日期范围
     start_dt = dt.datetime.strptime(start_date, "%Y%m%d")
     end_dt = dt.datetime.strptime(end_date, "%Y%m%d")
@@ -254,6 +366,7 @@ def download_trades_by_day(
                         base_path,
                         date,
                         symbol,
+                        market,
                         force_download,
                     )
                 )
@@ -294,9 +407,23 @@ def download_and_convert_trades_for_month(
     base_path: str,
     month: str,
     symbol: str,
+    market: str = None,
     force_download: bool = False,
 ):
-    """下载某一个月的trades数据并转换为parquet格式"""
+    """
+    下载某一个月的trades数据并转换为parquet格式
+
+    Args:
+        base_path: 保存数据的基础路径
+        month: 月份 (格式: YYYYMM)
+        symbol: 交易对名称
+        market: 交易所名称 ('binance' 或 'okx')，默认使用config.market
+        force_download: 是否强制重新下载
+    """
+    # 使用config中的market配置
+    if market is None:
+        market = config.market
+
     # 解析月份字符串(格式: YYYYMM)
     year = int(month[:4])
     month_num = int(month[4:6])
@@ -323,9 +450,9 @@ def download_and_convert_trades_for_month(
 
     try:
         # 构建下载URL
-        url = f"https://data.binance.vision/data/futures/um/monthly/trades/{symbol}/{symbol}-trades-{year}-{month_num:02d}.zip"
+        url, csv_filename = build_download_url(market, symbol, year, month_num)
 
-        logger.info(f"开始下载 {symbol} {month} 的trades数据: {url}")
+        logger.info(f"开始下载 {symbol} {month} 的trades数据 ({market}): {url}")
 
         # 设置代理
         proxies = {}
@@ -343,20 +470,14 @@ def download_and_convert_trades_for_month(
         # 解压并读取CSV数据
         with zipfile.ZipFile(io.BytesIO(response.content)) as zip_file:
             # 获取ZIP文件中的CSV文件名
-            csv_filename = f"{symbol}-trades-{year}-{month_num:02d}.csv"
             if csv_filename not in zip_file.namelist():
                 raise FileNotFoundError(f"CSV文件 {csv_filename} 不存在于ZIP文件中")
             # 读取CSV数据
             with zip_file.open(csv_filename) as csv_file:
-                # Binance trades数据格式: id,price,qty,quoteQty,time,isBuyerMaker
                 df = pd.read_csv(csv_file)
 
-        # 转换时间戳格式
-        df["timestamp"] = pd.to_datetime(df["time"], unit="ms", utc=True)
-
-        # 删除原始时间列，重新排序列
-        df = df.drop("time", axis=1)
-        df = df[["timestamp", "id", "price", "qty", "quote_qty", "is_buyer_maker"]]
+        # 数据预处理：标准化不同交易所的数据格式
+        df = normalize_trades_dataframe(df, market)
 
         # 按时间排序
         df = df.set_index("timestamp")
@@ -387,6 +508,7 @@ def download_trades_by_month(
     start_month: str,
     end_month: str,
     symbols: list,
+    market: str = None,
     force_download: bool = False,
 ):
     """
@@ -397,8 +519,12 @@ def download_trades_by_month(
         start_month: 起始月份 (格式: YYYYMM)
         end_month: 结束月份 (格式: YYYYMM)
         symbols: 交易对列表
+        market: 交易所名称 ('binance' 或 'okx')，默认使用config.market
         force_download: 是否强制重新下载
     """
+    # 使用config中的market配置
+    if market is None:
+        market = config.market
     # 解析起始月份和结束月份
     start_year = int(start_month[:4])
     start_month_num = int(start_month[4:6])
@@ -435,6 +561,7 @@ def download_trades_by_month(
                         base_path,
                         month,
                         symbol,
+                        market,
                         force_download,
                     )
                 )
@@ -459,6 +586,7 @@ def download_trades_by_month_with_listing_filter(
     start_month: str,
     end_month: str,
     symbols_file_path: str,
+    market: str = None,
     force_download: bool = False,
 ):
     """
@@ -469,8 +597,12 @@ def download_trades_by_month_with_listing_filter(
         start_month: 起始月份 (格式: YYYYMM)
         end_month: 结束月份 (格式: YYYYMM)
         symbols_file_path: symbols.csv文件路径
+        market: 交易所名称 ('binance' 或 'okx')，默认使用config.market
         force_download: 是否强制重新下载
     """
+    # 使用config中的market配置
+    if market is None:
+        market = config.market
     # 加载symbols及其上市日期
     logger.info(f"正在从 {symbols_file_path} 加载symbols及上市日期信息...")
     symbols_df = load_symbols_with_listing_date(symbols_file_path)
@@ -524,6 +656,7 @@ def download_trades_by_month_with_listing_filter(
                         base_path,
                         month,
                         symbol,
+                        market,
                         force_download,
                     )
                 )
@@ -551,11 +684,13 @@ def download_trades_by_month_with_listing_filter(
 
 if __name__ == "__main__":
     # 构建保存路径
-    base_path = os.path.join(config.datadir, config.market_type, "trades", "origin")
+    base_path = os.path.join(
+        config.datadir, config.market, config.market_type, "trades", "origin"
+    )
 
     # 获取symbols.csv文件路径
     symbols_file_path = os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "symbols.csv"
+        config.repositorydir, f"{config.market}_symbols.csv"
     )
 
     start_month = "202401"
