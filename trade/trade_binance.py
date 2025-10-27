@@ -14,6 +14,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from env_config import BINANCE_API_KEY, BINANCE_API_SECRET
 import config
+from dump_data.dump_symbols import get_binance_perpetual_symbols, save_symbols_to_csv
 
 logger = logging.getLogger(__name__)
 
@@ -145,9 +146,11 @@ def main():
     api_key = BINANCE_API_KEY
     api_secret = BINANCE_API_SECRET
     print(f"api:{api_key},secret:{api_secret}.")
+    bn_symbols_df = get_binance_perpetual_symbols()
+    save_symbols_to_csv(bn_symbols_df, filename="binance_symbols.csv")
 
     # 从CSV加载订单
-    csv_path = os.path.join(config.repositorydir, "symbols.csv")
+    csv_path = config.binance_symbols_file_path
     orders = load_symbols_from_csv(csv_path, last_n=150)
 
     print(f"从 symbols.csv 加载了 {len(orders)} 个交易对")
@@ -171,19 +174,19 @@ def main():
         side = order["action"]
         qty = order["qty"]
 
-        # try:
-        # res = place_umfutures_market_order(
-        #     client,
-        #     symbol=symbol,
-        #     side=side,
-        #     quantity=qty,
-        # )
-        # logger.info(f"下单成功: {symbol} {side} qty:{qty} {res}")
-        # results.append(res)
-        # except Exception as e:
-        #     msg = f"下单失败/异常[USDS] {symbol} {side} qty:{qty}: {e}"
-        #     logger.error(msg)
-        #     errors.append(msg)
+        try:
+            res = place_umfutures_market_order(
+                client,
+                symbol=symbol,
+                side=side,
+                quantity=qty,
+            )
+            logger.info(f"下单成功: {symbol} {side} qty:{qty} {res}")
+            results.append(res)
+        except Exception as e:
+            msg = f"下单失败/异常[USDS] {symbol} {side} qty:{qty}: {e}"
+            logger.error(msg)
+            errors.append(msg)
 
     print(f"\n=== 下单汇总 ===")
     print(f"成功: {len(results)} 个")
