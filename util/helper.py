@@ -77,6 +77,8 @@ def serialize_for_json(obj, decimals=4):
         return int(obj)
     elif isinstance(obj, (np.float64, np.float32, float)):
         return round(float(obj), decimals)
+    elif isinstance(obj, float):
+        return round(float(obj), decimals)
     elif isinstance(obj, dict):
         return {k: serialize_for_json(v, decimals) for k, v in obj.items()}
     elif isinstance(obj, list):
