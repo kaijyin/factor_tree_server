@@ -1717,11 +1717,12 @@ def main():
     n_short = 100  # 做空数量
     hedge_ratio = 0.65  # BTC对冲比例
     fee_rate = 0.0005  # 手续费率
-    delay_month = 2  # 上市延迟月数
+    delay_month = 3  # 上市延迟月数
     append_new_symbol = True  # 是否添加新上市的币
     rebalance = True  # 是否定期调仓
-    rebalance_days = 30  # 调仓周期（天）
+    rebalance_days = 1  # 调仓周期（天）
     leverage = 2.0  # 杠杆率
+    # 7 天sharpe最高2.2，1天sharpe2.1，30天sharpe2.0
 
     # 读取symbols列表
     symbols_file = config.binance_symbols_file_path

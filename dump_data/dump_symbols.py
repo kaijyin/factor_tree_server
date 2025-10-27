@@ -315,7 +315,6 @@ def save_symbols_to_csv(df, filename="symbols.csv"):
     """
     filepath = os.path.join(config.repositorydir, "symbols", filename)
 
-    # 保留listing_date在20240501之前上市的币，取成交量前80%，并按成交量排序
     df_filtered = df[df["listing_date"] < "2025-10-01"]
     df_sorted = df_filtered.sort_values(
         "quote_volume_24h", ascending=False
