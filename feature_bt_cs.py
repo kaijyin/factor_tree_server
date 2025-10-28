@@ -1623,13 +1623,15 @@ if __name__ == "__main__":
     test_end_month = "202509"
     fee_rate = 0.0000
     seg_num = 10
-    delay_month = 3
-    expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
+    delay_month = 2
+    expression = "ts_zscore((@high - @close) / (@high - @low), 30)"
+    expression = "ts_zscore(@amt_imb, 30)"
+    ret_frequency = "12h"
     # 选项1: 保存因子
     # save_factors(
     #     high_value_file=config.saved_factors_cs,
     #     all_file=config.all_factors_cs,
-    #     clean_file=True,
+    #     clean_file=False,
     # )
 
     # 选项2: 重新运行保存的因子（negative sharpe）
@@ -1662,7 +1664,7 @@ if __name__ == "__main__":
         test_start_month=test_start_month,
         test_end_month=test_end_month,
         frequency=config.frequency,
-        ret_frequency=config.ret_frequency,
+        ret_frequency=ret_frequency,
         force_bt=True,
         parallel=True,  # 默认使用并行处理
         if_draw=True,
