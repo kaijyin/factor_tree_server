@@ -166,6 +166,7 @@ def benchmark_speed(device):
     a = torch.randn(size, size, device=device)
     b = torch.randn(size, size, device=device)
 
+
     # 预热
     for _ in range(3):
         c = torch.matmul(a, b)
