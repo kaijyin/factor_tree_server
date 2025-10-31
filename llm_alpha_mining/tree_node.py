@@ -17,12 +17,15 @@ class TreeNode:
     # Factor information
     expression: str
     reasoning: str
-    optimization_direction: str  # "root", "improve_return", "improve_stability"
+    optimization_direction: (
+        str  # "root", "improve_return", "improve_stability", "improve_turnover"
+    )
 
     # Backtest results
     backtest_result: Optional[Dict] = None
     sharpe: float = 0.0
     ar: float = 0.0  # annual return
+    turnover_rate: float = 0.0
 
     # Tree structure
     parent: Optional[TreeNode] = None
@@ -43,6 +46,7 @@ class TreeNode:
             "backtest_result": self.backtest_result,
             "sharpe": self.sharpe,
             "ar": self.ar,
+            "turnover_rate": self.turnover_rate,
             "is_quality": self.is_quality,
             "parent_id": self.parent.node_id if self.parent else None,
             "children_ids": [c.node_id for c in self.children],
@@ -62,7 +66,7 @@ class TreeNode:
         path = self.get_path_from_root()
         if len(path) == 1:
             # Root node
-            return f"根节点:\n  表达式: {path[0].expression}\n  逻辑: {path[0].reasoning}\n  Sharpe: {path[0].sharpe:.4f}, AR: {path[0].ar:.4f}"
+            return f"根节点:\n  表达式: {path[0].expression}\n  逻辑: {path[0].reasoning}\n  Sharpe: {path[0].sharpe:.4f}, AR: {path[0].ar:.4f}, Turnover: {path[0].turnover_rate:.4f}"
 
         # Format the iteration path
         lines = []
@@ -74,7 +78,9 @@ class TreeNode:
 
             lines.append(f"  表达式: {node.expression}")
             lines.append(f"  逻辑: {node.reasoning}")
-            lines.append(f"  Sharpe: {node.sharpe:.4f}, AR: {node.ar:.4f}")
+            lines.append(
+                f"  Sharpe: {node.sharpe:.4f}, AR: {node.ar:.4f}, Turnover: {node.turnover_rate:.4f}"
+            )
 
         return "\n".join(lines)
 
@@ -90,8 +96,10 @@ class FactorTree:
     # Global best metrics for this tree
     best_sharpe: float = 0.0
     best_ar: float = 0.0
+    best_turnover_rate: float = float("inf")  # Lower is better
     best_sharpe_node: Optional[TreeNode] = None
     best_ar_node: Optional[TreeNode] = None
+    best_turnover_node: Optional[TreeNode] = None
 
     def add_node(self, node: TreeNode) -> None:
         """Add a node to the tree."""
@@ -106,6 +114,10 @@ class FactorTree:
             self.best_ar = node.ar
             self.best_ar_node = node
 
+        if node.turnover_rate < self.best_turnover_rate:
+            self.best_turnover_rate = node.turnover_rate
+            self.best_turnover_node = node
+
     def to_dict(self) -> Dict:
         """Convert tree to dictionary for JSON serialization."""
         return {
@@ -114,10 +126,14 @@ class FactorTree:
             "all_nodes": {nid: node.to_dict() for nid, node in self.all_nodes.items()},
             "best_sharpe": self.best_sharpe,
             "best_ar": self.best_ar,
+            "best_turnover_rate": self.best_turnover_rate,
             "best_sharpe_node_id": (
                 self.best_sharpe_node.node_id if self.best_sharpe_node else None
             ),
             "best_ar_node_id": self.best_ar_node.node_id if self.best_ar_node else None,
+            "best_turnover_node_id": (
+                self.best_turnover_node.node_id if self.best_turnover_node else None
+            ),
         }
 
     def save_to_file(self, filepath: str) -> None:

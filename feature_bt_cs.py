@@ -1236,7 +1236,7 @@ def evaluate_cs_factor(
     test_start_month: str = None,
     test_end_month: str = None,
     seg_num: int = 10,
-    fee_rate: float = 0.0005,
+    fee_rate: float = 0.0002,
 ) -> dict:
     """
     按照 interval_days 分段回测，计算 IC、IR等指标。
@@ -1621,14 +1621,16 @@ def evaluate_cs_factor(
 if __name__ == "__main__":
 
     start_month = "202405"
-    end_month = "202505"
+    end_month = "202509"
     test_start_month = "202506"
     test_end_month = "202509"
     fee_rate = 0.0002
     seg_num = 10
     delay_month = 3
+    expression = "ts_zscore((@high - @close) / (@high - @low), 30)"
     expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
-    ret_frequency = "12h"
+    # expression = "minus(ts_corr(@amount, @ret_rv, 20) * ts_demean(@cnt_imb, 10) * ts_rank(@volume, 60))"
+    ret_frequency = "2h"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(

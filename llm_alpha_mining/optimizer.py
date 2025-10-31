@@ -54,6 +54,7 @@ class SimpleFactorOptimizer:
         # Global best metrics across all trees
         self.global_best_sharpe = 0.0
         self.global_best_ar = 0.0
+        self.global_best_turnover_rate = float("inf")  # Lower is better
 
         # Create output directory
         self.output_dir = Path(settings.output_dir)
@@ -185,8 +186,11 @@ class SimpleFactorOptimizer:
 
                 sharpe = result.get("sharpe_ratio", 0.0)
                 ar = result.get("annual_return", 0.0)
+                turnover_rate = result.get("turnover_rate", 0.0)
 
-                logger.info(f"  -> Sharpe: {sharpe:.4f}, AR: {ar:.4f}")
+                logger.info(
+                    f"  -> Sharpe: {sharpe:.4f}, AR: {ar:.4f}, Turnover: {turnover_rate:.4f}"
+                )
 
                 # Try taking minus if sharpe is negative but strong
                 if sharpe < 0 and abs(sharpe) > settings.min_sharpe_threshold:
@@ -204,8 +208,9 @@ class SimpleFactorOptimizer:
                     if "error" not in result_minus:
                         sharpe_minus = result_minus.get("sharpe_ratio", 0.0)
                         ar_minus = result_minus.get("annual_return", 0.0)
+                        turnover_rate_minus = result_minus.get("turnover_rate", 0.0)
                         logger.info(
-                            f"  -> After minus: Sharpe: {sharpe_minus:.4f}, AR: {ar_minus:.4f}"
+                            f"  -> After minus: Sharpe: {sharpe_minus:.4f}, AR: {ar_minus:.4f}, Turnover: {turnover_rate_minus:.4f}"
                         )
 
                         # Use the better version (by absolute sharpe)
@@ -215,6 +220,7 @@ class SimpleFactorOptimizer:
                             result = result_minus
                             sharpe = sharpe_minus
                             ar = ar_minus
+                            turnover_rate = turnover_rate_minus
 
                 candidates.append(
                     {
@@ -223,6 +229,7 @@ class SimpleFactorOptimizer:
                         "result": result,
                         "sharpe": sharpe,
                         "ar": ar,
+                        "turnover_rate": turnover_rate,
                     }
                 )
 
@@ -264,12 +271,13 @@ class SimpleFactorOptimizer:
                 backtest_result=best["result"],
                 sharpe=best["sharpe"],
                 ar=best["ar"],
+                turnover_rate=best.get("turnover_rate", 0.0),
                 is_quality=is_quality_factor(best["sharpe"]),
             )
 
             logger.info(
                 f"Root node created - Sharpe: {root.sharpe:.4f}, AR: {root.ar:.4f}, "
-                f"Quality: {root.is_quality}"
+                f"Turnover: {root.turnover_rate:.4f}, Quality: {root.is_quality}"
             )
 
             return root
@@ -288,10 +296,11 @@ class SimpleFactorOptimizer:
         - If parent is root (depth=0): pick by max sharpe (not abs)
         - If improve_return: pick by max AR
         - If improve_stability: pick by max sharpe (not abs)
+        - If improve_turnover: pick by min turnover_rate
 
         Args:
             parent: Parent node to optimize from
-            optimization_direction: "improve_return" or "improve_stability"
+            optimization_direction: "improve_return", "improve_stability", or "improve_turnover"
         """
         num_candidates = settings.num_candidates_per_generation
         logger.info(
@@ -305,8 +314,10 @@ class SimpleFactorOptimizer:
         # Build optimization goal text
         if optimization_direction == "improve_return":
             goal = "提升预测能力（提高年化收益AR的绝对值）"
-        else:
+        elif optimization_direction == "improve_stability":
             goal = "提高稳定性（提高Sharpe的绝对值）"
+        else:  # improve_turnover
+            goal = "降低换手率（降低turnover_rate）"
 
         # Get path info
         path_info = parent.format_path_for_prompt()
@@ -334,7 +345,12 @@ class SimpleFactorOptimizer:
             path = parent.get_path_from_root()
             tree_id = path[0].node_id  # Root node ID as tree identifier
             depth = parent.depth + 1
-            opt_short = "AR" if optimization_direction == "improve_return" else "Sharpe"
+            if optimization_direction == "improve_return":
+                opt_short = "AR"
+            elif optimization_direction == "improve_stability":
+                opt_short = "Sharpe"
+            else:  # improve_turnover
+                opt_short = "Turnover"
 
             num_candidates = len(factors)
             logger.info(f"Evaluating {num_candidates} candidate optimized factors...")
@@ -366,8 +382,11 @@ class SimpleFactorOptimizer:
 
                 sharpe = result.get("sharpe_ratio", 0.0)
                 ar = result.get("annual_return", 0.0)
+                turnover_rate = result.get("turnover_rate", 0.0)
 
-                logger.info(f"  -> Sharpe: {sharpe:.4f}, AR: {ar:.4f}")
+                logger.info(
+                    f"  -> Sharpe: {sharpe:.4f}, AR: {ar:.4f}, Turnover: {turnover_rate:.4f}"
+                )
 
                 # Try taking minus if sharpe is negative but strong
                 if sharpe < 0 and abs(sharpe) > settings.min_sharpe_threshold:
@@ -383,8 +402,9 @@ class SimpleFactorOptimizer:
                     if "error" not in result_minus:
                         sharpe_minus = result_minus.get("sharpe_ratio", 0.0)
                         ar_minus = result_minus.get("annual_return", 0.0)
+                        turnover_rate_minus = result_minus.get("turnover_rate", 0.0)
                         logger.info(
-                            f"  -> After minus: Sharpe: {sharpe_minus:.4f}, AR: {ar_minus:.4f}"
+                            f"  -> After minus: Sharpe: {sharpe_minus:.4f}, AR: {ar_minus:.4f}, Turnover: {turnover_rate_minus:.4f}"
                         )
 
                         # Use the better version (by absolute sharpe)
@@ -394,6 +414,7 @@ class SimpleFactorOptimizer:
                             result = result_minus
                             sharpe = sharpe_minus
                             ar = ar_minus
+                            turnover_rate = turnover_rate_minus
 
                 candidates.append(
                     {
@@ -402,6 +423,7 @@ class SimpleFactorOptimizer:
                         "result": result,
                         "sharpe": sharpe,
                         "ar": ar,
+                        "turnover_rate": turnover_rate,
                     }
                 )
 
@@ -422,11 +444,19 @@ class SimpleFactorOptimizer:
                 logger.info(
                     f"Selected best candidate (improve_return) by AR: {best['ar']:.4f}"
                 )
-            else:  # improve_stability
+            elif optimization_direction == "improve_stability":
                 # Leaf node optimizing stability: select by max sharpe (not abs)
                 best = max(candidates, key=lambda c: c["sharpe"])
                 logger.info(
                     f"Selected best candidate (improve_stability) by sharpe: {best['sharpe']:.4f}"
+                )
+            else:  # improve_turnover
+                # Leaf node optimizing turnover: select by min turnover_rate
+                best = min(
+                    candidates, key=lambda c: c.get("turnover_rate", float("inf"))
+                )
+                logger.info(
+                    f"Selected best candidate (improve_turnover) by turnover: {best.get('turnover_rate', 0.0):.4f}"
                 )
 
             # Create child node
@@ -439,13 +469,14 @@ class SimpleFactorOptimizer:
                 backtest_result=best["result"],
                 sharpe=best["sharpe"],
                 ar=best["ar"],
+                turnover_rate=best.get("turnover_rate", 0.0),
                 parent=parent,
                 is_quality=is_quality_factor(best["sharpe"]),
             )
 
             logger.info(
                 f"Child node created - Sharpe: {child.sharpe:.4f}, AR: {child.ar:.4f}, "
-                f"Quality: {child.is_quality}"
+                f"Turnover: {child.turnover_rate:.4f}, Quality: {child.is_quality}"
             )
 
             return child
@@ -482,6 +513,10 @@ class SimpleFactorOptimizer:
             self.global_best_ar = node.ar
             logger.info(f"  -> New global best AR: {node.ar:.4f}")
 
+        if node.turnover_rate < self.global_best_turnover_rate:
+            self.global_best_turnover_rate = node.turnover_rate
+            logger.info(f"  -> New global best turnover rate: {node.turnover_rate:.4f}")
+
         # Check if this node improves or maintains tree's best (not global best)
         # Note: node has already been added to tree, so tree.best_* may equal node's value
         improved = False
@@ -500,15 +535,23 @@ class SimpleFactorOptimizer:
             )
             improved = True
 
+        if node.turnover_rate <= tree.best_turnover_rate:
+            logger.info(
+                f"Node {node.node_id} maintains/improves tree {tree.tree_id} best turnover: "
+                f"{node.turnover_rate:.4f} (tree best: {tree.best_turnover_rate:.4f})"
+            )
+            improved = True
+
         return improved
 
     def explore_tree(self, root: TreeNode) -> FactorTree:
         """
         Explore a factor tree starting from root using recursive DFS.
 
-        Binary tree structure:
+        Ternary tree structure:
         - Left child: improve_return
-        - Right child: improve_stability
+        - Middle child: improve_stability
+        - Right child: improve_turnover
         """
         tree = FactorTree(
             tree_id=self._get_next_tree_id(),
@@ -523,7 +566,8 @@ class SimpleFactorOptimizer:
 
         logger.info(
             f"Tree {tree.tree_id} exploration complete. "
-            f"Best Sharpe: {tree.best_sharpe:.4f}, Best AR: {tree.best_ar:.4f}"
+            f"Best Sharpe: {tree.best_sharpe:.4f}, Best AR: {tree.best_ar:.4f}, "
+            f"Best Turnover: {tree.best_turnover_rate:.4f}"
         )
 
         return tree
@@ -541,7 +585,7 @@ class SimpleFactorOptimizer:
             return
 
         # Try both optimization directions
-        for direction in ["improve_return", "improve_stability"]:
+        for direction in ["improve_return", "improve_stability", "improve_turnover"]:
             child = self.optimize_factor(node, direction)
 
             if child is None:
@@ -610,6 +654,7 @@ class SimpleFactorOptimizer:
         logger.info(f"Total quality trees: {len(self.trees)}")
         logger.info(f"Global best Sharpe: {self.global_best_sharpe:.4f}")
         logger.info(f"Global best AR: {self.global_best_ar:.4f}")
+        logger.info(f"Global best Turnover Rate: {self.global_best_turnover_rate:.4f}")
 
         # Save summary
         self._save_summary()
@@ -623,6 +668,7 @@ class SimpleFactorOptimizer:
             "total_failed_roots": len(self.failed_roots),
             "global_best_sharpe": self.global_best_sharpe,
             "global_best_ar": self.global_best_ar,
+            "global_best_turnover_rate": self.global_best_turnover_rate,
             "trees": [],
             "failed_roots": self.failed_roots,
         }
@@ -632,6 +678,7 @@ class SimpleFactorOptimizer:
                 "tree_id": tree.tree_id,
                 "best_sharpe": tree.best_sharpe,
                 "best_ar": tree.best_ar,
+                "best_turnover_rate": tree.best_turnover_rate,
                 "num_nodes": len(tree.all_nodes),
             }
 

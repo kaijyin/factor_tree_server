@@ -33,12 +33,12 @@ class Settings:
 
     # Factor generation settings
     num_candidates_per_generation: int = int(
-        os.environ.get("NUM_CANDIDATES_PER_GENERATION", "3")
+        os.environ.get("NUM_CANDIDATES_PER_GENERATION", "2")
     )  # Number of candidate factors to generate per LLM call
 
     # Tree exploration settings
     max_tree_depth: int = int(
-        os.environ.get("MAX_TREE_DEPTH", "10")
+        os.environ.get("MAX_TREE_DEPTH", "4")
     )  # Maximum depth to explore in the tree
 
     # Output directory

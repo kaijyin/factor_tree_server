@@ -123,7 +123,7 @@ field_frequency = "30m"
 # 调仓频率
 reb_frequency = "1m"
 # 回测预测收益率的频率
-ret_frequency = "12h"  # Return frequency
+ret_frequency = "4h"  # Return frequency
 
 draw = False
 min_sharpe = 2.0
