@@ -1720,7 +1720,7 @@ def main():
     delay_month = 3  # 上市延迟月数
     append_new_symbol = True  # 是否添加新上市的币
     rebalance = True  # 是否定期调仓
-    rebalance_days = 1  # 调仓周期（天）
+    rebalance_days = 7  # 调仓周期（天）
     leverage = 2.0  # 杠杆率
     # 7 天sharpe最高2.2，1天sharpe2.1，30天sharpe2.0
 

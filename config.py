@@ -53,7 +53,7 @@ symbols = [
     # "BNBUSDT",
     # "SOLUSDT",
     # "XRPUSDT",
-    # "DOGEUSDT",
+    "DOGEUSDT",
     # "ADAUSDT",
     # "DOTUSDT",
     # "LTCUSDT",
@@ -63,7 +63,7 @@ symbols = [
     # "ATOMUSDT",
     # "ETCUSDT",
     # "FILUSDT",
-    # "1000SHIBUSDT",
+    "1000SHIBUSDT",
 ]
 
 

@@ -62,7 +62,14 @@ def save_factors(
     def filter_func(factor_data: dict) -> bool:
         try:
             sharpe_ratio = factor_data.get("sharpe_ratio", 0)
-            return sharpe_ratio > 1
+            reason = factor_data.get("reason", "")
+            if reason == "test":
+                return False
+            bps_return = factor_data.get("bps_return", 0)
+            origin_expression = factor_data.get("origin_expression", "")
+            if origin_expression.count("(") > 6:
+                return False
+            return sharpe_ratio > 1.5 and bps_return > 2
         except Exception as e:
             logger.error(f"Error in filter_func: {e}")
             return False
@@ -121,6 +128,16 @@ def save_factors(
     df_high_value = df_high_value.sort_values(
         "save_time", ascending=False
     ).drop_duplicates(subset=["expression"], keep="first")
+
+    # 合并后对所有因子（包括已有的）重新应用筛选规则
+    # 这样可以确保如果筛选规则改变，之前的因子也会被重新评估
+    df_high_value = df_high_value[
+        df_high_value.apply(lambda row: filter_func(row.to_dict()), axis=1)
+    ]
+    logger.info(
+        f"After re-filtering with current rules: {len(df_high_value)} high-value factors remain"
+    )
+
     # 按Sortino Ratio绝对值降序排序
     df["abs_sharpe"] = df["sharpe_ratio"].abs()
     df = df.sort_values("abs_sharpe", ascending=False)
@@ -132,26 +149,26 @@ def save_factors(
 
     columns = [
         "sharpe_ratio",
-        "sortino_ratio",
         "bps_return",
         "ret_frequency",
         "frequency",
-        "expression",
+        "origin_expression",
         "reason",
         "annualized_return",
         "calmar_ratio",
-        "leverage",
-        "exposure",
-        "not_empty_days",
-        "daily_turnover",
-        "total_turnover",
         "max_drawdown",
         "max_drawdown_days",
+        "daily_turnover",
+        "sortino_ratio",
+        "exposure",
+        "leverage",
+        "expression",
+        "not_empty_days",
+        "total_turnover",
         "std",
         "skew",
         "kurt",
         "mean_traded_coins",
-        "origin_expression",
         "symbols",
         "begin_dt",
         "end_dt",
@@ -254,6 +271,8 @@ def re_evaluate_saved_factors():
 def evaluate_symbol_metrics(
     expression: str,
     symbol: str,
+    trade_mode: str,
+    leverage: float,
     start_month: str,
     end_month: str,
     frequency: str,
@@ -261,6 +280,7 @@ def evaluate_symbol_metrics(
     ret_frequency: str,
     input_columns: list[str],
     output_dir: str = config.outputdir,
+    if_draw: bool = False,
 ):
     """评估单个交易对的因子表达式性能
     Args:
@@ -304,6 +324,11 @@ def evaluate_symbol_metrics(
 
     norm_window = 60 * 24 * 7
     sig_df = norm_signals(signals=sig_df, window=norm_window, norm_func="zscore")
+    sig_df = sig_df * leverage
+    if trade_mode == "only_long":
+        sig_df = sig_df.clip(lower=0)
+    elif trade_mode == "only_short":
+        sig_df = sig_df.clip(upper=0)
     # 是否去极值对因子性能影响不大
     # sig_df = clip_extreme_signals(
     #     signals=sig_df, window=norm_window, upper=0.999, lower=0.001
@@ -325,26 +350,26 @@ def evaluate_symbol_metrics(
 
     df_close = pd.DataFrame({symbol: df["close"]}, index=df.index)
 
-    # if reb_frequency != frequency:
-    #     reb_step = int(
-    #         pd.Timedelta(reb_frequency).total_seconds()
-    #         / pd.Timedelta(frequency).total_seconds()
-    #     )
-    #     # sig_df = sig_df.rolling(window=reb_step).mean().fillna(0)
-    #     # sig_df = sig_df.ewm(span=reb_step, adjust=False).mean().fillna(0)
-    #     sig_df = sig_df[::reb_step]
-    #     df_close = df_close[::reb_step]
+    if reb_frequency != frequency:
+        reb_step = int(
+            pd.Timedelta(reb_frequency).total_seconds()
+            / pd.Timedelta(frequency).total_seconds()
+        )
+        # sig_df = sig_df.rolling(window=reb_step).mean().fillna(0)
+        # sig_df = sig_df.ewm(span=reb_step, adjust=False).mean().fillna(0)
+        sig_df = sig_df[::reb_step]
+        df_close = df_close[::reb_step]
 
     sig = sig_df
     result = {}
     result["signal"] = sig[symbol]
     result["close"] = df_close[symbol]
-    if config.draw:
+    if if_draw:
         draw_curve(
             df_close=df_close,
             sig=sig,
             if_draw=True,
-            plot_path=f"{output_dir}/pnl_curve_{symbol}.png",  # 保存每个品种的图表
+            plot_path=f"{output_dir}/pnl_curve_{symbol}.png",
             factor_name=expression,
         )
         draw_seg_return(
@@ -378,6 +403,8 @@ def evaluate_symbol_metrics(
 def evaluate_factor_symbols(
     symbols: list[str],
     expression: str,
+    trade_mode: str,
+    leverage: float,
     start_month: str,
     end_month: str,
     frequency: str,
@@ -386,6 +413,7 @@ def evaluate_factor_symbols(
     input_columns: list[str],
     output_dir: str,
     parallel: bool = True,
+    if_draw: bool = False,
 ):
 
     signals = {}
@@ -404,6 +432,8 @@ def evaluate_factor_symbols(
                     evaluate_symbol_metrics,
                     expression=expression,
                     symbol=symbol,
+                    trade_mode=trade_mode,
+                    leverage=leverage,
                     start_month=start_month,
                     end_month=end_month,
                     frequency=frequency,
@@ -411,6 +441,7 @@ def evaluate_factor_symbols(
                     ret_frequency=ret_frequency,
                     input_columns=input_columns,
                     output_dir=output_dir,
+                    if_draw=if_draw,
                 )
 
                 futures[future] = symbol
@@ -431,6 +462,7 @@ def evaluate_factor_symbols(
             result = evaluate_symbol_metrics(
                 expression=expression,
                 symbol=symbol,
+                leverage=leverage,
                 start_month=start_month,
                 end_month=end_month,
                 frequency=frequency,
@@ -438,6 +470,7 @@ def evaluate_factor_symbols(
                 ret_frequency=ret_frequency,
                 input_columns=input_columns,
                 output_dir=output_dir,
+                if_draw=if_draw,
             )
             signals[symbol] = result["signal"]
             closes[symbol] = result["close"]
@@ -449,12 +482,15 @@ def evaluate_timeseries_factor(
     symbols: list[str],
     expression: str,
     reason: str,
+    leverage: float,
+    trade_mode: str,
     start_month: str,
     end_month: str,
     frequency: str,
     reb_frequency: str,
     ret_frequency: str,
     parallel: bool = False,
+    if_draw: bool = False,
 ) -> dict:
     """
     按照 interval_days 分段回测，计算 Sharpe 比率。
@@ -462,12 +498,17 @@ def evaluate_timeseries_factor(
     参数:
         symbols: 品种列表，例如 ["BTC/USDT", "ETH/USDT"]
         expression: 因子表达式，例如 "ts_mean(@close, 5)"
+        leverage: 杠杆倍数，例如 2.0
+        trade_mode: 交易模式，例如 "only_long"
+            - only_long: 只做多
+            - only_short: 只做空
+            - long_short: 做多和做空
         start_month: 回测开始日期，例如 "202301"
         end_month: 回测结束日期，例如 "202312"
         reb_frequency: 调仓频率，例如 "5m"
         ret_frequency: 回测预测收益率的频率，例如 "30m"
         frequency: 时间频率，例如 "5m"
-
+        if_draw: 是否绘图
     """
 
     logger.info(f"Testing performance of expression: {expression},reason: {reason}")
@@ -521,13 +562,16 @@ def evaluate_timeseries_factor(
         symbols=symbols,
         expression=expression,
         start_month=start_month,
+        trade_mode=trade_mode,
         end_month=end_month,
         frequency=frequency,
+        leverage=leverage,
         ret_frequency=ret_frequency,
         reb_frequency=reb_frequency,
         parallel=parallel,
         output_dir=base_output_dir,
         input_columns=input_columns,
+        if_draw=if_draw,
     )
 
     signals_df = pd.DataFrame(result["signals"])
@@ -538,7 +582,7 @@ def evaluate_timeseries_factor(
         df_close=closes_df,
         sig=signals_df,
         fee=fee,
-        if_draw=config.draw,
+        if_draw=if_draw,
         plot_path=f"{base_output_dir}/pnl_curve_all.png",  # 保存所有品种的图表
         factor_name=expression,
     )
@@ -593,14 +637,27 @@ if __name__ == "__main__":
     #     clean_file=True,
     # )
 
+    expression = "minus(ts_rsi(@close,15))"
+    reason = "test"
+    start_month = "202405"
+    end_month = "202505"
+    frequency = "1m"
+    reb_frequency = "1m"
+    ret_frequency = "30m"
+    leverage = 0.05
+    trade_mode = "long_short"
+
     evaluate_timeseries_factor(
         symbols=config.symbols,
-        expression=config.expression,
-        reason=config.reason,
-        reb_frequency=config.reb_frequency,
-        ret_frequency=config.ret_frequency,
-        start_month=config.factor_start_month,
-        end_month=config.factor_end_month,
-        frequency=config.frequency,
-        parallel=False,
+        expression=expression,
+        reason=reason,
+        leverage=leverage,
+        trade_mode=trade_mode,
+        reb_frequency=reb_frequency,
+        ret_frequency=ret_frequency,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        parallel=True,
+        if_draw=True,
     )
