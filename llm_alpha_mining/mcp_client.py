@@ -30,6 +30,8 @@ class MCPClient:
             from feature_bt_cs import evaluate_cs_factor
             import config
 
+            reason = reason + " [llm_alpha_mining v2.0]"
+
             result = evaluate_cs_factor(
                 expression=expression,
                 reason=reason,
