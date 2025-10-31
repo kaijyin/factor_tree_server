@@ -363,6 +363,9 @@ def save_factors(
             max_drawdown_duration = factor_data.get("max_drawdown_duration", None)
             calmar_ratio = factor_data.get("calmar_ratio", None)
             origin_expression = factor_data.get("origin_expression", None)
+            turnover_rate = factor_data.get("turnover_rate", None)
+            if isnan(turnover_rate) or turnover_rate > 0.7 or turnover_rate < 0.01:
+                return False
             # if "large" in expression or "huge" in expression:
             #     return False
             annual_return = factor_data.get("annual_return", None)
@@ -892,19 +895,19 @@ def evaluate_cs_factor_for_interval_upgrade(
                 total_positions = len(bottom_positions) + len(top_positions)
 
                 # 换手率 = (平仓数 + 开仓数) / (2 * 总持仓数)
-                avg_turnover = (
+                turnover = (
                     (total_to_close + total_to_open) / (2 * total_positions)
                     if total_positions > 0
                     else 0.0
                 )
             else:
                 # 第一次建仓
-                avg_turnover = 1.0
+                turnover = 1.0
 
-            turnover_rates.append(avg_turnover)
+            turnover_rates.append(turnover)
 
             # 手续费（只针对头尾两组）
-            transaction_cost_top_bottom = avg_turnover * fee_rate
+            transaction_cost_top_bottom = turnover * fee_rate
 
             # 记录当前持仓（只记录头尾两组）
             position_history_bottom[t % ret_step] = bottom_positions
@@ -1618,14 +1621,15 @@ def evaluate_cs_factor(
 if __name__ == "__main__":
 
     start_month = "202405"
-    end_month = "202509"
+    end_month = "202505"
     test_start_month = "202506"
     test_end_month = "202509"
-    fee_rate = 0.0000
-    seg_num = 100
+    fee_rate = 0.0002
+    seg_num = 10
     delay_month = 3
-    expression = "minus(ts_sum(@amount,60))"
-    ret_frequency = "1d"
+    expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
+    ret_frequency = "12h"
+    symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(
     #     high_value_file=config.saved_factors_cs,
@@ -1652,7 +1656,7 @@ if __name__ == "__main__":
 
     # # 选项4: 运行单个因子
     result = evaluate_cs_factor(
-        symbols_file_path=config.binance_symbols_file_path,
+        symbols_file_path=symbol_file_path,
         delay_month=delay_month,
         expression=expression,
         reason="test",
