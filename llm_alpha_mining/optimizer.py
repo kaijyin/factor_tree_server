@@ -193,8 +193,8 @@ class SimpleFactorOptimizer:
                 )
 
                 # Try taking minus if sharpe is negative but strong
-                if sharpe < 0 and abs(sharpe) > settings.min_sharpe_threshold:
-                    logger.info(f"  -> Trying minus (sharpe={sharpe:.4f})")
+                if ar < 0 and abs(ar) > settings.min_ar_threshold:
+                    logger.info(f"  -> Trying minus (ar={ar:.4f})")
                     new_expression = f"minus({expression})"
                     new_reasoning = reasoning + " [取负]"
 
@@ -214,7 +214,7 @@ class SimpleFactorOptimizer:
                         )
 
                         # Use the better version (by absolute sharpe)
-                        if abs(sharpe_minus) > abs(sharpe):
+                        if ar_minus > ar:
                             expression = new_expression
                             reasoning = new_reasoning
                             result = result_minus
@@ -389,8 +389,8 @@ class SimpleFactorOptimizer:
                 )
 
                 # Try taking minus if sharpe is negative but strong
-                if sharpe < 0 and abs(sharpe) > settings.min_sharpe_threshold:
-                    logger.info(f"  -> Trying minus (sharpe={sharpe:.4f})")
+                if ar < 0 and abs(ar) > settings.min_ar_threshold:
+                    logger.info(f"  -> Trying minus (ar={ar:.4f})")
                     new_expression = f"minus({expression})"
                     new_reasoning = reasoning + " [取负]"
 
@@ -408,7 +408,7 @@ class SimpleFactorOptimizer:
                         )
 
                         # Use the better version (by absolute sharpe)
-                        if abs(sharpe_minus) > abs(sharpe):
+                        if sharpe_minus > sharpe:
                             expression = new_expression
                             reasoning = new_reasoning
                             result = result_minus
@@ -469,7 +469,7 @@ class SimpleFactorOptimizer:
                 backtest_result=best["result"],
                 sharpe=best["sharpe"],
                 ar=best["ar"],
-                turnover_rate=best.get("turnover_rate", 0.0),
+                turnover_rate=best["turnover_rate"],
                 parent=parent,
                 is_quality=is_quality_factor(best["sharpe"]),
             )

@@ -35,7 +35,7 @@ class MCPClient:
             result = evaluate_cs_factor(
                 expression=expression,
                 reason=reason,
-                symbols_file_path=config.symbols_file_path,
+                symbols_file_path=config.binance_symbols_file_path,
                 start_month=config.factor_start_month,
                 end_month=config.factor_end_month,
                 frequency=config.frequency,

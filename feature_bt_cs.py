@@ -1627,17 +1627,21 @@ if __name__ == "__main__":
     fee_rate = 0.0002
     seg_num = 10
     delay_month = 3
-    expression = "ts_zscore((@high - @close) / (@high - @low), 30)"
-    expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
-    # expression = "minus(ts_corr(@amount, @ret_rv, 20) * ts_demean(@cnt_imb, 10) * ts_rank(@volume, 60))"
-    ret_frequency = "2h"
+    expression = "minus(ts_zscore((@high - @close) / (@high - @low), 30))"
+    # expression = "ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30)"
+    # expression = (
+    #     "ts_corr(@amount, @ret_rv, 20) * ts_demean(@cnt_imb, 10) * ts_rank(@volume, 60)"
+    # )
+    # expression = "ts_rank(@volume, 60) * ts_zscore(@ret_oc, 10)"
+
+    ret_frequency = "4h"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
-    save_factors(
-        high_value_file=config.saved_factors_cs,
-        all_file=config.all_factors_cs,
-        clean_file=True,
-    )
+    # save_factors(
+    #     high_value_file=config.saved_factors_cs,
+    #     all_file=config.all_factors_cs,
+    #     clean_file=True,
+    # )
 
     # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(
@@ -1657,25 +1661,25 @@ if __name__ == "__main__":
     # )
 
     # # 选项4: 运行单个因子
-    # result = evaluate_cs_factor(
-    #     symbols_file_path=symbol_file_path,
-    #     delay_month=delay_month,
-    #     expression=expression,
-    #     reason="test",
-    #     seg_num=seg_num,
-    #     fee_rate=fee_rate,
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     test_start_month=test_start_month,
-    #     test_end_month=test_end_month,
-    #     frequency=config.frequency,
-    #     ret_frequency=ret_frequency,
-    #     force_bt=True,
-    #     parallel=True,  # 默认使用并行处理
-    #     if_draw=True,
-    #     append_symbols=True,
-    # )
-    # if "error" in result:
-    #     logger.error(f"测试结果: {result['error']}")
-    #     exit(1)
-    # logger.info(f"测试结果: {result}")
+    result = evaluate_cs_factor(
+        symbols_file_path=symbol_file_path,
+        delay_month=delay_month,
+        expression=expression,
+        reason="test",
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+        start_month=start_month,
+        end_month=end_month,
+        test_start_month=test_start_month,
+        test_end_month=test_end_month,
+        frequency=config.frequency,
+        ret_frequency=ret_frequency,
+        force_bt=True,
+        parallel=True,  # 默认使用并行处理
+        if_draw=True,
+        append_symbols=True,
+    )
+    if "error" in result:
+        logger.error(f"测试结果: {result['error']}")
+        exit(1)
+    logger.info(f"测试结果: {result}")
