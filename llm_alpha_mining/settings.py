@@ -32,8 +32,12 @@ class Settings:
     )  # Minimum |sharpe| for a factor to be considered quality
 
     min_ar_threshold: float = float(
-        os.environ.get("MIN_AR_THRESHOLD", "1.0")
-    )  # Minimum |sharpe| for a factor to be considered quality
+        os.environ.get("MIN_AR_THRESHOLD", "0.2")
+    )  # Minimum |ar| for a factor to be considered quality
+
+    max_turnover_rate_threshold: float = float(
+        os.environ.get("MAX_TURNOVER_RATE_THRESHOLD", "0.7")
+    )  # Maximum turnover rate for a factor to be considered quality
     # Factor generation settings
     num_candidates_per_generation: int = int(
         os.environ.get("NUM_CANDIDATES_PER_GENERATION", "2")

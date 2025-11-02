@@ -62,7 +62,7 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 
 评估方式：
 通过每一期的截面排名，取头部和尾部的标的等权做多和做空，计算出收益率的sharpe，annual_return，turnover_rate等指标。
-优质因子: abs(sharpe)>1.5
+优质因子: abs(sharpe)>1.5 ,abs(ar)>0.2,turnover_rate<0.7
 
 ## 基础数据字段说明（必须使用@前缀）
 

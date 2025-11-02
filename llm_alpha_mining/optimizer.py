@@ -9,7 +9,6 @@ from typing import List, Optional, Dict
 from .llm_client import LLMClient
 from .mcp_client import MCPClient
 from .tree_node import TreeNode, FactorTree
-from .evaluator import is_quality_factor
 from .settings import settings
 from .prompts import (
     SYSTEM_PROMPT,
@@ -20,6 +19,15 @@ from .prompts import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def is_quality_factor(sharpe: float, ar: float, turnover_rate: float) -> bool:
+    """检查因子是否符合候选条件。"""
+    return (
+        abs(sharpe) > settings.min_sharpe_threshold
+        and abs(ar) > settings.min_ar_threshold
+        and turnover_rate < settings.max_turnover_rate_threshold
+    )
 
 
 def _count_left_brackets(expression: str) -> int:
@@ -193,7 +201,7 @@ class SimpleFactorOptimizer:
                 )
 
                 # Try taking minus if sharpe is negative but strong
-                if ar < 0 and abs(ar) > settings.min_ar_threshold:
+                if ar < 0 and is_quality_factor(sharpe, ar, turnover_rate):
                     logger.info(f"  -> Trying minus (ar={ar:.4f})")
                     new_expression = f"minus({expression})"
                     new_reasoning = reasoning + " [取负]"
@@ -213,14 +221,12 @@ class SimpleFactorOptimizer:
                             f"  -> After minus: Sharpe: {sharpe_minus:.4f}, AR: {ar_minus:.4f}, Turnover: {turnover_rate_minus:.4f}"
                         )
 
-                        # Use the better version (by absolute sharpe)
-                        if ar_minus > ar:
-                            expression = new_expression
-                            reasoning = new_reasoning
-                            result = result_minus
-                            sharpe = sharpe_minus
-                            ar = ar_minus
-                            turnover_rate = turnover_rate_minus
+                        expression = new_expression
+                        reasoning = new_reasoning
+                        result = result_minus
+                        sharpe = sharpe_minus
+                        ar = ar_minus
+                        turnover_rate = turnover_rate_minus
 
                 candidates.append(
                     {
@@ -247,8 +253,10 @@ class SimpleFactorOptimizer:
                 if candidate == best:
                     continue
 
-                # Record if not quality (|sharpe| < threshold)
-                if not is_quality_factor(candidate["sharpe"]):
+                # Record if not quality
+                if not is_quality_factor(
+                    candidate["sharpe"], candidate["ar"], candidate["turnover_rate"]
+                ):
                     self.failed_roots.append(
                         {
                             "expression": candidate["expression"],
@@ -272,7 +280,9 @@ class SimpleFactorOptimizer:
                 sharpe=best["sharpe"],
                 ar=best["ar"],
                 turnover_rate=best.get("turnover_rate", 0.0),
-                is_quality=is_quality_factor(best["sharpe"]),
+                is_quality=is_quality_factor(
+                    best["sharpe"], best["ar"], best["turnover_rate"]
+                ),
             )
 
             logger.info(
@@ -388,8 +398,8 @@ class SimpleFactorOptimizer:
                     f"  -> Sharpe: {sharpe:.4f}, AR: {ar:.4f}, Turnover: {turnover_rate:.4f}"
                 )
 
-                # Try taking minus if sharpe is negative but strong
-                if ar < 0 and abs(ar) > settings.min_ar_threshold:
+                # Try taking minus if ar is negative but strong
+                if ar < 0 and is_quality_factor(sharpe, ar, turnover_rate):
                     logger.info(f"  -> Trying minus (ar={ar:.4f})")
                     new_expression = f"minus({expression})"
                     new_reasoning = reasoning + " [取负]"
@@ -407,14 +417,12 @@ class SimpleFactorOptimizer:
                             f"  -> After minus: Sharpe: {sharpe_minus:.4f}, AR: {ar_minus:.4f}, Turnover: {turnover_rate_minus:.4f}"
                         )
 
-                        # Use the better version (by absolute sharpe)
-                        if sharpe_minus > sharpe:
-                            expression = new_expression
-                            reasoning = new_reasoning
-                            result = result_minus
-                            sharpe = sharpe_minus
-                            ar = ar_minus
-                            turnover_rate = turnover_rate_minus
+                        expression = new_expression
+                        reasoning = new_reasoning
+                        result = result_minus
+                        sharpe = sharpe_minus
+                        ar = ar_minus
+                        turnover_rate = turnover_rate_minus
 
                 candidates.append(
                     {
@@ -471,7 +479,9 @@ class SimpleFactorOptimizer:
                 ar=best["ar"],
                 turnover_rate=best["turnover_rate"],
                 parent=parent,
-                is_quality=is_quality_factor(best["sharpe"]),
+                is_quality=is_quality_factor(
+                    best["sharpe"], best["ar"], best["turnover_rate"]
+                ),
             )
 
             logger.info(
