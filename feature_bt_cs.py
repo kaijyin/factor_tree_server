@@ -957,17 +957,61 @@ def evaluate_cs_factor_for_interval(
     ret_frequency: str,
     frequency: str,
     delay_month: int = 0,
+    fixed_symbols: list = None,
+    seg_num: int = 10,
+    fee_rate: float = 0.0005,
 ) -> dict:
     """
     对每个symbol单独计算其因子值，最后统一计算IC。
+
+    与 evaluate_cs_factor_for_interval_upgrade 的区别：
+    - 为每个symbol创建独立的 FactorTree（stock_count=1）
+    - 而不是创建一个包含所有symbol的 FactorTree
+
+    参数:
+        symbols_df: 包含symbol和listing_date的DataFrame
+        expression: 因子表达式，例如 "ts_mean(@close, 30)"
+        input_columns: 输入特征列，例如 ["close", "volume"]
+        month: 月份，例如 "202405"
+        ret_frequency: 收益频率，例如 "1d"
+        frequency: 时间频率，例如 "30m"
+        delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
+        fixed_symbols: 固定标的池，如果提供则使用固定标的，否则动态更新
+        seg_num: 分组数量 (默认: 10)
+        fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
+
+    返回:
+        dict: 包含 rankic_values, ic_values, long_short_returns, seg_returns, turnover_rates 等的字典
     """
     # 根据月份获取符合条件的symbols
-    symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
+    if fixed_symbols is not None:
+        # 使用固定标的池
+        symbols = fixed_symbols
+    else:
+        # 动态获取符合条件的symbols
+        symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
+
+    if not symbols or len(symbols) < 100:
+        logger.warning(
+            f"月份 {month} 符合条件的交易对数量不足100个 (当前: {len(symbols)})，跳过该月"
+        )
+        # 返回空结果
+        return {
+            "rankic_values": pd.Series([]),
+            "ic_values": pd.Series([]),
+            "long_short_returns": pd.Series([]),
+            "seg_returns": pd.DataFrame([]),
+            "turnover_rates": pd.Series([]),
+        }
+
+    logger.info(f"计算因子{expression}在{month}的IC值，交易对数量: {len(symbols)}")
 
     ret_step = int(
         pd.Timedelta(ret_frequency).total_seconds()
         / pd.Timedelta(frequency).total_seconds()
     )
+
+    # 1. 加载所有symbol的数据
     data_frames = {}
     for symbol in symbols:
         df = get_trade_field_by_month(
@@ -976,12 +1020,13 @@ def evaluate_cs_factor_for_interval(
             end_month=month,
             frequency=frequency,
             columns=(list(set(input_columns + ["close"]))),
+            print_info=False,
         )
         df["return"] = df["close"].shift(-ret_step) / df["close"] - 1
         df.fillna(0, inplace=True)
         data_frames[symbol] = df
 
-    # 为每个symbol单独创建factor_tree，stock=1
+    # 2. 为每个symbol单独创建factor_tree，stock=1
     factor_trees = {}
     factor_values_dict = {}
     for symbol in symbols:
@@ -990,7 +1035,7 @@ def evaluate_cs_factor_for_interval(
         factor_trees[symbol] = factor_tree
         factor_values_dict[symbol] = []
 
-    # 统一对所有symbol的每个时刻计算因子值
+    # 3. 统一对所有symbol的每个时刻计算因子值
     index = data_frames[symbols[0]].index
     for i in range(len(index)):
         for symbol in symbols:
@@ -1001,7 +1046,7 @@ def evaluate_cs_factor_for_interval(
             # factor_value shape: (1,)
             factor_values_dict[symbol].append(factor_value[0])
 
-    # 构造因子值和收益的二维数组，shape=(时刻数, symbol数)
+    # 4. 构造因子值和收益的二维数组，shape=(时刻数, symbol数)
     factor_matrix = np.array(
         [factor_values_dict[symbol] for symbol in symbols]
     ).T  # shape: (T, N)
@@ -1009,81 +1054,152 @@ def evaluate_cs_factor_for_interval(
         [data_frames[symbol]["return"].values for symbol in symbols]
     ).T  # shape: (T, N)
 
-    # 计算IC值，返回pd.Series，index为时间戳
-    rankic_values = []
-    ic_values = []
-    index = data_frames[symbols[0]].index
-    for t in range(factor_matrix.shape[0]):
-        factor_row = factor_matrix[t]
-        return_row = return_matrix[t]
+    stock_count = len(symbols)
+    time_length = len(index)
 
-        # 过滤掉NaN值
-        valid_mask = ~(np.isnan(factor_row) | np.isnan(return_row))
+    # 5. 逐时刻计算IC和收益指标
+    ic_values = []
+    rankic_values = []
+    long_short_returns = []
+    # seg_returns_dict: key为分组编号(0到seg_num-1)，value为该组的收益列表
+    seg_returns_dict = {i: [] for i in range(seg_num)}
+    turnover_rates = []
+
+    # 计算每组的大小
+    seg_size = max(1, stock_count // seg_num)
+
+    # 只维护头尾两组的持仓历史（用于计算换手率和手续费）
+    # position_history[0] = 最差组持仓历史
+    # position_history[seg_num-1] = 最好组持仓历史
+    position_history_bottom = [None] * ret_step  # 第0组（最差）
+    position_history_top = [None] * ret_step  # 第seg_num-1组（最好）
+
+    for t in range(time_length):
+        factor_values = factor_matrix[t]  # shape: (N,)
+        return_values = return_matrix[t]  # shape: (N,)
+
+        # 计算 IC 和 Rank IC
+        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
         if valid_mask.sum() < 100:  # 至少需要100个有效样本
             rank_ic = np.nan
             ic = np.nan
         else:
-            valid_factor = factor_row[valid_mask]
-            valid_return = return_row[valid_mask]
+            valid_factor = factor_values[valid_mask]
+            valid_return = return_values[valid_mask]
             if np.std(valid_factor) < 1e-8 or np.std(valid_return) < 1e-8:
                 rank_ic = np.nan
                 ic = np.nan
             else:
                 rank_ic = scipy.stats.spearmanr(valid_factor, valid_return)[0]
                 ic = np.corrcoef(valid_factor, valid_return)[0, 1]
+
         rankic_values.append(rank_ic)
         ic_values.append(ic)
+
+        # 计算各分组收益
+        if np.all(np.isnan(factor_values)) or np.all(np.isnan(return_values)):
+            long_short_returns.append(np.nan)
+            for seg_id in range(seg_num):
+                seg_returns_dict[seg_id].append(np.nan)
+            turnover_rates.append(np.nan)
+            # 记录当前持仓（只记录头尾两组）
+            position_history_bottom[t % ret_step] = None
+            position_history_top[t % ret_step] = None
+        else:
+            # 按因子值从小到大排序
+            sorted_idx = np.argsort(factor_values)
+
+            # 分组：第0组是最差的（最小因子值），第seg_num-1组是最好的（最大因子值）
+            seg_positions = {}
+            seg_mean_returns = {}
+
+            for seg_id in range(seg_num):
+                start_idx = seg_id * seg_size
+                end_idx = start_idx + seg_size if seg_id < seg_num - 1 else stock_count
+                seg_idx = sorted_idx[start_idx:end_idx]
+                seg_positions[seg_id] = set(seg_idx)
+
+                # 计算该组的平均收益
+                seg_ret_values = return_values[seg_idx]
+                seg_mean = (
+                    np.nanmean(seg_ret_values) if len(seg_ret_values) > 0 else 0.0
+                )
+                seg_mean_returns[seg_id] = seg_mean
+
+            # 只计算头尾两组的换手率和手续费
+            bottom_positions = seg_positions[0]  # 最差组
+            top_positions = seg_positions[seg_num - 1]  # 最好组
+
+            prev_bottom = position_history_bottom[t % ret_step]
+            prev_top = position_history_top[t % ret_step]
+
+            # 计算整体换手率（多空作为一个整体，因为都是等权）
+            if prev_bottom is not None and prev_top is not None:
+                # 计算需要平仓和开仓的总数量
+                bottom_to_close = prev_bottom - bottom_positions
+                bottom_to_open = bottom_positions - prev_bottom
+                top_to_close = prev_top - top_positions
+                top_to_open = top_positions - prev_top
+
+                # 总换手数量
+                total_to_close = len(bottom_to_close) + len(top_to_close)
+                total_to_open = len(bottom_to_open) + len(top_to_open)
+
+                # 总持仓数量
+                total_positions = len(bottom_positions) + len(top_positions)
+
+                # 换手率 = (平仓数 + 开仓数) / (2 * 总持仓数)
+                turnover = (
+                    (total_to_close + total_to_open) / (2 * total_positions)
+                    if total_positions > 0
+                    else 0.0
+                )
+            else:
+                # 第一次建仓
+                turnover = 1.0
+
+            turnover_rates.append(turnover)
+
+            # 手续费（只针对头尾两组）
+            transaction_cost_top_bottom = turnover * fee_rate
+
+            # 记录当前持仓（只记录头尾两组）
+            position_history_bottom[t % ret_step] = bottom_positions
+            position_history_top[t % ret_step] = top_positions
+
+            # 1. 计算每个分组的收益（用于观察分析，不扣手续费）
+            for seg_id in range(seg_num):
+                seg_return_per_period = seg_mean_returns[seg_id] / ret_step
+                seg_returns_dict[seg_id].append(seg_return_per_period)
+
+            # 2. 计算多空策略收益（实际交易策略，扣除手续费）
+            # 多空策略：做多最好组，做空最差组
+            long_mean_per_period = (
+                seg_mean_returns[seg_num - 1] - transaction_cost_top_bottom
+            ) / ret_step
+            short_mean_per_period = (
+                -seg_mean_returns[0] - transaction_cost_top_bottom
+            ) / ret_step
+            # 多空收益 = 做多收益 + 做空收益
+            long_short_returns.append(long_mean_per_period + short_mean_per_period)
+
+    # 转换为 pandas Series
     rankic_series = pd.Series(rankic_values, index=index)
     ic_series = pd.Series(ic_values, index=index)
-
-    # 计算多空收益，返回pd.Series，index为时间戳
-    long_short_returns = []
-    long_top_returns = []
-    short_bottom_returns = []
-    n_top = 20
-    n_bottom = 20
-    fee = 0.000
-    for t in range(factor_matrix.shape[0]):
-        factor_row = factor_matrix[t]
-        return_row = return_matrix[t]
-        # 排序，获取头部和尾部的索引
-        if np.all(np.isnan(factor_row)) or np.all(np.isnan(return_row)):
-            long_short_returns.append(np.nan)
-            long_top_returns.append(np.nan)
-            short_bottom_returns.append(np.nan)
-            continue
-        sorted_idx = np.argsort(factor_row)
-        top_idx = sorted_idx[-n_top:]
-        bottom_idx = sorted_idx[:n_bottom]
-        # 取对应的收益
-        long_returns = return_row[top_idx]
-        short_returns = return_row[bottom_idx]
-        # 等权平均
-        long_mean = np.nanmean(long_returns) if len(long_returns) > 0 else 0.0
-        short_mean = np.nanmean(short_returns) if len(short_returns) > 0 else 0.0
-        # 将 ret_step 期的收益平均仓位为单个 frequency 期的收益
-        # 比如如果 ret_step=48（1天），那么除以48得到每30分钟的收益
-        long_mean_per_period = (long_mean - fee) / ret_step
-        short_mean_per_period = (-short_mean - fee) / ret_step
-        # 多头收益：做多高因子值标的
-        long_return = long_mean_per_period
-        # 空头收益：做空低因子值标的
-        short_return = short_mean_per_period
-        # 多空组合收益：多头50% + 空头50%，所以总收益要除以2
-        long_short_return = (long_return + short_return) / 2
-        long_top_returns.append(long_return)
-        short_bottom_returns.append(short_return)
-        long_short_returns.append(long_short_return)
     long_short_series = pd.Series(long_short_returns, index=index)
-    long_top_series = pd.Series(long_top_returns, index=index)
-    short_bottom_series = pd.Series(short_bottom_returns, index=index)
+
+    # 将各分组的收益转换为DataFrame，列名为分组编号
+    seg_returns_df = pd.DataFrame(seg_returns_dict, index=index)
+
+    # 换手率也转换为序列，保持与IC一致
+    turnover_series = pd.Series(turnover_rates, index=index)
 
     return {
         "rankic_values": rankic_series,
         "ic_values": ic_series,
         "long_short_returns": long_short_series,
-        "long_top_returns": long_top_series,
-        "short_bottom_returns": short_bottom_series,
+        "seg_returns": seg_returns_df,
+        "turnover_rates": turnover_series,
     }
 
 
@@ -1133,7 +1249,7 @@ def evaluate_cs_factor_parallel(
             async_results = []
             for month in months:
                 async_result = pool.apply_async(
-                    evaluate_cs_factor_for_interval_upgrade,
+                    evaluate_cs_factor_for_interval,
                     kwds=dict(
                         symbols_df=symbols_df,
                         expression=expression,
@@ -1177,7 +1293,7 @@ def evaluate_cs_factor_parallel(
         # 串行处理
         for month in months:
             try:
-                result = evaluate_cs_factor_for_interval_upgrade(
+                result = evaluate_cs_factor_for_interval(
                     symbols_df=symbols_df,
                     expression=expression,
                     input_columns=input_columns,
@@ -1640,14 +1756,14 @@ if __name__ == "__main__":
     expression = "minus(ts_ema(ts_corr(@huge_buy_amt, @huge_sell_amt, 60), 30) * ts_zscore(@vwap_pos_60, 30) * ts_kurt(@ret_oc, 20))"
     expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
 
-    ret_frequency = "1d"
+    ret_frequency = "2h"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
-    save_factors(
-        high_value_file=config.saved_factors_cs,
-        all_file=config.all_llm_factors_cs,
-        clean_file=True,
-    )
+    # save_factors(
+    #     high_value_file=config.saved_factors_cs,
+    #     all_file=config.all_llm_factors_cs,
+    #     clean_file=True,
+    # )
 
     # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(
@@ -1667,25 +1783,25 @@ if __name__ == "__main__":
     # )
 
     # # 选项4: 运行单个因子
-    # result = evaluate_cs_factor(
-    #     symbols_file_path=symbol_file_path,
-    #     delay_month=delay_month,
-    #     expression=expression,
-    #     reason="test",
-    #     seg_num=seg_num,
-    #     fee_rate=fee_rate,
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     test_start_month=test_start_month,
-    #     test_end_month=test_end_month,
-    #     frequency=config.frequency,
-    #     ret_frequency=ret_frequency,
-    #     force_bt=True,
-    #     parallel=True,  # 默认使用并行处理
-    #     if_draw=True,
-    #     append_symbols=True,
-    # )
-    # if "error" in result:
-    #     logger.error(f"测试结果: {result['error']}")
-    #     exit(1)
-    # logger.info(f"测试结果: {result}")
+    result = evaluate_cs_factor(
+        symbols_file_path=symbol_file_path,
+        delay_month=delay_month,
+        expression=expression,
+        reason="test",
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+        start_month=start_month,
+        end_month=end_month,
+        test_start_month=test_start_month,
+        test_end_month=test_end_month,
+        frequency=config.frequency,
+        ret_frequency=ret_frequency,
+        force_bt=True,
+        parallel=True,  # 默认使用并行处理
+        if_draw=True,
+        append_symbols=True,
+    )
+    if "error" in result:
+        logger.error(f"测试结果: {result['error']}")
+        exit(1)
+    logger.info(f"测试结果: {result}")
