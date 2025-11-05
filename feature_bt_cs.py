@@ -366,8 +366,8 @@ def save_factors(
             turnover_rate = factor_data.get("turnover_rate", None)
             # if isnan(turnover_rate) or turnover_rate > 0.7 or turnover_rate < 0.01:
             #     return False
-            # if "large" in expression or "huge" in expression:
-            #     return False
+            if "large" in expression or "huge" in expression:
+                return False
             annual_return = factor_data.get("annual_return", None)
             if not rankic or isnan(rankic) or not annual_return or isnan(annual_return):
                 return False
@@ -1643,11 +1643,11 @@ if __name__ == "__main__":
     ret_frequency = "1d"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
-    # save_factors(
-    #     high_value_file=config.new_saved_factors_cs,
-    #     all_file=config.all_llm_factors_cs,
-    #     clean_file=False,
-    # )
+    save_factors(
+        high_value_file=config.saved_factors_cs,
+        all_file=config.all_llm_factors_cs,
+        clean_file=True,
+    )
 
     # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(
@@ -1667,25 +1667,25 @@ if __name__ == "__main__":
     # )
 
     # # 选项4: 运行单个因子
-    result = evaluate_cs_factor(
-        symbols_file_path=symbol_file_path,
-        delay_month=delay_month,
-        expression=expression,
-        reason="test",
-        seg_num=seg_num,
-        fee_rate=fee_rate,
-        start_month=start_month,
-        end_month=end_month,
-        test_start_month=test_start_month,
-        test_end_month=test_end_month,
-        frequency=config.frequency,
-        ret_frequency=ret_frequency,
-        force_bt=True,
-        parallel=True,  # 默认使用并行处理
-        if_draw=True,
-        append_symbols=True,
-    )
-    if "error" in result:
-        logger.error(f"测试结果: {result['error']}")
-        exit(1)
-    logger.info(f"测试结果: {result}")
+    # result = evaluate_cs_factor(
+    #     symbols_file_path=symbol_file_path,
+    #     delay_month=delay_month,
+    #     expression=expression,
+    #     reason="test",
+    #     seg_num=seg_num,
+    #     fee_rate=fee_rate,
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     test_start_month=test_start_month,
+    #     test_end_month=test_end_month,
+    #     frequency=config.frequency,
+    #     ret_frequency=ret_frequency,
+    #     force_bt=True,
+    #     parallel=True,  # 默认使用并行处理
+    #     if_draw=True,
+    #     append_symbols=True,
+    # )
+    # if "error" in result:
+    #     logger.error(f"测试结果: {result['error']}")
+    #     exit(1)
+    # logger.info(f"测试结果: {result}")
