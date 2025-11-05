@@ -74,7 +74,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 from model.util.model_dataloader_cs import prepare_cs_model_data
 
-from util.evaluate import PortfolioMetrics
+from util.evaluate import PortfolioMetrics, CrossSectionEvaluator
 
 logger = logging.getLogger(__name__)
 
@@ -557,100 +557,6 @@ def predict_returns(
     return np.concatenate(all_predictions, axis=0)
 
 
-def calculate_factor_metrics(
-    predictions: np.ndarray,
-    actual_returns: np.ndarray,
-    timestamps: pd.DatetimeIndex,
-    actual_returns_raw: np.ndarray = None,
-    ret_step: int = 1,
-    n_top: int = 20,
-    n_bottom: int = 20,
-) -> dict:
-    """
-    计算因子指标（IC、多空收益等）
-
-    Args:
-        predictions: shape (T, N) - 预测的收益率（作为因子打分）
-        actual_returns: shape (T, N) - 实际收益率（用于计算IC，可以是标准化后的）
-        timestamps: 时间戳
-        actual_returns_raw: shape (T, N) - 原始收益率（用于计算实际收益，未标准化）
-        ret_step: 收益率步长
-        n_top: 多头持仓数量
-        n_bottom: 空头持仓数量
-
-    Returns:
-        评估指标字典
-    """
-    import scipy.stats
-
-    T, N = predictions.shape
-
-    # 如果没有提供原始收益率，则使用actual_returns
-    if actual_returns_raw is None:
-        actual_returns_raw = actual_returns
-
-    ic_values = []
-    rankic_values = []
-    long_short_returns = []
-    long_top_returns = []
-    short_bottom_returns = []
-
-    for t in range(T):
-        pred = predictions[t]
-        actual = actual_returns[t]
-        actual_raw = actual_returns_raw[t]
-
-        # 计算IC（使用标准化后的收益率）
-        valid_mask = ~(np.isnan(pred) | np.isnan(actual))
-        if valid_mask.sum() < 10:
-            ic_values.append(np.nan)
-            rankic_values.append(np.nan)
-        else:
-            valid_pred = pred[valid_mask]
-            valid_actual = actual[valid_mask]
-
-            if np.std(valid_pred) < 1e-8 or np.std(valid_actual) < 1e-8:
-                ic_values.append(np.nan)
-                rankic_values.append(np.nan)
-            else:
-                ic = np.corrcoef(valid_pred, valid_actual)[0, 1]
-                rankic = scipy.stats.spearmanr(valid_pred, valid_actual)[0]
-                ic_values.append(ic)
-                rankic_values.append(rankic)
-
-        # 计算多空收益（使用原始收益率）
-        if np.all(np.isnan(pred)) or np.all(np.isnan(actual_raw)):
-            long_short_returns.append(np.nan)
-            long_top_returns.append(np.nan)
-            short_bottom_returns.append(np.nan)
-        else:
-            sorted_idx = np.argsort(pred)
-            top_idx = sorted_idx[-n_top:]
-            bottom_idx = sorted_idx[:n_bottom]
-
-            long_return = np.nanmean(actual_raw[top_idx])
-            short_return = np.nanmean(actual_raw[bottom_idx])
-
-            long_top_returns.append(long_return)
-            short_bottom_returns.append(-short_return)
-            long_short_returns.append((long_return - short_return) / (2 * ret_step))
-
-    # 转换为Series
-    ic_series = pd.Series(ic_values, index=timestamps)
-    rankic_series = pd.Series(rankic_values, index=timestamps)
-    long_short_series = pd.Series(long_short_returns, index=timestamps)
-    long_top_series = pd.Series(long_top_returns, index=timestamps)
-    short_bottom_series = pd.Series(short_bottom_returns, index=timestamps)
-
-    return {
-        "ic_values": ic_series,
-        "rankic_values": rankic_series,
-        "long_short_returns": long_short_series,
-        "long_top_returns": long_top_series,
-        "short_bottom_returns": short_bottom_series,
-    }
-
-
 def run_itransformer_experiment(
     symbols: list,
     factors: list,
@@ -818,55 +724,47 @@ def run_itransformer_experiment(
         batch_size=batch_size,
     )
 
-    # 9. 评估预测结果（计算IC等指标）
+    # 9. 评估预测结果（使用 CrossSectionEvaluator）
     logger.info("计算评估指标...")
 
-    metrics_dict = calculate_factor_metrics(
-        predictions=test_predictions,
-        actual_returns=test_returns,
+    # 创建evaluator并计算指标
+    evaluator = CrossSectionEvaluator(
+        factor_values=test_predictions,  # 模型预测作为因子值
+        returns=test_returns,  # 标准化后的收益率（用于计算IC）
         timestamps=test_timestamps,
-        actual_returns_raw=test_returns_raw,  # 传入原始收益率用于计算实际收益
+        returns_raw=test_returns_raw,  # 原始收益率（用于计算实际收益）
         ret_step=ret_step,
-        n_top=20,
-        n_bottom=20,
+        seg_num=10,  # 使用10个分组
+        fee_rate=0.0,  # 模型预测评估不考虑手续费
     )
 
-    ic_series = metrics_dict["ic_values"]
-    rankic_series = metrics_dict["rankic_values"]
-    long_short_series = metrics_dict["long_short_returns"]
+    # 计算所有指标
+    evaluator.calculate_metrics()
 
-    # 计算统计指标
-    ic_mean = ic_series.mean()
-    ic_std = ic_series.std()
-    ic_ir = ic_mean / ic_std if ic_std > 1e-8 else np.nan
-
-    rankic_mean = rankic_series.mean()
-    rankic_std = rankic_series.std()
-    rankic_ir = rankic_mean / rankic_std if rankic_std > 1e-8 else np.nan
-
-    # 使用 PortfolioMetrics 计算收益指标
-    portfolio_metrics = PortfolioMetrics(
-        sig=pd.DataFrame(long_short_series),
-        pnl=pd.DataFrame(long_short_series),
-    )
-    portfolio_metrics.calculate_pnl_metrics()
+    # 提取结果
+    ic_series = evaluator.series_data["ic_values"]
+    rankic_series = evaluator.series_data["rankic_values"]
+    long_short_series = evaluator.series_data["long_short_returns"]
 
     results = {
-        "ic": ic_mean,
-        "ic_std": ic_std,
-        "ic_ir": ic_ir,
-        "rankic": rankic_mean,
-        "rankic_std": rankic_std,
-        "rankic_ir": rankic_ir,
-        "sharpe_ratio": portfolio_metrics.metrics["Sharpe Ratio"],
-        "annual_return": portfolio_metrics.metrics["Annualized Return"],
-        "max_drawdown": portfolio_metrics.metrics["Max Drawdown"],
-        "calmar_ratio": portfolio_metrics.metrics["Calmar Ratio"],
+        "ic": evaluator.metrics["ic"],
+        "ic_std": evaluator.metrics["ic_std"],
+        "ic_ir": evaluator.metrics["icir"],
+        "rankic": evaluator.metrics["rankic"],
+        "rankic_std": evaluator.metrics["rankic_std"],
+        "rankic_ir": evaluator.metrics["rankicir"],
+        "sharpe_ratio": evaluator.metrics["sharpe_ratio"],
+        "annual_return": evaluator.metrics["annual_return"],
+        "max_drawdown": evaluator.metrics["max_drawdown"],
+        "calmar_ratio": evaluator.metrics["calmar_ratio"],
         "train_history": history,
+        "evaluator": evaluator,  # 保存evaluator用于后续绘图
     }
 
     # 保存结果
-    results_to_save = {k: v for k, v in results.items() if k != "train_history"}
+    results_to_save = {
+        k: v for k, v in results.items() if k not in ["train_history", "evaluator"]
+    }
     with open(os.path.join(output_dir, "results.json"), "w") as f:
         json.dump(results_to_save, f, indent=2, default=str)
 
@@ -887,6 +785,20 @@ def run_itransformer_experiment(
     torch.save(model.state_dict(), os.path.join(output_dir, "model.pth"))
     logger.info(f"模型已保存到 {output_dir}/model.pth")
 
+    # 使用新的绘图接口绘制综合分析图
+    try:
+        evaluator.plot_analysis(
+            output_path=os.path.join(output_dir, "comprehensive_analysis.png"),
+            title=f"iTransformer Model Prediction Analysis\nFactors: {len(factors)}, Symbols: {len(symbols)}",
+            test_evaluator=None,  # 暂无测试集evaluator
+            frequency="30m",
+            start_month=start_month,
+            end_month=end_month,
+        )
+        logger.info(f"综合分析图表已保存到 {output_dir}/comprehensive_analysis.png")
+    except Exception as e:
+        logger.warning(f"综合分析图绘制失败: {e}")
+
     # 绘制训练曲线
     try:
         import matplotlib.pyplot as plt
@@ -906,7 +818,10 @@ def run_itransformer_experiment(
         axes[0, 1].plot(ic_series.index, ic_series.values, alpha=0.7)
         axes[0, 1].axhline(y=0, color="gray", linestyle="--", alpha=0.5)
         axes[0, 1].axhline(
-            y=ic_mean, color="red", linestyle="--", label=f"Mean: {ic_mean:.4f}"
+            y=results["ic"],
+            color="red",
+            linestyle="--",
+            label=f"Mean: {results['ic']:.4f}",
         )
         axes[0, 1].set_xlabel("Time")
         axes[0, 1].set_ylabel("IC")
@@ -927,7 +842,10 @@ def run_itransformer_experiment(
             ic_series.dropna().values, bins=50, alpha=0.7, edgecolor="black"
         )
         axes[1, 1].axvline(
-            x=ic_mean, color="red", linestyle="--", label=f"Mean: {ic_mean:.4f}"
+            x=results["ic"],
+            color="red",
+            linestyle="--",
+            label=f"Mean: {results['ic']:.4f}",
         )
         axes[1, 1].set_xlabel("IC")
         axes[1, 1].set_ylabel("Frequency")
@@ -936,16 +854,16 @@ def run_itransformer_experiment(
         axes[1, 1].grid(True, alpha=0.3, axis="y")
 
         plt.tight_layout()
-        plt.savefig(os.path.join(output_dir, "analysis.png"), dpi=150)
+        plt.savefig(os.path.join(output_dir, "training_analysis.png"), dpi=150)
         plt.close()
-        logger.info(f"分析图表已保存到 {output_dir}/analysis.png")
+        logger.info(f"训练分析图表已保存到 {output_dir}/training_analysis.png")
     except Exception as e:
-        logger.warning(f"绘图失败: {e}")
+        logger.warning(f"训练分析图绘制失败: {e}")
 
     logger.info("=" * 80)
     logger.info("实验完成!")
-    logger.info(f"IC: {ic_mean:.4f} (±{ic_std:.4f})")
-    logger.info(f"RankIC: {rankic_mean:.4f} (±{rankic_std:.4f})")
+    logger.info(f"IC: {results['ic']:.4f} (±{results['ic_std']:.4f})")
+    logger.info(f"RankIC: {results['rankic']:.4f} (±{results['rankic_std']:.4f})")
     logger.info(f"Sharpe: {results['sharpe_ratio']:.4f}")
     logger.info(f"Annual Return: {results['annual_return']:.4f}")
     logger.info(f"Max Drawdown: {results['max_drawdown']:.4f}")

@@ -16,7 +16,7 @@ import factor_tree_py as ft
 
 from load_data.trades_field_loader import get_trade_field_by_month
 from util.factor_helper import parse_expression
-from util.evaluate import PortfolioMetrics
+from util.evaluate import PortfolioMetrics, CrossSectionEvaluator
 from util.helper import (
     get_month_range,
     serialize_for_json,
@@ -791,162 +791,39 @@ def evaluate_cs_factor_for_interval_upgrade(
     factor_tree = ft.FactorTree(stock_count)
     factor_tree.create_tree(expression)
 
-    # 4. 逐时刻计算因子值和指标
+    # 4. 逐时刻计算因子值
     time_length = len(data_frames[symbols_list[0]].index)
     index = data_frames[symbols_list[0]].index
 
-    ic_values = []
-    rankic_values = []
-    long_short_returns = []
-    # seg_returns_dict: key为分组编号(0到seg_num-1)，value为该组的收益列表
-    seg_returns_dict = {i: [] for i in range(seg_num)}
-    turnover_rates = []
-
-    # 计算每组的大小
-    seg_size = max(1, stock_count // seg_num)
-
-    # 只维护头尾两组的持仓历史（用于计算换手率和手续费）
-    # position_history[0] = 最差组持仓历史
-    # position_history[seg_num-1] = 最好组持仓历史
-    position_history_bottom = [None] * ret_step  # 第0组（最差）
-    position_history_top = [None] * ret_step  # 第seg_num-1组（最好）
-
+    # 计算所有时刻的因子值
+    factor_matrix = []
     for t in range(time_length):
         # 提取当前时刻所有symbol的数据，shape: (N,) for each column
         current_data = {col: data[col][t, :] for col in input_columns}
-        # logger.info("current_data: %s", current_data)
 
         # 一次性计算所有symbol的因子值，返回 shape: (N,)
         factor_values = factor_tree.update(current_data)
-        # logger.info("factor_values: %s", factor_values)
-        # TODO：之前计算是分开的，为什么现在又有问题:因为factor_tree的版本，需要修复
+        factor_matrix.append(factor_values)
 
-        # 获取当前时刻所有symbol的收益，shape: (N,)
-        return_values = data["return"][t, :]
+    factor_matrix = np.array(factor_matrix)  # shape: (T, N)
+    return_matrix = data["return"].T  # shape: (T, N)
 
-        # 计算 IC 和 Rank IC
-        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
-        if valid_mask.sum() < 100:  # 至少需要100个有效样本
-            rank_ic = np.nan
-            ic = np.nan
-        else:
-            valid_factor = factor_values[valid_mask]
-            valid_return = return_values[valid_mask]
-            if np.std(valid_factor) < 1e-8 or np.std(valid_return) < 1e-8:
-                rank_ic = np.nan
-                ic = np.nan
-            else:
-                rank_ic = scipy.stats.spearmanr(valid_factor, valid_return)[0]
-                ic = np.corrcoef(valid_factor, valid_return)[0, 1]
+    # 5. 使用 CrossSectionEvaluator 计算所有指标
+    evaluator = CrossSectionEvaluator(
+        factor_values=factor_matrix,
+        returns=return_matrix,
+        timestamps=index,
+        returns_raw=return_matrix,  # 对于因子回测，用同一个收益率
+        ret_step=ret_step,
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+    )
 
-        rankic_values.append(rank_ic)
-        ic_values.append(ic)
+    # 计算指标
+    evaluator.calculate_metrics()
 
-        # 计算各分组收益
-        if np.all(np.isnan(factor_values)) or np.all(np.isnan(return_values)):
-            long_short_returns.append(np.nan)
-            for seg_id in range(seg_num):
-                seg_returns_dict[seg_id].append(np.nan)
-            turnover_rates.append(np.nan)
-            # 记录当前持仓（只记录头尾两组）
-            position_history_bottom[t % ret_step] = None
-            position_history_top[t % ret_step] = None
-        else:
-            # 按因子值从小到大排序
-            sorted_idx = np.argsort(factor_values)
-
-            # 分组：第0组是最差的（最小因子值），第seg_num-1组是最好的（最大因子值）
-            seg_positions = {}
-            seg_mean_returns = {}
-
-            for seg_id in range(seg_num):
-                start_idx = seg_id * seg_size
-                end_idx = start_idx + seg_size if seg_id < seg_num - 1 else stock_count
-                seg_idx = sorted_idx[start_idx:end_idx]
-                seg_positions[seg_id] = set(seg_idx)
-
-                # 计算该组的平均收益
-                seg_ret_values = return_values[seg_idx]
-                seg_mean = (
-                    np.nanmean(seg_ret_values) if len(seg_ret_values) > 0 else 0.0
-                )
-                seg_mean_returns[seg_id] = seg_mean
-
-            # 只计算头尾两组的换手率和手续费
-            bottom_positions = seg_positions[0]  # 最差组
-            top_positions = seg_positions[seg_num - 1]  # 最好组
-
-            prev_bottom = position_history_bottom[t % ret_step]
-            prev_top = position_history_top[t % ret_step]
-
-            # 计算整体换手率（多空作为一个整体，因为都是等权）
-            if prev_bottom is not None and prev_top is not None:
-                # 计算需要平仓和开仓的总数量
-                bottom_to_close = prev_bottom - bottom_positions
-                bottom_to_open = bottom_positions - prev_bottom
-                top_to_close = prev_top - top_positions
-                top_to_open = top_positions - prev_top
-
-                # 总换手数量
-                total_to_close = len(bottom_to_close) + len(top_to_close)
-                total_to_open = len(bottom_to_open) + len(top_to_open)
-
-                # 总持仓数量
-                total_positions = len(bottom_positions) + len(top_positions)
-
-                # 换手率 = (平仓数 + 开仓数) / (2 * 总持仓数)
-                turnover = (
-                    (total_to_close + total_to_open) / (2 * total_positions)
-                    if total_positions > 0
-                    else 0.0
-                )
-            else:
-                # 第一次建仓
-                turnover = 1.0
-
-            turnover_rates.append(turnover)
-
-            # 手续费（只针对头尾两组）
-            transaction_cost_top_bottom = turnover * fee_rate
-
-            # 记录当前持仓（只记录头尾两组）
-            position_history_bottom[t % ret_step] = bottom_positions
-            position_history_top[t % ret_step] = top_positions
-
-            # 1. 计算每个分组的收益（用于观察分析，不扣手续费）
-            for seg_id in range(seg_num):
-                seg_return_per_period = seg_mean_returns[seg_id] / ret_step
-                seg_returns_dict[seg_id].append(seg_return_per_period)
-
-            # 2. 计算多空策略收益（实际交易策略，扣除手续费）
-            # 多空策略：做多最好组，做空最差组
-            long_mean_per_period = (
-                seg_mean_returns[seg_num - 1] - transaction_cost_top_bottom
-            ) / ret_step
-            short_mean_per_period = (
-                -seg_mean_returns[0] - transaction_cost_top_bottom
-            ) / ret_step
-            # 多空收益 = 做多收益 + 做空收益
-            long_short_returns.append(long_mean_per_period + short_mean_per_period)
-
-    # 转换为 pandas Series
-    rankic_series = pd.Series(rankic_values, index=index)
-    ic_series = pd.Series(ic_values, index=index)
-    long_short_series = pd.Series(long_short_returns, index=index)
-
-    # 将各分组的收益转换为DataFrame，列名为分组编号
-    seg_returns_df = pd.DataFrame(seg_returns_dict, index=index)
-
-    # 换手率也转换为序列，保持与IC一致
-    turnover_series = pd.Series(turnover_rates, index=index)
-
-    return {
-        "rankic_values": rankic_series,
-        "ic_values": ic_series,
-        "long_short_returns": long_short_series,
-        "seg_returns": seg_returns_df,
-        "turnover_rates": turnover_series,
-    }
+    # 返回时间序列数据
+    return evaluator.series_data
 
 
 def evaluate_cs_factor_for_interval(
@@ -1054,153 +931,22 @@ def evaluate_cs_factor_for_interval(
         [data_frames[symbol]["return"].values for symbol in symbols]
     ).T  # shape: (T, N)
 
-    stock_count = len(symbols)
-    time_length = len(index)
+    # 5. 使用 CrossSectionEvaluator 计算所有指标
+    evaluator = CrossSectionEvaluator(
+        factor_values=factor_matrix,
+        returns=return_matrix,
+        timestamps=index,
+        returns_raw=return_matrix,  # 对于因子回测，用同一个收益率
+        ret_step=ret_step,
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+    )
 
-    # 5. 逐时刻计算IC和收益指标
-    ic_values = []
-    rankic_values = []
-    long_short_returns = []
-    # seg_returns_dict: key为分组编号(0到seg_num-1)，value为该组的收益列表
-    seg_returns_dict = {i: [] for i in range(seg_num)}
-    turnover_rates = []
+    # 计算指标
+    evaluator.calculate_metrics()
 
-    # 计算每组的大小
-    seg_size = max(1, stock_count // seg_num)
-
-    # 只维护头尾两组的持仓历史（用于计算换手率和手续费）
-    # position_history[0] = 最差组持仓历史
-    # position_history[seg_num-1] = 最好组持仓历史
-    position_history_bottom = [None] * ret_step  # 第0组（最差）
-    position_history_top = [None] * ret_step  # 第seg_num-1组（最好）
-
-    for t in range(time_length):
-        factor_values = factor_matrix[t]  # shape: (N,)
-        return_values = return_matrix[t]  # shape: (N,)
-
-        # 计算 IC 和 Rank IC
-        valid_mask = ~(np.isnan(factor_values) | np.isnan(return_values))
-        if valid_mask.sum() < 100:  # 至少需要100个有效样本
-            rank_ic = np.nan
-            ic = np.nan
-        else:
-            valid_factor = factor_values[valid_mask]
-            valid_return = return_values[valid_mask]
-            if np.std(valid_factor) < 1e-8 or np.std(valid_return) < 1e-8:
-                rank_ic = np.nan
-                ic = np.nan
-            else:
-                rank_ic = scipy.stats.spearmanr(valid_factor, valid_return)[0]
-                ic = np.corrcoef(valid_factor, valid_return)[0, 1]
-
-        rankic_values.append(rank_ic)
-        ic_values.append(ic)
-
-        # 计算各分组收益
-        if np.all(np.isnan(factor_values)) or np.all(np.isnan(return_values)):
-            long_short_returns.append(np.nan)
-            for seg_id in range(seg_num):
-                seg_returns_dict[seg_id].append(np.nan)
-            turnover_rates.append(np.nan)
-            # 记录当前持仓（只记录头尾两组）
-            position_history_bottom[t % ret_step] = None
-            position_history_top[t % ret_step] = None
-        else:
-            # 按因子值从小到大排序
-            sorted_idx = np.argsort(factor_values)
-
-            # 分组：第0组是最差的（最小因子值），第seg_num-1组是最好的（最大因子值）
-            seg_positions = {}
-            seg_mean_returns = {}
-
-            for seg_id in range(seg_num):
-                start_idx = seg_id * seg_size
-                end_idx = start_idx + seg_size if seg_id < seg_num - 1 else stock_count
-                seg_idx = sorted_idx[start_idx:end_idx]
-                seg_positions[seg_id] = set(seg_idx)
-
-                # 计算该组的平均收益
-                seg_ret_values = return_values[seg_idx]
-                seg_mean = (
-                    np.nanmean(seg_ret_values) if len(seg_ret_values) > 0 else 0.0
-                )
-                seg_mean_returns[seg_id] = seg_mean
-
-            # 只计算头尾两组的换手率和手续费
-            bottom_positions = seg_positions[0]  # 最差组
-            top_positions = seg_positions[seg_num - 1]  # 最好组
-
-            prev_bottom = position_history_bottom[t % ret_step]
-            prev_top = position_history_top[t % ret_step]
-
-            # 计算整体换手率（多空作为一个整体，因为都是等权）
-            if prev_bottom is not None and prev_top is not None:
-                # 计算需要平仓和开仓的总数量
-                bottom_to_close = prev_bottom - bottom_positions
-                bottom_to_open = bottom_positions - prev_bottom
-                top_to_close = prev_top - top_positions
-                top_to_open = top_positions - prev_top
-
-                # 总换手数量
-                total_to_close = len(bottom_to_close) + len(top_to_close)
-                total_to_open = len(bottom_to_open) + len(top_to_open)
-
-                # 总持仓数量
-                total_positions = len(bottom_positions) + len(top_positions)
-
-                # 换手率 = (平仓数 + 开仓数) / (2 * 总持仓数)
-                turnover = (
-                    (total_to_close + total_to_open) / (2 * total_positions)
-                    if total_positions > 0
-                    else 0.0
-                )
-            else:
-                # 第一次建仓
-                turnover = 1.0
-
-            turnover_rates.append(turnover)
-
-            # 手续费（只针对头尾两组）
-            transaction_cost_top_bottom = turnover * fee_rate
-
-            # 记录当前持仓（只记录头尾两组）
-            position_history_bottom[t % ret_step] = bottom_positions
-            position_history_top[t % ret_step] = top_positions
-
-            # 1. 计算每个分组的收益（用于观察分析，不扣手续费）
-            for seg_id in range(seg_num):
-                seg_return_per_period = seg_mean_returns[seg_id] / ret_step
-                seg_returns_dict[seg_id].append(seg_return_per_period)
-
-            # 2. 计算多空策略收益（实际交易策略，扣除手续费）
-            # 多空策略：做多最好组，做空最差组
-            long_mean_per_period = (
-                seg_mean_returns[seg_num - 1] - transaction_cost_top_bottom
-            ) / ret_step
-            short_mean_per_period = (
-                -seg_mean_returns[0] - transaction_cost_top_bottom
-            ) / ret_step
-            # 多空收益 = 做多收益 + 做空收益
-            long_short_returns.append(long_mean_per_period + short_mean_per_period)
-
-    # 转换为 pandas Series
-    rankic_series = pd.Series(rankic_values, index=index)
-    ic_series = pd.Series(ic_values, index=index)
-    long_short_series = pd.Series(long_short_returns, index=index)
-
-    # 将各分组的收益转换为DataFrame，列名为分组编号
-    seg_returns_df = pd.DataFrame(seg_returns_dict, index=index)
-
-    # 换手率也转换为序列，保持与IC一致
-    turnover_series = pd.Series(turnover_rates, index=index)
-
-    return {
-        "rankic_values": rankic_series,
-        "ic_values": ic_series,
-        "long_short_returns": long_short_series,
-        "seg_returns": seg_returns_df,
-        "turnover_rates": turnover_series,
-    }
+    # 返回时间序列数据
+    return evaluator.series_data
 
 
 def evaluate_cs_factor_parallel(
@@ -1697,20 +1443,71 @@ def evaluate_cs_factor(
     if test_metrics is not None:
         metric["test_set"] = test_metrics
 
-    # 计算 BTC 的收益率用于对比
     # Plot comprehensive analysis charts
     if if_draw:
-        # 准备训练集数据
-        train_data = {
+        # 创建训练集evaluator（用于绘图）
+        train_evaluator = CrossSectionEvaluator(
+            factor_values=np.zeros((len(long_short_returns), 1)),  # 占位符
+            returns=np.zeros((len(long_short_returns), 1)),  # 占位符
+            timestamps=long_short_returns.index,
+            ret_step=1,
+            seg_num=seg_num,
+            fee_rate=fee_rate,
+        )
+        # 直接设置已计算的数据
+        train_evaluator.series_data = {
+            "ic_values": ic_values,
+            "rankic_values": rankic_values,
             "long_short_returns": long_short_returns,
-            "seg_returns": seg_returns_df,  # DataFrame with seg_num columns
+            "seg_returns": seg_returns_df,
+            "turnover_rates": turnover_rates,
+        }
+        train_evaluator.metrics = {
+            "ic": ic,
+            "ic_std": ic_std,
+            "icir": ic_ir,
+            "rankic": rankic,
+            "rankic_std": rankic_std,
+            "rankicir": rankir,
+            "annual_return": annual_return,
+            "sharpe_ratio": sharpe_ratio,
+            "sortino_ratio": sortino_ratio,
+            "max_drawdown": max_drawdown,
+            "max_drawdown_duration": max_drawdown_duration,
+            "calmar_ratio": calmar_ratio,
+            "return_std": return_std,
+            "return_skew": return_skew,
+            "return_kurt": return_kurt,
+            "long_short_mean": long_short_mean,
+            "seg_returns": seg_mean_returns,
+            "turnover_rate": turnover_rate,
         }
 
-        plot_comprehensive_analysis(
-            metric=metric,
-            train_data=train_data,
-            test_data=test_data_for_plot,
-            output_dir=base_output_dir,
+        # 创建测试集evaluator（如果有）
+        test_evaluator = None
+        if test_metrics is not None:
+            test_evaluator = CrossSectionEvaluator(
+                factor_values=np.zeros((len(test_long_short_returns), 1)),  # 占位符
+                returns=np.zeros((len(test_long_short_returns), 1)),  # 占位符
+                timestamps=test_long_short_returns.index,
+                ret_step=1,
+                seg_num=seg_num,
+                fee_rate=fee_rate,
+            )
+            test_evaluator.series_data = {
+                "ic_values": test_ic_values,
+                "rankic_values": test_rankic_values,
+                "long_short_returns": test_long_short_returns,
+                "seg_returns": test_seg_returns_df,
+                "turnover_rates": test_turnover_rates,
+            }
+            test_evaluator.metrics = test_metrics
+
+        # 使用新的绘图接口
+        train_evaluator.plot_analysis(
+            output_path=os.path.join(base_output_dir, "comprehensive_analysis.png"),
+            title=f"Factor Backtesting Comprehensive Analysis\n{origin_expression}",
+            test_evaluator=test_evaluator,
             frequency=frequency,
             start_month=start_month,
             end_month=end_month,
