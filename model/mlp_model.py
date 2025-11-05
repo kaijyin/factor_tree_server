@@ -781,7 +781,6 @@ def train(args, name, market, season, state="train"):
     :return:
     """
     # 保存最终模型的路径
-    print("((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((")
     save_path = rf"{root_path}/model_test/{get_basic_name()}"  # /home/user27/model_test/nn--fac20240819--label1--dropout0.2
     try:
         os.makedirs(save_path, exist_ok=True)

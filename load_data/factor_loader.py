@@ -28,9 +28,13 @@ from util.helper import get_month_range, get_previous_month
 def load_factor_mapping(factor_type: str = "cs"):
     """加载因子表达式与ID的映射关系"""
     if factor_type == "cs":
-        base_dir = os.path.join(config.datadir, config.market_type, "factors_cs")
+        base_dir = os.path.join(
+            config.datadir, config.market, config.market_type, "factors_cs"
+        )
     else:
-        base_dir = os.path.join(config.datadir, config.market_type, "factors")
+        base_dir = os.path.join(
+            config.datadir, config.market, config.market_type, "factors"
+        )
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
 
     if not os.path.exists(mapping_file):
@@ -385,7 +389,9 @@ def get_cs_factor_data_by_month(
 
     # ============ 2. 加载数据 ============
     # 加载因子映射
-    base_dir = os.path.join(config.datadir, config.market_type, "factors_cs")
+    base_dir = os.path.join(
+        config.datadir, config.market, config.market_type, "factors_cs"
+    )
     expression_mapping = load_factor_mapping(factor_type="cs")
 
     # 获取因子索引

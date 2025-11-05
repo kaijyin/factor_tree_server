@@ -509,6 +509,8 @@ def calculate_factor_metrics(
     predictions: np.ndarray,
     actual_returns: np.ndarray,
     timestamps: pd.DatetimeIndex,
+    actual_returns_raw: np.ndarray = None,
+    ret_step: int = 1,
     n_top: int = 20,
     n_bottom: int = 20,
 ) -> dict:
@@ -517,8 +519,10 @@ def calculate_factor_metrics(
 
     Args:
         predictions: shape (T, N) - 预测的收益率（作为因子打分）
-        actual_returns: shape (T, N) - 实际收益率
+        actual_returns: shape (T, N) - 实际收益率（用于计算IC，可以是标准化后的）
         timestamps: 时间戳
+        actual_returns_raw: shape (T, N) - 原始收益率（用于计算实际收益，未标准化）
+        ret_step: 收益率步长
         n_top: 多头持仓数量
         n_bottom: 空头持仓数量
 
@@ -529,6 +533,10 @@ def calculate_factor_metrics(
 
     T, N = predictions.shape
 
+    # 如果没有提供原始收益率，则使用actual_returns
+    if actual_returns_raw is None:
+        actual_returns_raw = actual_returns
+
     ic_values = []
     rankic_values = []
     long_short_returns = []
@@ -538,8 +546,9 @@ def calculate_factor_metrics(
     for t in range(T):
         pred = predictions[t]
         actual = actual_returns[t]
+        actual_raw = actual_returns_raw[t]
 
-        # 计算IC
+        # 计算IC（使用标准化后的收益率）
         valid_mask = ~(np.isnan(pred) | np.isnan(actual))
         if valid_mask.sum() < 10:
             ic_values.append(np.nan)
@@ -557,8 +566,8 @@ def calculate_factor_metrics(
                 ic_values.append(ic)
                 rankic_values.append(rankic)
 
-        # 计算多空收益
-        if np.all(np.isnan(pred)) or np.all(np.isnan(actual)):
+        # 计算多空收益（使用原始收益率）
+        if np.all(np.isnan(pred)) or np.all(np.isnan(actual_raw)):
             long_short_returns.append(np.nan)
             long_top_returns.append(np.nan)
             short_bottom_returns.append(np.nan)
@@ -567,12 +576,12 @@ def calculate_factor_metrics(
             top_idx = sorted_idx[-n_top:]
             bottom_idx = sorted_idx[:n_bottom]
 
-            long_return = np.nanmean(actual[top_idx])
-            short_return = np.nanmean(actual[bottom_idx])
+            long_return = np.nanmean(actual_raw[top_idx])
+            short_return = np.nanmean(actual_raw[bottom_idx])
 
             long_top_returns.append(long_return)
             short_bottom_returns.append(-short_return)
-            long_short_returns.append((long_return - short_return) / 2)
+            long_short_returns.append((long_return - short_return) / (2 * ret_step))
 
     # 转换为Series
     ic_series = pd.Series(ic_values, index=timestamps)
@@ -607,6 +616,7 @@ def run_itransformer_experiment(
     output_dir: str = None,
     parallel: bool = True,
     force_recache: bool = False,
+    patience: int = 3,
 ) -> dict:
     """
     运行完整的 iTransformer 实验
@@ -671,6 +681,9 @@ def run_itransformer_experiment(
 
     # 计算未来收益率
     returns_df = close_df.shift(-ret_step) / close_df - 1
+    returns_df = returns_df.fillna(0)
+    factor_data = np.nan_to_num(factor_data, nan=0.0)
+
     returns_array = returns_df.values  # (T, N)
 
     # 截面标准化收益率
@@ -700,12 +713,13 @@ def run_itransformer_experiment(
 
     test_factors = factor_normalized[val_end:]
     test_returns = returns_normalized[val_end:]
+    test_returns_raw = returns_array[val_end:]  # 保存原始收益率用于计算实际收益
     test_timestamps = timestamps[val_end:]
 
     logger.info(
-        f"数据拆分: 训练集={train_factors.shape[0]}, "
-        f"验证集={val_factors.shape[0]}, "
-        f"测试集={test_factors.shape[0]}"
+        f"数据拆分: 训练集={train_factors.shape[0]},时间范围={timestamps[0]} - {timestamps[train_end]}, "
+        f"验证集={val_factors.shape[0]},时间范围={timestamps[train_end]} - {timestamps[val_end]}, "
+        f"测试集={test_factors.shape[0]},时间范围={timestamps[val_end]} - {timestamps[-1]}"
     )
 
     # 5. 创建数据加载器
@@ -736,7 +750,7 @@ def run_itransformer_experiment(
         n_epochs=n_epochs,
         lr=lr,
         device=device,
-        patience=10,
+        patience=patience,
     )
 
     # 8. 测试集预测
@@ -755,6 +769,8 @@ def run_itransformer_experiment(
         predictions=test_predictions,
         actual_returns=test_returns,
         timestamps=test_timestamps,
+        actual_returns_raw=test_returns_raw,  # 传入原始收益率用于计算实际收益
+        ret_step=ret_step,
         n_top=20,
         n_bottom=20,
     )
@@ -943,6 +959,7 @@ if __name__ == "__main__":
 
     # ========== 数据准备 ==========
     # 选择标的：使用前50个股票（新手建议从少量标的开始）
+    # test_symbols = config.cs_symbols_240501_full[-200:]
     test_symbols = config.cs_symbols_240501_full[-200:]
 
     factor_df = pd.read_csv(config.saved_factors_cs)
@@ -973,6 +990,7 @@ if __name__ == "__main__":
         batch_size=64,  # 批次大小（建议：32-128）
         n_epochs=50,  # 最大训练轮数（建议：50-200）
         lr=0.001,  # 学习率（建议：0.0001-0.01）
+        patience=3,
     )
 
     # ========== 查看结果 ==========

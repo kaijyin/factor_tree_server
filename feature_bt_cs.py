@@ -1624,7 +1624,7 @@ if __name__ == "__main__":
     end_month = "202503"
     test_start_month = "202504"
     test_end_month = "202509"
-    fee_rate = 0.0002
+    fee_rate = 0.0000
     seg_num = 10
     delay_month = 3
     expression = "minus(ts_zscore((@high - @close) / (@high - @low), 30))"
@@ -1638,9 +1638,9 @@ if __name__ == "__main__":
         "minus(ts_corr(ts_ret(@close, 1), @amt_imb, 10) * ts_ema(@price_mom_30, 5))"
     )
     expression = "minus(ts_ema(ts_corr(@huge_buy_amt, @huge_sell_amt, 60), 30) * ts_zscore(@vwap_pos_60, 30) * ts_kurt(@ret_oc, 20))"
-    expression = "minus(ts_ema(@close - ts_mean(@close, 20), 10) / ts_ema(@high - @low, 10) * ts_rank(@ret_rv, 30))"
+    expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
 
-    ret_frequency = "4h"
+    ret_frequency = "1d"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(

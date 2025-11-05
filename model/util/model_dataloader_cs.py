@@ -54,7 +54,7 @@ def prepare_cs_model_data(
         max_workers: 最大工作进程数，None表示使用CPU核心数
 
     返回:
-        dict: 包含 factor_data(T,F,N), close_df(T,N), timestamps
+        dict: 包含 factor_data(T,F,N), close_df(T,N), timestamps(T)
     """
     logger.info(f"{'='*80}")
     logger.info(f"开始加载截面模型数据")
