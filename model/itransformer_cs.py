@@ -284,6 +284,7 @@ def train_model(
     lr: float = 0.001,
     device: str = "cuda",
     patience: int = 10,
+    loss_func: str = "mse",
 ) -> dict:
     """
     训练深度学习模型
@@ -309,6 +310,9 @@ def train_model(
         patience: 早停的耐心值
                  如果验证集损失连续patience轮没有改善，就停止训练
                  避免过拟合（模型在训练集上很好，但在新数据上表现差）
+        loss_func: 损失函数类型
+                  "mse" - 均方误差损失（默认）
+                  "ic_loss" - 负IC损失（直接优化截面相关性）
 
     Returns:
         dict: 训练历史，包含每个epoch的训练损失和验证损失
@@ -322,10 +326,58 @@ def train_model(
     # model.parameters(): 获取模型所有可训练的参数（权重和偏置）
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
-    # 损失函数：衡量预测和真实值的差距
-    # MSELoss: 均方误差 = mean((预测值 - 真实值)^2)
-    # 常用于回归任务（预测连续值）
-    criterion = nn.MSELoss()
+    # 定义IC损失函数
+    def ic_loss_fn(predictions: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        """
+        计算负IC作为损失函数
+
+        IC (Information Coefficient) = 预测值和真实值的Pearson相关系数
+        我们希望最大化IC，所以返回负IC作为损失（最小化损失 = 最大化IC）
+
+        Args:
+            predictions: shape (batch_size, N) - 模型预测值
+            targets: shape (batch_size, N) - 真实值
+
+        Returns:
+            loss: 负IC的平均值（标量）
+        """
+        batch_size = predictions.shape[0]
+        ic_values = []
+
+        # 对每个时间点（batch中的每个样本）计算IC
+        for i in range(batch_size):
+            pred = predictions[i]  # (N,)
+            tgt = targets[i]  # (N,)
+
+            # 计算均值
+            pred_mean = torch.mean(pred)
+            tgt_mean = torch.mean(tgt)
+
+            # 计算协方差和标准差
+            pred_centered = pred - pred_mean
+            tgt_centered = tgt - tgt_mean
+
+            covariance = torch.mean(pred_centered * tgt_centered)
+            pred_std = torch.sqrt(torch.mean(pred_centered**2) + 1e-8)
+            tgt_std = torch.sqrt(torch.mean(tgt_centered**2) + 1e-8)
+
+            # 计算Pearson相关系数
+            ic = covariance / (pred_std * tgt_std + 1e-8)
+            ic_values.append(ic)
+
+        # 返回负IC的平均值（因为要最小化损失）
+        return -torch.mean(torch.stack(ic_values))
+
+    # 根据参数选择损失函数
+    if loss_func == "ic_loss":
+        logger.info("使用IC损失函数（直接优化截面相关性）")
+        criterion = ic_loss_fn
+    else:  # default: "mse"
+        logger.info("使用MSE损失函数")
+        # 损失函数：衡量预测和真实值的差距
+        # MSELoss: 均方误差 = mean((预测值 - 真实值)^2)
+        # 常用于回归任务（预测连续值）
+        criterion = nn.MSELoss()
 
     # ============ 早停机制 ============
     # 记录最佳验证损失
@@ -617,6 +669,7 @@ def run_itransformer_experiment(
     parallel: bool = True,
     force_recache: bool = False,
     patience: int = 3,
+    loss_func: str = "mse",
 ) -> dict:
     """
     运行完整的 iTransformer 实验
@@ -638,6 +691,8 @@ def run_itransformer_experiment(
         output_dir: 输出目录
         parallel: 是否使用并行加载数据
         force_recache: 是否强制重新加载数据
+        patience: 早停耐心值
+        loss_func: 损失函数类型，"mse"或"ic_loss"
 
     Returns:
         实验结果
@@ -751,6 +806,7 @@ def run_itransformer_experiment(
         lr=lr,
         device=device,
         patience=patience,
+        loss_func=loss_func,
     )
 
     # 8. 测试集预测
@@ -983,14 +1039,15 @@ if __name__ == "__main__":
         frequency="30m",
         ret_frequency=config.ret_frequency,
         # 模型参数
-        d_model=128,  # 特征维度（建议：64-256）
-        n_heads=8,  # 注意力头数（建议：4-16）
-        n_layers=3,  # 网络层数（建议：2-6）
+        d_model=16,  # 特征维度（建议：64-256）
+        n_heads=4,  # 注意力头数（建议：4-16）
+        n_layers=2,  # 网络层数（建议：2-6）
         # 训练参数
         batch_size=64,  # 批次大小（建议：32-128）
         n_epochs=50,  # 最大训练轮数（建议：50-200）
-        lr=0.001,  # 学习率（建议：0.0001-0.01）
-        patience=3,
+        lr=0.0001,  # 学习率（建议：0.0001-0.01）
+        patience=5,
+        loss_func="ic_loss",  # 损失函数："mse"（均方误差）或"ic_loss"（直接优化IC）
     )
 
     # ========== 查看结果 ==========
