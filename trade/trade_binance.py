@@ -38,6 +38,7 @@ def place_umfutures_market_order(
     symbol: str,
     side: str,
     quantity: float,
+    reduce_only: bool = False,
 ) -> dict:
     params = {
         "symbol": symbol,
@@ -45,6 +46,10 @@ def place_umfutures_market_order(
         "type": "MARKET",
         "quantity": quantity,
     }
+
+    # 如果是平仓操作，添加reduceOnly参数
+    if reduce_only:
+        params["reduce_only"] = "true"
 
     resp = client.rest_api.new_order(**params)
     return resp.data().to_dict()
@@ -181,6 +186,7 @@ def close_position(
         symbol=symbol,
         side=close_side,
         quantity=position_amt,
+        reduce_only=True,  # 平仓时启用reduceOnly，确保只平仓不开反向仓
     )
 
 
@@ -515,4 +521,4 @@ def main(last_n: int = 100, short_amt_type: str = "last_day", test: bool = False
 
 if __name__ == "__main__":
 
-    main(last_n=150, short_amt_type="last_month", test=True)
+    main(last_n=150, short_amt_type="last_day", test=False)

@@ -1621,27 +1621,33 @@ def evaluate_cs_factor(
 if __name__ == "__main__":
 
     start_month = "202405"
-    end_month = "202505"
-    test_start_month = "202506"
+    end_month = "202503"
+    test_start_month = "202504"
     test_end_month = "202509"
     fee_rate = 0.0002
     seg_num = 10
     delay_month = 3
     expression = "minus(ts_zscore((@high - @close) / (@high - @low), 30))"
+    expression = "minus(ts_zscore(@close / ts_mean(@vwap, 20) - 1, 30))"
     # expression = "ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30)"
     # expression = (
     #     "ts_corr(@amount, @ret_rv, 20) * ts_demean(@cnt_imb, 10) * ts_rank(@volume, 60)"
     # )
     # expression = "ts_rank(@volume, 60) * ts_zscore(@ret_oc, 10)"
+    expression = (
+        "minus(ts_corr(ts_ret(@close, 1), @amt_imb, 10) * ts_ema(@price_mom_30, 5))"
+    )
+    expression = "minus(ts_ema(ts_corr(@huge_buy_amt, @huge_sell_amt, 60), 30) * ts_zscore(@vwap_pos_60, 30) * ts_kurt(@ret_oc, 20))"
+    expression = "minus(ts_ema(@close - ts_mean(@close, 20), 10) / ts_ema(@high - @low, 10) * ts_rank(@ret_rv, 30))"
 
     ret_frequency = "4h"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
-    save_factors(
-        high_value_file=config.new_saved_factors_cs,
-        all_file=config.all_llm_factors_cs,
-        clean_file=False,
-    )
+    # save_factors(
+    #     high_value_file=config.new_saved_factors_cs,
+    #     all_file=config.all_llm_factors_cs,
+    #     clean_file=False,
+    # )
 
     # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(
@@ -1661,25 +1667,25 @@ if __name__ == "__main__":
     # )
 
     # # 选项4: 运行单个因子
-    # result = evaluate_cs_factor(
-    #     symbols_file_path=symbol_file_path,
-    #     delay_month=delay_month,
-    #     expression=expression,
-    #     reason="test",
-    #     seg_num=seg_num,
-    #     fee_rate=fee_rate,
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     test_start_month=test_start_month,
-    #     test_end_month=test_end_month,
-    #     frequency=config.frequency,
-    #     ret_frequency=ret_frequency,
-    #     force_bt=True,
-    #     parallel=True,  # 默认使用并行处理
-    #     if_draw=True,
-    #     append_symbols=True,
-    # )
-    # if "error" in result:
-    #     logger.error(f"测试结果: {result['error']}")
-    #     exit(1)
-    # logger.info(f"测试结果: {result}")
+    result = evaluate_cs_factor(
+        symbols_file_path=symbol_file_path,
+        delay_month=delay_month,
+        expression=expression,
+        reason="test",
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+        start_month=start_month,
+        end_month=end_month,
+        test_start_month=test_start_month,
+        test_end_month=test_end_month,
+        frequency=config.frequency,
+        ret_frequency=ret_frequency,
+        force_bt=True,
+        parallel=True,  # 默认使用并行处理
+        if_draw=True,
+        append_symbols=True,
+    )
+    if "error" in result:
+        logger.error(f"测试结果: {result['error']}")
+        exit(1)
+    logger.info(f"测试结果: {result}")

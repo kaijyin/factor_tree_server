@@ -1702,6 +1702,8 @@ class SmallAmountShortStrategy:
             logger.info(f"每月排名已保存至: {rankings_path}")
 
 
+# 调仓日期
+# 251103 日级别交易额调仓
 def main():
     """
     主函数
@@ -1722,6 +1724,7 @@ def main():
     rebalance = True  # 是否定期调仓
     rebalance_days = 7  # 调仓周期（天）
     leverage = 2.0  # 杠杆率
+
     # 7 天sharpe最高2.2，1天sharpe2.1，30天sharpe2.0
 
     # 读取symbols列表
