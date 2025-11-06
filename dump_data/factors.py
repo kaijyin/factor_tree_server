@@ -214,9 +214,13 @@ def dump_factors_by_month(
         f"Start month: {start_month}, end month: {end_month}, frequency: {frequency}"
     )
     if factor_type == "cs":
-        base_dir = os.path.join(config.datadir, config.market_type, "factors_cs")
+        base_dir = os.path.join(
+            config.datadir, config.market, config.market_type, "factors_cs"
+        )
     else:
-        base_dir = os.path.join(config.datadir, config.market_type, "factors")
+        base_dir = os.path.join(
+            config.datadir, config.market, config.market_type, "factors"
+        )
     os.makedirs(base_dir, exist_ok=True)
 
     months = get_month_range(start_month, end_month)
@@ -224,7 +228,7 @@ def dump_factors_by_month(
     # 加载或初始化表达式映射
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
     if os.path.exists(mapping_file):
-        expression_mapping = load_factor_mapping()
+        expression_mapping = load_factor_mapping(factor_type=factor_type)
     else:
         expression_mapping = {}
 
@@ -308,7 +312,9 @@ def remove_factors_by_month(
     logger.info(f"开始删除不在表达式列表中的因子文件...")
 
     # 构建映射文件路径
-    base_dir = os.path.join(config.datadir, config.market_type, "factors")
+    base_dir = os.path.join(
+        config.datadir, config.market, config.market_type, "factors"
+    )
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
 
     # 读取现有的表达式映射

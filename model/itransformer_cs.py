@@ -963,9 +963,10 @@ if __name__ == "__main__":
         # 训练参数
         batch_size=64,  # 批次大小（建议：32-128）
         n_epochs=50,  # 最大训练轮数（建议：50-200）
-        lr=0.0001,  # 学习率（建议：0.0001-0.01）
+        lr=0.03,  # 学习率（建议：0.0001-0.01）
         patience=5,
-        loss_func="ic_loss",  # 损失函数："mse"（均方误差）或"ic_loss"（直接优化IC）
+        loss_func="mse",  # 损失函数："mse"（均方误差）或"ic_loss"（直接优化IC）
+        force_recache=True,
     )
 
     # ========== 查看结果 ==========

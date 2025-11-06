@@ -30,30 +30,33 @@ from torch.utils.data import Dataset, DataLoader
 import json
 from tqdm import tqdm
 
+
 # 添加项目根目录到路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 from model.util.model_dataloader_cs import prepare_cs_model_data
-from util.evaluate import PortfolioMetrics
+from util.evaluate import PortfolioMetrics, CrossSectionEvaluator
 
 logger = logging.getLogger(__name__)
 
 
 class SimpleMLP(nn.Module):
     """
-    最简单的 MLP 模型
+    MLP 模型（支持多层堆叠）
 
-    架构：一个线性层 + 可选的隐藏层
+    架构：支持堆叠多个相同结构的MLP层
 
     参数：
     - 无隐藏层：n_factors → 1  (最简单)
-    - 有隐藏层：n_factors → hidden_dim → 1
+    - 单层隐藏层：n_factors → hidden_dim → 1
+    - 多层隐藏层：n_factors → hidden_dim → hidden_dim → ... → 1
     """
 
     def __init__(
         self,
         n_factors: int = 10,
         hidden_dim: int = None,  # None 表示无隐藏层
+        n_layers: int = 1,  # 隐藏层的层数
         dropout: float = 0.0,
     ):
         """
@@ -62,26 +65,40 @@ class SimpleMLP(nn.Module):
         Args:
             n_factors: 因子数量（输入维度）
             hidden_dim: 隐藏层维度（None=无隐藏层，直接线性）
+            n_layers: 隐藏层的层数（当hidden_dim不为None时有效）
             dropout: Dropout 概率
         """
         super().__init__()
 
         self.n_factors = n_factors
         self.hidden_dim = hidden_dim
+        self.n_layers = n_layers
 
         if hidden_dim is None:
             # 最简单：直接线性映射
             # 10 个因子 → 1 个预测值
             self.model = nn.Linear(n_factors, 1)
         else:
-            # 两层 MLP
-            # 10 个因子 → hidden_dim → 1 个预测值
-            self.model = nn.Sequential(
-                nn.Linear(n_factors, hidden_dim),
-                nn.ReLU(),
-                nn.Dropout(dropout),
-                nn.Linear(hidden_dim, 1),
-            )
+            # 多层 MLP
+            layers = []
+
+            # 第一层：n_factors → hidden_dim
+            layers.append(nn.Linear(n_factors, hidden_dim))
+            layers.append(nn.ReLU())
+            if dropout > 0:
+                layers.append(nn.Dropout(dropout))
+
+            # 中间层：hidden_dim → hidden_dim (重复 n_layers-1 次)
+            for _ in range(n_layers - 1):
+                layers.append(nn.Linear(hidden_dim, hidden_dim))
+                layers.append(nn.ReLU())
+                if dropout > 0:
+                    layers.append(nn.Dropout(dropout))
+
+            # 输出层：hidden_dim → 1
+            layers.append(nn.Linear(hidden_dim, 1))
+
+            self.model = nn.Sequential(*layers)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
@@ -143,11 +160,78 @@ def train_model(
     lr: float = 0.001,
     device: str = "cuda",
     patience: int = 10,
+    loss_func: str = "mse",
 ) -> dict:
-    """训练 MLP 模型"""
+    """
+    训练 MLP 模型
+
+    Args:
+        model: 要训练的模型
+        train_loader: 训练数据加载器
+        val_loader: 验证数据加载器
+        n_epochs: 训练轮数
+        lr: 学习率
+        device: 计算设备
+        patience: 早停耐心值
+        loss_func: 损失函数类型
+                  "mse" - 均方误差损失（默认）
+                  "ic_loss" - 负IC损失（直接优化截面相关性）
+
+    Returns:
+        dict: 训练历史
+    """
     model = model.to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    criterion = nn.MSELoss()
+
+    # 定义IC损失函数
+    def ic_loss_fn(predictions: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        """
+        计算负IC作为损失函数
+
+        IC (Information Coefficient) = 预测值和真实值的Pearson相关系数
+        我们希望最大化IC，所以返回负IC作为损失（最小化损失 = 最大化IC）
+
+        Args:
+            predictions: shape (batch_size, N) - 模型预测值
+            targets: shape (batch_size, N) - 真实值
+
+        Returns:
+            loss: 负IC的平均值（标量）
+        """
+        batch_size = predictions.shape[0]
+        ic_values = []
+
+        # 对每个时间点（batch中的每个样本）计算IC
+        for i in range(batch_size):
+            pred = predictions[i]  # (N,)
+            tgt = targets[i]  # (N,)
+
+            # 计算均值
+            pred_mean = torch.mean(pred)
+            tgt_mean = torch.mean(tgt)
+
+            # 计算协方差和标准差
+            pred_centered = pred - pred_mean
+            tgt_centered = tgt - tgt_mean
+
+            covariance = torch.mean(pred_centered * tgt_centered)
+            pred_std = torch.sqrt(torch.mean(pred_centered**2) + 1e-8)
+            tgt_std = torch.sqrt(torch.mean(tgt_centered**2) + 1e-8)
+
+            # 计算Pearson相关系数
+            ic = covariance / (pred_std * tgt_std + 1e-8)
+            ic_values.append(ic)
+
+        # 返回负IC的平均值（因为要最小化损失）
+        return -torch.mean(torch.stack(ic_values))
+
+    # 根据参数选择损失函数
+    if loss_func == "ic_loss":
+        logger.info("使用IC损失函数（直接优化截面相关性）")
+        criterion = ic_loss_fn
+    else:  # default: "mse"
+        logger.info("使用MSE损失函数")
+        criterion = nn.MSELoss()
 
     best_val_loss = float("inf")
     patience_counter = 0
@@ -247,81 +331,6 @@ def predict_returns(
     return np.concatenate(all_predictions, axis=0)
 
 
-# ==================== 评估函数（与 iTransformer 相同）====================
-
-
-def calculate_factor_metrics(
-    predictions: np.ndarray,
-    actual_returns: np.ndarray,
-    timestamps: pd.DatetimeIndex,
-    n_top: int = 20,
-    n_bottom: int = 20,
-) -> dict:
-    """计算因子指标（IC、多空收益等）"""
-    import scipy.stats
-
-    T, N = predictions.shape
-
-    ic_values = []
-    rankic_values = []
-    long_short_returns = []
-    long_top_returns = []
-    short_bottom_returns = []
-
-    for t in range(T):
-        pred = predictions[t]
-        actual = actual_returns[t]
-
-        # 计算 IC
-        valid_mask = ~(np.isnan(pred) | np.isnan(actual))
-        if valid_mask.sum() < 10:
-            ic_values.append(np.nan)
-            rankic_values.append(np.nan)
-        else:
-            valid_pred = pred[valid_mask]
-            valid_actual = actual[valid_mask]
-
-            if np.std(valid_pred) < 1e-8 or np.std(valid_actual) < 1e-8:
-                ic_values.append(np.nan)
-                rankic_values.append(np.nan)
-            else:
-                ic = np.corrcoef(valid_pred, valid_actual)[0, 1]
-                rankic = scipy.stats.spearmanr(valid_pred, valid_actual)[0]
-                ic_values.append(ic)
-                rankic_values.append(rankic)
-
-        # 计算多空收益
-        if np.all(np.isnan(pred)) or np.all(np.isnan(actual)):
-            long_short_returns.append(np.nan)
-            long_top_returns.append(np.nan)
-            short_bottom_returns.append(np.nan)
-        else:
-            sorted_idx = np.argsort(pred)
-            top_idx = sorted_idx[-n_top:]
-            bottom_idx = sorted_idx[:n_bottom]
-
-            long_return = np.nanmean(actual[top_idx])
-            short_return = np.nanmean(actual[bottom_idx])
-
-            long_top_returns.append(long_return)
-            short_bottom_returns.append(-short_return)
-            long_short_returns.append((long_return - short_return) / 2)
-
-    ic_series = pd.Series(ic_values, index=timestamps)
-    rankic_series = pd.Series(rankic_values, index=timestamps)
-    long_short_series = pd.Series(long_short_returns, index=timestamps)
-    long_top_series = pd.Series(long_top_returns, index=timestamps)
-    short_bottom_series = pd.Series(short_bottom_returns, index=timestamps)
-
-    return {
-        "ic_values": ic_series,
-        "rankic_values": rankic_series,
-        "long_short_returns": long_short_series,
-        "long_top_returns": long_top_series,
-        "short_bottom_returns": short_bottom_series,
-    }
-
-
 # ==================== 实验运行函数（与 iTransformer 相同接口）====================
 
 
@@ -333,13 +342,19 @@ def run_mlp_experiment(
     frequency: str = "30m",
     ret_frequency: str = "1d",
     hidden_dim: int = None,  # None=无隐藏层（最简单）
+    n_layers: int = 1,  # 隐藏层的层数
     batch_size: int = 64,
     n_epochs: int = 100,
+    patience: int = 10,
     lr: float = 0.001,
     device: str = "cuda" if torch.cuda.is_available() else "cpu",
     output_dir: str = None,
     parallel: bool = True,
     force_recache: bool = False,
+    dropout: float = 0.1,
+    seg_num: int = 10,
+    fee_rate: float = 0.0,
+    loss_func: str = "mse",
 ) -> dict:
     """
     运行完整的 MLP 实验
@@ -354,14 +369,19 @@ def run_mlp_experiment(
         frequency: 数据频率
         ret_frequency: 收益频率
         hidden_dim: 隐藏层维度（None=无隐藏层）
+        n_layers: 隐藏层的层数（当hidden_dim不为None时有效）
         batch_size: 批次大小
         n_epochs: 训练轮数
+        patience: 早停耐心值
         lr: 学习率
         device: 设备
         output_dir: 输出目录
         parallel: 是否并行加载数据
         force_recache: 是否强制重新加载数据
-
+        dropout: Dropout概率
+        seg_num: 分组数量
+        fee_rate: 手续费率
+        loss_func: 损失函数类型，"mse"或"ic_loss"
     Returns:
         实验结果字典
     """
@@ -369,14 +389,17 @@ def run_mlp_experiment(
         output_dir = os.path.join(config.outputdir, "mlp_cs")
     os.makedirs(output_dir, exist_ok=True)
 
-    logger.info("=" * 80)
     logger.info("开始 MLP 截面因子预测实验（基线模型）")
     logger.info(f"标的数量: {len(symbols)}")
     logger.info(f"因子数量: {len(factors)}")
     logger.info(f"时间范围: {start_month} - {end_month}")
-    logger.info(f"隐藏层维度: {hidden_dim if hidden_dim else '无（纯线性）'}")
+    if hidden_dim:
+        logger.info(f"隐藏层维度: {hidden_dim}")
+        logger.info(f"隐藏层层数: {n_layers}")
+        logger.info(f"Dropout: {dropout}")
+    else:
+        logger.info(f"模型结构: 无隐藏层（纯线性）")
     logger.info(f"设备: {device}")
-    logger.info("=" * 80)
 
     # 1. 加载数据（与 iTransformer 相同）
     logger.info("加载数据...")
@@ -404,6 +427,8 @@ def run_mlp_experiment(
     )
 
     returns_df = close_df.shift(-ret_step) / close_df - 1
+    returns_df = returns_df.fillna(0)
+    factor_data = np.nan_to_num(factor_data, nan=0)
     returns_array = returns_df.values
 
     # 截面标准化收益率
@@ -433,12 +458,13 @@ def run_mlp_experiment(
 
     test_factors = factor_normalized[val_end:]
     test_returns = returns_normalized[val_end:]
+    test_returns_raw = returns_array[val_end:]  # 保存原始收益率用于计算实际收益
     test_timestamps = timestamps[val_end:]
 
     logger.info(
-        f"数据拆分: 训练集={train_factors.shape[0]}, "
-        f"验证集={val_factors.shape[0]}, "
-        f"测试集={test_factors.shape[0]}"
+        f"数据拆分: 训练集={train_factors.shape[0]},时间范围={timestamps[0]} - {timestamps[train_end]}, "
+        f"验证集={val_factors.shape[0]},时间范围={timestamps[train_end]} - {timestamps[val_end]}, "
+        f"测试集={test_factors.shape[0]},时间范围={timestamps[val_end]} - {timestamps[-1]}"
     )
 
     # 5. 创建数据加载器
@@ -453,7 +479,8 @@ def run_mlp_experiment(
     model = SimpleMLP(
         n_factors=n_factors_count,
         hidden_dim=hidden_dim,
-        dropout=0.1,
+        n_layers=n_layers,
+        dropout=dropout,
     )
 
     logger.info(f"模型参数量: {sum(p.numel() for p in model.parameters()):,}")
@@ -467,7 +494,8 @@ def run_mlp_experiment(
         n_epochs=n_epochs,
         lr=lr,
         device=device,
-        patience=10,
+        patience=patience,
+        loss_func=loss_func,
     )
 
     # 8. 测试集预测
@@ -479,53 +507,47 @@ def run_mlp_experiment(
         batch_size=batch_size,
     )
 
-    # 9. 评估预测结果
+    # 9. 评估预测结果（使用 CrossSectionEvaluator）
     logger.info("计算评估指标...")
 
-    metrics_dict = calculate_factor_metrics(
-        predictions=test_predictions,
-        actual_returns=test_returns,
+    # 创建evaluator并计算指标
+    evaluator = CrossSectionEvaluator(
+        factor_values=test_predictions,  # 模型预测作为因子值
+        returns=test_returns,  # 标准化后的收益率（用于计算IC）
         timestamps=test_timestamps,
-        n_top=20,
-        n_bottom=20,
+        returns_raw=test_returns_raw,  # 原始收益率（用于计算实际收益）
+        ret_step=ret_step,
+        seg_num=seg_num,  # 使用10个分组
+        fee_rate=fee_rate,  # 模型预测评估不考虑手续费
     )
 
-    ic_series = metrics_dict["ic_values"]
-    rankic_series = metrics_dict["rankic_values"]
-    long_short_series = metrics_dict["long_short_returns"]
+    # 计算所有指标
+    evaluator.calculate_metrics()
 
-    # 计算统计指标
-    ic_mean = ic_series.mean()
-    ic_std = ic_series.std()
-    ic_ir = ic_mean / ic_std if ic_std > 1e-8 else np.nan
-
-    rankic_mean = rankic_series.mean()
-    rankic_std = rankic_series.std()
-    rankic_ir = rankic_mean / rankic_std if rankic_std > 1e-8 else np.nan
-
-    # 使用 PortfolioMetrics 计算收益指标
-    portfolio_metrics = PortfolioMetrics(
-        sig=pd.DataFrame(long_short_series),
-        pnl=pd.DataFrame(long_short_series),
-    )
-    portfolio_metrics.calculate_pnl_metrics()
+    # 提取结果
+    ic_series = evaluator.series_data["ic_values"]
+    rankic_series = evaluator.series_data["rankic_values"]
+    long_short_series = evaluator.series_data["long_short_returns"]
 
     results = {
-        "ic": ic_mean,
-        "ic_std": ic_std,
-        "ic_ir": ic_ir,
-        "rankic": rankic_mean,
-        "rankic_std": rankic_std,
-        "rankic_ir": rankic_ir,
-        "sharpe_ratio": portfolio_metrics.metrics["Sharpe Ratio"],
-        "annual_return": portfolio_metrics.metrics["Annualized Return"],
-        "max_drawdown": portfolio_metrics.metrics["Max Drawdown"],
-        "calmar_ratio": portfolio_metrics.metrics["Calmar Ratio"],
+        "ic": evaluator.metrics["ic"],
+        "ic_std": evaluator.metrics["ic_std"],
+        "ic_ir": evaluator.metrics["icir"],
+        "rankic": evaluator.metrics["rankic"],
+        "rankic_std": evaluator.metrics["rankic_std"],
+        "rankic_ir": evaluator.metrics["rankicir"],
+        "sharpe_ratio": evaluator.metrics["sharpe_ratio"],
+        "annual_return": evaluator.metrics["annual_return"],
+        "max_drawdown": evaluator.metrics["max_drawdown"],
+        "calmar_ratio": evaluator.metrics["calmar_ratio"],
         "train_history": history,
+        "evaluator": evaluator,  # 保存evaluator用于后续绘图
     }
 
     # 保存结果
-    results_to_save = {k: v for k, v in results.items() if k != "train_history"}
+    results_to_save = {
+        k: v for k, v in results.items() if k not in ["train_history", "evaluator"]
+    }
     with open(os.path.join(output_dir, "results.json"), "w") as f:
         json.dump(results_to_save, f, indent=2, default=str)
 
@@ -546,6 +568,20 @@ def run_mlp_experiment(
     torch.save(model.state_dict(), os.path.join(output_dir, "model.pth"))
     logger.info(f"模型已保存到 {output_dir}/model.pth")
 
+    # 使用新的绘图接口绘制综合分析图
+    try:
+        evaluator.plot_analysis(
+            output_path=os.path.join(output_dir, "comprehensive_analysis.png"),
+            title=f"MLP Model Prediction Analysis\nFactors: {len(factors)}, Symbols: {len(symbols)}",
+            test_evaluator=None,  # 暂无测试集evaluator
+            frequency=frequency,
+            start_month=start_month,
+            end_month=end_month,
+        )
+        logger.info(f"综合分析图表已保存到 {output_dir}/comprehensive_analysis.png")
+    except Exception as e:
+        logger.warning(f"综合分析图绘制失败: {e}")
+
     # 绘制训练曲线
     try:
         import matplotlib.pyplot as plt
@@ -557,7 +593,7 @@ def run_mlp_experiment(
         axes[0, 0].plot(history["val_loss"], label="Val Loss")
         axes[0, 0].set_xlabel("Epoch")
         axes[0, 0].set_ylabel("Loss")
-        axes[0, 0].set_title("Training History (MLP)")
+        axes[0, 0].set_title("Training History")
         axes[0, 0].legend()
         axes[0, 0].grid(True, alpha=0.3)
 
@@ -565,7 +601,10 @@ def run_mlp_experiment(
         axes[0, 1].plot(ic_series.index, ic_series.values, alpha=0.7)
         axes[0, 1].axhline(y=0, color="gray", linestyle="--", alpha=0.5)
         axes[0, 1].axhline(
-            y=ic_mean, color="red", linestyle="--", label=f"Mean: {ic_mean:.4f}"
+            y=results["ic"],
+            color="red",
+            linestyle="--",
+            label=f"Mean: {results['ic']:.4f}",
         )
         axes[0, 1].set_xlabel("Time")
         axes[0, 1].set_ylabel("IC")
@@ -586,7 +625,10 @@ def run_mlp_experiment(
             ic_series.dropna().values, bins=50, alpha=0.7, edgecolor="black"
         )
         axes[1, 1].axvline(
-            x=ic_mean, color="red", linestyle="--", label=f"Mean: {ic_mean:.4f}"
+            x=results["ic"],
+            color="red",
+            linestyle="--",
+            label=f"Mean: {results['ic']:.4f}",
         )
         axes[1, 1].set_xlabel("IC")
         axes[1, 1].set_ylabel("Frequency")
@@ -595,16 +637,16 @@ def run_mlp_experiment(
         axes[1, 1].grid(True, alpha=0.3, axis="y")
 
         plt.tight_layout()
-        plt.savefig(os.path.join(output_dir, "analysis.png"), dpi=150)
+        plt.savefig(os.path.join(output_dir, "training_analysis.png"), dpi=150)
         plt.close()
-        logger.info(f"分析图表已保存到 {output_dir}/analysis.png")
+        logger.info(f"训练分析图表已保存到 {output_dir}/training_analysis.png")
     except Exception as e:
-        logger.warning(f"绘图失败: {e}")
+        logger.warning(f"训练分析图绘制失败: {e}")
 
     logger.info("=" * 80)
     logger.info("实验完成!")
-    logger.info(f"IC: {ic_mean:.4f} (±{ic_std:.4f})")
-    logger.info(f"RankIC: {rankic_mean:.4f} (±{rankic_std:.4f})")
+    logger.info(f"IC: {results['ic']:.4f} (±{results['ic_std']:.4f})")
+    logger.info(f"RankIC: {results['rankic']:.4f} (±{results['rankic_std']:.4f})")
     logger.info(f"Sharpe: {results['sharpe_ratio']:.4f}")
     logger.info(f"Annual Return: {results['annual_return']:.4f}")
     logger.info(f"Max Drawdown: {results['max_drawdown']:.4f}")
@@ -642,18 +684,17 @@ if __name__ == "__main__":
     )
 
     # 测试
-    test_symbols = config.cs_symbols_240501_full[:50]
+    test_symbols = config.cs_symbols_240501_full[-100:]
 
     factor_df = pd.read_csv(config.saved_factors_cs)
-    test_factors = factor_df["expression"].tolist()[:20]
-
-    print("\n" + "=" * 60)
-    print("开始训练 MLP 基线模型...")
-    print("=" * 60)
-    print(f"标的数量: {len(test_symbols)}")
-    print(f"因子数量: {len(test_factors)}")
-    print(f"时间范围: {config.start_month} - {config.end_month}")
-    print("=" * 60 + "\n")
+    test_factors = factor_df["expression"].tolist()
+    lr = 0.01
+    n_epochs = 50
+    seg_num = 20
+    batch_size = 64
+    patience = 5
+    fee_rate = 0.0005
+    loss_func = "ic_loss"
 
     # 实验1: 纯线性（无隐藏层）
     print("\n【实验1: 纯线性模型】")
@@ -663,15 +704,19 @@ if __name__ == "__main__":
         start_month=config.start_month,
         end_month=config.end_month,
         frequency="30m",
-        ret_frequency=config.ret_frequency,
+        ret_frequency="1h",
         hidden_dim=None,  # 无隐藏层
-        batch_size=64,
-        n_epochs=50,
-        lr=0.001,
+        batch_size=batch_size,
+        n_epochs=n_epochs,
+        patience=patience,
+        lr=lr,
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+        loss_func=loss_func,  # 可选: "mse" 或 "ic_loss"
     )
 
-    # 实验2: 单隐藏层 MLP
-    print("\n【实验2: 单隐藏层 MLP (hidden_dim=32)】")
+    # # 实验2: 单隐藏层 MLP
+    print("\n【实验2: 单隐藏层 MLP (hidden_dim=32, n_layers=1)】")
     results_mlp = run_mlp_experiment(
         symbols=test_symbols,
         factors=test_factors,
@@ -679,31 +724,65 @@ if __name__ == "__main__":
         end_month=config.end_month,
         frequency="30m",
         ret_frequency=config.ret_frequency,
-        hidden_dim=32,  # 单隐藏层
-        batch_size=64,
-        n_epochs=50,
-        lr=0.001,
+        hidden_dim=32,  # 隐藏层维度
+        dropout=0.1,
+        n_layers=1,  # 单隐藏层
+        batch_size=batch_size,
+        n_epochs=n_epochs,
+        patience=patience,
+        lr=lr,
+        loss_func=loss_func,  # 可选: "mse" 或 "ic_loss"
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+    )
+
+    # 实验3: 多层 MLP（6层）
+    print("\n【实验3: 多层 MLP (hidden_dim=32, n_layers=6)】")
+    results_deep_mlp = run_mlp_experiment(
+        symbols=test_symbols,
+        factors=test_factors,
+        start_month=config.start_month,
+        end_month=config.end_month,
+        frequency="30m",
+        ret_frequency=config.ret_frequency,
+        hidden_dim=32,  # 隐藏层维度
+        n_layers=3,  # 六层隐藏层
+        dropout=0.2,  # 更高的dropout防止过拟合
+        batch_size=batch_size,
+        n_epochs=n_epochs,
+        patience=patience,
+        lr=lr,
+        loss_func=loss_func,
+        seg_num=seg_num,
+        fee_rate=fee_rate,
     )
 
     # 对比结果
-    print("\n" + "=" * 60)
-    print("实验对比")
-    print("=" * 60)
-    print(f"{'模型':<20} {'IC':>8} {'Sharpe':>8} {'年化收益':>10} {'最大回撤':>10}")
-    print("-" * 60)
+    # print("\n" + "=" * 60)
+    # print("实验对比")
+    # print("=" * 60)
+    # print(f"{'模型':<25} {'IC':>8} {'Sharpe':>8} {'年化收益':>10} {'最大回撤':>10}")
+    # print("-" * 60)
     print(
-        f"{'纯线性 (11参数)':<20} "
+        f"{'纯线性 (11参数)':<25} "
         f"{results_linear.get('ic', 0):>8.4f} "
         f"{results_linear.get('sharpe_ratio', 0):>8.2f} "
         f"{results_linear.get('annual_return', 0):>10.2%} "
         f"{results_linear.get('max_drawdown', 0):>10.2%}"
     )
     print(
-        f"{'MLP (hidden=32)':<20} "
+        f"{'1层MLP (hidden=32)':<25} "
         f"{results_mlp.get('ic', 0):>8.4f} "
         f"{results_mlp.get('sharpe_ratio', 0):>8.2f} "
         f"{results_mlp.get('annual_return', 0):>10.2%} "
         f"{results_mlp.get('max_drawdown', 0):>10.2%}"
+    )
+    print(
+        f"{'3层MLP (hidden=32)':<25} "
+        f"{results_deep_mlp.get('ic', 0):>8.4f} "
+        f"{results_deep_mlp.get('sharpe_ratio', 0):>8.2f} "
+        f"{results_deep_mlp.get('annual_return', 0):>10.2%} "
+        f"{results_deep_mlp.get('max_drawdown', 0):>10.2%}"
     )
     print("=" * 60)
 
