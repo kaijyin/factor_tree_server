@@ -517,8 +517,8 @@ def run_mlp_experiment(
         timestamps=test_timestamps,
         returns_raw=test_returns_raw,  # 原始收益率（用于计算实际收益）
         ret_step=ret_step,
-        seg_num=seg_num,  # 使用10个分组
-        fee_rate=fee_rate,  # 模型预测评估不考虑手续费
+        seg_num=seg_num,
+        fee_rate=fee_rate,
     )
 
     # 计算所有指标
@@ -688,10 +688,14 @@ if __name__ == "__main__":
 
     factor_df = pd.read_csv(config.saved_factors_cs)
     test_factors = factor_df["expression"].tolist()
+    start_month = config.start_month
+    end_month = config.end_month
+    frequency = "30m"
+    ret_frequency = "30m"
     lr = 0.01
     n_epochs = 50
     seg_num = 20
-    batch_size = 64
+    batch_size = 1024
     patience = 5
     fee_rate = 0.0005
     loss_func = "ic_loss"
@@ -701,10 +705,10 @@ if __name__ == "__main__":
     results_linear = run_mlp_experiment(
         symbols=test_symbols,
         factors=test_factors,
-        start_month=config.start_month,
-        end_month=config.end_month,
-        frequency="30m",
-        ret_frequency="1h",
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        ret_frequency=ret_frequency,
         hidden_dim=None,  # 无隐藏层
         batch_size=batch_size,
         n_epochs=n_epochs,
@@ -713,6 +717,7 @@ if __name__ == "__main__":
         seg_num=seg_num,
         fee_rate=fee_rate,
         loss_func=loss_func,  # 可选: "mse" 或 "ic_loss"
+        output_dir=config.outputdir + "/mlp_cs/linear",
     )
 
     # # 实验2: 单隐藏层 MLP
@@ -720,10 +725,10 @@ if __name__ == "__main__":
     results_mlp = run_mlp_experiment(
         symbols=test_symbols,
         factors=test_factors,
-        start_month=config.start_month,
-        end_month=config.end_month,
-        frequency="30m",
-        ret_frequency=config.ret_frequency,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        ret_frequency=ret_frequency,
         hidden_dim=32,  # 隐藏层维度
         dropout=0.1,
         n_layers=1,  # 单隐藏层
@@ -734,6 +739,7 @@ if __name__ == "__main__":
         loss_func=loss_func,  # 可选: "mse" 或 "ic_loss"
         seg_num=seg_num,
         fee_rate=fee_rate,
+        output_dir=config.outputdir + "/mlp_cs/mlp",
     )
 
     # 实验3: 多层 MLP（6层）
@@ -741,10 +747,10 @@ if __name__ == "__main__":
     results_deep_mlp = run_mlp_experiment(
         symbols=test_symbols,
         factors=test_factors,
-        start_month=config.start_month,
-        end_month=config.end_month,
-        frequency="30m",
-        ret_frequency=config.ret_frequency,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        ret_frequency=ret_frequency,
         hidden_dim=32,  # 隐藏层维度
         n_layers=3,  # 六层隐藏层
         dropout=0.2,  # 更高的dropout防止过拟合
@@ -755,6 +761,7 @@ if __name__ == "__main__":
         loss_func=loss_func,
         seg_num=seg_num,
         fee_rate=fee_rate,
+        output_dir=config.outputdir + "/mlp_cs/deep_mlp",
     )
 
     # 对比结果

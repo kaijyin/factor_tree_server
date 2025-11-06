@@ -1945,6 +1945,8 @@ class CrossSectionEvaluator:
                 f"Turnover: {self.metrics['turnover_rate']:.4f}"
             )
 
+        stats_text = f"{stats_text}\n" f"Fee: {self.fee_rate:.4f}"
+
         fig.text(
             0.5,
             0.935,
