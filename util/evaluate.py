@@ -1741,7 +1741,6 @@ class CrossSectionEvaluator:
         import matplotlib.pyplot as plt
         import matplotlib.dates as mdates
         from matplotlib.gridspec import GridSpec
-        import matplotlib.cm as cm
         from matplotlib.colors import LinearSegmentedColormap
         import os
 

@@ -481,9 +481,7 @@ def get_cs_factor_data_by_month(
     factor_array = np.concatenate(all_month_data, axis=0)  # (T_total, F, N)
 
     # 合并时间戳
-    timestamps = pd.DatetimeIndex([])
-    for ts in all_timestamps:
-        timestamps = timestamps.append(ts)
+    timestamps = pd.DatetimeIndex(np.concatenate([ts.values for ts in all_timestamps]))
 
     elapse = time.perf_counter() - start_ts
 

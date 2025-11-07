@@ -74,7 +74,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 from model.util.model_dataloader_cs import prepare_cs_model_data
 
-from util.evaluate import PortfolioMetrics, CrossSectionEvaluator
+from util.evaluate import CrossSectionEvaluator
 
 logger = logging.getLogger(__name__)
 
@@ -488,6 +488,8 @@ def train_model(
     # load_state_dict()恢复保存的参数
     model.load_state_dict(torch.load("best_model.pth"))
 
+    os.remove("best_model.pth")
+
     return history
 
 
@@ -567,6 +569,7 @@ def run_itransformer_experiment(
     d_model: int = 128,
     n_heads: int = 8,
     n_layers: int = 3,
+    dropout: float = 0.1,
     batch_size: int = 64,
     n_epochs: int = 100,
     lr: float = 0.001,
@@ -576,6 +579,11 @@ def run_itransformer_experiment(
     force_recache: bool = False,
     patience: int = 3,
     loss_func: str = "mse",
+    seg_num: int = 10,
+    fee_rate: float = 0.0005,
+    train_set_ratio: float = 0.7,
+    val_set_ratio: float = 0.1,
+    test_set_ratio: float = 0.2,
 ) -> dict:
     """
     运行完整的 iTransformer 实验
@@ -604,7 +612,7 @@ def run_itransformer_experiment(
         实验结果
     """
     if output_dir is None:
-        output_dir = os.path.join(config.outputdir, "itransformer_cs")
+        output_dir = os.path.join(config.outputdir, "model", "itransformer_cs")
     os.makedirs(output_dir, exist_ok=True)
 
     logger.info("=" * 80)
@@ -663,8 +671,8 @@ def run_itransformer_experiment(
 
     # 4. 数据拆分 (train: 0.7, val: 0.1, test: 0.2)
     T = len(factor_normalized)
-    train_end = int(T * 0.7)
-    val_end = int(T * 0.8)
+    train_end = int(T * train_set_ratio)
+    val_end = int(T * (train_set_ratio + val_set_ratio))
 
     train_factors = factor_normalized[:train_end]
     train_returns = returns_normalized[:train_end]
@@ -697,7 +705,7 @@ def run_itransformer_experiment(
         d_model=d_model,
         n_heads=n_heads,
         n_layers=n_layers,
-        dropout=0.1,
+        dropout=dropout,
     )
 
     logger.info(f"模型参数量: {sum(p.numel() for p in model.parameters()):,}")
@@ -734,8 +742,8 @@ def run_itransformer_experiment(
         timestamps=test_timestamps,
         returns_raw=test_returns_raw,  # 原始收益率（用于计算实际收益）
         ret_step=ret_step,
-        seg_num=10,  # 使用10个分组
-        fee_rate=0.0,  # 模型预测评估不考虑手续费
+        seg_num=seg_num,  # 使用10个分组
+        fee_rate=fee_rate,  # 模型预测评估不考虑手续费
     )
 
     # 计算所有指标
@@ -934,7 +942,7 @@ if __name__ == "__main__":
     # ========== 数据准备 ==========
     # 选择标的：使用前50个股票（新手建议从少量标的开始）
     # test_symbols = config.cs_symbols_240501_full[-200:]
-    test_symbols = config.cs_symbols_240501_full[-200:]
+    test_symbols = config.cs_symbols_240501_full[-150:]
 
     factor_df = pd.read_csv(config.saved_factors_cs)
     test_factors = factor_df["expression"].tolist()
@@ -955,24 +963,28 @@ if __name__ == "__main__":
         start_month=config.start_month,
         end_month=config.end_month,
         frequency="30m",
-        ret_frequency=config.ret_frequency,
+        ret_frequency="30m",
         # 模型参数
-        d_model=16,  # 特征维度（建议：64-256）
-        n_heads=4,  # 注意力头数（建议：4-16）
-        n_layers=2,  # 网络层数（建议：2-6）
+        d_model=64,  # 特征维度（建议：64-256）
+        n_heads=8,  # 注意力头数（建议：4-16）
+        n_layers=3,  # 网络层数（建议：2-6）
+        dropout=0.1,
         # 训练参数
-        batch_size=64,  # 批次大小（建议：32-128）
+        batch_size=2048,  # 批次大小（建议：32-128）
         n_epochs=50,  # 最大训练轮数（建议：50-200）
-        lr=0.03,  # 学习率（建议：0.0001-0.01）
+        lr=0.001,  # 学习率（建议：0.0001-0.01）
         patience=5,
-        loss_func="mse",  # 损失函数："mse"（均方误差）或"ic_loss"（直接优化IC）
-        force_recache=True,
+        loss_func="ic_loss",  # 损失函数："mse"（均方误差）或"ic_loss"（直接优化IC）
+        force_recache=False,
+        fee_rate=0.0005,
+        seg_num=20,
+        train_set_ratio=0.7,
+        val_set_ratio=0.1,
+        test_set_ratio=0.2,
     )
 
     # ========== 查看结果 ==========
-    print("\n" + "=" * 60)
     print("训练完成！以下是模型表现：")
-    print("=" * 60)
     print(f"IC (信息系数):       {results.get('ic', 0):.4f}")
     print(f"IC IR (IC信息比率):  {results.get('ic_ir', 0):.4f}")
     print(f"Rank IC (秩相关):    {results.get('rankic', 0):.4f}")
@@ -980,7 +992,6 @@ if __name__ == "__main__":
     print(f"Annual Return:       {results.get('annual_return', 0):.2%}")
     print(f"Max Drawdown:        {results.get('max_drawdown', 0):.2%}")
     print(f"Calmar Ratio:        {results.get('calmar_ratio', 0):.4f}")
-    print("=" * 60)
 
     # 性能解读
     ic = results.get("ic", 0)

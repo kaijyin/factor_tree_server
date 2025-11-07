@@ -149,6 +149,79 @@ class FactorDataset(Dataset):
         return self.factor_data[idx], self.returns[idx]
 
 
+# ==================== 损失函数 ====================
+
+
+def wpcc_loss(preds: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+    """
+    加权Pearson相关系数损失（WPCC）- 多空策略版本
+
+    按预测值排序，给头部（做多）和尾部（做空）更高权重，中间权重最小
+    适用于多空策略：关注能否准确预测极端收益
+
+    权重分布：U型曲线（两端高，中间低）
+    - 头部股票（做多）：高权重
+    - 中间股票（不交易）：低权重
+    - 尾部股票（做空）：高权重
+
+    Args:
+        preds: 预测值，shape (batch_size, N) 或 (N,)
+        y: 真实值，shape (batch_size, N) 或 (N,)
+
+    Returns:
+        loss: 负的加权相关系数
+    """
+    # 确保是2D
+    if preds.dim() == 1:
+        preds = preds.unsqueeze(0)
+        y = y.unsqueeze(0)
+
+    # 处理每个batch
+    losses = []
+    for i in range(preds.size(0)):
+        pred = preds[i].unsqueeze(1)  # (N, 1)
+        target = y[i].unsqueeze(1)  # (N, 1)
+
+        # 按预测值排序
+        _, argsort = torch.sort(pred, descending=True, dim=0)
+        argsort = argsort.squeeze()
+
+        # 构建 U 型权重：两端高，中间低
+        # 使用抛物线：w(x) = 4 * (x - 0.5)^2，归一化到 [0, 1]
+        n = pred.shape[0]
+        weight = torch.zeros(pred.shape, device=pred.device)
+
+        # 生成 U 型权重
+        positions = torch.linspace(0, 1, n, device=pred.device)  # [0, 1]
+        # U型曲线：距离中心越远权重越大
+        # w = (2 * |pos - 0.5|)^2，范围 [0, 1]
+        weight_values = (2 * torch.abs(positions - 0.5)) ** 2
+        # 归一化，使最小权重不为0（避免完全忽略中间股票）
+        weight_values = 0.1 + 0.9 * weight_values  # 范围 [0.1, 1.0]
+        weight_new = weight_values.unsqueeze(1)
+
+        weight[argsort, :] = weight_new
+
+        # 计算加权协方差
+        wcov = (pred * target * weight).sum(dim=0) / weight.sum(dim=0) - (
+            (pred * weight).sum(dim=0) / weight.sum(dim=0)
+        ) * ((target * weight).sum(dim=0) / weight.sum(dim=0))
+
+        # 计算加权标准差
+        pred_std = torch.sqrt(
+            ((pred - pred.mean(dim=0)) ** 2 * weight).sum(dim=0) / weight.sum(dim=0)
+        )
+        y_std = torch.sqrt(
+            ((target - target.mean(dim=0)) ** 2 * weight).sum(dim=0) / weight.sum(dim=0)
+        )
+
+        # 加权相关系数
+        wpcc = wcov / (pred_std * y_std + 1e-8)
+        losses.append(-wpcc.mean())  # 负号：最大化相关性
+
+    return torch.stack(losses).mean()
+
+
 # ==================== 训练函数（与 iTransformer 相同）====================
 
 
@@ -175,7 +248,8 @@ def train_model(
         patience: 早停耐心值
         loss_func: 损失函数类型
                   "mse" - 均方误差损失（默认）
-                  "ic_loss" - 负IC损失（直接优化截面相关性）
+                  "ic_loss" - 负IC损失（直接优化截面相关性，均等权重）
+                  "wpcc_loss" - 加权Pearson相关系数损失（多空策略：头尾高权重，中间低权重）
 
     Returns:
         dict: 训练历史
@@ -229,6 +303,9 @@ def train_model(
     if loss_func == "ic_loss":
         logger.info("使用IC损失函数（直接优化截面相关性）")
         criterion = ic_loss_fn
+    elif loss_func == "wpcc_loss":
+        logger.info("使用WPCC损失函数（多空策略：头尾高权重，中间低权重，U型分布）")
+        criterion = wpcc_loss
     else:  # default: "mse"
         logger.info("使用MSE损失函数")
         criterion = nn.MSELoss()
@@ -299,6 +376,8 @@ def train_model(
     # 加载最佳模型
     model.load_state_dict(torch.load("best_mlp_model.pth"))
 
+    os.remove("best_mlp_model.pth")
+
     return history
 
 
@@ -355,6 +434,7 @@ def run_mlp_experiment(
     seg_num: int = 10,
     fee_rate: float = 0.0,
     loss_func: str = "mse",
+    seed: int = 42,
 ) -> dict:
     """
     运行完整的 MLP 实验
@@ -381,10 +461,28 @@ def run_mlp_experiment(
         dropout: Dropout概率
         seg_num: 分组数量
         fee_rate: 手续费率
-        loss_func: 损失函数类型，"mse"或"ic_loss"
+        loss_func: 损失函数类型
+                  "mse" - 均方误差损失（默认）
+                  "ic_loss" - 负IC损失（直接优化截面相关性，均等权重）
+                  "wpcc_loss" - 加权Pearson相关系数损失（多空策略：头尾高权重，中间低权重）
+        seed: 随机种子，用于保证实验的可复现性（默认42）
     Returns:
         实验结果字典
     """
+    # ==================== 设置随机种子，保证可复现性 ====================
+    import random
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)  # 多GPU情况
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    logger.info(f"随机种子已设置为: {seed}")
+    # ================================================================
+
     if output_dir is None:
         output_dir = os.path.join(config.outputdir, "mlp_cs")
     os.makedirs(output_dir, exist_ok=True)
@@ -431,6 +529,17 @@ def run_mlp_experiment(
     factor_data = np.nan_to_num(factor_data, nan=0)
     returns_array = returns_df.values
 
+    # 对因子进行截面极端值处理（quantile clipping）和标准化
+    logger.info("对因子进行截面quantile去极值和标准化...")
+    # 向量化处理：直接在截面维度（axis=2）上计算分位数
+    # factor_data shape: (time, factors, stocks)
+    # q_low = np.nanquantile(
+    #     factor_data, 0.005, axis=2, keepdims=True
+    # )  # shape: (time, factors, 1)
+    # q_high = np.nanquantile(
+    #     factor_data, 0.995, axis=2, keepdims=True
+    # )  # shape: (time, factors, 1)
+    # factor_data = np.clip(factor_data, q_low, q_high)  # 利用广播机制
     # 截面标准化收益率
     logger.info("对收益率进行截面标准化...")
     returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
@@ -515,7 +624,7 @@ def run_mlp_experiment(
         factor_values=test_predictions,  # 模型预测作为因子值
         returns=test_returns,  # 标准化后的收益率（用于计算IC）
         timestamps=test_timestamps,
-        returns_raw=test_returns_raw,  # 原始收益率（用于计算实际收益）
+        returns_raw=test_returns_raw,
         ret_step=ret_step,
         seg_num=seg_num,
         fee_rate=fee_rate,
@@ -684,7 +793,7 @@ if __name__ == "__main__":
     )
 
     # 测试
-    test_symbols = config.cs_symbols_240501_full[-100:]
+    test_symbols = config.cs_symbols_240501_full[:150]
 
     factor_df = pd.read_csv(config.saved_factors_cs)
     test_factors = factor_df["expression"].tolist()
@@ -694,57 +803,14 @@ if __name__ == "__main__":
     ret_frequency = "30m"
     lr = 0.01
     n_epochs = 50
-    seg_num = 20
+    seg_num = 10
     batch_size = 1024
     patience = 5
-    fee_rate = 0.0005
+    seed = 42
+    fee_rate = 0.0002
     loss_func = "ic_loss"
 
-    # 实验1: 纯线性（无隐藏层）
-    print("\n【实验1: 纯线性模型】")
-    results_linear = run_mlp_experiment(
-        symbols=test_symbols,
-        factors=test_factors,
-        start_month=start_month,
-        end_month=end_month,
-        frequency=frequency,
-        ret_frequency=ret_frequency,
-        hidden_dim=None,  # 无隐藏层
-        batch_size=batch_size,
-        n_epochs=n_epochs,
-        patience=patience,
-        lr=lr,
-        seg_num=seg_num,
-        fee_rate=fee_rate,
-        loss_func=loss_func,  # 可选: "mse" 或 "ic_loss"
-        output_dir=config.outputdir + "/mlp_cs/linear",
-    )
-
-    # # 实验2: 单隐藏层 MLP
-    print("\n【实验2: 单隐藏层 MLP (hidden_dim=32, n_layers=1)】")
-    results_mlp = run_mlp_experiment(
-        symbols=test_symbols,
-        factors=test_factors,
-        start_month=start_month,
-        end_month=end_month,
-        frequency=frequency,
-        ret_frequency=ret_frequency,
-        hidden_dim=32,  # 隐藏层维度
-        dropout=0.1,
-        n_layers=1,  # 单隐藏层
-        batch_size=batch_size,
-        n_epochs=n_epochs,
-        patience=patience,
-        lr=lr,
-        loss_func=loss_func,  # 可选: "mse" 或 "ic_loss"
-        seg_num=seg_num,
-        fee_rate=fee_rate,
-        output_dir=config.outputdir + "/mlp_cs/mlp",
-    )
-
-    # 实验3: 多层 MLP（6层）
-    print("\n【实验3: 多层 MLP (hidden_dim=32, n_layers=6)】")
-    results_deep_mlp = run_mlp_experiment(
+    result = run_mlp_experiment(
         symbols=test_symbols,
         factors=test_factors,
         start_month=start_month,
@@ -753,7 +819,7 @@ if __name__ == "__main__":
         ret_frequency=ret_frequency,
         hidden_dim=32,  # 隐藏层维度
         n_layers=3,  # 六层隐藏层
-        dropout=0.2,  # 更高的dropout防止过拟合
+        dropout=0.1,  # 更高的dropout防止过拟合
         batch_size=batch_size,
         n_epochs=n_epochs,
         patience=patience,
@@ -761,37 +827,13 @@ if __name__ == "__main__":
         loss_func=loss_func,
         seg_num=seg_num,
         fee_rate=fee_rate,
-        output_dir=config.outputdir + "/mlp_cs/deep_mlp",
+        output_dir=config.outputdir + "/model/mlp_cs/deep_mlp",
+        seed=seed,
     )
 
-    # 对比结果
-    # print("\n" + "=" * 60)
-    # print("实验对比")
-    # print("=" * 60)
-    # print(f"{'模型':<25} {'IC':>8} {'Sharpe':>8} {'年化收益':>10} {'最大回撤':>10}")
-    # print("-" * 60)
     print(
-        f"{'纯线性 (11参数)':<25} "
-        f"{results_linear.get('ic', 0):>8.4f} "
-        f"{results_linear.get('sharpe_ratio', 0):>8.2f} "
-        f"{results_linear.get('annual_return', 0):>10.2%} "
-        f"{results_linear.get('max_drawdown', 0):>10.2%}"
+        f"{result.get('ic', 0):>8.4f} "
+        f"{result.get('sharpe_ratio', 0):>8.2f} "
+        f"{result.get('annual_return', 0):>10.2%} "
+        f"{result.get('max_drawdown', 0):>10.2%}"
     )
-    print(
-        f"{'1层MLP (hidden=32)':<25} "
-        f"{results_mlp.get('ic', 0):>8.4f} "
-        f"{results_mlp.get('sharpe_ratio', 0):>8.2f} "
-        f"{results_mlp.get('annual_return', 0):>10.2%} "
-        f"{results_mlp.get('max_drawdown', 0):>10.2%}"
-    )
-    print(
-        f"{'3层MLP (hidden=32)':<25} "
-        f"{results_deep_mlp.get('ic', 0):>8.4f} "
-        f"{results_deep_mlp.get('sharpe_ratio', 0):>8.2f} "
-        f"{results_deep_mlp.get('annual_return', 0):>10.2%} "
-        f"{results_deep_mlp.get('max_drawdown', 0):>10.2%}"
-    )
-    print("=" * 60)
-
-    print("\n💡 提示：将这些结果与 iTransformer 对比，判断深度学习的必要性")
-    print("=" * 60 + "\n")
