@@ -207,6 +207,7 @@ def test_aggregate_to_frequency(
     # 1. 读取已存在的聚合文件
     existing_file_path = os.path.join(
         config.datadir,
+        config.market,
         config.market_type,
         "trades",
         "field",

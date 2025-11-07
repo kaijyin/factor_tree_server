@@ -580,7 +580,7 @@ def run_mlp_experiment(
     train_dataset = FactorDataset(train_factors, train_returns)
     val_dataset = FactorDataset(val_factors, val_returns)
 
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=False)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
 
     # 6. 创建模型
@@ -793,7 +793,7 @@ if __name__ == "__main__":
     )
 
     # 测试
-    test_symbols = config.cs_symbols_240501_full[:150]
+    test_symbols = config.cs_symbols_240501_full[:50]
 
     factor_df = pd.read_csv(config.saved_factors_cs)
     test_factors = factor_df["expression"].tolist()
@@ -801,14 +801,18 @@ if __name__ == "__main__":
     end_month = config.end_month
     frequency = "30m"
     ret_frequency = "30m"
-    lr = 0.01
+    lr = 0.001
     n_epochs = 50
     seg_num = 10
     batch_size = 1024
     patience = 5
     seed = 42
-    fee_rate = 0.0002
+    fee_rate = 0.0000
     loss_func = "ic_loss"
+
+    hidden_dim = 64
+    n_layers = 3
+    dropout = 0.1
 
     result = run_mlp_experiment(
         symbols=test_symbols,
@@ -817,9 +821,9 @@ if __name__ == "__main__":
         end_month=end_month,
         frequency=frequency,
         ret_frequency=ret_frequency,
-        hidden_dim=32,  # 隐藏层维度
-        n_layers=3,  # 六层隐藏层
-        dropout=0.1,  # 更高的dropout防止过拟合
+        hidden_dim=hidden_dim,
+        n_layers=n_layers,
+        dropout=dropout,
         batch_size=batch_size,
         n_epochs=n_epochs,
         patience=patience,
@@ -833,6 +837,7 @@ if __name__ == "__main__":
 
     print(
         f"{result.get('ic', 0):>8.4f} "
+        f"{result.get('rankic', 0):>8.4f} "
         f"{result.get('sharpe_ratio', 0):>8.2f} "
         f"{result.get('annual_return', 0):>10.2%} "
         f"{result.get('max_drawdown', 0):>10.2%}"

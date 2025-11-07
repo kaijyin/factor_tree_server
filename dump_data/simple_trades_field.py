@@ -96,7 +96,7 @@ OUTPUT_COLUMNS: list[str] = (
 
 def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
     origin_trades_base = os.path.join(
-        config.datadir, config.market_type, "trades", "origin"
+        config.datadir, config.market, config.market_type, "trades", "origin"
     )
     file_path = os.path.join(origin_trades_base, month, f"{symbol}.parquet")
     if not os.path.exists(file_path):

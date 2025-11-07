@@ -695,7 +695,7 @@ def run_itransformer_experiment(
     train_dataset = FactorDataset(train_factors, train_returns)
     val_dataset = FactorDataset(val_factors, val_returns)
 
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=False)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
 
     # 6. 创建模型
@@ -942,7 +942,7 @@ if __name__ == "__main__":
     # ========== 数据准备 ==========
     # 选择标的：使用前50个股票（新手建议从少量标的开始）
     # test_symbols = config.cs_symbols_240501_full[-200:]
-    test_symbols = config.cs_symbols_240501_full[-150:]
+    test_symbols = config.cs_symbols_240501_full[:100]
 
     factor_df = pd.read_csv(config.saved_factors_cs)
     test_factors = factor_df["expression"].tolist()
@@ -965,19 +965,19 @@ if __name__ == "__main__":
         frequency="30m",
         ret_frequency="30m",
         # 模型参数
-        d_model=64,  # 特征维度（建议：64-256）
-        n_heads=8,  # 注意力头数（建议：4-16）
-        n_layers=3,  # 网络层数（建议：2-6）
+        d_model=64,  # 特征维度
+        n_heads=8,  # 注意力头数
+        n_layers=3,  # 网络层数
         dropout=0.1,
         # 训练参数
-        batch_size=2048,  # 批次大小（建议：32-128）
-        n_epochs=50,  # 最大训练轮数（建议：50-200）
-        lr=0.001,  # 学习率（建议：0.0001-0.01）
+        batch_size=1024,  # 批次大小
+        n_epochs=50,  # 最大训练轮数
+        lr=0.001,  # 学习率
         patience=5,
-        loss_func="ic_loss",  # 损失函数："mse"（均方误差）或"ic_loss"（直接优化IC）
+        loss_func="ic_loss",
         force_recache=False,
-        fee_rate=0.0005,
-        seg_num=20,
+        fee_rate=0.0002,
+        seg_num=10,
         train_set_ratio=0.7,
         val_set_ratio=0.1,
         test_set_ratio=0.2,

@@ -19,6 +19,9 @@ normalized_features_file_path = (
 )
 saved_factors = f"{repositorydir}/features/saved_factors.csv"
 saved_factors_cs = f"{repositorydir}/features/saved_factors_cs.csv"
+saved_factors_cs_with_large = (
+    f"{repositorydir}/features/saved_factors_cs _with_large_for_model.csv"
+)
 new_saved_factors_cs = f"{repositorydir}/features/new_saved_factors_cs.csv"
 llm_saved_factors_cs = f"{repositorydir}/features/llm_saved_factors_cs.csv"
 all_factors = f"{repositorydir}/features/all_factors.csv"

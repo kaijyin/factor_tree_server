@@ -504,9 +504,7 @@ if __name__ == "__main__":
     calc_method = "ts"  # 可以改为 "ts" 测试时序方式
 
     # 方式1: 只计算因子，不与保存的文件对比
-    logger.info("\n" + "=" * 80)
     logger.info(f"测试: 计算因子值（不对比，使用 {calc_method} 方式）")
-    logger.info("=" * 80 + "\n")
 
     result = test_factor_vs_saved(
         symbols=test_symbols,

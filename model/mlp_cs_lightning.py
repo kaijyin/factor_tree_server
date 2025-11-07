@@ -183,47 +183,48 @@ class LitMLPCS(pl.LightningModule):
         self, predictions: torch.Tensor, targets: torch.Tensor
     ) -> torch.Tensor:
         """加权Pearson相关系数损失（多空策略：头尾高权重）"""
-        if predictions.dim() == 1:
-            predictions = predictions.unsqueeze(0)
-            targets = targets.unsqueeze(0)
+        batch_size = predictions.shape[0]
+        wpcc_values = []
 
-        losses = []
-        for i in range(predictions.size(0)):
-            pred = predictions[i].unsqueeze(1)
-            target = targets[i].unsqueeze(1)
+        for i in range(batch_size):
+            pred = predictions[i]
+            tgt = targets[i]
 
             # 按预测值排序
-            _, argsort = torch.sort(pred, descending=True, dim=0)
-            argsort = argsort.squeeze()
+            _, argsort = torch.sort(pred, descending=True)
+            n = pred.shape[0]
 
             # U型权重：两端高，中间低
-            n = pred.shape[0]
-            weight = torch.zeros(pred.shape, device=pred.device)
             positions = torch.linspace(0, 1, n, device=pred.device)
             weight_values = (2 * torch.abs(positions - 0.5)) ** 2
             weight_values = 0.1 + 0.9 * weight_values
-            weight_new = weight_values.unsqueeze(1)
-            weight[argsort, :] = weight_new
+
+            # 重排到预测排序
+            weight = torch.zeros_like(pred)
+            weight[argsort] = weight_values
+
+            # 加权均值
+            pred_mean = (pred * weight).sum() / weight.sum()
+            tgt_mean = (tgt * weight).sum() / weight.sum()
 
             # 加权协方差
-            wcov = (pred * target * weight).sum(dim=0) / weight.sum(dim=0) - (
-                (pred * weight).sum(dim=0) / weight.sum(dim=0)
-            ) * ((target * weight).sum(dim=0) / weight.sum(dim=0))
+            covariance = (
+                (pred - pred_mean) * (tgt - tgt_mean) * weight
+            ).sum() / weight.sum()
 
             # 加权标准差
             pred_std = torch.sqrt(
-                ((pred - pred.mean(dim=0)) ** 2 * weight).sum(dim=0) / weight.sum(dim=0)
+                ((pred - pred_mean) ** 2 * weight).sum() / weight.sum() + 1e-8
             )
-            y_std = torch.sqrt(
-                ((target - target.mean(dim=0)) ** 2 * weight).sum(dim=0)
-                / weight.sum(dim=0)
+            tgt_std = torch.sqrt(
+                ((tgt - tgt_mean) ** 2 * weight).sum() / weight.sum() + 1e-8
             )
 
             # 加权相关系数
-            wpcc = wcov / (pred_std * y_std + 1e-8)
-            losses.append(-wpcc.mean())
+            wpcc = covariance / (pred_std * tgt_std + 1e-8)
+            wpcc_values.append(wpcc)
 
-        return torch.stack(losses).mean()
+        return -torch.mean(torch.stack(wpcc_values))
 
     def training_step(self, batch, batch_idx):
         """
@@ -339,11 +340,9 @@ def run_mlp_lightning_experiment(
     Returns:
         实验结果字典
     """
-    # ==================== Lightning 自动设置随机种子 ====================
-    # 一行搞定！替代原来的10多行代码
+
     pl.seed_everything(seed, workers=True)
     logger.info(f"随机种子已设置为: {seed}")
-    # ================================================================
 
     if output_dir is None:
         output_dir = os.path.join(config.outputdir, "mlp_cs_lightning")
@@ -387,6 +386,8 @@ def run_mlp_lightning_experiment(
 
     returns_df = close_df.shift(-ret_step) / close_df - 1
     returns_df = returns_df.fillna(0)
+    print(returns_df.head())
+    print(returns_df.tail())
     factor_data = np.nan_to_num(factor_data, nan=0)
     returns_array = returns_df.values
 
@@ -396,7 +397,7 @@ def run_mlp_lightning_experiment(
     # q_high = np.nanquantile(factor_data, 0.995, axis=2, keepdims=True)
     # factor_data = np.clip(factor_data, q_low, q_high)
 
-    logger.info("对收益率进行截面标准化...")
+    logger.info("对收益率进行截面标准化...没区别")
     returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
     returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
     returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
@@ -712,8 +713,8 @@ if __name__ == "__main__":
     )
 
     # 测试参数
-    test_symbols = config.cs_symbols_240501_full[:150]
-    factor_df = pd.read_csv(config.saved_factors_cs)
+    test_symbols = config.cs_symbols_240501_full[:100]
+    factor_df = pd.read_csv(config.saved_factors_cs_with_large)
     test_factors = factor_df["expression"].tolist()
 
     result = run_mlp_lightning_experiment(
@@ -730,7 +731,7 @@ if __name__ == "__main__":
         n_epochs=50,
         patience=5,
         lr=0.01,
-        loss_func="ic_loss",
+        loss_func="mse",
         seg_num=10,
         fee_rate=0.0002,
         output_dir=config.outputdir + "/model/mlp_cs_lightning/deep_mlp",
