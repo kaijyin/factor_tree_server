@@ -1507,8 +1507,10 @@ class CrossSectionEvaluator:
         # 验证输入shape
         assert (
             factor_values.shape == returns.shape
-        ), "factor_values and returns must have the same shape"
-        assert factor_values.shape[0] == len(timestamps), "Time dimension mismatch"
+        ), f"factor_values and returns must have the same shape: {factor_values.shape} != {returns.shape}"
+        assert factor_values.shape[0] == len(
+            timestamps
+        ), f"Time dimension mismatch: {factor_values.shape[0]} != {len(timestamps)}"
 
         self.T, self.N = factor_values.shape
         self.metrics = {}
