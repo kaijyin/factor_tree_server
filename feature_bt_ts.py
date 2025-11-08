@@ -37,6 +37,79 @@ import config
 logger = logging.getLogger(__name__)
 
 
+def calculate_ic_metrics(
+    factor_values: pd.Series,
+    returns: pd.Series,
+    window: int = None,
+) -> dict:
+    """
+    计算因子值与收益率之间的IC指标
+
+    Args:
+        factor_values: 因子值序列，index为时间
+        returns: 收益率序列，index为时间
+        window: 滚动窗口大小，如果为None则计算全局IC
+
+    Returns:
+        dict: 包含IC相关指标的字典
+            - ic: IC均值
+            - rankic: RankIC均值
+    """
+    # 确保两个序列的index对齐
+    aligned_data = pd.DataFrame({"factor": factor_values, "return": returns}).dropna()
+
+    if len(aligned_data) < 10:
+        logger.warning(f"数据点太少 ({len(aligned_data)})，无法计算IC")
+        return {
+            "ic": 0.0,
+            "ic_std": 0.0,
+            "icir": 0.0,
+            "rankic": 0.0,
+            "rankic_std": 0.0,
+            "rankicir": 0.0,
+        }
+
+    if window is None:
+        # 计算全局IC
+        ic = aligned_data["factor"].corr(aligned_data["return"])
+        rankic = aligned_data["factor"].rank().corr(aligned_data["return"].rank())
+
+        return {
+            "ic": ic if not np.isnan(ic) else 0.0,
+            "ic_std": 0.0,
+            "icir": 0.0,
+            "rankic": rankic if not np.isnan(rankic) else 0.0,
+            "rankic_std": 0.0,
+            "rankicir": 0.0,
+        }
+    else:
+        # 计算滚动IC
+        ic_series = (
+            aligned_data["factor"].rolling(window=window).corr(aligned_data["return"])
+        )
+
+        ic_series = ic_series.dropna()
+
+        if len(ic_series) == 0:
+            logger.warning("滚动IC序列为空")
+            return {
+                "ic": 0.0,
+                "ic_std": 0.0,
+                "icir": 0.0,
+            }
+
+        ic_mean = ic_series.mean()
+        ic_std = ic_series.std()
+        icir = ic_mean / ic_std if ic_std > 0 else 0.0
+
+        return {
+            "ic": ic_mean if not np.isnan(ic_mean) else 0.0,
+            "ic_std": ic_std if not np.isnan(ic_std) else 0.0,
+            "icir": icir if not np.isnan(icir) else 0.0,
+            "ic_series": ic_series,
+        }
+
+
 def save_factors(
     high_value_file: str = None, all_file: str = None, clean_file: bool = False
 ):
@@ -319,7 +392,6 @@ def evaluate_symbol_metrics(
 
     logger.info(f"factor_df: {factor_df.describe()}")
 
-    # 线性回归只会引入噪声
     sig_df = factor_df.copy()
 
     norm_window = 60 * 24 * 7
@@ -364,6 +436,23 @@ def evaluate_symbol_metrics(
     result = {}
     result["signal"] = sig[symbol]
     result["close"] = df_close[symbol]
+
+    # 计算IC指标：因子值与未来收益率的相关性
+    try:
+        future_returns = df_close[symbol].pct_change(ret_step).shift(-ret_step)
+        ic_metrics = calculate_ic_metrics(
+            factor_values=factor_df[symbol],
+            returns=future_returns,
+        )
+        result["ic_metrics"] = ic_metrics
+        logger.info(
+            f"IC指标 - IC: {ic_metrics.get('ic', 0):.4f}, "
+            f"RankIC: {ic_metrics.get('rankic', 0):.4f}"
+        )
+    except Exception as e:
+        logger.warning(f"计算IC指标失败: {e}")
+        result["ic_metrics"] = {}
+
     if if_draw:
         draw_curve(
             df_close=df_close,
@@ -418,6 +507,8 @@ def evaluate_factor_symbols(
 
     signals = {}
     closes = {}
+    ic_metrics_list = []  # 收集每个symbol的IC指标
+
     if parallel:
         import multiprocessing as mp
 
@@ -452,6 +543,8 @@ def evaluate_factor_symbols(
                     result = future.result()
                     signals[symbol] = result["signal"]
                     closes[symbol] = result["close"]
+                    if "ic_metrics" in result and result["ic_metrics"]:
+                        ic_metrics_list.append(result["ic_metrics"])
                     logger.info(f"Completed processing symbol: {symbol}")
                 except Exception as e:
                     logger.error(f"Error processing symbol {symbol}: {e}")
@@ -474,8 +567,23 @@ def evaluate_factor_symbols(
             )
             signals[symbol] = result["signal"]
             closes[symbol] = result["close"]
+            if "ic_metrics" in result and result["ic_metrics"]:
+                ic_metrics_list.append(result["ic_metrics"])
             logger.info(f"Completed processing symbol: {symbol}")
-    return {"signals": signals, "closes": closes}
+
+    # 计算所有symbols的平均IC指标
+    avg_ic_metrics = {}
+    if ic_metrics_list:
+        avg_ic_metrics = {
+            "ic": np.mean([m.get("ic", 0.0) for m in ic_metrics_list]),
+            "rankic": np.mean([m.get("rankic", 0.0) for m in ic_metrics_list]),
+        }
+        logger.info(
+            f"平均IC指标 - IC: {avg_ic_metrics['ic']:.4f}, "
+            f"RankIC: {avg_ic_metrics['rankic']:.4f}, "
+        )
+
+    return {"signals": signals, "closes": closes, "avg_ic_metrics": avg_ic_metrics}
 
 
 def evaluate_timeseries_factor(
@@ -594,6 +702,14 @@ def evaluate_timeseries_factor(
     # )
     metric = res["metrics"]
 
+    # 添加平均IC指标到最终结果
+    if "avg_ic_metrics" in result and result["avg_ic_metrics"]:
+        metric["avg_ic_metrics"] = result["avg_ic_metrics"]
+        logger.info(
+            f"最终平均IC指标 - IC: {result['avg_ic_metrics']['ic']:.4f}, "
+            f"RankIC: {result['avg_ic_metrics']['rankic']:.4f}, "
+        )
+
     metric["args"] = {
         "symbols": symbols,
         "start_month": start_month,
@@ -637,7 +753,13 @@ if __name__ == "__main__":
     #     clean_file=True,
     # )
 
-    expression = "minus(ts_rsi(@close,15))"
+    expression = "ts_zscore(-divide(subtract(ts_ema(@close,8),ts_ema(@close,30)),ts_std(@close,30)),10000)"
+    expression = "ts_zscore(-ts_rsi(@close,14),10000)"
+    # expression = "ts_zscore(@close,10000)"
+    expression = "ts_zscore((@huge_amt_imb_120 * @ret_rv_60) * @vwap_pos_60,10000)"
+    expression = (
+        "ts_zscore(add(ts_zscore(@close,30),multiply(ts_rank(@volume,20),-0.5)),10000)"
+    )
     reason = "test"
     start_month = "202405"
     end_month = "202505"

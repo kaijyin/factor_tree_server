@@ -52,7 +52,7 @@ proxy_url = "http://127.0.0.1:7890"
 # 突破因子
 # 反转因子
 symbols = [
-    "BTCUSDT",
+    # "BTCUSDT",
     "ETHUSDT",
     # "BNBUSDT",
     # "SOLUSDT",
@@ -120,7 +120,7 @@ expression = "minus(divide(ts_mean(@large_cnt,30),ts_mean(@small_cnt,30)))"
 # expression = "-ts_sum(ts_ret(@close,120),30)"
 reason = "test"
 # 回测数据频率,以及调仓频率
-frequency = "30m"  # Time frequency
+frequency = "1m"  # Time frequency
 
 field_frequency = "30m"
 

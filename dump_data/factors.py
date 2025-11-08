@@ -473,8 +473,8 @@ def sync_factors_by_month(
 if __name__ == "__main__":
     # 按月份调用 sync_factors
     sync_factors_by_month(
-        csv_file=config.saved_factors_cs,
-        symbols=config.cs_symbols_240501_full,  # 从配置中读取 symbols
+        csv_file=config.saved_factors,
+        symbols=config.symbols,  # 从配置中读取 symbols
         start_month=config.start_month,
         end_month=config.end_month,
         frequency=config.frequency,

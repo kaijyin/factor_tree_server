@@ -806,7 +806,7 @@ def evaluate_cs_factor_for_interval_upgrade(
         factor_matrix.append(factor_values)
 
     factor_matrix = np.array(factor_matrix)  # shape: (T, N)
-    return_matrix = data["return"].T  # shape: (T, N)
+    return_matrix = data["return"]  # shape: (T, N)
 
     # 5. 使用 CrossSectionEvaluator 计算所有指标
     evaluator = CrossSectionEvaluator(
@@ -995,7 +995,7 @@ def evaluate_cs_factor_parallel(
             async_results = []
             for month in months:
                 async_result = pool.apply_async(
-                    evaluate_cs_factor_for_interval,
+                    evaluate_cs_factor_for_interval_upgrade,
                     kwds=dict(
                         symbols_df=symbols_df,
                         expression=expression,
@@ -1039,7 +1039,7 @@ def evaluate_cs_factor_parallel(
         # 串行处理
         for month in months:
             try:
-                result = evaluate_cs_factor_for_interval(
+                result = evaluate_cs_factor_for_interval_upgrade(
                     symbols_df=symbols_df,
                     expression=expression,
                     input_columns=input_columns,
@@ -1553,7 +1553,7 @@ if __name__ == "__main__":
     expression = "minus(ts_ema(ts_corr(@huge_buy_amt, @huge_sell_amt, 60), 30) * ts_zscore(@vwap_pos_60, 30) * ts_kurt(@ret_oc, 20))"
     expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
 
-    ret_frequency = "2h"
+    ret_frequency = "30m"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(
