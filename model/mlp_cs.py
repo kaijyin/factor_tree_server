@@ -528,6 +528,13 @@ def run_mlp_experiment(
     returns_df = returns_df.fillna(0)
     factor_data = np.nan_to_num(factor_data, nan=0)
     returns_array = returns_df.values
+    # ========== 随机因子实验：用于检查过拟合 ==========
+    # 取消注释下面一行，测试随机因子的表现
+    # factor_data = np.random.randint(-100, 101, size=factor_data.shape).astype(float)
+
+    # 更强的随机性测试：完全打乱因子和收益率的对应关系
+    # np.random.shuffle(returns_array)  # 打乱收益率顺序
+    # =================================================
 
     # 对因子进行截面极端值处理（quantile clipping）和标准化
     logger.info("对因子进行截面quantile去极值和标准化...")
@@ -613,7 +620,7 @@ def run_mlp_experiment(
         model=model,
         factor_data=test_factors,
         device=device,
-        batch_size=batch_size,
+        batch_size=1,
     )
 
     # 9. 评估预测结果（使用 CrossSectionEvaluator）
@@ -793,25 +800,25 @@ if __name__ == "__main__":
     )
 
     # 测试
-    test_symbols = config.cs_symbols_240501_full[:50]
+    test_symbols = config.cs_symbols_240501_full[20:120]
 
-    factor_df = pd.read_csv(config.saved_factors_cs)
+    factor_df = pd.read_csv(config.saved_factors_cs_with_large)
     test_factors = factor_df["expression"].tolist()
     start_month = config.start_month
     end_month = config.end_month
     frequency = "30m"
     ret_frequency = "30m"
-    lr = 0.001
+    lr = 0.03
     n_epochs = 50
     seg_num = 10
-    batch_size = 1024
+    batch_size = 64
     patience = 5
     seed = 42
-    fee_rate = 0.0000
+    fee_rate = 0.0002
     loss_func = "ic_loss"
 
-    hidden_dim = 64
-    n_layers = 3
+    hidden_dim = None
+    n_layers = 0
     dropout = 0.1
 
     result = run_mlp_experiment(

@@ -1,0 +1,566 @@
+"""
+LightGBM 截面因子预测模型
+
+与MLP模型的关键区别：
+1. 使用LightGBM梯度提升树替代深度神经网络
+2. 不需要GPU，CPU训练即可
+3. 具有更好的特征重要性解释能力
+4. 对数据分布和缺失值更鲁棒
+
+核心思想：
+- 对每个标的独立地用LightGBM处理其因子
+- 不考虑标的间的关系
+- 通过树模型捕获因子间的非线性交互
+
+数据流：
+输入: (batch, n_factors, n_vars) = (T, 10, 50)
+     ↓ reshape
+     (T*50, 10) - 每个样本是一个标的在某个时间点的因子
+     ↓ LightGBM
+输出: (T*50,) ↓ reshape
+     (T, 50) - 每个时间点每个标的的预测收益率
+"""
+
+import os
+import sys
+import logging
+import numpy as np
+import pandas as pd
+import lightgbm as lgb
+import json
+from tqdm import tqdm
+import warnings
+
+warnings.filterwarnings("ignore")
+
+# 添加项目根目录到路径
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config
+from model.util.model_dataloader_cs import prepare_cs_model_data
+from util.evaluate import PortfolioMetrics, CrossSectionEvaluator
+
+logger = logging.getLogger(__name__)
+
+
+# ==================== LightGBM 模型训练函数 ====================
+
+
+def train_lgbm_model(
+    train_factors: np.ndarray,
+    train_returns: np.ndarray,
+    val_factors: np.ndarray,
+    val_returns: np.ndarray,
+    lgbm_params: dict = None,
+    n_estimators: int = 100,
+    early_stopping_rounds: int = 10,
+    verbose: int = 50,
+) -> lgb.Booster:
+    """
+    训练 LightGBM 模型
+
+    Args:
+        train_factors: 训练集因子数据，shape (T_train, n_factors, n_vars)
+        train_returns: 训练集收益率，shape (T_train, n_vars)
+        val_factors: 验证集因子数据，shape (T_val, n_factors, n_vars)
+        val_returns: 验证集收益率，shape (T_val, n_vars)
+        lgbm_params: LightGBM 参数字典
+        n_estimators: 最大迭代次数
+        early_stopping_rounds: 早停轮数
+        verbose: 打印间隔
+
+    Returns:
+        trained_model: 训练好的 LightGBM 模型
+    """
+    # 数据重塑：(T, F, N) -> (T*N, F)
+    T_train, n_factors, n_vars = train_factors.shape
+    T_val = val_factors.shape[0]
+
+    # 重塑训练数据
+    # (T, F, N) -> (T, N, F) -> (T*N, F)
+    X_train = train_factors.transpose(0, 2, 1).reshape(-1, n_factors)
+    y_train = train_returns.reshape(-1)
+
+    # 重塑验证数据
+    X_val = val_factors.transpose(0, 2, 1).reshape(-1, n_factors)
+    y_val = val_returns.reshape(-1)
+
+    logger.info(f"训练数据形状: X_train={X_train.shape}, y_train={y_train.shape}")
+    logger.info(f"验证数据形状: X_val={X_val.shape}, y_val={y_val.shape}")
+
+    # 默认参数
+    if lgbm_params is None:
+        lgbm_params = {
+            "objective": "regression",
+            "metric": "l2",
+            "boosting_type": "gbdt",
+            "num_leaves": 31,
+            "learning_rate": 0.05,
+            "feature_fraction": 0.9,
+            "bagging_fraction": 0.8,
+            "bagging_freq": 5,
+            "verbose": -1,
+            "min_child_samples": 20,
+            "reg_alpha": 0.1,
+            "reg_lambda": 0.1,
+        }
+
+    # 创建数据集
+    train_data = lgb.Dataset(X_train, label=y_train)
+    val_data = lgb.Dataset(X_val, label=y_val, reference=train_data)
+
+    # 训练模型
+    logger.info("开始训练 LightGBM 模型...")
+    callbacks = [lgb.log_evaluation(period=verbose)]
+    if early_stopping_rounds:
+        callbacks.append(lgb.early_stopping(stopping_rounds=early_stopping_rounds))
+
+    model = lgb.train(
+        lgbm_params,
+        train_data,
+        num_boost_round=n_estimators,
+        valid_sets=[train_data, val_data],
+        valid_names=["train", "valid"],
+        callbacks=callbacks,
+    )
+
+    logger.info(f"最佳迭代次数: {model.best_iteration}")
+    logger.info(f"最佳验证分数: {model.best_score}")
+
+    return model
+
+
+# ==================== 预测函数 ====================
+
+
+def predict_returns(
+    model: lgb.Booster,
+    factor_data: np.ndarray,
+) -> np.ndarray:
+    """
+    使用训练好的模型预测收益率
+
+    Args:
+        model: 训练好的 LightGBM 模型
+        factor_data: 因子数据，shape (T, n_factors, n_vars)
+
+    Returns:
+        predictions: 预测的收益率，shape (T, n_vars)
+    """
+    T, n_factors, n_vars = factor_data.shape
+
+    # 重塑数据：(T, F, N) -> (T*N, F)
+    X = factor_data.transpose(0, 2, 1).reshape(-1, n_factors)
+
+    # 预测
+    predictions_flat = model.predict(X, num_iteration=model.best_iteration)
+
+    # 重塑回 (T, N)
+    predictions = predictions_flat.reshape(T, n_vars)
+
+    return predictions
+
+
+# ==================== 实验运行函数 ====================
+
+
+def run_lgbm_experiment(
+    symbols: list,
+    factors: list,
+    start_month: str,
+    end_month: str,
+    frequency: str = "30m",
+    ret_frequency: str = "1d",
+    lgbm_params: dict = None,
+    n_estimators: int = 100,
+    early_stopping_rounds: int = 10,
+    verbose: int = 50,
+    output_dir: str = None,
+    parallel: bool = True,
+    force_recache: bool = False,
+    seg_num: int = 10,
+    fee_rate: float = 0.0,
+    seed: int = 42,
+) -> dict:
+    """
+    运行完整的 LightGBM 实验
+
+    接口与 MLP 完全一致，方便对比
+
+    Args:
+        symbols: 标的列表
+        factors: 因子表达式列表
+        start_month: 开始月份
+        end_month: 结束月份
+        frequency: 数据频率
+        ret_frequency: 收益频率
+        lgbm_params: LightGBM 参数字典
+        n_estimators: 最大迭代次数
+        early_stopping_rounds: 早停轮数
+        verbose: 打印间隔
+        output_dir: 输出目录
+        parallel: 是否并行加载数据
+        force_recache: 是否强制重新加载数据
+        seg_num: 分组数量
+        fee_rate: 手续费率
+        seed: 随机种子，用于保证实验的可复现性（默认42）
+
+    Returns:
+        实验结果字典
+    """
+    # ==================== 设置随机种子，保证可复现性 ====================
+    import random
+
+    random.seed(seed)
+    np.random.seed(seed)
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    logger.info(f"随机种子已设置为: {seed}")
+    # ================================================================
+
+    if output_dir is None:
+        output_dir = os.path.join(config.outputdir, "lgbm_cs")
+    os.makedirs(output_dir, exist_ok=True)
+
+    logger.info("开始 LightGBM 截面因子预测实验")
+    logger.info(f"标的数量: {len(symbols)}")
+    logger.info(f"因子数量: {len(factors)}")
+    logger.info(f"时间范围: {start_month} - {end_month}")
+    logger.info(f"LightGBM 参数: {lgbm_params}")
+
+    # 1. 加载数据
+    logger.info("加载数据...")
+    data = prepare_cs_model_data(
+        symbols=symbols,
+        factors=factors,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        parallel=parallel,
+        force_recache=force_recache,
+    )
+
+    factor_data = data["factor_data"]  # (T, F, N)
+    close_df = data["close_df"]  # (T, N)
+    timestamps = data["timestamps"]
+
+    logger.info(f"数据形状: factor_data={factor_data.shape}, close_df={close_df.shape}")
+
+    # 2. 计算收益率
+    logger.info("计算收益率...")
+    ret_step = int(
+        pd.Timedelta(ret_frequency).total_seconds()
+        / pd.Timedelta(frequency).total_seconds()
+    )
+
+    # factor_data = np.roll(factor_data, shift=-1, axis=0)
+
+    returns_df = close_df.shift(-ret_step) / close_df - 1
+    returns_df = returns_df.fillna(0)
+    factor_data = np.nan_to_num(factor_data, nan=0)
+    returns_array = returns_df.values
+
+    # ========== 随机因子实验：用于检查过拟合 ==========
+    # 取消注释下面一行，测试随机因子的表现
+    # np.random.shuffle(factor_data)
+
+    # 更强的随机性测试：完全打乱因子和收益率的对应关系
+    # np.random.shuffle(returns_array)  # 打乱收益率顺序
+    # =================================================
+
+    # 截面标准化收益率
+    logger.info("对收益率进行截面标准化...")
+    returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
+    returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
+    returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
+    returns_normalized = (returns_array - returns_mean) / returns_std
+
+    # 3. 截面标准化因子
+    logger.info("对因子进行截面标准化...")
+    factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
+    factor_std = np.nanstd(factor_data, axis=2, keepdims=True)
+    factor_std = np.where(factor_std < 1e-8, 1.0, factor_std)
+    factor_normalized = (factor_data - factor_mean) / factor_std
+
+    # 4. 数据拆分
+    T = len(factor_normalized)
+    train_end = int(T * 0.7)
+    val_end = int(T * 0.8)
+
+    train_factors = factor_normalized[:train_end]
+    train_returns = returns_normalized[:train_end]
+
+    val_factors = factor_normalized[train_end:val_end]
+    val_returns = returns_normalized[train_end:val_end]
+
+    test_factors = factor_normalized[val_end:]
+    test_returns = returns_normalized[val_end:]
+    test_returns_raw = returns_array[val_end:]  # 保存原始收益率用于计算实际收益
+    test_timestamps = timestamps[val_end:]
+
+    logger.info(
+        f"数据拆分: 训练集={train_factors.shape[0]},时间范围={timestamps[0]} - {timestamps[train_end]}, "
+        f"验证集={val_factors.shape[0]},时间范围={timestamps[train_end]} - {timestamps[val_end]}, "
+        f"测试集={test_factors.shape[0]},时间范围={timestamps[val_end]} - {timestamps[-1]}"
+    )
+
+    # 5. 训练模型
+    logger.info("开始训练...")
+    model = train_lgbm_model(
+        train_factors=train_factors,
+        train_returns=train_returns,
+        val_factors=val_factors,
+        val_returns=val_returns,
+        lgbm_params=lgbm_params,
+        n_estimators=n_estimators,
+        early_stopping_rounds=early_stopping_rounds,
+        verbose=verbose,
+    )
+
+    # 6. 测试集预测
+    logger.info("在测试集上预测...")
+    test_predictions = predict_returns(
+        model=model,
+        factor_data=test_factors,
+    )
+
+    # 7. 评估预测结果
+    logger.info("计算评估指标...")
+
+    # 创建evaluator并计算指标
+    evaluator = CrossSectionEvaluator(
+        factor_values=test_predictions,  # 模型预测作为因子值
+        returns=test_returns,  # 标准化后的收益率（用于计算IC）
+        timestamps=test_timestamps,
+        returns_raw=test_returns_raw,
+        ret_step=ret_step,
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+    )
+
+    # 计算所有指标
+    evaluator.calculate_metrics()
+
+    # 提取结果
+    ic_series = evaluator.series_data["ic_values"]
+    rankic_series = evaluator.series_data["rankic_values"]
+    long_short_series = evaluator.series_data["long_short_returns"]
+
+    results = {
+        "ic": evaluator.metrics["ic"],
+        "ic_std": evaluator.metrics["ic_std"],
+        "ic_ir": evaluator.metrics["icir"],
+        "rankic": evaluator.metrics["rankic"],
+        "rankic_std": evaluator.metrics["rankic_std"],
+        "rankic_ir": evaluator.metrics["rankicir"],
+        "sharpe_ratio": evaluator.metrics["sharpe_ratio"],
+        "annual_return": evaluator.metrics["annual_return"],
+        "max_drawdown": evaluator.metrics["max_drawdown"],
+        "calmar_ratio": evaluator.metrics["calmar_ratio"],
+        "evaluator": evaluator,  # 保存evaluator用于后续绘图
+    }
+
+    # 保存结果
+    results_to_save = {k: v for k, v in results.items() if k != "evaluator"}
+    with open(os.path.join(output_dir, "results.json"), "w") as f:
+        json.dump(results_to_save, f, indent=2, default=str)
+
+    # 保存预测
+    pred_df = pd.DataFrame(test_predictions, index=test_timestamps, columns=symbols)
+    pred_df.to_csv(os.path.join(output_dir, "predictions.csv"))
+
+    # 保存IC序列
+    ic_series.to_csv(os.path.join(output_dir, "ic_series.csv"))
+    rankic_series.to_csv(os.path.join(output_dir, "rankic_series.csv"))
+    long_short_series.to_csv(os.path.join(output_dir, "long_short_returns.csv"))
+
+    # 保存模型
+    model.save_model(os.path.join(output_dir, "model.txt"))
+    logger.info(f"模型已保存到 {output_dir}/model.txt")
+
+    # 保存特征重要性
+    try:
+        feature_importance = pd.DataFrame(
+            {
+                "feature": [f"factor_{i}" for i in range(len(factors))],
+                "importance": model.feature_importance(importance_type="gain"),
+            }
+        ).sort_values("importance", ascending=False)
+        feature_importance.to_csv(
+            os.path.join(output_dir, "feature_importance.csv"), index=False
+        )
+        logger.info(f"特征重要性已保存到 {output_dir}/feature_importance.csv")
+    except Exception as e:
+        logger.warning(f"特征重要性保存失败: {e}")
+
+    # 使用新的绘图接口绘制综合分析图
+    try:
+        evaluator.plot_analysis(
+            output_path=os.path.join(output_dir, "comprehensive_analysis.png"),
+            title=f"LightGBM Model Prediction Analysis\nFactors: {len(factors)}, Symbols: {len(symbols)}",
+            test_evaluator=None,
+            frequency=frequency,
+            start_month=start_month,
+            end_month=end_month,
+        )
+        logger.info(f"综合分析图表已保存到 {output_dir}/comprehensive_analysis.png")
+    except Exception as e:
+        logger.warning(f"综合分析图绘制失败: {e}")
+
+    # 绘制训练曲线
+    try:
+        import matplotlib.pyplot as plt
+
+        fig, axes = plt.subplots(2, 2, figsize=(15, 10))
+
+        # 训练历史（从模型记录中提取）
+        if hasattr(model, "best_iteration"):
+            axes[0, 0].text(
+                0.5,
+                0.5,
+                f"Best Iteration: {model.best_iteration}\nBest Score: {model.best_score}",
+                ha="center",
+                va="center",
+                fontsize=12,
+            )
+        axes[0, 0].set_title("Training Info")
+        axes[0, 0].axis("off")
+
+        # IC时间序列
+        axes[0, 1].plot(ic_series.index, ic_series.values, alpha=0.7)
+        axes[0, 1].axhline(y=0, color="gray", linestyle="--", alpha=0.5)
+        axes[0, 1].axhline(
+            y=results["ic"],
+            color="red",
+            linestyle="--",
+            label=f"Mean: {results['ic']:.4f}",
+        )
+        axes[0, 1].set_xlabel("Time")
+        axes[0, 1].set_ylabel("IC")
+        axes[0, 1].set_title("IC Time Series")
+        axes[0, 1].legend()
+        axes[0, 1].grid(True, alpha=0.3)
+
+        # 累计收益
+        cumsum_returns = long_short_series.cumsum()
+        axes[1, 0].plot(cumsum_returns.index, cumsum_returns.values)
+        axes[1, 0].set_xlabel("Time")
+        axes[1, 0].set_ylabel("Cumulative Return")
+        axes[1, 0].set_title("Long-Short Cumulative Returns")
+        axes[1, 0].grid(True, alpha=0.3)
+
+        # IC分布
+        axes[1, 1].hist(
+            ic_series.dropna().values, bins=50, alpha=0.7, edgecolor="black"
+        )
+        axes[1, 1].axvline(
+            x=results["ic"],
+            color="red",
+            linestyle="--",
+            label=f"Mean: {results['ic']:.4f}",
+        )
+        axes[1, 1].set_xlabel("IC")
+        axes[1, 1].set_ylabel("Frequency")
+        axes[1, 1].set_title("IC Distribution")
+        axes[1, 1].legend()
+        axes[1, 1].grid(True, alpha=0.3, axis="y")
+
+        plt.tight_layout()
+        plt.savefig(os.path.join(output_dir, "training_analysis.png"), dpi=150)
+        plt.close()
+        logger.info(f"训练分析图表已保存到 {output_dir}/training_analysis.png")
+    except Exception as e:
+        logger.warning(f"训练分析图绘制失败: {e}")
+
+    logger.info("=" * 80)
+    logger.info("实验完成!")
+    logger.info(f"IC: {results['ic']:.4f} (±{results['ic_std']:.4f})")
+    logger.info(f"RankIC: {results['rankic']:.4f} (±{results['rankic_std']:.4f})")
+    logger.info(f"Sharpe: {results['sharpe_ratio']:.4f}")
+    logger.info(f"Annual Return: {results['annual_return']:.4f}")
+    logger.info(f"Max Drawdown: {results['max_drawdown']:.4f}")
+    logger.info(f"Calmar Ratio: {results['calmar_ratio']:.4f}")
+    logger.info(f"结果已保存到: {output_dir}")
+    logger.info("=" * 80)
+
+    return results
+
+
+if __name__ == "__main__":
+    """
+    ========== LightGBM 模型测试 ==========
+
+    LightGBM 的优势：
+    1. 梯度提升树：捕获因子间的非线性交互
+    2. 特征重要性：可解释性强
+    3. 训练快速：不需要GPU
+    4. 鲁棒性强：对缺失值和异常值不敏感
+
+    与 MLP 对比：
+    - MLP: 线性或浅层非线性，参数少，快速
+    - LightGBM: 非线性树模型，特征重要性，鲁棒
+
+    预期：
+    - 如果因子间存在复杂非线性交互 → LightGBM 应该更好
+    - 如果因子关系简单线性 → MLP 可能更好
+
+    =====================================
+    """
+    # 配置日志
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    )
+
+    # 测试
+    test_symbols = config.cs_symbols_240501_full[-150:]
+
+    factor_df = pd.read_csv(config.saved_factors_cs_with_large)
+    test_factors = factor_df["expression"].tolist()
+    start_month = config.start_month
+    end_month = config.end_month
+    frequency = "30m"
+    ret_frequency = "30m"
+    n_estimators = 600
+    early_stopping_rounds = 50
+    seg_num = 10
+    seed = 25
+    fee_rate = 0.0002
+
+    # LightGBM 参数
+    lgbm_params = {
+        "objective": "regression",
+        "metric": "mse",
+        "boosting_type": "gbdt",
+        "num_leaves": 31,
+        "learning_rate": 0.01,
+        "feature_fraction": 0.9,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 5,
+        "verbose": -1,
+        "min_child_samples": 20,
+        "reg_alpha": 0.1,
+        "reg_lambda": 0.1,
+    }
+
+    result = run_lgbm_experiment(
+        symbols=test_symbols,
+        factors=test_factors,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        ret_frequency=ret_frequency,
+        lgbm_params=lgbm_params,
+        n_estimators=n_estimators,
+        early_stopping_rounds=early_stopping_rounds,
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+        output_dir=config.outputdir + "/model/lgbm_cs/baseline",
+        seed=seed,
+    )
+
+    print(
+        f"{result.get('ic', 0):>8.4f} "
+        f"{result.get('rankic', 0):>8.4f} "
+        f"{result.get('sharpe_ratio', 0):>8.2f} "
+        f"{result.get('annual_return', 0):>10.2%} "
+        f"{result.get('max_drawdown', 0):>10.2%}"
+    )
