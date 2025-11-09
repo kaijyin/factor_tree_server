@@ -548,18 +548,48 @@ def run_mlp_experiment(
     # )  # shape: (time, factors, 1)
     # factor_data = np.clip(factor_data, q_low, q_high)  # 利用广播机制
     # 截面标准化收益率
-    logger.info("对收益率进行截面标准化...")
-    returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
-    returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
-    returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
-    returns_normalized = (returns_array - returns_mean) / returns_std
+    # logger.info("对收益率进行截面标准化...")
+    # returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
+    # returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
+    # returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
+    # returns_normalized = (returns_array - returns_mean) / returns_std
 
+    # 用rank对收益率进行标准化
+    logger.info("对收益率进行截面rank标准化...")
+
+    # 返回每只股票在该截面的rank, 范围0-1, 忽略nan
+    def rank_normalize(x, axis=1):
+        # x为2d: (time, stock)
+        ranks = np.argsort(np.argsort(x, axis=axis), axis=axis)  # 最小的rank为0
+        nan_mask = np.isnan(x)
+        n_valid = np.sum(~nan_mask, axis=axis, keepdims=True)
+        normed_ranks = ranks / (n_valid - 1 + 1e-8)  # 0~1之间
+        normed_ranks[nan_mask] = 0  # nan的地方补0
+        return normed_ranks
+
+    returns_normalized = rank_normalize(returns_array)
     # 3. 截面标准化因子
     logger.info("对因子进行截面标准化...")
     factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
     factor_std = np.nanstd(factor_data, axis=2, keepdims=True)
     factor_std = np.where(factor_std < 1e-8, 1.0, factor_std)
     factor_normalized = (factor_data - factor_mean) / factor_std
+
+    # 对因子做截面rank标准化
+    def factor_rank_normalize(f_data):
+        # f_data: (time, factors, stocks)
+        # 目标: 对每个时间、每个factor的截面(stock维)做rank
+        orig_shape = f_data.shape
+        f_data_flat = f_data.reshape(-1, f_data.shape[-1])  # (time*factors, stocks)
+        ranks = np.argsort(np.argsort(f_data_flat, axis=1), axis=1)
+        nan_mask = np.isnan(f_data_flat)
+        n_valid = np.sum(~nan_mask, axis=1, keepdims=True)
+        normed_ranks = ranks / (n_valid - 1 + 1e-8)
+        normed_ranks[nan_mask] = 0
+        normed_ranks = normed_ranks.reshape(orig_shape)
+        return normed_ranks
+
+    factor_normalized = factor_rank_normalize(factor_data)
 
     # 4. 数据拆分
     T = len(factor_normalized)
@@ -808,17 +838,17 @@ if __name__ == "__main__":
     end_month = config.end_month
     frequency = "30m"
     ret_frequency = "30m"
-    lr = 0.03
+    lr = 0.01
     n_epochs = 50
     seg_num = 10
-    batch_size = 64
+    batch_size = 1024
     patience = 5
     seed = 42
     fee_rate = 0.0002
     loss_func = "ic_loss"
 
-    hidden_dim = None
-    n_layers = 0
+    hidden_dim = 64
+    n_layers = 3
     dropout = 0.1
 
     result = run_mlp_experiment(

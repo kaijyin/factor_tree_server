@@ -392,6 +392,7 @@ def evaluate_symbol_metrics(
 
     logger.info(f"factor_df: {factor_df.describe()}")
 
+    # 线性回归只会引入噪声
     sig_df = factor_df.copy()
 
     norm_window = 60 * 24 * 7

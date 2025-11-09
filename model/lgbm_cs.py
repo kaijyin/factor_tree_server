@@ -273,6 +273,20 @@ def run_lgbm_experiment(
     returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
     returns_normalized = (returns_array - returns_mean) / returns_std
 
+    # 返回每只股票在该截面的rank, 范围0-1, 忽略nan
+    # 1.IC提升了很多，比rankic还高。
+    # 2.lgbm的收益并没有明显变化，但是mlp收益明显提升不少.
+    def rank_normalize(x, axis=1):
+        # x为2d: (time, stock)
+        ranks = np.argsort(np.argsort(x, axis=axis), axis=axis)  # 最小的rank为0
+        nan_mask = np.isnan(x)
+        n_valid = np.sum(~nan_mask, axis=axis, keepdims=True)
+        normed_ranks = ranks / (n_valid - 1 + 1e-8)  # 0~1之间
+        normed_ranks[nan_mask] = 0  # nan的地方补0
+        return normed_ranks
+
+    returns_normalized = rank_normalize(returns_array)
+
     # 3. 截面标准化因子
     logger.info("对因子进行截面标准化...")
     factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
@@ -511,7 +525,7 @@ if __name__ == "__main__":
     )
 
     # 测试
-    test_symbols = config.cs_symbols_240501_full[-150:]
+    test_symbols = config.cs_symbols_240501_full[20:120]
 
     factor_df = pd.read_csv(config.saved_factors_cs_with_large)
     test_factors = factor_df["expression"].tolist()
@@ -519,7 +533,7 @@ if __name__ == "__main__":
     end_month = config.end_month
     frequency = "30m"
     ret_frequency = "30m"
-    n_estimators = 600
+    n_estimators = 800
     early_stopping_rounds = 50
     seg_num = 10
     seed = 25
