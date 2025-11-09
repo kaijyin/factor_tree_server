@@ -52,21 +52,21 @@ proxy_url = "http://127.0.0.1:7890"
 # 突破因子
 # 反转因子
 symbols = [
-    # "BTCUSDT",
+    "BTCUSDT",
     "ETHUSDT",
-    # "BNBUSDT",
-    # "SOLUSDT",
-    # "XRPUSDT",
+    "BNBUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
     "DOGEUSDT",
-    # "ADAUSDT",
-    # "DOTUSDT",
-    # "LTCUSDT",
-    # "AVAXUSDT",
-    # "UNIUSDT",
-    # "LINKUSDT",
-    # "ATOMUSDT",
-    # "ETCUSDT",
-    # "FILUSDT",
+    "ADAUSDT",
+    "DOTUSDT",
+    "LTCUSDT",
+    "AVAXUSDT",
+    "UNIUSDT",
+    "LINKUSDT",
+    "ATOMUSDT",
+    "ETCUSDT",
+    "FILUSDT",
     "1000SHIBUSDT",
 ]
 
@@ -122,7 +122,7 @@ reason = "test"
 # 回测数据频率,以及调仓频率
 frequency = "1m"  # Time frequency
 
-field_frequency = "30m"
+field_frequency = "1m"
 
 # 调仓频率
 reb_frequency = "1m"

@@ -1,4 +1,3 @@
-from operator import not_
 import os
 import sys
 import logging
@@ -63,7 +62,6 @@ def _base_output_columns() -> list[str]:
         "ret_acorr",  # 收益的自相关
     ]
     vola = [
-        "dir_swt_rt",  # 价格方向切换比例, count of price direction switch / (count-1)
         "ret_rv",  # 已实现波动率
     ]
 
@@ -147,7 +145,6 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     pandas_freq = FREQUENCY_MAP[frequency]
 
     df["ret"] = df["price"].pct_change()
-    df["price_diff_sign"] = np.sign(df["price"].diff())
 
     # 对齐到指定频率
     period = df.index.floor(pandas_freq)
@@ -245,13 +242,6 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
         else:
             result["ret_acorr"] = np.nan
 
-        # 价格方向切换比例
-        if n > 1:
-            direction_changes = (g["price_diff_sign"].diff() != 0).sum()
-            result["dir_swt_rt"] = direction_changes / n
-        else:
-            result["dir_swt_rt"] = np.nan
-
         # 已实现波动率
         if n > 1:
             result["ret_rv"] = np.sqrt((g["ret"] ** 2).sum())
@@ -264,7 +254,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     advanced_metrics = grp.apply(_compute_advanced_metrics, include_groups=False)
 
     # 将结果添加到agg_base
-    for col in ["pv_corr", "p_acorr", "ret_acorr", "dir_swt_rt", "ret_rv"]:
+    for col in ["pv_corr", "p_acorr", "ret_acorr", "ret_rv"]:
         agg_base[col] = advanced_metrics[col]
     # 选定输出列并排序
     agg_base = agg_base[OUTPUT_COLUMNS]
