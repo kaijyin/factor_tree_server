@@ -422,15 +422,15 @@ def run_lgbm_ts_experiment(
     except Exception as e:
         logger.warning(f"特征重要性保存失败: {e}")
 
-    # 绘制简单的模型诊断图
+    # 绘制模型诊断图
     try:
         import matplotlib.pyplot as plt
 
-        fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+        fig, axes = plt.subplots(2, 3, figsize=(18, 10))
 
         # 训练信息
         if hasattr(model, "best_iteration"):
-            axes[0].text(
+            axes[0, 0].text(
                 0.5,
                 0.5,
                 f"Best Iteration: {model.best_iteration}\nBest Score: {model.best_score:.6f}",
@@ -438,26 +438,93 @@ def run_lgbm_ts_experiment(
                 va="center",
                 fontsize=12,
             )
-        axes[0].set_title("Training Info")
-        axes[0].axis("off")
+        axes[0, 0].set_title("Training Info")
+        axes[0, 0].axis("off")
 
         # 预测 vs 实际
-        axes[1].scatter(test_predictions, test_returns, alpha=0.5, s=1)
-        axes[1].plot(
+        axes[0, 1].scatter(test_predictions, test_returns, alpha=0.5, s=1)
+        axes[0, 1].plot(
             [test_returns.min(), test_returns.max()],
             [test_returns.min(), test_returns.max()],
             "r--",
             alpha=0.5,
         )
-        axes[1].set_xlabel("Predicted Return")
-        axes[1].set_ylabel("Actual Return")
-        axes[1].set_title(f"Prediction vs Actual (IC={results['ic']:.4f})")
-        axes[1].grid(True, alpha=0.3)
+        axes[0, 1].set_xlabel("Predicted Return")
+        axes[0, 1].set_ylabel("Actual Return")
+        axes[0, 1].set_title(f"Prediction vs Actual (IC={results['ic']:.4f})")
+        axes[0, 1].grid(True, alpha=0.3)
+
+        # 预测分布
+        axes[0, 2].hist(test_predictions, bins=50, alpha=0.7, edgecolor="black")
+        axes[0, 2].axvline(
+            x=test_predictions.mean(),
+            color="red",
+            linestyle="--",
+            label=f"Mean: {test_predictions.mean():.6f}",
+        )
+        axes[0, 2].set_xlabel("Predicted Return")
+        axes[0, 2].set_ylabel("Frequency")
+        axes[0, 2].set_title("Prediction Distribution")
+        axes[0, 2].legend()
+        axes[0, 2].grid(True, alpha=0.3, axis="y")
+
+        # 滚动IC（使用norm window长度）
+        pred_series_full = pd.Series(test_predictions, index=test_timestamps)
+        ret_series_full = pd.Series(test_returns, index=test_timestamps)
+
+        # 计算滚动IC
+        rolling_ic = pred_series_full.rolling(window=rolling_window).corr(
+            ret_series_full
+        )
+
+        axes[1, 0].plot(rolling_ic.index, rolling_ic.values, alpha=0.7, linewidth=1)
+        axes[1, 0].axhline(y=0, color="gray", linestyle="--", alpha=0.5)
+        axes[1, 0].axhline(
+            y=rolling_ic.mean(),
+            color="red",
+            linestyle="--",
+            label=f"Mean: {rolling_ic.mean():.4f}",
+        )
+        axes[1, 0].set_xlabel("Time")
+        axes[1, 0].set_ylabel("Rolling IC")
+        axes[1, 0].set_title(f"Rolling IC (window={rolling_window})")
+        axes[1, 0].legend()
+        axes[1, 0].grid(True, alpha=0.3)
+
+        # 累积IC
+        cumulative_ic = rolling_ic.cumsum()
+
+        axes[1, 1].plot(cumulative_ic.index, cumulative_ic.values, linewidth=1.5)
+        axes[1, 1].set_xlabel("Time")
+        axes[1, 1].set_ylabel("Cumulative IC")
+        axes[1, 1].set_title(f"Cumulative IC (Final: {cumulative_ic.iloc[-1]:.4f})")
+        axes[1, 1].grid(True, alpha=0.3)
+
+        # IC分布（滚动IC的直方图）
+        axes[1, 2].hist(
+            rolling_ic.dropna().values, bins=50, alpha=0.7, edgecolor="black"
+        )
+        axes[1, 2].axvline(
+            x=rolling_ic.mean(),
+            color="red",
+            linestyle="--",
+            label=f"Mean: {rolling_ic.mean():.4f}",
+        )
+        axes[1, 2].set_xlabel("Rolling IC")
+        axes[1, 2].set_ylabel("Frequency")
+        axes[1, 2].set_title("Rolling IC Distribution")
+        axes[1, 2].legend()
+        axes[1, 2].grid(True, alpha=0.3, axis="y")
 
         plt.tight_layout()
         plt.savefig(os.path.join(output_dir, "model_diagnostic.png"), dpi=150)
         plt.close()
         logger.info(f"模型诊断图已保存到 {output_dir}/model_diagnostic.png")
+
+        # 保存rolling IC数据
+        rolling_ic.to_csv(os.path.join(output_dir, "rolling_ic.csv"))
+        logger.info(f"滚动IC数据已保存到 {output_dir}/rolling_ic.csv")
+
     except Exception as e:
         logger.warning(f"模型诊断图绘制失败: {e}")
 
@@ -498,6 +565,7 @@ if __name__ == "__main__":
         level=logging.INFO,
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
+    # NOTE:Lgbm搞时序就是垃圾
 
     # 测试参数
     test_symbol = "1000SHIBUSDT"

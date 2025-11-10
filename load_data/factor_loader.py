@@ -542,7 +542,6 @@ def _load_single_month_ts_data(
 
     # 存储所有因子数据
     factor_dfs = []
-    common_index = None
 
     for factor_idx in factor_indices:
         # 构建因子文件路径
@@ -582,13 +581,6 @@ def _load_single_month_ts_data(
         # 确保索引名为 timestamp
         if df.index.name != "timestamp":
             df.index.name = "timestamp"
-
-        # 验证索引一致性
-        if common_index is None:
-            common_index = df.index
-        else:
-            if not common_index.equals(df.index):
-                raise ValueError(f"月份 {month} 的因子 {factor_idx} 索引不一致")
 
         factor_dfs.append(df)
 

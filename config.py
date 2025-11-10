@@ -146,7 +146,7 @@ end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
 start_month = "202401"  #
-end_month = "202510"  #
+end_month = "202412"  #
 
 factor_start_month = "202405"
 factor_end_month = "202503"

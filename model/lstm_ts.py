@@ -349,12 +349,11 @@ def train_model(
         history["train_loss"].append(avg_train_loss)
         history["val_loss"].append(avg_val_loss)
 
-        if (epoch + 1) % 10 == 0:
-            logger.info(
-                f"Epoch {epoch+1}/{n_epochs} - "
-                f"Train Loss: {avg_train_loss:.6f}, "
-                f"Val Loss: {avg_val_loss:.6f}"
-            )
+        logger.info(
+            f"Epoch {epoch+1}/{n_epochs} - "
+            f"Train Loss: {avg_train_loss:.6f}, "
+            f"Val Loss: {avg_val_loss:.6f}"
+        )
 
         # 早停
         if avg_val_loss < best_val_loss:
@@ -651,7 +650,7 @@ def run_lstm_ts_experiment(
     )
     sig_df = signal_normalized[symbol]
 
-    # 可选：过滤头尾信号
+    # 可选：过滤头尾信号，没啥卵用
     # sig_df = filter_top_bottom_signals(
     #     signal_series=sig_df,
     #     window=rolling_window,
@@ -710,48 +709,101 @@ def run_lstm_ts_experiment(
     try:
         import matplotlib.pyplot as plt
 
-        fig, axes = plt.subplots(1, 3, figsize=(18, 4))
+        fig, axes = plt.subplots(2, 3, figsize=(18, 10))
 
         # 训练损失
-        axes[0].plot(history["train_loss"], label="Train Loss")
-        axes[0].plot(history["val_loss"], label="Val Loss")
-        axes[0].set_xlabel("Epoch")
-        axes[0].set_ylabel("Loss")
-        axes[0].set_title("Training History")
-        axes[0].legend()
-        axes[0].grid(True, alpha=0.3)
+        axes[0, 0].plot(history["train_loss"], label="Train Loss")
+        axes[0, 0].plot(history["val_loss"], label="Val Loss")
+        axes[0, 0].set_xlabel("Epoch")
+        axes[0, 0].set_ylabel("Loss")
+        axes[0, 0].set_title("Training History")
+        axes[0, 0].legend()
+        axes[0, 0].grid(True, alpha=0.3)
 
         # 预测 vs 实际
-        axes[1].scatter(test_predictions, test_returns, alpha=0.5, s=1)
-        axes[1].plot(
+        axes[0, 1].scatter(test_predictions, test_returns, alpha=0.5, s=1)
+        axes[0, 1].plot(
             [test_returns.min(), test_returns.max()],
             [test_returns.min(), test_returns.max()],
             "r--",
             alpha=0.5,
         )
-        axes[1].set_xlabel("Predicted Return")
-        axes[1].set_ylabel("Actual Return")
-        axes[1].set_title(f"Prediction vs Actual (IC={results['ic']:.4f})")
-        axes[1].grid(True, alpha=0.3)
+        axes[0, 1].set_xlabel("Predicted Return")
+        axes[0, 1].set_ylabel("Actual Return")
+        axes[0, 1].set_title(f"Prediction vs Actual (IC={results['ic']:.4f})")
+        axes[0, 1].grid(True, alpha=0.3)
 
         # 预测分布
-        axes[2].hist(test_predictions, bins=50, alpha=0.7, edgecolor="black")
-        axes[2].axvline(
+        axes[0, 2].hist(test_predictions, bins=50, alpha=0.7, edgecolor="black")
+        axes[0, 2].axvline(
             x=test_predictions.mean(),
             color="red",
             linestyle="--",
             label=f"Mean: {test_predictions.mean():.6f}",
         )
-        axes[2].set_xlabel("Predicted Return")
-        axes[2].set_ylabel("Frequency")
-        axes[2].set_title("Prediction Distribution")
-        axes[2].legend()
-        axes[2].grid(True, alpha=0.3, axis="y")
+        axes[0, 2].set_xlabel("Predicted Return")
+        axes[0, 2].set_ylabel("Frequency")
+        axes[0, 2].set_title("Prediction Distribution")
+        axes[0, 2].legend()
+        axes[0, 2].grid(True, alpha=0.3, axis="y")
+
+        # 滚动IC（使用norm window长度）
+        pred_series_full = pd.Series(test_predictions, index=test_timestamps)
+        ret_series_full = pd.Series(test_returns, index=test_timestamps)
+
+        # 计算滚动IC
+        rolling_ic = pred_series_full.rolling(window=rolling_window).corr(
+            ret_series_full
+        )
+
+        axes[1, 0].plot(rolling_ic.index, rolling_ic.values, alpha=0.7, linewidth=1)
+        axes[1, 0].axhline(y=0, color="gray", linestyle="--", alpha=0.5)
+        axes[1, 0].axhline(
+            y=rolling_ic.mean(),
+            color="red",
+            linestyle="--",
+            label=f"Mean: {rolling_ic.mean():.4f}",
+        )
+        axes[1, 0].set_xlabel("Time")
+        axes[1, 0].set_ylabel("Rolling IC")
+        axes[1, 0].set_title(f"Rolling IC (window={rolling_window})")
+        axes[1, 0].legend()
+        axes[1, 0].grid(True, alpha=0.3)
+
+        # 累积IC
+        cumulative_ic = rolling_ic.cumsum()
+
+        axes[1, 1].plot(cumulative_ic.index, cumulative_ic.values, linewidth=1.5)
+        axes[1, 1].set_xlabel("Time")
+        axes[1, 1].set_ylabel("Cumulative IC")
+        axes[1, 1].set_title(f"Cumulative IC (Final: {cumulative_ic.iloc[-1]:.4f})")
+        axes[1, 1].grid(True, alpha=0.3)
+
+        # IC分布（滚动IC的直方图）
+        axes[1, 2].hist(
+            rolling_ic.dropna().values, bins=50, alpha=0.7, edgecolor="black"
+        )
+        axes[1, 2].axvline(
+            x=rolling_ic.mean(),
+            color="red",
+            linestyle="--",
+            label=f"Mean: {rolling_ic.mean():.4f}",
+        )
+        axes[1, 2].set_xlabel("Rolling IC")
+        axes[1, 2].set_ylabel("Frequency")
+        axes[1, 2].set_title("Rolling IC Distribution")
+        axes[1, 2].legend()
+        axes[1, 2].grid(True, alpha=0.3, axis="y")
 
         plt.tight_layout()
         plt.savefig(os.path.join(output_dir, "model_diagnostic.png"), dpi=150)
         plt.close()
         logger.info(f"模型诊断图已保存到 {output_dir}/model_diagnostic.png")
+
+        # 保存rolling IC数据
+        rolling_ic.to_csv(os.path.join(output_dir, "rolling_ic.csv"))
+        logger.info(f"滚动IC数据已保存到 {output_dir}/rolling_ic.csv")
+
     except Exception as e:
         logger.warning(f"模型诊断图绘制失败: {e}")
 
@@ -837,7 +889,7 @@ if __name__ == "__main__":
         lr=lr,
         fee_rate=fee_rate,
         loss_func=loss_func,
-        output_dir=config.outputdir + "/model/lstm_ts/baseline",
+        output_dir=config.outputdir + "/model/lstm_ts/ic_loss",
         seed=seed,
     )
 

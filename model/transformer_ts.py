@@ -1,466 +1,603 @@
 """
-时间序列Transformer模型 - 因子维度注意力
+Transformer 时序因子预测模型
 
-===================== 时间序列Transformer vs 截面Transformer =====================
+与 LSTM 时序模型的关键区别：
+1. 使用 Transformer Encoder 替代 LSTM
+2. 加入正余弦位置编码捕获时序信息
+3. 使用自注意力机制学习因子间的依赖关系
 
-【时间序列Transformer】
-- 将因子作为token，在因子维度做attention
-- 输入: (batch, factor_num) - 每个时间点有多个因子值
-- 输出: (batch, 1) - 预测该时间点的收益率
-- 学习因子间的关系和重要性
+核心思想：
+- 使用单个标的的历史因子序列预测未来收益
+- Transformer 捕获长距离依赖和因子间的复杂交互
+- 通过滚动窗口对因子进行标准化，保持时序稳定性
 
-【截面Transformer】
-- 将标的作为token，在标的维度做attention
-- 输入: (batch, n_factors, n_vars) - 多个标的的因子数据
-- 输出: (batch, n_vars) - 每个标的的预测收益率
-
-【数据流对比】
-时间序列Transformer:
-输入: (batch, factor_num) = (64, 10)
-     ↓ 扩展为序列 (batch, factor_num, 1) 然后映射到d_model
-处理: 10个因子之间计算attention权重
-输出: (batch, 1) = (64, 1)
-
-截面Transformer:
-输入: (batch, n_factors, n_vars) = (64, 10, 50)
-     ↓ 转置为 (batch, n_vars, n_factors) = (64, 50, 10)
-处理: 50个标的之间计算attention权重
-输出: (batch, n_vars) = (64, 50)
+数据流：
+输入: (batch, seq_len, F) - batch个样本，每个样本包含seq_len个历史时刻，F个因子
+     ↓ 位置编码
+     (batch, seq_len, F)
+     ↓ Transformer Encoder
+     (batch, seq_len, F)
+     ↓ 取最后时刻 + FC
+输出: (batch,) - 每个样本的预测收益率
 """
 
 import os
 import sys
 import logging
-import json
 import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
-import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
-from sklearn.preprocessing import StandardScaler
-from typing import List, Dict, Tuple, Optional
-import matplotlib.pyplot as plt
+import json
+import math
 from tqdm import tqdm
 import warnings
 
 warnings.filterwarnings("ignore")
 
-# 设置日志
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
 # 添加项目根目录到路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
-from model.util.model_dataloader_cs import prepare_cs_model_data
-
+from util.helper import filter_top_bottom_signals
+from model.util.model_dataloader_upgrade import prepare_ts_model_data
 from util.evaluate import PortfolioMetrics
 
+logger = logging.getLogger(__name__)
 
-class TimeSeriesDataset(Dataset):
+
+# ==================== 时序标准化函数 ====================
+
+
+def rolling_zscore_normalize(
+    factor_data: np.ndarray,
+    window: int = 1440 * 7,
+    min_periods: int = None,
+) -> np.ndarray:
     """
-    时间序列数据集类
+    对因子数据进行滚动窗口 zscore 标准化
 
-    将numpy数组转换为PyTorch Dataset，支持批量加载
+    Args:
+        factor_data: 因子数据，shape (T, F)
+        window: 滚动窗口大小（默认一周，1440*7个30分钟周期）
+        min_periods: 最小观测数，默认为 window
+
+    Returns:
+        normalized_data: 标准化后的因子数据，shape (T, F)
+    """
+    if min_periods is None:
+        min_periods = window
+
+    T, F = factor_data.shape
+    normalized_data = np.zeros_like(factor_data)
+
+    logger.info(f"开始滚动窗口标准化: window={window}, min_periods={min_periods}")
+
+    # 对每个因子单独做滚动标准化
+    for f in range(F):
+        factor_series = pd.Series(factor_data[:, f])
+
+        # 计算滚动均值和标准差
+        rolling_mean = factor_series.rolling(
+            window=window, min_periods=min_periods
+        ).mean()
+        rolling_std = factor_series.rolling(
+            window=window, min_periods=min_periods
+        ).std()
+
+        # 避免除零
+        rolling_std = rolling_std.fillna(1.0)
+        rolling_std = np.where(rolling_std < 1e-8, 1.0, rolling_std)
+
+        # zscore 标准化
+        normalized = (factor_series - rolling_mean) / rolling_std
+        normalized_data[:, f] = normalized.fillna(0).values
+
+    logger.info(f"滚动窗口标准化完成")
+
+    return normalized_data
+
+
+# ==================== 位置编码 ====================
+
+
+class PositionalEncoding(nn.Module):
+    """
+    正余弦位置编码
+
+    使用不同频率的正弦和余弦函数来编码位置信息
+    PE(pos, 2i) = sin(pos / 10000^(2i/d_model))
+    PE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))
     """
 
-    def __init__(self, factor_data: np.ndarray, returns: np.ndarray):
+    def __init__(self, d_model: int, max_len: int = 5000, dropout: float = 0.1):
         """
-        初始化数据集
-
         Args:
-            factor_data: 因子数据，shape (T, F)
-            returns: 收益率数据，shape (T,)
+            d_model: 模型维度（因子数）
+            max_len: 最大序列长度
+            dropout: Dropout 概率
         """
-        self.factor_data = torch.FloatTensor(factor_data)  # (T, F)
-        self.returns = torch.FloatTensor(returns)  # (T,)
+        super().__init__()
+        self.dropout = nn.Dropout(p=dropout)
 
-    def __len__(self):
-        return len(self.factor_data)
+        # 创建位置编码矩阵
+        pe = torch.zeros(max_len, d_model)
+        position = torch.arange(0, max_len, dtype=torch.float).unsqueeze(1)
+        div_term = torch.exp(
+            torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model)
+        )
 
-    def __getitem__(self, idx):
-        return self.factor_data[idx], self.returns[idx]  # (F,), scalar
+        pe[:, 0::2] = torch.sin(position * div_term)
+        pe[:, 1::2] = torch.cos(position * div_term)
+        pe = pe.unsqueeze(0)  # (1, max_len, d_model)
+
+        # 注册为buffer，不参与梯度更新
+        self.register_buffer("pe", pe)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """
+        Args:
+            x: shape (batch, seq_len, d_model)
+
+        Returns:
+            x + positional encoding
+        """
+        # x: (batch, seq_len, d_model)
+        x = x + self.pe[:, : x.size(1), :]
+        return self.dropout(x)
 
 
-class TransformerTS(nn.Module):
+# ==================== Transformer 模型 ====================
+
+
+class SimpleTransformer(nn.Module):
     """
-    时间序列Transformer: 在因子维度做attention
+    简单的 Transformer Encoder 模型
 
-    深度学习模型，用于预测时间序列收益率
+    架构：位置编码 + Transformer Encoder + 全连接层
+    - 使用自注意力机制学习因子的时序特征
+    - 捕获长距离依赖关系
+    - 输出预测的收益率
 
-    核心思想：
-    - 将因子作为token，在因子维度做attention
-    - 学习不同因子之间的关系和重要性
-    - 预测单个时间点的收益率
-
-    例如：10个因子
-    - 输入：每个时间点的10个因子值 -> (batch, 10)
-    - 处理：在10个因子之间做attention，学习因子的重要性
-    - 输出：该时间点的预测收益率 -> (batch, 1)
+    参数：
+    - n_factors: 因子数量（输入特征维度）
+    - d_model: 模型维度（默认等于 n_factors）
+    - n_heads: 多头注意力的头数
+    - n_layers: Transformer 层数
+    - dim_feedforward: 前馈网络的隐藏层维度
+    - dropout: Dropout 概率
     """
 
     def __init__(
         self,
-        factor_num: int,  # 因子数量（例如：10个因子）
-        d_model: int = 128,  # Transformer内部的特征维度（隐藏层大小）
-        n_heads: int = 8,  # 多头注意力的头数（并行计算8组attention）
-        n_layers: int = 3,  # Transformer层数（堆叠3层）
-        d_ff: int = 512,  # 前馈网络的隐藏层大小
-        dropout: float = 0.1,  # Dropout概率，防止过拟合（随机丢弃10%的神经元）
-        activation: str = "gelu",  # 激活函数类型（GELU是改进的ReLU）
+        n_factors: int = 10,
+        d_model: int = None,
+        n_heads: int = 4,
+        n_layers: int = 2,
+        dim_feedforward: int = 256,
+        dropout: float = 0.2,
     ):
-        super().__init__()  # 调用父类nn.Module的初始化
+        """
+        初始化 Transformer 模型
 
-        self.factor_num = factor_num  # 保存因子数量
-        self.d_model = d_model  # 保存特征维度
+        Args:
+            n_factors: 因子数量（输入维度）
+            d_model: 模型维度（如果为None，则等于n_factors）
+            n_heads: 多头注意力的头数
+            n_layers: Transformer Encoder层数
+            dim_feedforward: 前馈网络隐藏层维度
+            dropout: Dropout概率
+        """
+        super().__init__()
 
-        # ============ 1. 位置编码 ============
-        # nn.Parameter: 可学习的参数（会在训练中更新）
-        # 为每个因子学习一个位置向量，帮助模型区分不同因子
-        # shape: (1, factor_num, d_model) = (1, 10, 128)
-        # 例如：第1个因子的位置编码是pos_embedding[0, 0, :]
-        self.pos_embedding = nn.Parameter(torch.randn(1, factor_num, d_model))
+        self.n_factors = n_factors
+        self.d_model = d_model if d_model is not None else n_factors
+        self.n_heads = n_heads
+        self.n_layers = n_layers
 
-        # ============ 2. 因子嵌入层 ============
-        # 将1维因子值映射到d_model维特征空间
-        # 输入: (batch, factor_num) 输出: (batch, factor_num, d_model)
-        self.factor_embedding = nn.Linear(1, d_model)
+        # 如果输入维度与模型维度不同，需要投影
+        if self.n_factors != self.d_model:
+            self.input_projection = nn.Linear(n_factors, self.d_model)
+        else:
+            self.input_projection = None
 
-        # ============ 3. Transformer编码器 ============
-        # TransformerEncoderLayer: Transformer的一层
-        # 包含：Multi-Head Attention + Feed Forward Network + LayerNorm + Dropout
+        # 位置编码
+        self.pos_encoder = PositionalEncoding(d_model=self.d_model, dropout=dropout)
+
+        # Transformer Encoder
         encoder_layer = nn.TransformerEncoderLayer(
-            d_model=d_model,  # 输入和输出的特征维度（128）
-            nhead=n_heads,  # 多头注意力的头数（8个头并行计算）
-            dim_feedforward=d_ff,  # 前馈网络的中间层大小（512）
-            dropout=dropout,  # Dropout比例（0.1表示随机丢弃10%）
-            activation=activation,  # 激活函数（GELU）
-            batch_first=True,  # 第一个维度是batch（方便处理）
+            d_model=self.d_model,
+            nhead=n_heads,
+            dim_feedforward=dim_feedforward,
+            dropout=dropout,
+            batch_first=True,
         )
-
-        # TransformerEncoder: 堆叠多层encoder_layer
-        # 类似于堆叠多层卷积，每层提取更高级的特征
         self.transformer_encoder = nn.TransformerEncoder(
-            encoder_layer,  # 单层的定义
-            num_layers=n_layers,  # 堆叠3层
+            encoder_layer, num_layers=n_layers
         )
 
-        # ============ 4. 输出层 ============
-        # 将Transformer输出的特征聚合为单个预测值
-        # 使用平均池化 + 线性变换
-        self.output_layer = nn.Sequential(
-            nn.Linear(d_model, d_model // 2),  # (128, 64)
-            nn.ReLU(),
-            nn.Dropout(dropout),
-            nn.Linear(d_model // 2, 1),  # (64, 1)
-        )
+        # 输出层
+        self.fc = nn.Linear(self.d_model, 1)
+
+        # Dropout
+        self.dropout = nn.Dropout(dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
-        前向传播：数据在网络中的流动过程
-
-        深度学习的核心：将输入数据经过多层变换，得到预测结果
+        前向传播
 
         Args:
-            x: 输入的因子数据
-               shape (batch_size, factor_num)
-               例如：(64, 10) 表示：
-                 - 64个时间点（一个batch）
-                 - 10个因子（如均线、成交量等）
+            x: 输入因子数据
+               shape (batch_size, seq_len, n_factors)
+               例如：(64, 10, 20)
 
         Returns:
             predictions: 预测的收益率
-                        shape (batch_size, 1)
-                        例如：(64, 1) 表示64个时间点的预测收益率
+                        shape (batch_size,)
+                        例如：(64,)
         """
-        # ============ 步骤0: 获取数据维度 ============
-        batch_size, factor_num = x.shape
-        # 例如：batch_size=64, factor_num=10
+        # 输入: (batch, seq_len, n_factors)
+        batch_size, seq_len, n_factors = x.shape
 
-        # ============ 步骤1: 因子嵌入 ============
-        # 将每个因子值从1维扩展到d_model维
-        # 输入: (64, 10) -> 重塑为 (64, 10, 1)
-        x = x.unsqueeze(-1)  # (batch, factor_num, 1)
+        # 如果需要，投影到模型维度
+        if self.input_projection is not None:
+            x = self.input_projection(x)  # (batch, seq_len, d_model)
 
-        # 线性变换: 将1维映射到d_model维
-        # 输入: (64, 10, 1)  输出: (64, 10, 128)
-        x = self.factor_embedding(x)  # (batch, factor_num, d_model)
+        # 添加位置编码
+        # 加位置编码才能识别时序信息，不加的话，效果很差
+        x = self.pos_encoder(x)  # (batch, seq_len, d_model)
 
-        # ============ 步骤2: 添加位置编码 ============
-        # 位置编码帮助模型区分不同的因子
-        # pos_embedding shape: (1, 10, 128)
-        # x shape: (64, 10, 128)
-        # 广播相加：每个batch的每个因子都加上相同的位置编码
-        # 例如：第1个因子总是加上pos_embedding[0, 0, :]
-        x = x + self.pos_embedding
+        # Transformer Encoder
+        # 输入: (batch, seq_len, d_model)
+        # 输出: (batch, seq_len, d_model)
+        x = self.transformer_encoder(x)
 
-        # ============ 步骤3: Transformer编码 ============
-        # 这是最核心的部分！
-        # Transformer通过self-attention机制让每个因子"看到"其他所有因子
-        # 例如：计算均线因子的新表示时，会考虑成交量、RSI等其他因子的信息
-        #
-        # Multi-Head Attention过程（简化理解）：
-        # 1. 对于每个因子，计算它与其他因子的相关性（attention weights）
-        # 2. 根据相关性，对其他因子的特征进行加权求和
-        # 3. 通过前馈网络进一步变换
-        # 4. 重复3次（n_layers=3）
-        #
-        # 输入: (64, 10, 128)  输出: (64, 10, 128)
-        # 维度不变，但每个因子的特征向量已经融合了其他因子的信息
-        x = self.transformer_encoder(x)  # (batch, factor_num, d_model)
+        # 取最后一个时间步的输出
+        # (batch, d_model)
+        last_out = x[:, -1, :]
 
-        # ============ 步骤4: 聚合预测输出 ============
-        # 将10个因子的特征聚合为单个预测值
-        # 方法1: 平均池化 + 线性变换
-        pooled_features = x.mean(dim=1)  # (batch, d_model) = (64, 128)
-        predictions = self.output_layer(pooled_features)  # (batch, 1) = (64, 1)
+        # Dropout
+        last_out = self.dropout(last_out)
+
+        # 全连接层
+        # 输入: (batch, d_model)
+        # 输出: (batch, 1)
+        predictions = self.fc(last_out)
+
+        # Squeeze to (batch,)
+        predictions = predictions.squeeze(-1)
 
         return predictions
 
 
+# ==================== 数据集类 ====================
+
+
+class FactorTimeSeriesDataset(Dataset):
+    """时序因子数据集 - 单标的版本"""
+
+    def __init__(self, factor_data: np.ndarray, returns: np.ndarray, seq_len: int):
+        """
+        Args:
+            factor_data: shape (T, F) - 时间, 因子
+            returns: shape (T,) - 时间
+            seq_len: 时序长度
+        """
+        self.seq_len = seq_len
+        self.n_samples = len(factor_data) - seq_len + 1
+
+        # 创建时序样本
+        self.samples = []
+        self.targets = []
+
+        for i in range(self.n_samples):
+            # 提取时序窗口: (seq_len, F)
+            seq_factors = factor_data[i : i + seq_len]
+
+            # 目标是当前时刻的收益: scalar
+            target = returns[i + seq_len - 1]
+
+            self.samples.append(torch.FloatTensor(seq_factors))
+            self.targets.append(torch.FloatTensor([target]))
+
+    def __len__(self):
+        return self.n_samples
+
+    def __getitem__(self, idx):
+        return self.samples[idx], self.targets[idx]
+
+
+# ==================== 训练函数 ====================
+
+
 def train_model(
-    model: TransformerTS,
+    model: nn.Module,
     train_loader: DataLoader,
     val_loader: DataLoader,
-    device: torch.device,
     n_epochs: int = 100,
     lr: float = 0.001,
+    device: str = "cuda",
     patience: int = 10,
-) -> Dict:
+    loss_func: str = "mse",
+) -> dict:
     """
-    训练时间序列Transformer模型
+    训练 Transformer 模型
 
     Args:
-        model: 时间序列Transformer模型
+        model: 要训练的模型
         train_loader: 训练数据加载器
         val_loader: 验证数据加载器
-        device: 计算设备（CPU或GPU）
         n_epochs: 训练轮数
         lr: 学习率
+        device: 计算设备
         patience: 早停耐心值
+        loss_func: 损失函数类型
+                  "mse" - 均方误差损失（默认）
+                  "ic_loss" - 负IC损失（直接优化时序相关性）
 
     Returns:
-        training_history: 训练历史记录
+        dict: 训练历史
     """
-    logger.info("开始训练时间序列Transformer模型...")
-
-    # 将模型移到设备上
     model = model.to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
-    # 定义优化器和损失函数
-    optimizer = optim.Adam(model.parameters(), lr=lr)
-    criterion = nn.MSELoss()  # 均方误差损失
+    # 定义时序IC损失函数
+    def ic_loss_fn(predictions: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        """
+        计算负IC作为损失函数（时序版本）
 
-    # 训练历史记录
-    train_losses = []
-    val_losses = []
+        IC (Information Coefficient) = 预测值和真实值的Pearson相关系数
+        我们希望最大化IC，所以返回负IC作为损失（最小化损失 = 最大化IC）
+
+        Args:
+            predictions: shape (batch_size,) - 模型预测值
+            targets: shape (batch_size,) - 真实值
+
+        Returns:
+            loss: 负IC（标量）
+        """
+        # 计算均值
+        pred_mean = torch.mean(predictions)
+        tgt_mean = torch.mean(targets)
+
+        # 计算协方差和标准差
+        pred_centered = predictions - pred_mean
+        tgt_centered = targets - tgt_mean
+
+        covariance = torch.mean(pred_centered * tgt_centered)
+        pred_std = torch.sqrt(torch.mean(pred_centered**2) + 1e-8)
+        tgt_std = torch.sqrt(torch.mean(tgt_centered**2) + 1e-8)
+
+        # 计算Pearson相关系数
+        ic = covariance / (pred_std * tgt_std + 1e-8)
+
+        # 返回负IC（因为要最小化损失）
+        return -ic
+
+    # 根据参数选择损失函数
+    if loss_func == "ic_loss":
+        logger.info("使用IC损失函数（直接优化时序相关性）")
+        criterion = ic_loss_fn
+    else:  # default: "mse"
+        logger.info("使用MSE损失函数")
+        criterion = nn.MSELoss()
+
     best_val_loss = float("inf")
     patience_counter = 0
 
+    history = {
+        "train_loss": [],
+        "val_loss": [],
+    }
+
     for epoch in range(n_epochs):
-        # ============ 训练阶段 ============
-        model.train()  # 设置为训练模式
-        train_loss = 0.0
-        train_count = 0
+        # 训练阶段
+        model.train()
+        train_losses = []
 
-        for batch_idx, (factor_data, returns) in enumerate(train_loader):
-            # 将数据移到设备上
-            factor_data = factor_data.to(device)  # (batch, factor_num)
-            returns = returns.to(device).unsqueeze(-1)  # (batch, 1)
+        for batch_factors, batch_returns in train_loader:
+            batch_factors = batch_factors.to(device)
+            batch_returns = batch_returns.to(device).squeeze()
 
-            # 前向传播
-            optimizer.zero_grad()  # 清零梯度
-            predictions = model(factor_data)  # (batch, 1)
+            predictions = model(batch_factors)
+            loss = criterion(predictions, batch_returns)
 
-            # 计算损失
-            loss = criterion(predictions, returns)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
 
-            # 反向传播
-            loss.backward()  # 计算梯度
-            optimizer.step()  # 更新参数
+            train_losses.append(loss.item())
 
-            train_loss += loss.item()
-            train_count += 1
+        avg_train_loss = np.mean(train_losses)
 
-        avg_train_loss = train_loss / train_count
-        train_losses.append(avg_train_loss)
+        # 验证阶段
+        model.eval()
+        val_losses = []
 
-        # ============ 验证阶段 ============
-        model.eval()  # 设置为评估模式
-        val_loss = 0.0
-        val_count = 0
+        with torch.no_grad():
+            for batch_factors, batch_returns in val_loader:
+                batch_factors = batch_factors.to(device)
+                batch_returns = batch_returns.to(device).squeeze()
 
-        with torch.no_grad():  # 验证时不计算梯度
-            for factor_data, returns in val_loader:
-                factor_data = factor_data.to(device)
-                returns = returns.to(device).unsqueeze(-1)
+                predictions = model(batch_factors)
+                loss = criterion(predictions, batch_returns)
+                val_losses.append(loss.item())
 
-                predictions = model(factor_data)
-                loss = criterion(predictions, returns)
+        avg_val_loss = np.mean(val_losses)
 
-                val_loss += loss.item()
-                val_count += 1
+        history["train_loss"].append(avg_train_loss)
+        history["val_loss"].append(avg_val_loss)
 
-        avg_val_loss = val_loss / val_count
-        val_losses.append(avg_val_loss)
+        logger.info(
+            f"Epoch {epoch+1}/{n_epochs} - "
+            f"Train Loss: {avg_train_loss:.6f}, "
+            f"Val Loss: {avg_val_loss:.6f}"
+        )
 
-        # ============ 早停检查 ============
+        # 早停
         if avg_val_loss < best_val_loss:
             best_val_loss = avg_val_loss
             patience_counter = 0
+            torch.save(model.state_dict(), "best_transformer_ts_model.pth")
         else:
             patience_counter += 1
+            if patience_counter >= patience:
+                logger.info(f"Early stopping at epoch {epoch+1}")
+                break
 
-        # 打印进度
-        if (epoch + 1) % 10 == 0:
-            logger.info(
-                f"Epoch {epoch+1}/{n_epochs}: "
-                f"Train Loss: {avg_train_loss:.6f}, "
-                f"Val Loss: {avg_val_loss:.6f}"
-            )
+    # 加载最佳模型
+    model.load_state_dict(torch.load("best_transformer_ts_model.pth"))
+    os.remove("best_transformer_ts_model.pth")
 
-        # 早停
-        if patience_counter >= patience:
-            logger.info(f"早停于第 {epoch+1} 轮")
-            break
-
-    logger.info("训练完成!")
-
-    return {
-        "train_losses": train_losses,
-        "val_losses": val_losses,
-        "best_val_loss": best_val_loss,
-    }
+    return history
 
 
-def evaluate_model(
-    model: TransformerTS,
-    test_loader: DataLoader,
-    device: torch.device,
-) -> Dict:
+# ==================== 预测函数 ====================
+
+
+def predict_returns(
+    model: nn.Module,
+    factor_data: np.ndarray,
+    seq_len: int,
+    device: str = "cuda",
+    batch_size: int = 128,
+) -> np.ndarray:
     """
-    评估时间序列Transformer模型
+    使用训练好的模型预测收益率
 
     Args:
-        model: 训练好的时间序列Transformer模型
-        test_loader: 测试数据加载器
-        device: 计算设备
+        model: 训练好的 Transformer 模型
+        factor_data: 因子数据，shape (T, F)
+        seq_len: 时序长度
+        device: 设备
+        batch_size: 批次大小
 
     Returns:
-        evaluation_results: 评估结果
+        predictions: 预测的收益率，shape (T - seq_len + 1,)
     """
-    logger.info("开始评估时间序列Transformer模型...")
-
+    model = model.to(device)
     model.eval()
+
+    # 创建时序样本
+    T, F = factor_data.shape
+    n_samples = T - seq_len + 1
+
     all_predictions = []
-    all_returns = []
 
     with torch.no_grad():
-        for factor_data, returns in test_loader:
-            factor_data = factor_data.to(device)
-            returns = returns.to(device)
+        # 分批预测
+        for i in range(0, n_samples, batch_size):
+            end_idx = min(i + batch_size, n_samples)
 
-            predictions = model(factor_data)  # (batch, 1)
-            predictions = predictions.squeeze(-1)  # (batch,)
+            # 构建batch
+            batch_samples = []
+            for j in range(i, end_idx):
+                seq_factors = factor_data[j : j + seq_len]
+                batch_samples.append(seq_factors)
 
+            batch_tensor = torch.FloatTensor(np.array(batch_samples)).to(device)
+            predictions = model(batch_tensor)
             all_predictions.append(predictions.cpu().numpy())
-            all_returns.append(returns.cpu().numpy())
 
-    # 合并所有预测和真实值
-    predictions = np.concatenate(all_predictions, axis=0)  # (T,)
-    returns = np.concatenate(all_returns, axis=0)  # (T,)
+    return np.concatenate(all_predictions, axis=0)
 
-    # 计算评估指标
-    # 对于时间序列预测，我们计算相关性、MSE等指标
-    mse = np.mean((predictions - returns) ** 2)
-    mae = np.mean(np.abs(predictions - returns))
 
-    # 计算相关系数
-    correlation = np.corrcoef(predictions, returns)[0, 1] if len(predictions) > 1 else 0
-
-    # 计算方向准确率（预测方向是否正确）
-    pred_direction = np.sign(predictions)
-    actual_direction = np.sign(returns)
-    direction_accuracy = np.mean(pred_direction == actual_direction)
-
-    results = {
-        "mse": mse,
-        "mae": mae,
-        "correlation": correlation,
-        "direction_accuracy": direction_accuracy,
-        "predictions": predictions,
-        "returns": returns,
-    }
-
-    logger.info("评估完成!")
-    logger.info(f"MSE: {mse:.6f}")
-    logger.info(f"MAE: {mae:.6f}")
-    logger.info(f"Correlation: {correlation:.4f}")
-    logger.info(f"Direction Accuracy: {direction_accuracy:.4f}")
-
-    return results
+# ==================== 实验运行函数 ====================
 
 
 def run_transformer_ts_experiment(
-    symbols: List[str],
-    factors: List[str],
-    start_month: str = "202405",
-    end_month: str = "202410",
+    symbol: str,
+    factors: list,
+    start_month: str,
+    end_month: str,
     frequency: str = "30m",
     ret_frequency: str = "1d",
-    d_model: int = 128,
-    n_heads: int = 8,
-    n_layers: int = 3,
+    seq_len: int = 10,
+    rolling_window: int = 1440 * 7,
+    d_model: int = None,
+    n_heads: int = 4,
+    n_layers: int = 2,
+    dim_feedforward: int = 256,
+    dropout: float = 0.2,
     batch_size: int = 64,
     n_epochs: int = 100,
+    patience: int = 10,
     lr: float = 0.001,
-    device: str = "auto",
+    device: str = "cuda" if torch.cuda.is_available() else "cpu",
+    output_dir: str = None,
     parallel: bool = True,
     force_recache: bool = False,
-) -> Dict:
+    fee_rate: float = 0.0,
+    loss_func: str = "mse",
+    seed: int = 42,
+) -> dict:
     """
-    运行时间序列Transformer实验
+    运行完整的 Transformer 时序预测实验
 
     Args:
-        symbols: 标的列表
+        symbol: 标的符号
         factors: 因子表达式列表
         start_month: 开始月份
         end_month: 结束月份
         frequency: 数据频率
-        ret_frequency: 收益率频率
-        d_model: 模型特征维度
-        n_heads: 注意力头数
+        ret_frequency: 收益频率
+        seq_len: 时序长度（用多少个历史时刻）
+        rolling_window: 滚动窗口大小（默认一周）
+        d_model: Transformer模型维度（None则等于因子数）
+        n_heads: 多头注意力的头数
         n_layers: Transformer层数
+        dim_feedforward: 前馈网络隐藏层维度
+        dropout: Dropout概率
         batch_size: 批次大小
         n_epochs: 训练轮数
+        patience: 早停耐心值
         lr: 学习率
-        device: 计算设备
+        device: 设备
+        output_dir: 输出目录
         parallel: 是否并行加载数据
-        force_recache: 是否强制重新缓存
+        force_recache: 是否强制重新加载数据
+        fee_rate: 手续费率
+        loss_func: 损失函数类型
+                  "mse" - 均方误差损失（默认）
+                  "ic_loss" - 负IC损失（直接优化时序相关性）
+        seed: 随机种子，用于保证实验的可复现性（默认42）
 
     Returns:
-        results: 实验结果
+        实验结果字典
     """
-    # 设置设备
-    if device == "auto":
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    else:
-        device = torch.device(device)
+    # ==================== 设置随机种子，保证可复现性 ====================
+    import random
 
-    logger.info("=" * 80)
-    logger.info("时间序列Transformer因子预测实验")
-    logger.info("=" * 80)
-    logger.info(f"标的数量: {len(symbols)}")
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    logger.info(f"随机种子已设置为: {seed}")
+    # ================================================================
+
+    if output_dir is None:
+        output_dir = os.path.join(config.outputdir, "transformer_ts", symbol)
+    os.makedirs(output_dir, exist_ok=True)
+
+    logger.info("开始 Transformer 时序因子预测实验")
+    logger.info(f"标的: {symbol}")
     logger.info(f"因子数量: {len(factors)}")
     logger.info(f"时间范围: {start_month} - {end_month}")
+    logger.info(f"时序长度: {seq_len}")
+    logger.info(f"滚动窗口: {rolling_window}")
+    logger.info(f"Transformer 模型维度: {d_model}")
+    logger.info(f"多头注意力头数: {n_heads}")
+    logger.info(f"Transformer 层数: {n_layers}")
     logger.info(f"设备: {device}")
-    logger.info("=" * 80)
 
-    # 1. 加载数据（支持并行和缓存）
+    # 1. 加载数据
     logger.info("加载数据...")
-    data = prepare_cs_model_data(
-        symbols=symbols,
+    data = prepare_ts_model_data(
+        symbol=symbol,
         factors=factors,
         start_month=start_month,
         end_month=end_month,
@@ -469,173 +606,385 @@ def run_transformer_ts_experiment(
         force_recache=force_recache,
     )
 
-    factor_data = data["factor_data"]  # (T, F, N)
-    close_df = data["close_df"]  # (T, N)
+    factor_data = data["factor_data"]  # (T, F)
+    close_df = data["close_df"]  # (T,)
     timestamps = data["timestamps"]
 
     logger.info(f"数据形状: factor_data={factor_data.shape}, close_df={close_df.shape}")
 
-    # 2. 计算收益率（使用第一个标的作为基准）
+    # 2. 计算收益率（不做标准化）
     logger.info("计算收益率...")
     ret_step = int(
         pd.Timedelta(ret_frequency).total_seconds()
         / pd.Timedelta(frequency).total_seconds()
     )
 
-    # 使用第一个标的的价格计算收益率
-    benchmark_price = close_df.iloc[:, 0].values  # 第一个标的的价格序列
-    benchmark_returns = np.diff(benchmark_price) / benchmark_price[:-1]  # 计算收益率
+    returns_series = close_df.shift(-ret_step) / close_df - 1
+    returns_series = returns_series.fillna(0)
+    returns_array = returns_series.values
 
-    # 对齐数据
-    factor_data = factor_data[:-1]  # 去掉最后一个时间点
-    timestamps = timestamps[:-1]
+    # 填充因子缺失值
+    factor_data = np.nan_to_num(factor_data, nan=0)
 
-    # 3. 处理因子数据 - 对每个时间点计算所有标的的因子均值
-    logger.info("处理因子数据...")
-    # 将 (T, F, N) 转换为 (T, F) - 每个时间点取所有标的的因子均值
-    factor_data_mean = np.nanmean(factor_data, axis=2)  # (T, F)
+    # 3. 对因子进行滚动窗口标准化
+    logger.info("对因子进行滚动窗口标准化...")
+    factor_normalized = rolling_zscore_normalize(
+        factor_data=factor_data,
+        window=rolling_window,
+        min_periods=rolling_window,
+    )
 
-    logger.info(f"因子数据形状: {factor_data_mean.shape}")
-    logger.info(f"收益率数据形状: {benchmark_returns.shape}")
+    # 对收益率也做滚动窗口标准化
+    returns_normalized = rolling_zscore_normalize(
+        factor_data=returns_array.reshape(-1, 1),
+        window=rolling_window,
+        min_periods=rolling_window,
+    ).flatten()
 
-    # 4. 数据标准化
-    logger.info("标准化数据...")
-    # 对因子数据进行标准化
-    scaler_factors = StandardScaler()
-    factor_data_scaled = scaler_factors.fit_transform(factor_data_mean)  # (T, F)
+    # 4. 数据拆分（考虑时序长度和标准化窗口）
+    T = len(factor_normalized)
+    train_start = rolling_window  # 从标准化窗口之后开始
+    train_end = int(T * 0.7)
+    val_end = int(T * 0.8)
 
-    # 对收益率进行标准化
-    scaler_returns = StandardScaler()
-    returns_scaled = scaler_returns.fit_transform(
-        benchmark_returns.reshape(-1, 1)
-    ).flatten()  # (T,)
+    logger.info(
+        f"数据拆分: 训练集={train_end - train_start}时间点, "
+        f"验证集={val_end - train_end}时间点, "
+        f"测试集={T - val_end}时间点"
+    )
 
-    # 5. 划分训练/验证/测试集
-    logger.info("划分数据集...")
-    train_ratio = 0.7
-    val_ratio = 0.15
+    # 5. 创建数据加载器（包含时序）
+    train_dataset = FactorTimeSeriesDataset(
+        factor_data=factor_normalized[train_start:train_end],
+        returns=returns_normalized[train_start:train_end],
+        seq_len=seq_len,
+    )
+    val_dataset = FactorTimeSeriesDataset(
+        factor_data=factor_normalized[train_end - seq_len + 1 : val_end],
+        returns=returns_normalized[train_end - seq_len + 1 : val_end],
+        seq_len=seq_len,
+    )
 
-    train_size = int(len(factor_data_scaled) * train_ratio)
-    val_size = int(len(factor_data_scaled) * val_ratio)
-
-    train_factor = factor_data_scaled[:train_size]
-    val_factor = factor_data_scaled[train_size : train_size + val_size]
-    test_factor = factor_data_scaled[train_size + val_size :]
-
-    train_returns = returns_scaled[:train_size]
-    val_returns = returns_scaled[train_size : train_size + val_size]
-    test_returns = returns_scaled[train_size + val_size :]
-
-    logger.info(f"训练集: {train_factor.shape[0]} 个时间点")
-    logger.info(f"验证集: {val_factor.shape[0]} 个时间点")
-    logger.info(f"测试集: {test_factor.shape[0]} 个时间点")
-
-    # 6. 创建数据集和数据加载器
-    train_dataset = TimeSeriesDataset(train_factor, train_returns)
-    val_dataset = TimeSeriesDataset(val_factor, val_returns)
-    test_dataset = TimeSeriesDataset(test_factor, test_returns)
-
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=False)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
-    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
 
-    # 7. 创建模型
-    factor_num = factor_data.shape[1]  # 因子数量
-    model = TransformerTS(
-        factor_num=factor_num,
+    # 6. 创建模型
+    n_factors_count = factor_data.shape[1]
+    model = SimpleTransformer(
+        n_factors=n_factors_count,
         d_model=d_model,
         n_heads=n_heads,
         n_layers=n_layers,
-        dropout=0.1,
+        dim_feedforward=dim_feedforward,
+        dropout=dropout,
     )
 
-    logger.info(f"模型参数数量: {sum(p.numel() for p in model.parameters()):,}")
+    logger.info(f"模型参数量: {sum(p.numel() for p in model.parameters()):,}")
 
-    # 8. 训练模型
-    training_history = train_model(
+    # 7. 训练模型
+    logger.info("开始训练...")
+    history = train_model(
         model=model,
         train_loader=train_loader,
         val_loader=val_loader,
-        device=device,
         n_epochs=n_epochs,
         lr=lr,
-    )
-
-    # 9. 评估模型
-    test_results = evaluate_model(
-        model=model,
-        test_loader=test_loader,
         device=device,
+        patience=patience,
+        loss_func=loss_func,
     )
 
-    # 10. 保存结果
-    logger.info("保存结果...")
-    os.makedirs("output/transformer_ts", exist_ok=True)
+    # 8. 测试集预测
+    logger.info("在测试集上预测...")
+    test_factor_data = factor_normalized[val_end - seq_len + 1 :]
+    test_predictions = predict_returns(
+        model=model,
+        factor_data=test_factor_data,
+        seq_len=seq_len,
+        device=device,
+        batch_size=batch_size,
+    )
 
-    # 保存模型
-    torch.save(model.state_dict(), "output/transformer_ts/model.pth")
+    # 对应的时间戳和收益率
+    test_timestamps = timestamps[val_end:]
+    test_returns = returns_normalized[val_end:]
 
-    # 保存结果
+    logger.info(f"测试集预测完成: {len(test_predictions)} 个样本")
+
+    # 9. 评估预测结果 - 使用封装的回测函数
+    logger.info("计算评估指标...")
+    # 先直接用预测值和实际值计算ic和rankic
+    from scipy.stats import spearmanr, pearsonr
+
+    # 将预测值和实际收益标准对应起来（两者等长）
+    ic = pearsonr(test_predictions, test_returns)[0]
+    rankic = spearmanr(test_predictions, test_returns)[0]
+
+    logger.info(f"直接 IC: {ic:.4f}, RankIC: {rankic:.4f}")
+
+    # 对预测值进行标准化和平滑处理（类似lgbm_ts的处理）
+    from util.helper import backtest_ts_signal
+
+    # 将预测值转换为信号
+    pred_series = pd.Series(test_predictions, index=test_timestamps, name=symbol)
+    close_series = close_df.loc[test_timestamps]
+
+    # 可选：过滤头尾信号
+
+    signal_final = pred_series
+    # signal_final = filter_top_bottom_signals(
+    #     signal_series=signal_final,
+    #     window=rolling_window,
+    #     top_ratio=0.1,
+    #     bottom_ratio=0.1,
+    # )
+    # 提高bps_return
+    signal_final = signal_final.ewm(span=ret_step, adjust=False).mean().fillna(0)
+
+    # 调用封装的回测函数
+    backtest_result = backtest_ts_signal(
+        signal=signal_final,
+        close=close_series,
+        ret_step=ret_step,
+        factor_name=f"Transformer_TS_{symbol}",
+        output_dir=output_dir,
+        if_draw=True,
+    )
+
+    ic_metrics = backtest_result.get("ic_metrics", {})
+
     results = {
-        "model_type": "TransformerTS",
-        "symbols": symbols,
-        "factors": factors,
-        "start_month": start_month,
-        "end_month": end_month,
-        "frequency": frequency,
-        "ret_frequency": ret_frequency,
-        "model_params": {
-            "d_model": d_model,
-            "n_heads": n_heads,
-            "n_layers": n_layers,
-            "batch_size": batch_size,
-            "n_epochs": n_epochs,
-            "lr": lr,
-        },
-        "data_shape": {
-            "factor_data": factor_data.shape,
-            "close_df": close_df.shape,
-        },
-        "training_history": training_history,
-        "test_results": test_results,
+        "ic": ic_metrics.get("ic", 0.0),
+        "rankic": ic_metrics.get("rankic", 0.0),
+        "ic_std": ic_metrics.get("ic_std", 0.0),
+        "rankic_std": ic_metrics.get("rankic_std", 0.0),
+        "icir": ic_metrics.get("icir", 0.0),
+        "rankicir": ic_metrics.get("rankicir", 0.0),
+        "train_history": history,
     }
 
-    with open("output/transformer_ts/results.json", "w") as f:
-        json.dump(results, f, indent=2, default=str)
+    # 保存结果
+    results_to_save = {k: v for k, v in results.items() if k != "train_history"}
+    with open(os.path.join(output_dir, "results.json"), "w") as f:
+        json.dump(results_to_save, f, indent=2, default=str)
 
+    # 保存训练历史
+    history_df = pd.DataFrame(history)
+    history_df.to_csv(os.path.join(output_dir, "train_history.csv"), index=False)
+
+    # 保存预测值和信号
+    pred_df = pd.DataFrame(
+        {
+            "timestamp": test_timestamps,
+            "raw_prediction": test_predictions,
+            "normalized_signal": signal_final.values,
+            "actual_return": test_returns,
+        }
+    )
+    pred_df.to_csv(os.path.join(output_dir, "predictions.csv"), index=False)
+
+    # 保存模型
+    torch.save(model.state_dict(), os.path.join(output_dir, "model.pth"))
+    logger.info(f"模型已保存到 {output_dir}/model.pth")
+
+    # 绘制训练曲线和模型诊断
+    try:
+        import matplotlib.pyplot as plt
+
+        fig, axes = plt.subplots(2, 3, figsize=(18, 10))
+
+        # 训练损失
+        axes[0, 0].plot(history["train_loss"], label="Train Loss")
+        axes[0, 0].plot(history["val_loss"], label="Val Loss")
+        axes[0, 0].set_xlabel("Epoch")
+        axes[0, 0].set_ylabel("Loss")
+        axes[0, 0].set_title("Training History")
+        axes[0, 0].legend()
+        axes[0, 0].grid(True, alpha=0.3)
+
+        # 预测 vs 实际
+        axes[0, 1].scatter(test_predictions, test_returns, alpha=0.5, s=1)
+        axes[0, 1].plot(
+            [test_returns.min(), test_returns.max()],
+            [test_returns.min(), test_returns.max()],
+            "r--",
+            alpha=0.5,
+        )
+        axes[0, 1].set_xlabel("Predicted Return")
+        axes[0, 1].set_ylabel("Actual Return")
+        axes[0, 1].set_title(f"Prediction vs Actual (IC={results['ic']:.4f})")
+        axes[0, 1].grid(True, alpha=0.3)
+
+        # 预测分布
+        axes[0, 2].hist(test_predictions, bins=50, alpha=0.7, edgecolor="black")
+        axes[0, 2].axvline(
+            x=test_predictions.mean(),
+            color="red",
+            linestyle="--",
+            label=f"Mean: {test_predictions.mean():.6f}",
+        )
+        axes[0, 2].set_xlabel("Predicted Return")
+        axes[0, 2].set_ylabel("Frequency")
+        axes[0, 2].set_title("Prediction Distribution")
+        axes[0, 2].legend()
+        axes[0, 2].grid(True, alpha=0.3, axis="y")
+
+        # 滚动IC（使用norm window长度）
+        pred_series_full = pd.Series(test_predictions, index=test_timestamps)
+        ret_series_full = pd.Series(test_returns, index=test_timestamps)
+
+        # 计算滚动IC
+        rolling_ic = pred_series_full.rolling(window=rolling_window).corr(
+            ret_series_full
+        )
+
+        axes[1, 0].plot(rolling_ic.index, rolling_ic.values, alpha=0.7, linewidth=1)
+        axes[1, 0].axhline(y=0, color="gray", linestyle="--", alpha=0.5)
+        axes[1, 0].axhline(
+            y=rolling_ic.mean(),
+            color="red",
+            linestyle="--",
+            label=f"Mean: {rolling_ic.mean():.4f}",
+        )
+        axes[1, 0].set_xlabel("Time")
+        axes[1, 0].set_ylabel("Rolling IC")
+        axes[1, 0].set_title(f"Rolling IC (window={rolling_window})")
+        axes[1, 0].legend()
+        axes[1, 0].grid(True, alpha=0.3)
+
+        # 累积IC
+        cumulative_ic = rolling_ic.cumsum()
+
+        axes[1, 1].plot(cumulative_ic.index, cumulative_ic.values, linewidth=1.5)
+        axes[1, 1].set_xlabel("Time")
+        axes[1, 1].set_ylabel("Cumulative IC")
+        axes[1, 1].set_title(f"Cumulative IC (Final: {cumulative_ic.iloc[-1]:.4f})")
+        axes[1, 1].grid(True, alpha=0.3)
+
+        # IC分布（滚动IC的直方图）
+        axes[1, 2].hist(
+            rolling_ic.dropna().values, bins=50, alpha=0.7, edgecolor="black"
+        )
+        axes[1, 2].axvline(
+            x=rolling_ic.mean(),
+            color="red",
+            linestyle="--",
+            label=f"Mean: {rolling_ic.mean():.4f}",
+        )
+        axes[1, 2].set_xlabel("Rolling IC")
+        axes[1, 2].set_ylabel("Frequency")
+        axes[1, 2].set_title("Rolling IC Distribution")
+        axes[1, 2].legend()
+        axes[1, 2].grid(True, alpha=0.3, axis="y")
+
+        plt.tight_layout()
+        plt.savefig(os.path.join(output_dir, "model_diagnostic.png"), dpi=150)
+        plt.close()
+        logger.info(f"模型诊断图已保存到 {output_dir}/model_diagnostic.png")
+
+        # 保存rolling IC数据
+        rolling_ic.to_csv(os.path.join(output_dir, "rolling_ic.csv"))
+        logger.info(f"滚动IC数据已保存到 {output_dir}/rolling_ic.csv")
+
+    except Exception as e:
+        logger.warning(f"模型诊断图绘制失败: {e}")
+
+    logger.info("=" * 80)
     logger.info("实验完成!")
     logger.info(
-        f"最终结果: MSE={test_results['mse']:.6f}, "
-        f"Correlation={test_results['correlation']:.4f}"
+        f"IC: {results['ic']:.4f} (±{results['ic_std']:.4f}), ICIR: {results['icir']:.4f}"
     )
+    logger.info(
+        f"RankIC: {results['rankic']:.4f} (±{results['rankic_std']:.4f}), RankICIR: {results['rankicir']:.4f}"
+    )
+    logger.info(f"结果已保存到: {output_dir}")
+    logger.info(f"回测图表: pnl_curve, seg_return, pnl_pos_neg_curve 已保存")
+    logger.info("=" * 80)
 
     return results
 
 
 if __name__ == "__main__":
-    # 默认实验配置
-    symbols = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "ADAUSDT", "SOLUSDT"]
-    factors = [
-        "ts_mean(@close,30)",
-        "ts_std(@volume,30)",
-        "ts_corr(@close,@volume,20)",
-        "ts_rsi(@close,14)",
-        "ts_mom(@close,10)",
-    ]
+    """
+    ========== Transformer 时序模型测试 ==========
 
-    # 运行实验
-    results = run_transformer_ts_experiment(
-        symbols=symbols,
-        factors=factors,
-        start_month="202405",
-        end_month="202410",
-        d_model=128,
-        n_heads=8,
-        n_layers=3,
-        batch_size=64,
-        n_epochs=100,
-        lr=0.001,
+    与 LSTM 时序模型的区别：
+    1. Transformer 使用自注意力机制，而非循环结构
+    2. 可以并行处理整个序列，训练更快
+    3. 更擅长捕获长距离依赖关系
+    4. 加入正余弦位置编码保留时序信息
+
+    与 LightGBM 时序模型的区别：
+    1. Transformer 是深度学习模型，可学习复杂模式
+    2. 每个样本包含 seq_len 个历史时刻的因子
+    3. 适合捕捉因子的时序演化和交互
+
+    预期：
+    - 如果因子的长期依赖重要 → Transformer 应该好于 LSTM
+    - 如果序列较短或模式简单 → LSTM/LightGBM 可能更好
+    - Transformer 需要更多数据才能充分发挥优势
+
+    ========================================
+    """
+    # 配置日志
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    print(f"实验完成! MSE: {results['test_results']['mse']:.6f}")
-    print(f"相关性: {results['test_results']['correlation']:.4f}")
+    # 测试参数
+    test_symbol = "1000SHIBUSDT"
+
+    factor_df = pd.read_csv(config.saved_factors)
+    test_factors = factor_df["expression"].tolist()
+
+    start_month = config.start_month
+    end_month = config.end_month
+    frequency = "1m"
+    ret_frequency = "10m"
+    rolling_window = 1440 * 30
+    seq_len = 60
+    d_model = 16
+    n_heads = 2
+    n_layers = 2
+    dim_feedforward = 16
+    dropout = 0.1
+    batch_size = 1024 * 30
+    n_epochs = 50
+    patience = 10
+    lr = 0.001
+    seed = 42
+    fee_rate = 0.0002
+    loss_func = "mse"
+    model_name = "baseline_pepe"
+
+    result = run_transformer_ts_experiment(
+        symbol=test_symbol,
+        factors=test_factors,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        ret_frequency=ret_frequency,
+        seq_len=seq_len,
+        rolling_window=rolling_window,
+        d_model=d_model,
+        n_heads=n_heads,
+        n_layers=n_layers,
+        dim_feedforward=dim_feedforward,
+        dropout=dropout,
+        batch_size=batch_size,
+        n_epochs=n_epochs,
+        patience=patience,
+        lr=lr,
+        fee_rate=fee_rate,
+        loss_func=loss_func,
+        output_dir=config.outputdir + f"/model/transformer_ts/{model_name}",
+        seed=seed,
+    )
+
+    print(
+        f"{result.get('ic', 0):>8.4f} "
+        f"{result.get('rankic', 0):>8.4f} "
+        f"{result.get('icir', 0):>8.2f} "
+        f"{result.get('rankicir', 0):>8.2f}"
+    )
