@@ -101,12 +101,11 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
         raise FileNotFoundError(f"找不到 trades 源文件: {file_path}")
     df = pd.read_parquet(file_path)
 
-    if df.index.name != "timestamp":
-        raise ValueError(f"{file_path} 缺少 timestamp 索引或列")
-
-    if not df.index.is_monotonic_increasing:
-        logger.error(f"{symbol} {month} 时间索引不连续，已排序")
-        df = df.sort_index()
+    if "id" not in df.columns:
+        raise ValueError(f"{file_path} 缺少 id 列")
+    if not df["id"].is_monotonic_increasing:
+        logger.error(f"{symbol} {month} id 不连续，已根据 id 排序")
+        df = df.sort_values("id")
 
     # 数量
     vol_col = "qty"

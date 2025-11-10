@@ -112,16 +112,13 @@ def _load_trades_df(month: str, symbol: str) -> pl.DataFrame:
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"找不到 trades 源文件: {file_path}")
 
+    # polars不包含索引列，但也会自动读取索引列作为普通列
     df = pl.read_parquet(file_path)
 
-    # 确保 timestamp 列存在
-    if "timestamp" not in df.columns:
-        raise ValueError(f"{file_path} 缺少 timestamp 列")
-
-    # 检查并排序
-    if not df["timestamp"].is_sorted():
-        logger.error(f"{symbol} {month} 时间索引不连续，已排序")
-        df = df.sort("timestamp")
+    # 只需要确保id列排序
+    if "id" in df.columns and not df["id"].is_sorted():
+        logger.error(f"{symbol} {month} id 索引不连续，已根据 id 排序")
+        df = df.sort("id")
 
     # 数量
     vol_col = "qty"
@@ -458,7 +455,7 @@ def process_trades_fields_by_month(
     )
 
     futures = []
-    with ProcessPoolExecutor(max_workers=2) as executor:
+    with ProcessPoolExecutor(max_workers=1) as executor:
         for symbol in symbols:
             for month in months:
                 futures.append(
@@ -571,23 +568,23 @@ if __name__ == "__main__":
     symbols_file_path = config.binance_symbols_file_path
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
-    # process_trades_fields_by_month_with_listing_filter(
-    #     start_month=config.start_month,
-    #     end_month=config.end_month,
-    #     symbols_file_path=symbols_file_path,
-    #     frequency=config.field_frequency,
-    #     force=False,
-    #     delay_month=0,
-    # )
+    process_trades_fields_by_month_with_listing_filter(
+        start_month=config.end_month,
+        end_month=config.end_month,
+        symbols_file_path=symbols_file_path,
+        frequency="30m",
+        force=False,
+        delay_month=0,
+    )
 
     # 方法二：传统方式，固定symbols列表处理（已注释）
-    process_trades_fields_by_month(
-        start_month=config.start_month,
-        end_month=config.end_month,
-        symbols=config.symbols,
-        frequency=config.field_frequency,
-        force=False,
-    )
+    # process_trades_fields_by_month(
+    #     start_month=config.start_month,
+    #     end_month=config.end_month,
+    #     symbols=config.symbols,
+    #     frequency=config.field_frequency,
+    #     force=False,
+    # )
 
     logger.info(
         f"trades字段聚合完成: {config.start_month} - {config.end_month}, frequency: {config.field_frequency}"

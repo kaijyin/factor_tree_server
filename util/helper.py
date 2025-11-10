@@ -1,4 +1,5 @@
 import pandas as pd
+import polars as pl
 import numpy as np
 import datetime as dt
 import os
@@ -240,6 +241,31 @@ def trades_loss_ratio(df: pd.DataFrame) -> float:
     trade_loss += not_equal_df["id_diff"].sum() - len(not_equal_df)
     loss_ratio = trade_loss / len(df) if len(df) > 0 else 0
     return loss_ratio
+
+
+def trades_loss_ratio_pl(df: pl.DataFrame) -> float:
+    """
+    计算trades数据的丢失比例 (Polars版本)
+
+    Args:
+        df: 包含id列的Polars DataFrame
+
+    Returns:
+        float: 数据丢失比例
+    """
+    df = df.with_columns(
+        (pl.col("id").diff().fill_null(1).cast(pl.Int64)).alias("id_diff")
+    )
+
+    not_equal_df = df.filter(pl.col("id_diff") != 1)
+
+    if len(not_equal_df) > 0:
+        trade_loss = not_equal_df["id_diff"].sum() - len(not_equal_df)
+    else:
+        trade_loss = 0
+
+    loss_ratio = trade_loss / len(df) if len(df) > 0 else 0
+    return float(loss_ratio)
 
 
 def calculate_ols_signals(

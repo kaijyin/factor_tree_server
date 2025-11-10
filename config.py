@@ -52,12 +52,14 @@ proxy_url = "http://127.0.0.1:7890"
 # 突破因子
 # 反转因子
 symbols = [
+    "1000SHIBUSDT",
+    "1000PEPEUSDT",
+    "DOGEUSDT",
     "BTCUSDT",
     "ETHUSDT",
     "BNBUSDT",
     "SOLUSDT",
     "XRPUSDT",
-    "DOGEUSDT",
     "ADAUSDT",
     "DOTUSDT",
     "LTCUSDT",
@@ -67,7 +69,6 @@ symbols = [
     "ATOMUSDT",
     "ETCUSDT",
     "FILUSDT",
-    "1000SHIBUSDT",
 ]
 
 
@@ -144,7 +145,7 @@ start_date = "20221201"  # Start date
 end_date = "20250501"  # End date
 
 # 如果有之前的错误缓存，可以把上一个月的缓存目录给删掉
-start_month = "202405"  #
+start_month = "202401"  #
 end_month = "202509"  #
 
 factor_start_month = "202405"
