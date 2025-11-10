@@ -107,6 +107,10 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
         logger.error(f"{symbol} {month} id 不连续，已根据 id 排序")
         df = df.sort_values("id")
 
+    if df.index.name != "timestamp":
+        if "timestamp" in df.columns:
+            df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+            df = df.set_index("timestamp")
     # 数量
     vol_col = "qty"
     # 金额

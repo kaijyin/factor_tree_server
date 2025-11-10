@@ -472,14 +472,23 @@ def sync_factors_by_month(
 
 if __name__ == "__main__":
     # 按月份调用 sync_factors
+    csv_file = config.saved_factors_cs_with_large
+    symbols = config.cs_symbols_240501_full
+    start_month = "202510"
+    end_month = "202510"
+    frequency = "30m"
+    data_format = "parquet"
+    filter_deleted = False
+    force_download = False
+    remove_others = False
     sync_factors_by_month(
-        csv_file=config.saved_factors,
-        symbols=config.symbols,  # 从配置中读取 symbols
-        start_month=config.start_month,
-        end_month=config.end_month,
-        frequency=config.frequency,
-        data_format=config.data_format,
-        filter_deleted=config.filter_deleted,
-        force_download=config.force_download,
-        remove_others=False,  # 默认不删除不在CSV中的因子数据
+        csv_file=csv_file,
+        symbols=symbols,  # 从配置中读取 symbols
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        data_format=data_format,
+        filter_deleted=filter_deleted,
+        force_download=force_download,
+        remove_others=remove_others,  # 默认不删除不在CSV中的因子数据
     )

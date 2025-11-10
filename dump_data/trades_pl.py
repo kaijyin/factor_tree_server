@@ -711,27 +711,27 @@ if __name__ == "__main__":
 
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
-    start_month = "202401"
+    start_month = "202510"
     end_month = "202510"
     force_download = False
 
     # 方法一：使用新函数，根据上市日期过滤下载（推荐）
-    download_trades_by_month_with_listing_filter(
+    # download_trades_by_month_with_listing_filter(
+    #     base_path=base_path,
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     symbols_file_path=symbols_file_path,
+    #     force_download=force_download,
+    # )
+
+    # 方法二：传统方式，固定symbols列表下载（已注释）
+    download_trades_by_month(
         base_path=base_path,
         start_month=start_month,
         end_month=end_month,
-        symbols_file_path=symbols_file_path,
+        symbols=config.cs_symbols_240501_full,
         force_download=force_download,
     )
-
-    # 方法二：传统方式，固定symbols列表下载（已注释）
-    # download_trades_by_month(
-    #     base_path=base_path,
-    #     start_month=config.start_month,
-    #     end_month=config.end_month,
-    #     symbols=config.cs_symbols_240501_full,
-    #     force_download=config.force_download,
-    # )
 
     # 方法三：按日下载（已注释）
     # download_trades_by_day(

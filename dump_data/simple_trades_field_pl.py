@@ -114,6 +114,7 @@ def _load_trades_df(month: str, symbol: str) -> pl.DataFrame:
 
     # polars不包含索引列，但也会自动读取索引列作为普通列
     df = pl.read_parquet(file_path)
+    df = df.with_columns(pl.col("timestamp").cast(pl.Datetime("ms", "UTC")))
 
     # 只需要确保id列排序
     if "id" in df.columns and not df["id"].is_sorted():
@@ -355,7 +356,9 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
     )
 
     # 创建完整索引的 DataFrame
-    full_index_df = pl.DataFrame({"timestamp": full_index})
+    full_index_df = pl.DataFrame(
+        {"timestamp": pl.Series(full_index).cast(pl.Datetime("ms", "UTC"))}
+    )
 
     # 左连接以填充缺失的时间点
     agg_base = full_index_df.join(agg_base, on="timestamp", how="left")
@@ -442,6 +445,7 @@ def process_trades_fields_by_month(
     symbols: list[str],
     frequency: str = "1m",
     force: bool = False,
+    thread_num: int = 1,
 ):
     """批量处理trades字段聚合"""
     if frequency not in FREQUENCY_MAP:
@@ -455,7 +459,7 @@ def process_trades_fields_by_month(
     )
 
     futures = []
-    with ProcessPoolExecutor(max_workers=1) as executor:
+    with ProcessPoolExecutor(max_workers=thread_num) as executor:
         for symbol in symbols:
             for month in months:
                 futures.append(
@@ -566,26 +570,32 @@ def process_trades_fields_by_month_with_listing_filter(
 if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
+    start_month = "202510"
+    end_month = "202510"
+    frequency = "30m"
+    symbols = config.cs_symbols_240501_full
+    thread_num = 2
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
-    process_trades_fields_by_month_with_listing_filter(
-        start_month=config.end_month,
-        end_month=config.end_month,
-        symbols_file_path=symbols_file_path,
-        frequency="30m",
-        force=False,
-        delay_month=0,
-    )
-
-    # 方法二：传统方式，固定symbols列表处理（已注释）
-    # process_trades_fields_by_month(
-    #     start_month=config.start_month,
+    # process_trades_fields_by_month_with_listing_filter(
+    #     start_month=config.end_month,
     #     end_month=config.end_month,
-    #     symbols=config.symbols,
-    #     frequency=config.field_frequency,
+    #     symbols_file_path=symbols_file_path,
+    #     frequency="30m",
     #     force=False,
+    #     delay_month=0,
     # )
 
+    # 方法二：传统方式，固定symbols列表处理（已注释）
+    process_trades_fields_by_month(
+        start_month=start_month,
+        end_month=end_month,
+        symbols=symbols,
+        frequency=frequency,
+        force=False,
+        thread_num=thread_num,
+    )
+
     logger.info(
-        f"trades字段聚合完成: {config.start_month} - {config.end_month}, frequency: {config.field_frequency}"
+        f"trades字段聚合完成: {start_month} - {end_month}, frequency: {frequency}"
     )
