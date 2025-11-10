@@ -437,6 +437,9 @@ def create_complete_time_index(
         inclusive="left",
     )
 
+    # 统一转换为毫秒精度，避免与从毫秒时间戳转换的索引比较时出现精度不一致
+    complete_index = complete_index.as_unit("ms")
+
     return complete_index
 
 

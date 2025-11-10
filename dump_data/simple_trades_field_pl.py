@@ -199,10 +199,17 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
     if len(df_for_quantile) == 0:
         raise ValueError(f"前5天数据为空: {symbol} {month}")
 
+    # 使用 linear 插值方法与 Pandas 保持一致
     qs = (
-        df_for_quantile["amount"].quantile(SIZE_BUCKET_QUANTILES[0]),
-        df_for_quantile["amount"].quantile(SIZE_BUCKET_QUANTILES[1]),
-        df_for_quantile["amount"].quantile(SIZE_BUCKET_QUANTILES[2]),
+        df_for_quantile["amount"].quantile(
+            SIZE_BUCKET_QUANTILES[0], interpolation="linear"
+        ),
+        df_for_quantile["amount"].quantile(
+            SIZE_BUCKET_QUANTILES[1], interpolation="linear"
+        ),
+        df_for_quantile["amount"].quantile(
+            SIZE_BUCKET_QUANTILES[2], interpolation="linear"
+        ),
     )
 
     logger.info(
@@ -356,9 +363,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
     )
 
     # 创建完整索引的 DataFrame
-    full_index_df = pl.DataFrame(
-        {"timestamp": pl.Series(full_index).cast(pl.Datetime("ms", "UTC"))}
-    )
+    full_index_df = pl.DataFrame({"timestamp": full_index})
 
     # 左连接以填充缺失的时间点
     agg_base = full_index_df.join(agg_base, on="timestamp", how="left")
@@ -570,11 +575,11 @@ def process_trades_fields_by_month_with_listing_filter(
 if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
-    start_month = "202510"
+    start_month = "202401"
     end_month = "202510"
-    frequency = "30m"
-    symbols = config.cs_symbols_240501_full
-    thread_num = 2
+    frequency = "1m"
+    symbols = config.symbols
+    thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
     # process_trades_fields_by_month_with_listing_filter(

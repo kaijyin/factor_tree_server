@@ -472,11 +472,11 @@ def sync_factors_by_month(
 
 if __name__ == "__main__":
     # 按月份调用 sync_factors
-    csv_file = config.saved_factors_cs_with_large
-    symbols = config.cs_symbols_240501_full
-    start_month = "202510"
+    csv_file = config.saved_factors
+    symbols = config.symbols
+    start_month = "202401"
     end_month = "202510"
-    frequency = "30m"
+    frequency = "1m"
     data_format = "parquet"
     filter_deleted = False
     force_download = False
