@@ -538,6 +538,7 @@ if __name__ == "__main__":
     seg_num = 10
     seed = 25
     fee_rate = 0.0002
+    # 试试lambdarank和ndcg
 
     # LightGBM 参数
     lgbm_params = {

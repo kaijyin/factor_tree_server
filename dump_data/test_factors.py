@@ -310,7 +310,11 @@ def test_factor_vs_saved(
     if factor_idx is None:
         # 从 expression_mapping.json 中查找
         mapping_file = os.path.join(
-            config.datadir, config.market_type, "factors_cs", "expression_mapping.json"
+            config.datadir,
+            config.market,
+            config.market_type,
+            "factors",
+            "expression_mapping.json",
         )
         if os.path.exists(mapping_file):
             expression_mapping = load_factor_mapping()
@@ -338,7 +342,9 @@ def test_factor_vs_saved(
             }
 
     # 3. 读取已保存的因子文件并对比
-    base_dir = os.path.join(config.datadir, config.market_type, "factors_cs")
+    base_dir = os.path.join(
+        config.datadir, config.market, config.market_type, "factors"
+    )
 
     comparison_results = []
     all_match = True

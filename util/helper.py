@@ -551,3 +551,97 @@ if __name__ == "__main__":
     print("Month Ends:", month_ends)
     prev_month = get_previous_month("202401")
     print("Previous Month of 202401:", prev_month)
+
+
+def backtest_ts_signal(
+    signal: pd.Series,
+    close: pd.Series,
+    ret_step: int,
+    factor_name: str = "",
+    output_dir: str = None,
+    if_draw: bool = True,
+) -> dict:
+    """
+    对时序信号进行回测，计算指标并绘制图表
+
+    Args:
+        signal: 信号序列（因子值），index为时间
+        close: pd.Series,收盘价序列，index为时间
+        ret_step: 收益率计算步长
+        factor_name: 因子名称
+        output_dir: 输出目录
+        if_draw: 是否绘图
+
+    Returns:
+        dict: 包含IC指标、信号、收盘价等信息
+    """
+    import logging
+    from util.evaluate import (
+        draw_curve,
+        draw_seg_return,
+        draw_pos_neg_curve,
+    )
+    from feature_bt_ts import calculate_ic_metrics
+
+    logger = logging.getLogger(__name__)
+
+    result = {}
+    result["signal"] = signal
+    result["close"] = close
+
+    # 计算IC指标：因子值与未来收益率的相关性
+    try:
+        future_returns = close.pct_change(ret_step).shift(-ret_step)
+        ic_metrics = calculate_ic_metrics(
+            factor_values=signal,
+            returns=future_returns,
+        )
+        result["ic_metrics"] = ic_metrics
+        logger.info(
+            f"IC指标 - IC: {ic_metrics.get('ic', 0):.4f}, "
+            f"RankIC: {ic_metrics.get('rankic', 0):.4f}"
+        )
+    except Exception as e:
+        logger.warning(f"计算IC指标失败: {e}")
+        result["ic_metrics"] = {}
+
+    # 绘图
+    if if_draw and output_dir is not None:
+        symbol = signal.name if signal.name else "symbol"
+
+        # 转换为DataFrame格式
+        sig_df = pd.DataFrame({symbol: signal})
+        close_df = pd.DataFrame({symbol: close})
+
+        try:
+            draw_curve(
+                df_close=close_df,
+                sig=sig_df,
+                if_draw=True,
+                plot_path=f"{output_dir}/pnl_curve_{symbol}.png",
+                factor_name=factor_name,
+            )
+        except Exception as e:
+            logger.warning(f"绘制pnl_curve失败: {e}")
+
+        try:
+            draw_seg_return(
+                df_close=close_df,
+                sig=sig_df,
+                plot_path=f"{output_dir}/seg_return_{symbol}.png",
+                factor_name=factor_name,
+            )
+        except Exception as e:
+            logger.warning(f"绘制seg_return失败: {e}")
+
+        try:
+            draw_pos_neg_curve(
+                df_close=close_df,
+                sig=sig_df,
+                plot_path=f"{output_dir}/pnl_pos_neg_curve_{symbol}.png",
+                factor_name=factor_name,
+            )
+        except Exception as e:
+            logger.warning(f"绘制pnl_pos_neg_curve失败: {e}")
+
+    return result

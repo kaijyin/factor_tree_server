@@ -195,7 +195,6 @@ def dump_factors_by_month(
     frequency: str,
     data_format: str = "parquet",
     force_download: bool = False,
-    factor_type: str = "cs",
 ):
     """
     并行计算一批因子的结果，并按月保存到文件，同时更新表达式映射文件。
@@ -213,14 +212,9 @@ def dump_factors_by_month(
     logger.info(
         f"Start month: {start_month}, end month: {end_month}, frequency: {frequency}"
     )
-    if factor_type == "cs":
-        base_dir = os.path.join(
-            config.datadir, config.market, config.market_type, "factors_cs"
-        )
-    else:
-        base_dir = os.path.join(
-            config.datadir, config.market, config.market_type, "factors"
-        )
+    base_dir = os.path.join(
+        config.datadir, config.market, config.market_type, "factors"
+    )
     os.makedirs(base_dir, exist_ok=True)
 
     months = get_month_range(start_month, end_month)
@@ -228,7 +222,7 @@ def dump_factors_by_month(
     # 加载或初始化表达式映射
     mapping_file = os.path.join(base_dir, "expression_mapping.json")
     if os.path.exists(mapping_file):
-        expression_mapping = load_factor_mapping(factor_type=factor_type)
+        expression_mapping = load_factor_mapping()
     else:
         expression_mapping = {}
 
