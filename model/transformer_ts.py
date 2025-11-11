@@ -42,6 +42,7 @@ import config
 from util.helper import filter_top_bottom_signals
 from model.util.model_dataloader_upgrade import prepare_ts_model_data
 from util.evaluate import PortfolioMetrics
+from model.util.model_dataloader import FactorDataLoader
 
 logger = logging.getLogger(__name__)
 
@@ -593,6 +594,7 @@ def run_transformer_ts_experiment(
     logger.info(f"多头注意力头数: {n_heads}")
     logger.info(f"Transformer 层数: {n_layers}")
     logger.info(f"设备: {device}")
+    # 加载数据
 
     # 1. 加载数据
     logger.info("加载数据...")
@@ -933,10 +935,12 @@ if __name__ == "__main__":
     )
 
     # 测试参数
-    test_symbol = "1000SHIBUSDT"
+    symbol = "1000SHIBUSDT"
 
-    factor_df = pd.read_csv(config.saved_factors)
-    test_factors = factor_df["expression"].tolist()
+    factor_df = pd.read_csv(config.normalized_features_file_path)
+    factors = factor_df[factor_df["delete"] == False]["expression"].tolist()
+
+    print(len(factors))
 
     start_month = config.start_month
     end_month = config.end_month
@@ -955,12 +959,39 @@ if __name__ == "__main__":
     lr = 0.001
     seed = 42
     fee_rate = 0.0002
-    loss_func = "mse"
-    model_name = "baseline_pepe"
+    loss_func = "ic_loss"
+    model_name = "cluster_100"
 
+    data_loader = FactorDataLoader(
+        start_month=end_month,
+        end_month=end_month,
+        frequency=frequency,
+        train_symbols=[symbol],
+    )
+    factor_info = {
+        factor: {"ic": factor_df[factor_df["expression"] == factor]["ic"].iloc[0]}
+        for factor in factors
+    }
+    factors = data_loader.filter_factors(
+        factors_to_use=factors,
+        factor_info=factor_info,
+        normalize_features=True,
+        filter_method="hierarchical_clustering",
+        filter_params={"metric": "ic", "n_clusters": 177, "linkage_method": "average"},
+        force_recache=True,
+        # filter_method="orthogonalization",
+        # filter_params={
+        #     "ic_threshold": 0.006,
+        #     "max_steps": 20,
+        #     "target_symbol": symbol,
+        #     "ret_frequency": config.ret_frequency,
+        #     "verbose": True,
+        # },
+    )
+    print(len(factors))
     result = run_transformer_ts_experiment(
-        symbol=test_symbol,
-        factors=test_factors,
+        symbol=symbol,
+        factors=factors,
         start_month=start_month,
         end_month=end_month,
         frequency=frequency,

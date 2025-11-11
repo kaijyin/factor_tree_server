@@ -15,7 +15,7 @@ outputdir = f"{repositorydir}/output"
 #     f"{repositorydir}/features/cross_session_features_filtered.csv"
 # )
 normalized_features_file_path = (
-    f"{repositorydir}/features/normalized_filtered_features_train.csv"
+    f"{repositorydir}/features/normalized_filtered_features.csv"
 )
 saved_factors = f"{repositorydir}/features/saved_factors.csv"
 saved_factors_cs = f"{repositorydir}/features/saved_factors_cs.csv"
@@ -54,7 +54,7 @@ proxy_url = "http://127.0.0.1:7890"
 symbols = [
     "1000SHIBUSDT",
     "1000PEPEUSDT",
-    # "DOGEUSDT",
+    "DOGEUSDT",
     # "BTCUSDT",
     # "ETHUSDT",
     # "BNBUSDT",

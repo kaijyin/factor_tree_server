@@ -328,7 +328,8 @@ class FactorDataLoader:
         factor_info: dict,
         normalize_features: bool = False,
         filter_method: str = "hierarchical_clustering",
-        filter_params: dict = {"n_clusters": 10},
+        filter_params: dict = {"metric": "ic", "n_clusters": 10},
+        force_recache: bool = False,
     ) -> List[str]:
         """
         过滤因子
@@ -339,6 +340,7 @@ class FactorDataLoader:
                 factor_info=factor_info,
                 normalize_features=normalize_features,
                 filter_params=filter_params,
+                force_recache=force_recache,
             )
         # 正交化
         elif filter_method == "orthogonalization":
@@ -347,6 +349,7 @@ class FactorDataLoader:
                 factor_info=factor_info,
                 normalize_features=normalize_features,
                 filter_params=filter_params,
+                force_recache=force_recache,
             )
         else:
             raise ValueError(f"不支持的过滤方法: {filter_method}")
@@ -466,6 +469,7 @@ class FactorDataLoader:
         factor_info: dict,
         normalize_features: bool = False,
         filter_params: dict = {},
+        force_recache: bool = False,
     ) -> List[str]:
         """
         使用分层聚类来筛选因子，基于因子间的Pearson相关性作为距离度量
@@ -477,9 +481,11 @@ class FactorDataLoader:
                 - sharpe_ratio: 因子夏普比率字典
             filter_params: 过滤参数，包含以下字段：
                 - n_clusters: 聚类数量，默认为10
+                - metric: 指标，可选值为"ic"、"icir"、"sharpe"，默认为"ic"
                 - linkage_method: 聚类连接方法，默认为'average'
                   可选值：'average', 'complete', 'single', 'ward'(会自动转为average)
                 - distance_threshold: 距离阈值，用于确定聚类数量(可选，与n_clusters二选一)
+            force_recache: 是否强制重新加载数据，默认为False
 
         Returns:
             筛选后的因子列表
@@ -487,6 +493,7 @@ class FactorDataLoader:
 
         # 设置默认参数
         n_clusters = filter_params.get("n_clusters", 10)
+        metric = filter_params.get("metric", "ic")
         linkage_method = filter_params.get(
             "linkage_method", "average"
         )  # 默认使用average，更适合相关性距离
@@ -498,7 +505,9 @@ class FactorDataLoader:
             # 加载因子数据,只用一个月的数据来计算相关性矩阵
             end_month = self.end_month
             self.end_month = self.start_month
-            factor_data = self.load_factor_data(factors_to_use)
+            factor_data = self.load_factor_data(
+                factors_to_use, force_recache=force_recache
+            )
             self.end_month = end_month
 
             feature_to_factor = self.get_feature_expressions(factor_data.columns)
@@ -513,6 +522,7 @@ class FactorDataLoader:
             # 过滤掉包含所有NaN值的因子
             valid_factors = []
             factor_values = {}
+            unvalid_factors = []
 
             for feature in factor_data.columns:
                 factor = feature_to_factor[feature]
@@ -524,6 +534,7 @@ class FactorDataLoader:
                     valid_factors.append(factor)
                     factor_values[factor] = factor_col_clean
                 else:
+                    unvalid_factors.append(factor)
                     logger.warning(f"因子 {factor} 数据无效或方差过小，将被移除")
 
             if len(valid_factors) <= 1:
@@ -574,6 +585,7 @@ class FactorDataLoader:
                 valid_factors=valid_factors,
                 cluster_labels=cluster_labels,
                 factor_info=factor_info,
+                metric=metric,
             )
 
             logger.info(f"聚类完成，选择的因子数量: {len(selected_factors)}")
@@ -643,6 +655,7 @@ class FactorDataLoader:
         valid_factors: List[str],
         cluster_labels: np.ndarray,
         factor_info: dict,
+        metric: str = "ic",
     ) -> List[str]:
         """
         从每个聚类中选择代表性因子
@@ -651,39 +664,28 @@ class FactorDataLoader:
             valid_factors: 有效因子列表
             cluster_labels: 聚类标签
             factor_info: 因子信息
+            metric: 指标，可选值为"ic"、"icir"、"sharpe"
 
         Returns:
             选择的代表性因子列表
         """
-        try:
-            selected_factors = []
-            unique_clusters = np.unique(cluster_labels)
+        selected_factors = []
+        unique_clusters = np.unique(cluster_labels)
 
-            for cluster_id in unique_clusters:
-                # 获取当前聚类中的因子索引
-                cluster_indices = np.where(cluster_labels == cluster_id)[0]
+        for cluster_id in unique_clusters:
+            # 获取当前聚类中的因子索引
+            cluster_indices = np.where(cluster_labels == cluster_id)[0]
 
-                best_factor = None
-                max_sharpe = -float("inf")
-
-                for factor_idx in cluster_indices:
-                    factor = valid_factors[factor_idx]
-                    sharpe = factor_info[factor]["sharpe_ratio"]
-                    if sharpe > max_sharpe:
-                        max_sharpe = sharpe
-                        best_factor = factor
-
-                selected_factors.append(best_factor)
-
-                logger.debug(
-                    f"聚类 {cluster_id}: {len(cluster_indices)} 个因子，选择了 {selected_factors[-1] if selected_factors else 'None'}"
-                )
-
-            return selected_factors
-
-        except Exception as e:
-            logger.error(f"选择代表性因子时出现错误: {str(e)}")
-            return valid_factors
+            best_factor = None
+            best_metric = -float("inf")
+            for factor_idx in cluster_indices:
+                factor = valid_factors[factor_idx]
+                cur_metric = factor_info[factor][metric]
+                if abs(cur_metric) > best_metric:
+                    best_metric = abs(cur_metric)
+                    best_factor = factor
+            selected_factors.append(best_factor)
+        return selected_factors
 
     def prepare_merged_data(
         self,

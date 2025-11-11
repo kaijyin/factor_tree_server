@@ -62,7 +62,7 @@ def get_trade_field_by_month(
             df.index.name = "timestamp"
 
         # 索引为毫秒整数 => 转为 datetime
-        df.index = pd.to_datetime(df.index, unit="ms")
+        df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
         parts.append(df)
 
     result = pd.concat(parts, axis=0)

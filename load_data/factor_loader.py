@@ -117,7 +117,9 @@ def get_factor_data_by_month(
         合并后的因子数据框
     """
     start_ts = time.perf_counter()
-    base_dir = os.path.join(config.datadir, config.market_type, "factors")
+    base_dir = os.path.join(
+        config.datadir, config.market, config.market_type, "factors"
+    )
     expression_mapping = load_factor_mapping()
 
     # 获取因子索引

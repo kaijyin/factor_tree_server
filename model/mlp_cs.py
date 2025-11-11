@@ -306,6 +306,7 @@ def train_model(
     elif loss_func == "wpcc_loss":
         logger.info("使用WPCC损失函数（多空策略：头尾高权重，中间低权重，U型分布）")
         criterion = wpcc_loss
+    # 试一下添加icir_loss，也就是除以std
     else:  # default: "mse"
         logger.info("使用MSE损失函数")
         criterion = nn.MSELoss()
