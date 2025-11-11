@@ -27,7 +27,24 @@ def load_symbols_with_listing_date(symbols_file_path: str) -> pd.DataFrame:
     # 转换listing_date为datetime类型
     df["listing_date"] = pd.to_datetime(df["listing_date"])
 
+    df = df.sort_values("quote_volume_24h", ascending=False)
+
     return df[["symbol", "listing_date"]]
+
+
+def get_symbols_listed_before_month_from_file(
+    symbols_file_path: str, target_month: str, delay_month: int = 0
+) -> list:
+    """
+    获取在指定月份1号之前上市的所有symbol，并可选择增加上市时间延迟
+
+    Args:
+        symbols_file_path: symbols.csv文件路径
+        target_month: 目标月份 (格式: YYYYMM)
+        delay_month: 上市延迟月数，只聚合上市超过delay_month之后的数据 (默认: 0)
+    """
+    symbols_df = load_symbols_with_listing_date(symbols_file_path)
+    return get_symbols_listed_before_month(symbols_df, target_month, delay_month)
 
 
 def get_symbols_listed_before_month(

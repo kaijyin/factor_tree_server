@@ -38,6 +38,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 from model.util.model_dataloader_upgrade import prepare_cs_model_data
 from util.evaluate import CrossSectionEvaluator
+from util.helper import get_symbols_listed_before_month_from_file
 
 logger = logging.getLogger(__name__)
 
@@ -179,6 +180,8 @@ def run_lgbm_experiment(
     force_recache: bool = False,
     seg_num: int = 10,
     fee_rate: float = 0.0,
+    train_size: float = 0.5,
+    val_size: float = 0.1,
     seed: int = 42,
 ) -> dict:
     """
@@ -202,6 +205,8 @@ def run_lgbm_experiment(
         force_recache: 是否强制重新加载数据
         seg_num: 分组数量
         fee_rate: 手续费率
+        train_size: 训练集比例
+        val_size: 验证集比例
         seed: 随机种子，用于保证实验的可复现性（默认42）
 
     Returns:
@@ -268,10 +273,10 @@ def run_lgbm_experiment(
 
     # 截面标准化收益率
     logger.info("对收益率进行截面标准化...")
-    returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
-    returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
-    returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
-    returns_normalized = (returns_array - returns_mean) / returns_std
+    # returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
+    # returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
+    # returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
+    # returns_normalized = (returns_array - returns_mean) / returns_std
 
     # 返回每只股票在该截面的rank, 范围0-1, 忽略nan
     # 1.IC提升了很多，比rankic还高。
@@ -289,15 +294,27 @@ def run_lgbm_experiment(
 
     # 3. 截面标准化因子
     logger.info("对因子进行截面标准化...")
-    factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
-    factor_std = np.nanstd(factor_data, axis=2, keepdims=True)
-    factor_std = np.where(factor_std < 1e-8, 1.0, factor_std)
-    factor_normalized = (factor_data - factor_mean) / factor_std
+    # factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
+    # factor_std = np.nanstd(factor_data, axis=2, keepdims=True)
+    # factor_std = np.where(factor_std < 1e-8, 1.0, factor_std)
+    # factor_normalized = (factor_data - factor_mean) / factor_std
+
+    # 对因子做截面rank标准化
+    def rank_normalize_factors(factors, axis=2):
+        # factors为3d: (time, stock, factor)
+        ranks = np.argsort(np.argsort(factors, axis=axis), axis=axis)
+        nan_mask = np.isnan(factors)
+        n_valid = np.sum(~nan_mask, axis=axis, keepdims=True)
+        normed_ranks = ranks / (n_valid - 1 + 1e-8)
+        normed_ranks[nan_mask] = 0
+        return normed_ranks
+
+    factor_normalized = rank_normalize_factors(factor_data)
 
     # 4. 数据拆分
     T = len(factor_normalized)
-    train_end = int(T * 0.7)
-    val_end = int(T * 0.8)
+    train_end = int(T * train_size)
+    val_end = int(T * (train_size + val_size))
 
     train_factors = factor_normalized[:train_end]
     train_returns = returns_normalized[:train_end]
@@ -525,7 +542,6 @@ if __name__ == "__main__":
     )
 
     # 测试
-    test_symbols = config.cs_symbols_240501_full[20:120]
 
     factor_df = pd.read_csv(config.saved_factors_cs_with_large)
     test_factors = factor_df["expression"].tolist()
@@ -536,20 +552,27 @@ if __name__ == "__main__":
     n_estimators = 800
     early_stopping_rounds = 50
     seg_num = 10
-    seed = 25
+    seed = 42
     fee_rate = 0.0002
     force_recache = False
     parallel = True
-    model_name = "baseline"
+    train_size = 0.6
+    val_size = 0.1
+    model_name = f"202405_100_symbols_okx"
     # 试试lambdarank和ndcg
+    test_symbols = get_symbols_listed_before_month_from_file(
+        config.bn_okx_symbols_file_path, start_month, 1
+    )
+    test_symbols = test_symbols[:100]
 
+    print(test_symbols[-5:])
     # LightGBM 参数
     lgbm_params = {
         "objective": "regression",
         "metric": "mse",
         "boosting_type": "gbdt",
         "num_leaves": 31,
-        "learning_rate": 0.02,
+        "learning_rate": 0.01,
         "feature_fraction": 0.9,
         "bagging_fraction": 0.8,
         "bagging_freq": 5,
@@ -575,6 +598,8 @@ if __name__ == "__main__":
         seed=seed,
         parallel=parallel,
         force_recache=force_recache,
+        train_size=train_size,
+        val_size=val_size,
     )
 
     print(

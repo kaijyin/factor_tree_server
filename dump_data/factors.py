@@ -17,6 +17,11 @@ from load_data.kline_loader import get_kline_by_month
 from load_data.trades_field_loader import get_trade_field_by_month
 from load_data.factor_loader import load_factor_mapping
 from util.helper import get_previous_month, get_month_range
+from util.helper import (
+    load_symbols_with_listing_date,
+    get_symbols_listed_before_month,
+    get_symbols_listed_before_month_from_file,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +108,7 @@ def process_factor_for_symbol(
     prev_state_file = os.path.join(
         base_dir, frequency, prev_month, symbol, f"factor_{factor_idx}.state"
     )
-    if not force_download and os.path.exists(prev_state_file):
+    if os.path.exists(prev_state_file):
         logger.info(f"Loading state from {prev_state_file}")
         factor_tree.load_checkpoint(prev_state_file)
     # 构造输出文件路径
@@ -279,8 +284,9 @@ def dump_factors_by_month(
             try:
                 future.result()
             except Exception as e:
-                logger.error(f"Fatal error in factor processing: {e}")
-                # 继续处理其他因子，不终止程序
+                raise RuntimeError(
+                    f"Failed to process factor {expression} for symbol {symbol}: {e}"
+                )
 
     logger.info(f"All factors dumped successfully.")
 
@@ -464,25 +470,171 @@ def sync_factors_by_month(
         raise
 
 
+def sync_factors_by_month_with_listing_filter(
+    csv_file: str,
+    symbols_file_path: str,
+    start_month: str,
+    end_month: str,
+    frequency: str,
+    data_format: str = "parquet",
+    filter_deleted: bool = False,
+    force_download: bool = False,
+    remove_others: bool = False,
+    delay_month: int = 0,
+):
+    """
+    从CSV文件同步因子数据，按月生成CSV中的因子数据，每个月只处理在该月1号之前上市的币的数据
+
+    Args:
+        csv_file: 因子表达式CSV文件路径
+        symbols_file_path: symbols.csv文件路径（包含上市日期信息）
+        start_month: 开始月份（格式：YYYYMM）
+        end_month: 结束月份（格式：YYYYMM）
+        frequency: 数据频率
+        data_format: 数据格式，默认为parquet
+        filter_deleted: 是否过滤掉标记为删除的因子
+        force_download: 是否强制重新计算因子数据
+        remove_others: 是否删除不在CSV中的因子数据
+        delay_month: 上市延迟月数，只计算上市超过delay_month之后的数据（默认：0）
+    """
+
+    logger.info(f"开始从CSV文件同步因子数据（带上市日期过滤）: {csv_file}")
+
+    # 读取CSV文件获取因子表达式
+    try:
+        df = pd.read_csv(csv_file)
+        # 检查所需列是否存在
+        if "expression" not in df.columns:
+            logger.error(f"CSV文件中缺少必要的'expression'列: {csv_file}")
+            return
+
+        # 根据filter_deleted参数决定是否过滤掉标记为删除的因子
+        if filter_deleted and "delete" in df.columns:
+            # 处理delete列可能是字符串的情况
+            df["delete"] = (
+                df["delete"].astype(str).str.lower().isin(["true", "1", "yes"])
+            )
+            expressions = (
+                df[df["delete"] == False]["expression"].dropna().unique().tolist()
+            )
+            logger.info(
+                f"从CSV中加载了{len(expressions)}个有效因子表达式（已过滤删除标记）"
+            )
+        else:
+            expressions = df["expression"].dropna().unique().tolist()
+            logger.info(f"从CSV中加载了{len(expressions)}个有效因子表达式")
+
+        # 如果没有有效表达式则退出
+        if not expressions:
+            logger.warning("没有找到有效的因子表达式，操作取消")
+            return
+
+    except Exception as e:
+        logger.error(f"读取CSV文件失败: {e}")
+        raise
+
+    # 加载symbols及其上市日期
+    logger.info(f"正在从 {symbols_file_path} 加载symbols及上市日期信息...")
+    symbols_df = load_symbols_with_listing_date(symbols_file_path)
+    logger.info(f"成功加载 {len(symbols_df)} 个交易对信息")
+
+    # 生成所有需要处理的月份
+    months = get_month_range(start_month, end_month)
+    logger.info(f"准备处理 {len(months)} 个月的数据")
+    logger.info(f"月份范围: {months}")
+    if delay_month > 0:
+        logger.info(
+            f"上市延迟: {delay_month} 个月 (跳过新上市币种的前 {delay_month} 个月数据)"
+        )
+
+    # 对每个月份，获取符合条件的symbols并处理
+    for month in months:
+        # 获取在该月1号之前上市的symbols (考虑delay_month)
+        month_symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
+
+        logger.info(f"\n{'='*80}")
+        logger.info(f"处理月份 {month}:")
+        logger.info(f"  符合条件的交易对数量: {len(month_symbols)}")
+        logger.info(f"  交易对列表: {month_symbols}")
+        logger.info(f"{'='*80}")
+
+        if not month_symbols:
+            logger.warning(f"月份 {month} 没有符合条件的交易对，跳过")
+            continue
+
+        # 处理该月的所有符合条件的symbols
+        try:
+            dump_factors_by_month(
+                symbols=month_symbols,
+                expressions=expressions,
+                start_month=month,
+                end_month=month,  # 每次只处理单个月
+                frequency=frequency,
+                data_format=data_format,
+                force_download=force_download,
+            )
+            logger.info(f"月份 {month} 的因子计算完成")
+        except Exception as e:
+            logger.error(f"月份 {month} 的因子计算失败: {e}")
+            # 继续处理下一个月
+            continue
+
+    # 删除不在CSV中的因子数据（如果需要）
+    if remove_others:
+        logger.info("\n开始清理不需要的因子数据...")
+        # 获取所有可能的symbols（整个时间范围内）
+        all_symbols = get_symbols_listed_before_month(
+            symbols_df, end_month, delay_month
+        )
+        remove_factors_by_month(
+            expressions=expressions,
+            symbols=all_symbols,
+            start_month=start_month,
+            end_month=end_month,
+            frequency=frequency,
+            data_format=data_format,
+        )
+
+    logger.info(f"\n所有月份的因子数据同步完成！共处理 {len(expressions)} 个因子")
+
+
 if __name__ == "__main__":
-    # 按月份调用 sync_factors
+    # ===== 配置参数 =====
     csv_file = config.saved_factors_cs_with_large
-    symbols = config.cs_symbols_240101_full
     start_month = "202401"
     end_month = "202510"
     frequency = "30m"
     data_format = "parquet"
-    filter_deleted = True
+    filter_deleted = False
     force_download = False
     remove_others = False
-    sync_factors_by_month(
+
+    symbols_file_path = config.binance_symbols_file_path
+    delay_month = 0  # 上市延迟月数，0表示不延迟
+    sync_factors_by_month_with_listing_filter(
         csv_file=csv_file,
-        symbols=symbols,
+        symbols_file_path=symbols_file_path,
         start_month=start_month,
         end_month=end_month,
         frequency=frequency,
         data_format=data_format,
         filter_deleted=filter_deleted,
         force_download=force_download,
-        remove_others=remove_others,  # 默认不删除不在CSV中的因子数据
+        remove_others=remove_others,
+        delay_month=delay_month,
     )
+
+    # symbols = get_symbols_listed_before_month_from_file(
+    #     symbols_file_path, start_month, 0
+    # )
+    # sync_factors_by_month(
+    #     csv_file=csv_file,
+    #     symbols=symbols,
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     frequency=frequency,
+    #     data_format=data_format,
+    #     filter_deleted=filter_deleted,
+    #     force_download=force_download,
+    #     remove_others=remove_others,
+    # )

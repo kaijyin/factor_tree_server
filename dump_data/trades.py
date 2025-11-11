@@ -592,6 +592,7 @@ def download_trades_by_month_with_listing_filter(
     start_month: str,
     end_month: str,
     symbols_file_path: str,
+    delay_month: int = 0,
     market: str = None,
     force_download: bool = False,
 ):
@@ -603,6 +604,7 @@ def download_trades_by_month_with_listing_filter(
         start_month: 起始月份 (格式: YYYYMM)
         end_month: 结束月份 (格式: YYYYMM)
         symbols_file_path: symbols.csv文件路径
+        delay_month: 上市延迟月数，只聚合上市超过delay_month之后的数据，避免刚上市时的极端情况 (默认: 0)
         market: 交易所名称 ('binance' 或 'okx')，默认使用config.market
         force_download: 是否强制重新下载
     """
@@ -642,7 +644,7 @@ def download_trades_by_month_with_listing_filter(
     # 对每个月份，获取符合条件的symbols并下载
     for month in months:
         # 获取在该月1号之前上市的symbols
-        month_symbols = get_symbols_listed_before_month(symbols_df, month)
+        month_symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
 
         logger.info(f"\n处理月份 {month}:")
         logger.info(f"  符合条件的交易对数量: {len(month_symbols)}")
@@ -693,15 +695,12 @@ if __name__ == "__main__":
     base_path = os.path.join(
         config.datadir, config.market, config.market_type, "trades", "origin"
     )
-
     # 获取symbols.csv文件路径
-    symbols_file_path = os.path.join(
-        config.repositorydir, f"{config.market}_symbols.csv"
-    )
-
+    symbols_file_path = config.binance_symbols_file_path
     start_month = "202401"
-    end_month = "202509"
+    end_month = "202510"
     force_download = False
+    delay_month = 0
 
     # 方法一：使用新函数，根据上市日期过滤下载（推荐）
     download_trades_by_month_with_listing_filter(
@@ -709,6 +708,7 @@ if __name__ == "__main__":
         start_month=start_month,
         end_month=end_month,
         symbols_file_path=symbols_file_path,
+        delay_month=delay_month,
         force_download=force_download,
     )
 
