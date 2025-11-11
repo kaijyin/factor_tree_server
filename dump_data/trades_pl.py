@@ -716,22 +716,22 @@ if __name__ == "__main__":
     force_download = False
 
     # 方法一：使用新函数，根据上市日期过滤下载（推荐）
-    # download_trades_by_month_with_listing_filter(
-    #     base_path=base_path,
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     symbols_file_path=symbols_file_path,
-    #     force_download=force_download,
-    # )
-
-    # 方法二：传统方式，固定symbols列表下载（已注释）
-    download_trades_by_month(
+    download_trades_by_month_with_listing_filter(
         base_path=base_path,
         start_month=start_month,
         end_month=end_month,
-        symbols=config.cs_symbols_240501_full,
+        symbols_file_path=symbols_file_path,
         force_download=force_download,
     )
+
+    # 方法二：传统方式，固定symbols列表下载（已注释）
+    # download_trades_by_month(
+    #     base_path=base_path,
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     symbols=config.cs_symbols_240501_full,
+    #     force_download=force_download,
+    # )
 
     # 方法三：按日下载（已注释）
     # download_trades_by_day(

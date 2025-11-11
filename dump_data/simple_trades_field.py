@@ -36,6 +36,8 @@ FREQUENCY_MAP = {
 }
 
 # 尺寸分桶配置
+# SIZE_BUCKET_LABELS = ["small", "mid", "large", "big", "huge"]
+# SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99, 0.999]  # 分位阈值
 SIZE_BUCKET_LABELS = ["small", "mid", "large", "huge"]
 SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99]  # 分位阈值
 

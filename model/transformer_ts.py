@@ -961,33 +961,34 @@ if __name__ == "__main__":
     fee_rate = 0.0002
     loss_func = "ic_loss"
     model_name = "cluster_100"
+    # cluster并没有提升
 
-    data_loader = FactorDataLoader(
-        start_month=end_month,
-        end_month=end_month,
-        frequency=frequency,
-        train_symbols=[symbol],
-    )
-    factor_info = {
-        factor: {"ic": factor_df[factor_df["expression"] == factor]["ic"].iloc[0]}
-        for factor in factors
-    }
-    factors = data_loader.filter_factors(
-        factors_to_use=factors,
-        factor_info=factor_info,
-        normalize_features=True,
-        filter_method="hierarchical_clustering",
-        filter_params={"metric": "ic", "n_clusters": 177, "linkage_method": "average"},
-        force_recache=True,
-        # filter_method="orthogonalization",
-        # filter_params={
-        #     "ic_threshold": 0.006,
-        #     "max_steps": 20,
-        #     "target_symbol": symbol,
-        #     "ret_frequency": config.ret_frequency,
-        #     "verbose": True,
-        # },
-    )
+    # data_loader = FactorDataLoader(
+    #     start_month=end_month,
+    #     end_month=end_month,
+    #     frequency=frequency,
+    #     train_symbols=[symbol],
+    # )
+    # factor_info = {
+    #     factor: {"ic": factor_df[factor_df["expression"] == factor]["ic"].iloc[0]}
+    #     for factor in factors
+    # }
+    # factors = data_loader.filter_factors(
+    #     factors_to_use=factors,
+    #     factor_info=factor_info,
+    #     normalize_features=True,
+    #     filter_method="hierarchical_clustering",
+    #     filter_params={"metric": "ic", "n_clusters": 177, "linkage_method": "average"},
+    #     force_recache=True,
+    #     # filter_method="orthogonalization",
+    #     # filter_params={
+    #     #     "ic_threshold": 0.006,
+    #     #     "max_steps": 20,
+    #     #     "target_symbol": symbol,
+    #     #     "ret_frequency": config.ret_frequency,
+    #     #     "verbose": True,
+    #     # },
+    # )
     print(len(factors))
     result = run_transformer_ts_experiment(
         symbol=symbol,

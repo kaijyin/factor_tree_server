@@ -31,8 +31,8 @@ from tqdm import tqdm
 # 添加项目根目录到路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
-from model.util.model_dataloader_cs import prepare_cs_model_data
-from util.evaluate import PortfolioMetrics, CrossSectionEvaluator
+from model.util.model_dataloader_upgrade import prepare_cs_model_data
+from util.evaluate import CrossSectionEvaluator
 
 logger = logging.getLogger(__name__)
 

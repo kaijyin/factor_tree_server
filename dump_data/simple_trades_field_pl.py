@@ -48,6 +48,8 @@ POLARS_FREQUENCY_MAP = {
 }
 
 # 尺寸分桶配置
+# SIZE_BUCKET_LABELS = ["small", "mid", "large", "big", "huge"]
+# SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99, 0.999]  # 分位阈值
 SIZE_BUCKET_LABELS = ["small", "mid", "large", "huge"]
 SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99]  # 分位阈值
 
@@ -187,10 +189,8 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
     # 用前5天数据计算分位数
     start_date = pd.to_datetime(month, format="%Y%m")
     end_date = start_date + pd.DateOffset(days=5)
-
-    # 转换为 Polars datetime
-    start_date_pl = pl.lit(start_date).cast(pl.Datetime("us", "UTC"))
-    end_date_pl = pl.lit(end_date).cast(pl.Datetime("us", "UTC"))
+    start_date_pl = pl.lit(start_date).cast(pl.Datetime("ms", "UTC"))
+    end_date_pl = pl.lit(end_date).cast(pl.Datetime("ms", "UTC"))
 
     df_for_quantile = df.filter(
         (pl.col("timestamp") >= start_date_pl) & (pl.col("timestamp") <= end_date_pl)
@@ -198,7 +198,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
 
     if len(df_for_quantile) == 0:
         raise ValueError(f"前5天数据为空: {symbol} {month}")
-
+    # 分桶计算只需要0.2s，不需要优化
     # 使用 linear 插值方法与 Pandas 保持一致
     qs = (
         df_for_quantile["amount"].quantile(
@@ -210,10 +210,12 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
         df_for_quantile["amount"].quantile(
             SIZE_BUCKET_QUANTILES[2], interpolation="linear"
         ),
+        # df_for_quantile["amount"].quantile(
+        #     SIZE_BUCKET_QUANTILES[3], interpolation="linear"
+        # ),
     )
-
     logger.info(
-        f"使用前5天数据计算 {month} 的分位数进行分桶: {symbol} amt quantiles: {qs}"
+        f"总数据量: {len(df)}，使用前5天数据计算 {month} 的分位数进行分桶: {symbol} amt quantiles: {qs} "
     )
 
     # 创建分桶
@@ -225,6 +227,8 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
             .then(pl.lit("mid"))
             .when(pl.col("amount") <= qs[2])
             .then(pl.lit("large"))
+            # .when(pl.col("amount") <= qs[3])
+            # .then(pl.lit("big"))
             .otherwise(pl.lit("huge"))
             .alias("size_bucket")
         ]
@@ -497,6 +501,7 @@ def process_trades_fields_by_month_with_listing_filter(
     frequency: str = "1m",
     force: bool = False,
     delay_month: int = 0,
+    thread_num: int = 1,
 ):
     """
     按月处理trades字段聚合，每个月只处理在该月1号之前上市的币的数据
@@ -542,7 +547,7 @@ def process_trades_fields_by_month_with_listing_filter(
             continue
 
         # 处理该月的所有符合条件的symbols
-        with ProcessPoolExecutor(max_workers=1) as executor:
+        with ProcessPoolExecutor(max_workers=thread_num) as executor:
             futures = []
             for symbol in month_symbols:
                 futures.append(
@@ -574,32 +579,33 @@ def process_trades_fields_by_month_with_listing_filter(
 
 if __name__ == "__main__":
     # 获取symbols.csv文件路径
-    symbols_file_path = config.binance_symbols_file_path
     start_month = "202401"
     end_month = "202510"
-    frequency = "1m"
-    symbols = config.symbols
-    thread_num = 1
+    frequency = "30m"
+    thread_num = 2
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
-    # process_trades_fields_by_month_with_listing_filter(
-    #     start_month=config.end_month,
-    #     end_month=config.end_month,
-    #     symbols_file_path=symbols_file_path,
-    #     frequency="30m",
-    #     force=False,
-    #     delay_month=0,
-    # )
-
-    # 方法二：传统方式，固定symbols列表处理（已注释）
-    process_trades_fields_by_month(
+    symbols_file_path = config.binance_symbols_file_path
+    process_trades_fields_by_month_with_listing_filter(
         start_month=start_month,
         end_month=end_month,
-        symbols=symbols,
+        symbols_file_path=symbols_file_path,
         frequency=frequency,
         force=False,
+        delay_month=0,
         thread_num=thread_num,
     )
+
+    # symbols = config.cs_symbols_240101_full
+    # 方法二：传统方式，固定symbols列表处理（已注释）
+    # process_trades_fields_by_month(
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     symbols=symbols,
+    #     frequency=frequency,
+    #     force=False,
+    #     thread_num=thread_num,
+    # )
 
     logger.info(
         f"trades字段聚合完成: {start_month} - {end_month}, frequency: {frequency}"

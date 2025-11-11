@@ -1,0 +1,27 @@
+{
+  "1m": {
+    "time_seconds": 76.1609354489483,
+    "peak_memory_bytes": 159547892,
+    "memory_increase_bytes": 1027395
+  },
+  "5m": {
+    "time_seconds": 16.38582464598585,
+    "peak_memory_bytes": 31728287,
+    "memory_increase_bytes": 307827
+  },
+  "15m": {
+    "time_seconds": 6.16491741000209,
+    "peak_memory_bytes": 10715599,
+    "memory_increase_bytes": 259731
+  },
+  "30m": {
+    "time_seconds": 3.510552975931205,
+    "peak_memory_bytes": 9817854,
+    "memory_increase_bytes": 219018
+  },
+  "1h": {
+    "time_seconds": 2.257299895049073,
+    "peak_memory_bytes": 12660139,
+    "memory_increase_bytes": 219998
+  }
+}

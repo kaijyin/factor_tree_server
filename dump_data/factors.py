@@ -466,18 +466,18 @@ def sync_factors_by_month(
 
 if __name__ == "__main__":
     # 按月份调用 sync_factors
-    csv_file = config.normalized_features_file_path
-    symbols = config.symbols
+    csv_file = config.saved_factors_cs_with_large
+    symbols = config.cs_symbols_240101_full
     start_month = "202401"
     end_month = "202510"
-    frequency = "1m"
+    frequency = "30m"
     data_format = "parquet"
     filter_deleted = True
     force_download = False
     remove_others = False
     sync_factors_by_month(
         csv_file=csv_file,
-        symbols=symbols,  # 从配置中读取 symbols
+        symbols=symbols,
         start_month=start_month,
         end_month=end_month,
         frequency=frequency,

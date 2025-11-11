@@ -36,8 +36,8 @@ warnings.filterwarnings("ignore")
 # 添加项目根目录到路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
-from model.util.model_dataloader_cs import prepare_cs_model_data
-from util.evaluate import PortfolioMetrics, CrossSectionEvaluator
+from model.util.model_dataloader_upgrade import prepare_cs_model_data
+from util.evaluate import CrossSectionEvaluator
 
 logger = logging.getLogger(__name__)
 
@@ -529,8 +529,8 @@ if __name__ == "__main__":
 
     factor_df = pd.read_csv(config.saved_factors_cs_with_large)
     test_factors = factor_df["expression"].tolist()
-    start_month = config.start_month
-    end_month = config.end_month
+    start_month = "202405"
+    end_month = "202510"
     frequency = "30m"
     ret_frequency = "30m"
     n_estimators = 800
@@ -538,6 +538,9 @@ if __name__ == "__main__":
     seg_num = 10
     seed = 25
     fee_rate = 0.0002
+    force_recache = False
+    parallel = True
+    model_name = "baseline"
     # 试试lambdarank和ndcg
 
     # LightGBM 参数
@@ -546,7 +549,7 @@ if __name__ == "__main__":
         "metric": "mse",
         "boosting_type": "gbdt",
         "num_leaves": 31,
-        "learning_rate": 0.01,
+        "learning_rate": 0.02,
         "feature_fraction": 0.9,
         "bagging_fraction": 0.8,
         "bagging_freq": 5,
@@ -568,8 +571,10 @@ if __name__ == "__main__":
         early_stopping_rounds=early_stopping_rounds,
         seg_num=seg_num,
         fee_rate=fee_rate,
-        output_dir=config.outputdir + "/model/lgbm_cs/baseline",
+        output_dir=config.outputdir + f"/model/lgbm_cs/{model_name}",
         seed=seed,
+        parallel=parallel,
+        force_recache=force_recache,
     )
 
     print(
