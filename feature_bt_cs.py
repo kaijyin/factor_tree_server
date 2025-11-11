@@ -10,7 +10,6 @@ import random
 import re
 import datetime as dt
 import multiprocessing as mp
-import scipy.stats
 
 import factor_tree_py as ft
 
@@ -705,6 +704,7 @@ def evaluate_cs_factor_for_interval_upgrade(
     fixed_symbols: list = None,
     seg_num: int = 10,
     fee_rate: float = 0.0005,
+    top_symbols_by_amount: int = 100,
 ) -> dict:
     """
     使用直接截面数据传入的方式计算因子指标（升级版）
@@ -724,6 +724,7 @@ def evaluate_cs_factor_for_interval_upgrade(
         fixed_symbols: 固定标的池，如果提供则使用固定标的，否则动态更新
         seg_num: 分组数量 (默认: 10)
         fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
+        top_symbols_by_amount: 每月按成交额筛选的标的数量上限 (默认: 100)
 
     返回:
         dict: 包含 rankic_values, ic_values, long_short_returns, seg_returns 等的字典
@@ -736,18 +737,34 @@ def evaluate_cs_factor_for_interval_upgrade(
         # 动态获取符合条件的symbols
         symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
 
-    if not symbols or len(symbols) < 100:
-        logger.warning(
-            f"月份 {month} 符合条件的交易对数量不足100个 (当前: {len(symbols)})，跳过该月"
-        )
-        # 返回空结果
-        return {
-            "rankic_values": pd.Series([]),
-            "ic_values": pd.Series([]),
-            "long_short_returns": pd.Series([]),
-            "long_top_returns": pd.Series([]),
-            "short_bottom_returns": pd.Series([]),
-        }
+        # 基于当月成交额筛选交易池
+        if top_symbols_by_amount is not None and top_symbols_by_amount < len(symbols):
+            symbol_amounts: list[tuple[str, float]] = []
+            for symbol in symbols:
+                try:
+                    amount_df = get_trade_field_by_month(
+                        symbol=symbol,
+                        start_month=month,
+                        end_month=month,
+                        frequency=frequency,
+                        columns=["amount"],
+                        print_info=False,
+                    )
+                    total_amount = float(amount_df["amount"].fillna(0).sum())
+                except Exception as e:
+                    logger.warning(
+                        f"加载 {symbol} 在 {month} 的成交额数据失败: {e}. 使用0作为成交额。"
+                    )
+                    total_amount = 0.0
+                symbol_amounts.append((symbol, total_amount))
+
+            symbol_amounts.sort(key=lambda x: x[1], reverse=True)
+            top_n = min(top_symbols_by_amount, len(symbol_amounts))
+            symbols = [symbol for symbol, _ in symbol_amounts[:top_n]]
+
+            logger.info(
+                f"月份 {month} 基于成交额筛选前 {len(symbols)} 个交易对作为资产池 (目标: {top_symbols_by_amount})"
+            )
 
     logger.info(f"计算因子{expression}在{month}的IC值，交易对数量: {len(symbols)}")
 
@@ -808,135 +825,25 @@ def evaluate_cs_factor_for_interval_upgrade(
     factor_matrix = np.array(factor_matrix)  # shape: (T, N)
     return_matrix = data["return"]  # shape: (T, N)
 
-    # 5. 使用 CrossSectionEvaluator 计算所有指标
-    evaluator = CrossSectionEvaluator(
-        factor_values=factor_matrix,
-        returns=return_matrix,
-        timestamps=index,
-        returns_raw=return_matrix,  # 对于因子回测，用同一个收益率
-        ret_step=ret_step,
-        seg_num=seg_num,
-        fee_rate=fee_rate,
-    )
+    # 对因子值和收益率都做截面zscore标准化
+    # zscore: (x - mean) / std，在axis=1上按时间对每一个时间点的N个symbol做zscore
+    def zscore(ts_matrix):
+        mean = np.nanmean(ts_matrix, axis=1, keepdims=True)
+        std = np.nanstd(ts_matrix, axis=1, keepdims=True)
+        std = np.where(std < 1e-8, 1.0, std)
+        result = (ts_matrix - mean) / std
+        result = np.nan_to_num(result, nan=0.0)
+        return result
 
-    # 计算指标
-    evaluator.calculate_metrics()
-
-    # 返回时间序列数据
-    return evaluator.series_data
-
-
-def evaluate_cs_factor_for_interval(
-    symbols_df: pd.DataFrame,
-    expression: str,
-    input_columns: list[str],
-    month: str,
-    ret_frequency: str,
-    frequency: str,
-    delay_month: int = 0,
-    fixed_symbols: list = None,
-    seg_num: int = 10,
-    fee_rate: float = 0.0005,
-) -> dict:
-    """
-    对每个symbol单独计算其因子值，最后统一计算IC。
-
-    与 evaluate_cs_factor_for_interval_upgrade 的区别：
-    - 为每个symbol创建独立的 FactorTree（stock_count=1）
-    - 而不是创建一个包含所有symbol的 FactorTree
-
-    参数:
-        symbols_df: 包含symbol和listing_date的DataFrame
-        expression: 因子表达式，例如 "ts_mean(@close, 30)"
-        input_columns: 输入特征列，例如 ["close", "volume"]
-        month: 月份，例如 "202405"
-        ret_frequency: 收益频率，例如 "1d"
-        frequency: 时间频率，例如 "30m"
-        delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
-        fixed_symbols: 固定标的池，如果提供则使用固定标的，否则动态更新
-        seg_num: 分组数量 (默认: 10)
-        fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
-
-    返回:
-        dict: 包含 rankic_values, ic_values, long_short_returns, seg_returns, turnover_rates 等的字典
-    """
-    # 根据月份获取符合条件的symbols
-    if fixed_symbols is not None:
-        # 使用固定标的池
-        symbols = fixed_symbols
-    else:
-        # 动态获取符合条件的symbols
-        symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
-
-    if not symbols or len(symbols) < 100:
-        logger.warning(
-            f"月份 {month} 符合条件的交易对数量不足100个 (当前: {len(symbols)})，跳过该月"
-        )
-        # 返回空结果
-        return {
-            "rankic_values": pd.Series([]),
-            "ic_values": pd.Series([]),
-            "long_short_returns": pd.Series([]),
-            "seg_returns": pd.DataFrame([]),
-            "turnover_rates": pd.Series([]),
-        }
-
-    logger.info(f"计算因子{expression}在{month}的IC值，交易对数量: {len(symbols)}")
-
-    ret_step = int(
-        pd.Timedelta(ret_frequency).total_seconds()
-        / pd.Timedelta(frequency).total_seconds()
-    )
-
-    # 1. 加载所有symbol的数据
-    data_frames = {}
-    for symbol in symbols:
-        df = get_trade_field_by_month(
-            symbol=symbol,
-            start_month=month,
-            end_month=month,
-            frequency=frequency,
-            columns=(list(set(input_columns + ["close"]))),
-            print_info=False,
-        )
-        df["return"] = df["close"].shift(-ret_step) / df["close"] - 1
-        df.fillna(0, inplace=True)
-        data_frames[symbol] = df
-
-    # 2. 为每个symbol单独创建factor_tree，stock=1
-    factor_trees = {}
-    factor_values_dict = {}
-    for symbol in symbols:
-        factor_tree = ft.FactorTree(1)
-        factor_tree.create_tree(expression)
-        factor_trees[symbol] = factor_tree
-        factor_values_dict[symbol] = []
-
-    # 3. 统一对所有symbol的每个时刻计算因子值
-    index = data_frames[symbols[0]].index
-    for i in range(len(index)):
-        for symbol in symbols:
-            df = data_frames[symbol]
-            # 构造当前时刻的输入数据，shape为(1,)
-            current_data = {col: np.array([df[col].iloc[i]]) for col in input_columns}
-            factor_value = factor_trees[symbol].update(current_data)
-            # factor_value shape: (1,)
-            factor_values_dict[symbol].append(factor_value[0])
-
-    # 4. 构造因子值和收益的二维数组，shape=(时刻数, symbol数)
-    factor_matrix = np.array(
-        [factor_values_dict[symbol] for symbol in symbols]
-    ).T  # shape: (T, N)
-    return_matrix = np.array(
-        [data_frames[symbol]["return"].values for symbol in symbols]
-    ).T  # shape: (T, N)
+    # normalized_factor_matrix = zscore(factor_matrix)
+    # normalized_return_matrix = zscore(return_matrix)
 
     # 5. 使用 CrossSectionEvaluator 计算所有指标
     evaluator = CrossSectionEvaluator(
         factor_values=factor_matrix,
         returns=return_matrix,
         timestamps=index,
-        returns_raw=return_matrix,  # 对于因子回测，用同一个收益率
+        returns_raw=return_matrix,
         ret_step=ret_step,
         seg_num=seg_num,
         fee_rate=fee_rate,
@@ -962,6 +869,7 @@ def evaluate_cs_factor_parallel(
     fixed_symbols: list = None,
     seg_num: int = 10,
     fee_rate: float = 0.0005,
+    top_symbols_by_amount: int = 100,
 ) -> dict:
     """
     按照月份分段回测，支持并行和串行两种模式
@@ -979,6 +887,7 @@ def evaluate_cs_factor_parallel(
         seg_num: 分组数量 (默认: 10)
         fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
         fixed_symbols: 固定标的池，如果提供则使用固定标的，否则动态更新
+        top_symbols_by_amount: 每月按成交额筛选的标的数量上限 (默认: 100)
     """
     ic_values = []
     rankic_values = []
@@ -1007,6 +916,7 @@ def evaluate_cs_factor_parallel(
                         fixed_symbols=fixed_symbols,
                         seg_num=seg_num,
                         fee_rate=fee_rate,
+                        top_symbols_by_amount=top_symbols_by_amount,
                     ),
                 )
                 async_results.append((month, async_result))
@@ -1050,6 +960,7 @@ def evaluate_cs_factor_parallel(
                     fixed_symbols=fixed_symbols,
                     seg_num=seg_num,
                     fee_rate=fee_rate,
+                    top_symbols_by_amount=top_symbols_by_amount,
                 )
                 ic_vals = result["ic_values"]
                 rankic_vals = result["rankic_values"]
@@ -1090,7 +1001,7 @@ def evaluate_cs_factor(
     frequency: str,
     ret_frequency: str,
     origin_expression: str = None,
-    delay_month: int = 3,
+    delay_month: int = 1,
     force_bt: bool = False,
     parallel: bool = False,
     if_draw: bool = False,
@@ -1099,6 +1010,7 @@ def evaluate_cs_factor(
     test_end_month: str = None,
     seg_num: int = 10,
     fee_rate: float = 0.0000,
+    top_symbols_by_amount: int = 1000,
 ) -> dict:
     """
     按照 interval_days 分段回测，计算 IC、IR等指标。
@@ -1123,6 +1035,7 @@ def evaluate_cs_factor(
         test_end_month: 测试集结束日期 (默认: None，表示不使用测试集)
         seg_num: 分组数量 (默认: 10)，将标的分为seg_num组，头部和尾部各占1/seg_num
         fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
+        top_symbols_by_amount: 每月按成交额筛选的标的数量上限 (默认: 100)
 
     返回:
         dict: 包含 IC、IR、各分组收益等指标的字典，如果使用测试集则包含 test_set 字段
@@ -1157,9 +1070,6 @@ def evaluate_cs_factor(
 
     if origin_expression is None:
         origin_expression = expression
-
-    if config.auto_normalize:
-        expression = f"cs_zscore({expression})"
 
     parse_result = parse_expression(expression)
     expression = parse_result["parse_expression"]
@@ -1199,6 +1109,7 @@ def evaluate_cs_factor(
         fixed_symbols=fixed_symbols,
         seg_num=seg_num,
         fee_rate=fee_rate,
+        top_symbols_by_amount=top_symbols_by_amount,
     )
 
     ic_values = result["ic_values"]
@@ -1249,7 +1160,6 @@ def evaluate_cs_factor(
         pnl=pd.DataFrame(long_short_returns),
     )
 
-    # TODO:换手率也应该是考察的一项，目前是没有手续费。
     # 如果两个sharpe和盈利曲线一样，但一个信号两天都不咋变化，另一个因子每次都是独立的，第一个肯定更稳。
     portfolio_metrics.calculate_pnl_metrics()
     annual_return = portfolio_metrics.metrics["Annualized Return"]
@@ -1289,6 +1199,7 @@ def evaluate_cs_factor(
             fixed_symbols=fixed_symbols,
             seg_num=seg_num,
             fee_rate=fee_rate,
+            top_symbols_by_amount=top_symbols_by_amount,
         )
 
         test_ic_values = test_result["ic_values"]
@@ -1436,6 +1347,7 @@ def evaluate_cs_factor(
             "test_end_month": test_end_month,
             "seg_num": seg_num,
             "fee_rate": fee_rate,
+            "top_symbols_by_amount": top_symbols_by_amount,
         },
     }
 
@@ -1533,27 +1445,19 @@ def evaluate_cs_factor(
 
 if __name__ == "__main__":
 
-    start_month = "202405"
-    end_month = "202503"
-    test_start_month = "202504"
+    start_month = "202401"
+    end_month = "202412"
+    test_start_month = "202501"
     test_end_month = "202509"
     fee_rate = 0.0000
     seg_num = 10
     delay_month = 3
-    expression = "minus(ts_zscore((@high - @close) / (@high - @low), 30))"
-    expression = "minus(ts_zscore(@close / ts_mean(@vwap, 20) - 1, 30))"
-    # expression = "ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30)"
-    # expression = (
-    #     "ts_corr(@amount, @ret_rv, 20) * ts_demean(@cnt_imb, 10) * ts_rank(@volume, 60)"
-    # )
-    # expression = "ts_rank(@volume, 60) * ts_zscore(@ret_oc, 10)"
-    expression = (
-        "minus(ts_corr(ts_ret(@close, 1), @amt_imb, 10) * ts_ema(@price_mom_30, 5))"
-    )
-    expression = "minus(ts_ema(ts_corr(@huge_buy_amt, @huge_sell_amt, 60), 30) * ts_zscore(@vwap_pos_60, 30) * ts_kurt(@ret_oc, 20))"
-    expression = "minus(ts_mean(@large_cnt, 30) / ts_mean(@small_cnt, 30))"
+    top_symbols_by_amount = 400
+    expression = "minus(ts_mean(@huge_cnt, 30) / ts_mean(@small_cnt, 30))"
+    # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
 
-    ret_frequency = "30m"
+    ret_frequency = "1h"
+    frequency = "30m"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(
@@ -1591,12 +1495,13 @@ if __name__ == "__main__":
         end_month=end_month,
         test_start_month=test_start_month,
         test_end_month=test_end_month,
-        frequency=config.frequency,
+        frequency=frequency,
         ret_frequency=ret_frequency,
         force_bt=True,
         parallel=True,  # 默认使用并行处理
         if_draw=True,
         append_symbols=True,
+        top_symbols_by_amount=top_symbols_by_amount,
     )
     if "error" in result:
         logger.error(f"测试结果: {result['error']}")

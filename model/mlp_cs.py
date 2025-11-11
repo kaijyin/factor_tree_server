@@ -36,6 +36,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 from model.util.model_dataloader_upgrade import prepare_cs_model_data
 from util.evaluate import CrossSectionEvaluator
+from util.helper import get_symbols_listed_before_month_from_file
 
 logger = logging.getLogger(__name__)
 
@@ -436,6 +437,8 @@ def run_mlp_experiment(
     fee_rate: float = 0.0,
     loss_func: str = "mse",
     seed: int = 42,
+    train_size: float = 0.6,
+    val_size: float = 0.1,
 ) -> dict:
     """
     运行完整的 MLP 实验
@@ -467,6 +470,8 @@ def run_mlp_experiment(
                   "ic_loss" - 负IC损失（直接优化截面相关性，均等权重）
                   "wpcc_loss" - 加权Pearson相关系数损失（多空策略：头尾高权重，中间低权重）
         seed: 随机种子，用于保证实验的可复现性（默认42）
+        train_size: 训练集比例
+        val_size: 验证集比例
     Returns:
         实验结果字典
     """
@@ -594,8 +599,8 @@ def run_mlp_experiment(
 
     # 4. 数据拆分
     T = len(factor_normalized)
-    train_end = int(T * 0.7)
-    val_end = int(T * 0.8)
+    train_end = int(T * train_size)
+    val_end = int(T * (train_size + val_size))
 
     train_factors = factor_normalized[:train_end]
     train_returns = returns_normalized[:train_end]
@@ -830,27 +835,35 @@ if __name__ == "__main__":
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    # 测试
-    test_symbols = config.cs_symbols_240501_full[20:120]
-
     factor_df = pd.read_csv(config.saved_factors_cs_with_large)
     test_factors = factor_df["expression"].tolist()
-    start_month = config.start_month
-    end_month = config.end_month
-    frequency = "30m"
-    ret_frequency = "30m"
-    lr = 0.01
-    n_epochs = 50
-    seg_num = 10
-    batch_size = 1024
-    patience = 5
-    seed = 42
-    fee_rate = 0.0002
-    loss_func = "ic_loss"
+    start_month = "202401"
+    end_month = "202510"
+    # 试试lambdarank和ndcg
+    test_symbols = get_symbols_listed_before_month_from_file(
+        config.bn_okx_symbols_file_path, start_month, 1
+    )
 
+    # test_symbols = test_symbols[:100]
+    frequency = "30m"
+    ret_frequency = "1h"
+    force_recache = False
+    parallel = True
+    model_name = f"202401_300_symbols_okx_1h_ret"
+    seg_num = 10
+    fee_rate = 0.0002
+
+    seed = 42
+    n_epochs = 50
+    batch_size = 1024
+    lr = 0.01
+    patience = 5
     hidden_dim = 64
     n_layers = 3
     dropout = 0.1
+    loss_func = "ic_loss"
+    train_size = 0.6
+    val_size = 0.1
 
     result = run_mlp_experiment(
         symbols=test_symbols,
@@ -869,8 +882,12 @@ if __name__ == "__main__":
         loss_func=loss_func,
         seg_num=seg_num,
         fee_rate=fee_rate,
-        output_dir=config.outputdir + "/model/mlp_cs/deep_mlp",
+        output_dir=config.outputdir + f"/model/mlp_cs/deep_mlp/{model_name}",
         seed=seed,
+        parallel=parallel,
+        force_recache=force_recache,
+        train_size=train_size,
+        val_size=val_size,
     )
 
     print(

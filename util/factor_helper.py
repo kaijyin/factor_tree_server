@@ -52,6 +52,8 @@ FIELD_MAP = {
     "@amt_imb": "imbalance(@buy_amt,@sell_amt)",
     "@huge_amt_imb": "imbalance(@huge_buy_amt,@huge_sell_amt)",
     "@huge_amt_rt": "(@huge_amt/@amount)",
+    "@large_amt_imb": "imbalance(@large_buy_amt,@large_sell_amt)",
+    "@large_amt_rt": "(@large_amt/@amount)",
     "@small_cnt_imb": "imbalance(@small_buy_cnt,@small_sell_cnt)",
     "@small_vol_imb": "imbalance(@small_buy_vol,@small_sell_vol)",
     "@large_cnt_imb": "imbalance(@large_buy_cnt,@large_sell_cnt)",

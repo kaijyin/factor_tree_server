@@ -23,10 +23,15 @@ logger = logging.getLogger(__name__)
 def main(
     num_trees: int = 100000,
     custom_prompt: str = """
+    调仓频率30分钟，预测周期30分钟
+    使用时序算子时的回看窗口参数(window)只能在以下窗口中选择: [2,5,10, 20, 30,60]（单位：30分钟,即过去[1,2.5,5,10,15,30]小时）
+    优质因子: abs(sharpe)>1.5 ,abs(ar)>0.1,turnover_rate<0.85
     要求：
     1. 表达式适度简短，避免过长嵌套,一个表达式内算子5个左右最好，不要超过10个
     2. 多尝试很少使用的算子和字段的组合
-    3. 多使用ema,mean,sum,std,skew,kurt,mom,rsi,corr,wmean等算子
+    3. 多使用ema,mean,sum,std,skew,kurt,mom,rsi,corr,wmean,imbalance等算子
+    4. 多在原始字段上做计算，因为预测周期和频率是相同的
+    5. 一定检查表达式是否符合语法规范，括号是否一一匹配。用到的算子和字段是否在数据字段文档中。
     """,
 ):
     logger.info(f"Mining {num_trees} trees")

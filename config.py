@@ -135,11 +135,6 @@ draw = False
 min_sharpe = 2.0
 
 
-# 标准化时回看窗口大小
-normalize_function = "ts_demeanmax"  # 标准化函数
-normalize_window = 24 * 60 * 7
-auto_normalize = False  # 是否自动标准化因子值
-
 # 所有日期都是左闭右闭区间
 # 原始k线数据和因子回测起止时间
 start_date = "20221201"  # Start date
