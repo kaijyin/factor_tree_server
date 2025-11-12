@@ -1446,17 +1446,17 @@ def evaluate_cs_factor(
 if __name__ == "__main__":
 
     start_month = "202401"
-    end_month = "202412"
+    end_month = "202510"
     test_start_month = "202501"
     test_end_month = "202509"
     fee_rate = 0.0000
     seg_num = 10
     delay_month = 3
     top_symbols_by_amount = 400
-    expression = "minus(ts_mean(@huge_cnt, 30) / ts_mean(@small_cnt, 30))"
+    expression = "minus(minus(ts_zscore(ts_ema(@open, 10) / ts_ema(@close, 10) - 1, 30) * ts_kurt(ts_diff(@huge_buy_amt / @huge_sell_amt, 1), 20) * (1 + ts_ema(ts_corr(@huge_amt_rt_10, @ret_oc, 20), 10))))"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
 
-    ret_frequency = "1h"
+    ret_frequency = "30m"
     frequency = "30m"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子

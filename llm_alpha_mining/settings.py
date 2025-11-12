@@ -23,7 +23,7 @@ class Settings:
     # gpt-4-gizmo
     # LLM generation parameters
     llm_temperature: float = float(
-        os.environ.get("LLM_TEMPERATURE", "2.0")
+        os.environ.get("LLM_TEMPERATURE", "1.5")
     )  # Temperature for LLM generation (0.0-2.0), higher = more creative
 
     # Factor quality thresholds
