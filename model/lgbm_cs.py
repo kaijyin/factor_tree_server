@@ -560,9 +560,9 @@ if __name__ == "__main__":
     fee_rate = 0.0002
     force_recache = False
     parallel = True
-    train_size = 0.6
+    train_size = 0.7
     val_size = 0.1
-    model_name = f"baseline"
+    model_name = f"baseline_original_202510"
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
@@ -578,8 +578,9 @@ if __name__ == "__main__":
         "objective": "regression",
         "metric": "mse",
         "boosting_type": "gbdt",
-        "num_leaves": 31,
-        "learning_rate": 0.015,
+        "num_leaves": 63,
+        "max_depth": 8,
+        "learning_rate": 0.01,
         "feature_fraction": 0.9,
         "bagging_fraction": 0.8,
         "bagging_freq": 5,

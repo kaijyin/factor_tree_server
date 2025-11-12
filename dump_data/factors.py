@@ -600,8 +600,8 @@ def sync_factors_by_month_with_listing_filter(
 
 if __name__ == "__main__":
     # ===== 配置参数 =====
-    csv_file = config.saved_factors_cs_with_large
-    start_month = "202401"
+    csv_file = config.llm_saved_factors_cs_30m_30m
+    start_month = "202501"
     end_month = "202510"
     frequency = "30m"
     data_format = "parquet"
