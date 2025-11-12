@@ -23,7 +23,12 @@ saved_factors_cs_with_large = (
     f"{repositorydir}/features/saved_factors_cs _with_large_for_model.csv"
 )
 new_saved_factors_cs = f"{repositorydir}/features/new_saved_factors_cs.csv"
-llm_saved_factors_cs = f"{repositorydir}/features/llm_saved_factors_cs.csv"
+llm_saved_factors_cs_30m_1d = (
+    f"{repositorydir}/features/llm_saved_factors_cs_30m_1d.csv"
+)
+llm_saved_factors_cs_30m_30m = (
+    f"{repositorydir}/features/llm_saved_factors_cs_30m_30m.csv"
+)
 all_factors = f"{repositorydir}/features/all_factors.csv"
 all_factors_cs = f"{repositorydir}/features/all_factors_cs.csv"
 all_llm_factors_cs = f"{repositorydir}/features/all_llm_factors_cs.csv"

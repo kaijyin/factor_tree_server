@@ -27,6 +27,281 @@ import config
 logger = logging.getLogger(__name__)
 
 
+def filter_factors(
+    factor_file_path: str,
+    corr_threshold: float = 0.8,
+    rank_by: str = "sharpe_ratio",
+    start_month: str = "202401",
+    end_month: str = "202401",
+    frequency: str = "30m",
+    symbols_file_path: str = config.binance_symbols_file_path,
+    delay_month: int = 1,
+) -> pd.DataFrame:
+    """
+    根据因子间相关性筛选因子
+
+    算法流程：
+    1. 计算每个因子在指定时间段的截面因子值
+    2. 对每个时间点的截面进行rank标准化（转为百分位数）
+    3. 计算因子间的Pearson相关性（对于rank后的数据，Pearson等价于Spearman）
+    4. 迭代删除高相关因子，保留rank_by指标更好的因子
+
+    参数:
+        factor_file_path: 因子文件路径（CSV格式，必须包含expression列和评估指标列）
+        corr_threshold: 相关性阈值，高于此值的因子对会被处理
+        rank_by: 用于排序的指标名称（如"sharpe_ratio"、"ic"、"rankic"等）
+        start_month: 开始月份
+        end_month: 结束月份
+        frequency: 数据频率
+        symbols_file_path: symbols文件路径
+        delay_month: 上市延迟月数
+
+    返回:
+        pd.DataFrame: 筛选后的因子DataFrame
+    """
+    import hashlib
+    import pickle
+
+    logger.info("=" * 80)
+    logger.info("开始因子相关性筛选")
+    logger.info(f"因子文件: {factor_file_path}")
+    logger.info(f"相关性阈值: {corr_threshold}")
+    logger.info(f"排序指标: {rank_by}")
+    logger.info(f"时间范围: {start_month} - {end_month}")
+    logger.info("=" * 80)
+
+    # 1. 读取因子文件
+    factors_df = pd.read_csv(factor_file_path)
+    logger.info(f"成功读取 {len(factors_df)} 个因子")
+
+    if "expression" not in factors_df.columns:
+        raise ValueError("因子文件中缺少'expression'列")
+
+    if rank_by not in factors_df.columns:
+        raise ValueError(f"因子文件中缺少'{rank_by}'列")
+
+    expressions = factors_df["expression"].tolist()
+    logger.info(f"提取到 {len(expressions)} 个因子表达式")
+
+    # 2. 生成缓存键
+    cache_dir = os.path.join(config.cachedir, ".filter_factors")
+    os.makedirs(cache_dir, exist_ok=True)
+
+    cache_params = {
+        "expressions": "_".join(sorted(expressions)),
+        "start_month": start_month,
+        "end_month": end_month,
+        "frequency": frequency,
+        "symbols_file_path": symbols_file_path,
+        "delay_month": delay_month,
+    }
+    param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
+    cache_key = hashlib.md5(param_str.encode()).hexdigest()
+    cache_file = os.path.join(cache_dir, f"corr_matrix_{cache_key}.pkl")
+
+    # 3. 尝试从缓存加载相关性矩阵
+    corr_matrix = None
+    valid_indices = None
+
+    if os.path.exists(cache_file):
+        try:
+            logger.info(f"从缓存加载相关性矩阵: {cache_file}")
+            with open(cache_file, "rb") as f:
+                cached_data = pickle.load(f)
+
+            # 验证缓存元数据
+            if (
+                cached_data.get("expressions") == expressions
+                and cached_data.get("start_month") == start_month
+                and cached_data.get("end_month") == end_month
+                and cached_data.get("frequency") == frequency
+            ):
+                corr_matrix = cached_data["corr_matrix"]
+                valid_indices = cached_data["valid_indices"]
+                logger.info(f"缓存命中！相关性矩阵: {corr_matrix.shape}")
+            else:
+                logger.warning("缓存元数据不匹配，重新计算")
+        except Exception as e:
+            logger.warning(f"加载缓存失败: {e}，重新计算")
+
+    # 4. 如果没有缓存，则计算因子值和相关性矩阵
+    if corr_matrix is None:
+        logger.info("开始计算因子值...")
+
+        symbols_df = load_symbols_with_listing_date(symbols_file_path)
+        fixed_symbols = get_symbols_listed_before_month(
+            symbols_df, start_month, delay_month
+        )
+
+        logger.info(f"使用 {len(fixed_symbols)} 个标的")
+
+        # 计算所有因子的截面rank标准化后的因子值
+        months = get_month_range(start_month, end_month)
+        valid_indices = []
+        factor_vectors = []
+
+        for idx, expression in enumerate(expressions):
+            logger.info(f"处理因子 {idx+1}/{len(expressions)}")
+
+            try:
+                parse_result = parse_expression(expression)
+                if not parse_result["parse_expression"]:
+                    continue
+
+                expr_parsed = parse_result["parse_expression"]
+                input_cols = parse_result["input_columns"]
+
+                # 创建FactorTree并构建计算树
+                ft_calc = ft.FactorTree(len(fixed_symbols))
+                ft_calc.create_tree(expr_parsed)
+
+                ranked_values = []
+                for month in months:
+                    # 加载所有标的的数据
+                    month_data = {}
+                    for sym in fixed_symbols:
+                        try:
+                            month_data[sym] = get_trade_field_by_month(
+                                sym, month, month, frequency, input_cols, False
+                            )
+                        except:
+                            pass
+
+                    if len(month_data.keys()) != len(fixed_symbols):
+                        raise ValueError("当月有标的缺失数据")
+                    time_length = len(month_data[fixed_symbols[0]].index)
+
+                    all_fields_data = {}
+                    for field in input_cols:
+                        field_data = []
+                        for sym in fixed_symbols:
+                            field_data.append(
+                                month_data[sym][field].values.astype(np.float64)
+                            )
+
+                        all_fields_data[field] = np.stack(field_data, axis=1)  # (T, N)
+
+                    # 逐时刻计算因子值
+                    for t in range(time_length):
+                        # 提取当前时刻的截面数据
+                        current_data = {
+                            field: all_fields_data[field][t, :] for field in input_cols
+                        }
+
+                        # 计算因子值，返回 (N,) 数组
+                        factor_values = ft_calc.update(current_data)
+
+                        # 截面rank标准化
+                        mask = ~np.isnan(factor_values)
+                        ranks = np.full(len(factor_values), np.nan)
+                        if mask.sum() > 1:
+                            ranks[mask] = (
+                                pd.Series(factor_values[mask]).rank(pct=True).values
+                            )
+                        ranked_values.append(ranks)
+
+                if ranked_values:
+                    factor_vectors.append(
+                        np.concatenate([rv.flatten() for rv in ranked_values])
+                    )
+                    valid_indices.append(idx)
+
+            except Exception as e:
+                logger.warning(f"因子{idx+1}失败: {e}")
+
+        if not valid_indices:
+            logger.error("没有有效的因子值")
+            return pd.DataFrame()
+
+        logger.info(f"有效因子数: {len(valid_indices)}/{len(expressions)}")
+
+        # 5. 计算相关性矩阵
+        logger.info("计算相关性矩阵...")
+
+        # 确保所有向量长度一致
+        lengths = [len(v) for v in factor_vectors]
+        if len(set(lengths)) != 1:
+            raise ValueError(f"所有因子向量长度需一致，但得到的长度为: {lengths}")
+        factor_vectors_aligned = factor_vectors
+
+        factor_matrix = pd.DataFrame(
+            np.array(factor_vectors_aligned).T, columns=valid_indices
+        )
+        # 因子值已经过rank标准化，直接用Pearson计算相关性
+        corr_matrix = factor_matrix.corr(method="pearson")
+        logger.info(f"相关性矩阵: {corr_matrix.shape}")
+
+        # 6. 保存缓存
+        try:
+            cache_data = {
+                "corr_matrix": corr_matrix,
+                "valid_indices": valid_indices,
+                "expressions": expressions,
+                "start_month": start_month,
+                "end_month": end_month,
+                "frequency": frequency,
+                "created_at": pd.Timestamp.now().isoformat(),
+            }
+            logger.info(f"保存相关性矩阵到缓存: {cache_file}")
+            with open(cache_file, "wb") as f:
+                pickle.dump(cache_data, f, protocol=4)
+            logger.info("缓存保存成功")
+        except Exception as e:
+            logger.warning(f"保存缓存失败: {e}")
+
+    # 7. 迭代删除高相关因子
+    logger.info("开始删除高相关因子...")
+
+    remaining = valid_indices.copy()
+    iteration = 0
+
+    while True:
+        iteration += 1
+        current_corr = corr_matrix.loc[remaining, remaining].abs()
+        np.fill_diagonal(current_corr.values, 0)
+
+        max_corr = current_corr.max().max()
+        if max_corr < corr_threshold:
+            logger.info(f"完成！最大相关性 {max_corr:.4f} < {corr_threshold}")
+            break
+
+        # 找到最大相关性的因子对
+        max_pos = current_corr.stack().idxmax()
+        i, j = max_pos
+
+        # 比较指标，删除较小的
+        metric_i = factors_df.loc[i, rank_by]
+        metric_j = factors_df.loc[j, rank_by]
+        keep = None
+
+        if pd.isna(metric_i) or (
+            not pd.isna(metric_j) and abs(metric_i) < abs(metric_j)
+        ):
+            to_remove = i
+            keep = j
+        else:
+            to_remove = j
+            keep = i
+
+        logger.info(
+            f"轮{iteration}: 相关性={current_corr.loc[i, j]:.4f}，保留因子：{factors_df.loc[keep, 'expression']} {rank_by}={factors_df.loc[keep, rank_by]:.4f} 删除因子：{factors_df.loc[to_remove, 'expression']} {rank_by}={factors_df.loc[to_remove, rank_by]:.4f} "
+        )
+        remaining.remove(to_remove)
+
+    # 8. 返回筛选结果
+    filtered_df = factors_df.loc[remaining].reset_index(drop=True)
+    # 删除IC小于0的因子
+    filtered_df = filtered_df[
+        (filtered_df["ic"] >= 0) & (filtered_df["rankic"] >= 0)
+    ].reset_index(drop=True)
+
+    logger.info("=" * 80)
+    logger.info(f"筛选完成！{len(factors_df)} -> {len(filtered_df)} 个因子")
+    logger.info("=" * 80)
+
+    return filtered_df
+
+
 def parse_frequency_to_minutes(frequency: str) -> int:
     """
     Parse frequency string to minutes.
@@ -365,20 +640,16 @@ def save_factors(
             turnover_rate = factor_data.get("turnover_rate", None)
             # if isnan(turnover_rate) or turnover_rate > 0.7 or turnover_rate < 0.01:
             #     return False
-            if "large" in expression or "huge" in expression:
-                return False
             annual_return = factor_data.get("annual_return", None)
             if not rankic or isnan(rankic) or not annual_return or isnan(annual_return):
                 return False
             # 如果括号数目超过10
             if origin_expression.count("(") > 10:
                 return False
-            if ic < 0:
+            if sharpe < 1.5:
                 return False
-            if sharpe < 0:
+            if abs(max_drawdown_duration) > 150:
                 return False
-            # if abs(max_drawdown_duration) > 150:
-            #     return False
             # if calmar_ratio < 1.5:
             #     return False
             # if sharpe < 2 and annual_return < 0.1:
@@ -1446,14 +1717,15 @@ def evaluate_cs_factor(
 if __name__ == "__main__":
 
     start_month = "202401"
-    end_month = "202510"
+    end_month = "202412"
     test_start_month = "202501"
-    test_end_month = "202509"
+    test_end_month = "202510"
     fee_rate = 0.0000
     seg_num = 10
     delay_month = 3
-    top_symbols_by_amount = 400
-    expression = "minus(minus(ts_zscore(ts_ema(@open, 10) / ts_ema(@close, 10) - 1, 30) * ts_kurt(ts_diff(@huge_buy_amt / @huge_sell_amt, 1), 20) * (1 + ts_ema(ts_corr(@huge_amt_rt_10, @ret_oc, 20), 10))))"
+    top_symbols_by_amount = 1000
+    expression = "minus(minus(ts_zscore(ts_ema(@open, 10) / ts_ema(@close, 10) - 1, 60) * ts_kurt(ts_diff(@huge_buy_amt / @huge_sell_amt, 1), 30) * (1 + ts_ema(@huge_amt_rt_30, 30))))"
+    reason = "test"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
 
     ret_frequency = "30m"
@@ -1461,10 +1733,23 @@ if __name__ == "__main__":
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(
-    #     high_value_file=config.saved_factors_cs,
+    #     high_value_file=config.llm_saved_factors_cs_30m_30m,
     #     all_file=config.all_llm_factors_cs,
-    #     clean_file=True,
+    #     clean_file=False,
     # )
+
+    start_month = "202403"
+    end_month = "202403"
+    df = filter_factors(
+        factor_file_path=config.llm_saved_factors_cs_30m_30m,
+        corr_threshold=0.8,
+        rank_by="sharpe_ratio",
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        symbols_file_path=symbol_file_path,
+    )
+    df.to_csv("filtered_factors_30m.csv", index=False)
 
     # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(
@@ -1484,26 +1769,26 @@ if __name__ == "__main__":
     # )
 
     # # 选项4: 运行单个因子
-    result = evaluate_cs_factor(
-        symbols_file_path=symbol_file_path,
-        delay_month=delay_month,
-        expression=expression,
-        reason="test",
-        seg_num=seg_num,
-        fee_rate=fee_rate,
-        start_month=start_month,
-        end_month=end_month,
-        test_start_month=test_start_month,
-        test_end_month=test_end_month,
-        frequency=frequency,
-        ret_frequency=ret_frequency,
-        force_bt=True,
-        parallel=True,  # 默认使用并行处理
-        if_draw=True,
-        append_symbols=True,
-        top_symbols_by_amount=top_symbols_by_amount,
-    )
-    if "error" in result:
-        logger.error(f"测试结果: {result['error']}")
-        exit(1)
-    logger.info(f"测试结果: {result}")
+    # result = evaluate_cs_factor(
+    #     symbols_file_path=symbol_file_path,
+    #     delay_month=delay_month,
+    #     expression=expression,
+    #     reason=reason,
+    #     seg_num=seg_num,
+    #     fee_rate=fee_rate,
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     test_start_month=test_start_month,
+    #     test_end_month=test_end_month,
+    #     frequency=frequency,
+    #     ret_frequency=ret_frequency,
+    #     force_bt=True,
+    #     parallel=True,  # 默认使用并行处理
+    #     if_draw=True,
+    #     append_symbols=True,
+    #     top_symbols_by_amount=top_symbols_by_amount,
+    # )
+    # if "error" in result:
+    #     logger.error(f"测试结果: {result['error']}")
+    #     exit(1)
+    # logger.info(f"测试结果: {result}")
