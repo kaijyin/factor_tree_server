@@ -259,8 +259,6 @@ def run_lgbm_experiment(
     # factor_data = np.roll(factor_data, shift=-1, axis=0)
 
     returns_df = close_df.shift(-ret_step) / close_df - 1
-    returns_df = returns_df.fillna(0)
-    factor_data = np.nan_to_num(factor_data, nan=0)
     returns_array = returns_df.values
 
     # ========== 随机因子实验：用于检查过拟合 ==========
@@ -271,12 +269,13 @@ def run_lgbm_experiment(
     # np.random.shuffle(returns_array)  # 打乱收益率顺序
     # =================================================
 
-    # 截面标准化收益率
+    # nan设置为0
     logger.info("对收益率进行截面标准化...")
-    # returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
-    # returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
-    # returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
-    # returns_normalized = (returns_array - returns_mean) / returns_std
+    returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
+    returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
+    returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
+    returns_normalized = (returns_array - returns_mean) / returns_std
+    returns_normalized = np.nan_to_num(returns_normalized, nan=0)
 
     # 返回每只股票在该截面的rank, 范围0-1, 忽略nan
     # 1.IC提升了很多，比rankic还高。
@@ -290,14 +289,15 @@ def run_lgbm_experiment(
         normed_ranks[nan_mask] = 0  # nan的地方补0
         return normed_ranks
 
-    returns_normalized = rank_normalize(returns_array)
+    # returns_normalized = rank_normalize(returns_array)
 
     # 3. 截面标准化因子
     logger.info("对因子进行截面标准化...")
-    # factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
-    # factor_std = np.nanstd(factor_data, axis=2, keepdims=True)
-    # factor_std = np.where(factor_std < 1e-8, 1.0, factor_std)
-    # factor_normalized = (factor_data - factor_mean) / factor_std
+    factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
+    factor_std = np.nanstd(factor_data, axis=2, keepdims=True)
+    factor_std = np.where(factor_std < 1e-8, 1.0, factor_std)
+    factor_normalized = (factor_data - factor_mean) / factor_std
+    factor_normalized = np.nan_to_num(factor_normalized, nan=0)
 
     # 对因子做截面rank标准化
     def rank_normalize_factors(factors, axis=2):
@@ -309,7 +309,7 @@ def run_lgbm_experiment(
         normed_ranks[nan_mask] = 0
         return normed_ranks
 
-    factor_normalized = rank_normalize_factors(factor_data)
+    # factor_normalized = rank_normalize_factors(factor_data)
 
     # 4. 数据拆分
     T = len(factor_normalized)
@@ -548,7 +548,7 @@ if __name__ == "__main__":
     # 这个因子最有用，但是单独用却不挣钱
     # test_factors = ["divide(subtract(@high,@close),subtract(@high,@low))"]
     start_month = "202401"
-    end_month = "202412"
+    end_month = "202510"
     frequency = "30m"
     ret_frequency = "30m"
     n_estimators = 800
@@ -560,13 +560,15 @@ if __name__ == "__main__":
     parallel = True
     train_size = 0.6
     val_size = 0.1
-    model_name = f"202405_100_symbols_okx_1h_ret"
+    model_name = f"auto_train_all_symbols_too"
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
     test_symbols = get_symbols_listed_before_month_from_file(
-        config.binance_symbols_file_path, start_month, 1
+        config.binance_symbols_file_path, start_month, 0
     )
+    # 直接用nan替换不存在的标的，效果不好，应该是因为引入了很多噪音样本,这些样本不应该参与训练
+    # 应该每个月的数据就应该不同维度，然后逐个月份单独截面标准化，再统一训练
 
     # LightGBM 参数
     lgbm_params = {

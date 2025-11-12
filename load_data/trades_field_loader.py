@@ -86,55 +86,6 @@ def get_trade_field_by_month(
     return result
 
 
-def get_multiple_symbols_trade_fields(
-    symbols: list[str],
-    start_month: str,
-    end_month: str,
-    frequency: str,
-    columns: list[str] = None,
-) -> pd.DataFrame:
-    """
-    读取多个交易对的trade fields数据，按列拼接
-
-    参数:
-        symbols: 交易对列表
-        start_month: 起始月份 YYYYMM
-        end_month: 截止月份 YYYYMM
-        frequency: 数据频率
-        columns: 可选，需要读取的列名子集
-
-    返回:
-        DataFrame，索引为时间戳，列为各交易对的字段（带symbol前缀）
-    """
-    if frequency not in SUPPORTED_FREQUENCIES:
-        raise ValueError(
-            f"不支持的频率: {frequency}，支持的频率: {SUPPORTED_FREQUENCIES}"
-        )
-
-    symbol_data = []
-    for symbol in symbols:
-        try:
-            df = get_trade_field_by_month(
-                symbol, start_month, end_month, frequency, columns
-            )
-            # 为列名添加symbol前缀
-            df.columns = [f"{symbol}_{col}" for col in df.columns]
-            symbol_data.append(df)
-        except Exception as e:
-            logger.warning(f"加载 {symbol} 数据失败: {e}")
-
-    if not symbol_data:
-        raise ValueError("没有成功加载任何交易对的数据")
-
-    # 按时间轴拼接
-    result = pd.concat(symbol_data, axis=1, join="outer")
-
-    logger.info(
-        f"成功加载 {len(symbols)} 个品种的 trade fields 数据 ({frequency}), 共 {len(result)} 行"
-    )
-    return result
-
-
 if __name__ == "__main__":
     # 示例：加载5m频率的数据
     sym = "BTCUSDT"
@@ -150,15 +101,3 @@ if __name__ == "__main__":
     )
     print(f"加载的数据形状: {df.shape}")
     print(df.head())
-
-    # 示例：加载多个交易对
-    symbols = ["BTCUSDT", "ETHUSDT"]
-    multi_df = get_multiple_symbols_trade_fields(
-        symbols=symbols,
-        start_month=start_month,
-        end_month=end_month,
-        frequency=frequency,
-        columns=["vwap", "twap"],
-    )
-    print(f"多品种数据形状: {multi_df.shape}")
-    print(multi_df.head())

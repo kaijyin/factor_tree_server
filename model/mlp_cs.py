@@ -531,8 +531,8 @@ def run_mlp_experiment(
     )
 
     returns_df = close_df.shift(-ret_step) / close_df - 1
-    returns_df = returns_df.fillna(0)
-    factor_data = np.nan_to_num(factor_data, nan=0)
+    # returns_df = returns_df.fillna(0)
+    # factor_data = np.nan_to_num(factor_data, nan=0)
     returns_array = returns_df.values
     # ========== 随机因子实验：用于检查过拟合 ==========
     # 取消注释下面一行，测试随机因子的表现
@@ -555,10 +555,11 @@ def run_mlp_experiment(
     # factor_data = np.clip(factor_data, q_low, q_high)  # 利用广播机制
     # 截面标准化收益率
     # logger.info("对收益率进行截面标准化...")
-    # returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
-    # returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
-    # returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
-    # returns_normalized = (returns_array - returns_mean) / returns_std
+    returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
+    returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
+    returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
+    returns_normalized = (returns_array - returns_mean) / returns_std
+    returns_normalized = np.nan_to_num(returns_normalized, nan=0)
 
     # 用rank对收益率进行标准化
     logger.info("对收益率进行截面rank标准化...")
@@ -573,13 +574,14 @@ def run_mlp_experiment(
         normed_ranks[nan_mask] = 0  # nan的地方补0
         return normed_ranks
 
-    returns_normalized = rank_normalize(returns_array)
+    # returns_normalized = rank_normalize(returns_array)
     # 3. 截面标准化因子
     logger.info("对因子进行截面标准化...")
     factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
     factor_std = np.nanstd(factor_data, axis=2, keepdims=True)
     factor_std = np.where(factor_std < 1e-8, 1.0, factor_std)
     factor_normalized = (factor_data - factor_mean) / factor_std
+    factor_normalized = np.nan_to_num(factor_normalized, nan=0)
 
     # 对因子做截面rank标准化
     def factor_rank_normalize(f_data):
@@ -595,7 +597,7 @@ def run_mlp_experiment(
         normed_ranks = normed_ranks.reshape(orig_shape)
         return normed_ranks
 
-    factor_normalized = factor_rank_normalize(factor_data)
+    # factor_normalized = factor_rank_normalize(factor_data)
 
     # 4. 数据拆分
     T = len(factor_normalized)
@@ -841,15 +843,15 @@ if __name__ == "__main__":
     end_month = "202510"
     # 试试lambdarank和ndcg
     test_symbols = get_symbols_listed_before_month_from_file(
-        config.bn_okx_symbols_file_path, start_month, 1
+        config.binance_symbols_file_path, start_month, 0
     )
 
     # test_symbols = test_symbols[:100]
     frequency = "30m"
-    ret_frequency = "1h"
-    force_recache = False
+    ret_frequency = "30m"
+    force_recache = True
     parallel = True
-    model_name = f"202401_300_symbols_okx_1h_ret"
+    model_name = f"auto_train_all_symbols_too"
     seg_num = 10
     fee_rate = 0.0002
 
@@ -862,7 +864,7 @@ if __name__ == "__main__":
     n_layers = 3
     dropout = 0.1
     loss_func = "ic_loss"
-    train_size = 0.6
+    train_size = 0.7
     val_size = 0.1
 
     result = run_mlp_experiment(
