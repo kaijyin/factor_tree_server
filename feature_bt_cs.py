@@ -27,6 +27,7 @@ import config
 logger = logging.getLogger(__name__)
 
 
+# 做初步筛选，把那些只是稍微改了表达式里的结构的因子删掉
 def filter_factors(
     factor_file_path: str,
     corr_threshold: float = 0.8,
@@ -1734,22 +1735,44 @@ if __name__ == "__main__":
     # 选项1: 保存因子
     # save_factors(
     #     high_value_file=config.llm_saved_factors_cs_30m_30m,
-    #     all_file=config.all_llm_factors_cs,
-    #     clean_file=False,
+    #     all_file=config.all_factors_cs,
+    #     clean_file=True,
     # )
 
-    start_month = "202403"
-    end_month = "202403"
-    df = filter_factors(
-        factor_file_path=config.llm_saved_factors_cs_30m_30m,
-        corr_threshold=0.8,
-        rank_by="sharpe_ratio",
-        start_month=start_month,
-        end_month=end_month,
-        frequency=frequency,
-        symbols_file_path=symbol_file_path,
-    )
-    df.to_csv("filtered_factors_30m.csv", index=False)
+    # start_month = "202403"
+    # end_month = "202403"
+    # df = filter_factors(
+    #     factor_file_path=config.llm_saved_factors_cs_30m_30m,
+    #     corr_threshold=0.8,
+    #     rank_by="sharpe_ratio",
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     frequency=frequency,
+    #     symbols_file_path=symbol_file_path,
+    # )
+    # df.to_csv("filtered_factors_30m.csv", index=False)
+
+    # import pandas as pd
+
+    # # 读取两个csv文件
+    # df1 = pd.read_csv(config.llm_saved_factors_cs_30m_30m)
+    # df2 = pd.read_csv(config.saved_factors_cs_with_large)
+
+    # # 合并两个dataframe，自动对齐不同的列，不存在的列补nan
+    # merged_df = pd.concat([df1, df2], ignore_index=True, sort=True)
+
+    # # 按照sharpe_ratio排序，若sharpe_ratio全为nan，保持原有顺序
+    # if "sharpe_ratio" in merged_df.columns:
+    #     merged_df = merged_df.sort_values(
+    #         by="sharpe_ratio", ascending=False, na_position="last"
+    #     )
+    # # 按照df1的原始列顺序保存，如果merged_df中有这些列则按顺序保存，没有的列补nan，其它列放在后面
+    # ordered_columns = [col for col in df1.columns if col in merged_df.columns]
+    # remaining_columns = [col for col in merged_df.columns if col not in ordered_columns]
+    # merged_df = merged_df[ordered_columns + remaining_columns]
+
+    # # 保存到all_llm_factors_cs文件
+    # merged_df.to_csv(config.all_llm_factors_cs, index=False)
 
     # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(

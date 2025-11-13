@@ -23,6 +23,7 @@ saved_factors_cs_with_large = (
     f"{repositorydir}/features/saved_factors_cs _with_large_for_model.csv"
 )
 new_saved_factors_cs = f"{repositorydir}/features/new_saved_factors_cs.csv"
+all_saved_factors_cs = f"{repositorydir}/features/all_saved_factors_cs.csv"
 llm_saved_factors_cs_30m_1d = (
     f"{repositorydir}/features/llm_saved_factors_cs_30m_1d.csv"
 )
@@ -32,6 +33,7 @@ llm_saved_factors_cs_30m_30m = (
 all_factors = f"{repositorydir}/features/all_factors.csv"
 all_factors_cs = f"{repositorydir}/features/all_factors_cs.csv"
 all_llm_factors_cs = f"{repositorydir}/features/all_llm_factors_cs.csv"
+all_llm_factors_cs_full = f"{repositorydir}/features/all_llm_factors_cs_full.csv"
 
 filtered_features_file_path = f"{repositorydir}/features/filtered_features.csv"
 feature_file_path = f"{repositorydir}/features/rankic_features.csv"
@@ -153,7 +155,7 @@ factor_start_month = "202405"
 factor_end_month = "202503"
 
 # 最大线程数
-max_workers = 6
+max_workers = 11
 
 # 是否在回测时就下载因子数据并检查因子表达式与现有因子表达式的相关性
 check_corr_within_bt = False
