@@ -820,6 +820,385 @@ def get_ts_factor_data_by_month(
     }
 
 
+def _load_single_month_data_dynamic(
+    month: str,
+    month_symbols: List[str],
+    factor_indices: List[int],
+    base_dir: str,
+    frequency: str,
+    data_format: str,
+) -> Tuple[np.ndarray, np.ndarray, pd.DatetimeIndex]:
+    """
+    加载单个月份的动态因子数据（用于并行处理）
+
+    参数:
+        month: 月份，如 "202401"
+        month_symbols: 该月的标的列表
+        factor_indices: 因子索引列表
+        base_dir: 因子数据根目录
+        frequency: 数据频率
+        data_format: 数据格式
+
+    返回:
+        (month_factor_array, month_close_array, reference_index)
+        - month_factor_array: (T, F, N) N为该月实际标的数
+        - month_close_array: (T, N)
+        - reference_index: DatetimeIndex
+    """
+    import pandas as pd
+    import numpy as np
+    import os
+    import logging
+    from load_data.trades_field_loader import (
+        get_trade_field_by_month as get_trade_field,
+    )
+
+    logger = logging.getLogger(__name__)
+
+    F = len(factor_indices)
+    N = len(month_symbols)
+
+    # 为当前月份加载因子数据和收盘价数据
+    month_factor_dict = {}  # {factor_idx: {symbol: Series}}
+    month_close_dict = {}  # {symbol: Series}
+
+    for factor_idx in factor_indices:
+        month_factor_dict[factor_idx] = {}
+
+        for symbol in month_symbols:
+            factor_path = os.path.join(
+                base_dir,
+                frequency,
+                month,
+                symbol,
+                f"factor_{factor_idx}.{data_format}",
+            )
+
+            if not os.path.exists(factor_path):
+                continue
+
+            try:
+                if data_format == "parquet":
+                    df = pd.read_parquet(factor_path)
+                else:
+                    df = pd.read_csv(factor_path, index_col="timestamp")
+                    df.index = pd.to_datetime(df.index, unit="ms")
+
+                if symbol in df.columns:
+                    month_factor_dict[factor_idx][symbol] = df[symbol]
+            except Exception as e:
+                logger.warning(f"读取因子数据失败: {factor_path}, {e}")
+
+    # 加载收盘价
+    for symbol in month_symbols:
+        try:
+            price_df = get_trade_field(
+                symbol=symbol,
+                start_month=month,
+                end_month=month,
+                frequency=frequency,
+                columns=["close"],
+                print_info=False,
+            )
+            month_close_dict[symbol] = price_df["close"]
+        except Exception as e:
+            logger.warning(f"加载 {symbol} 收盘价失败: {e}")
+
+    # 使用第一个有效symbol的时间索引作为参考
+    if not month_symbols or month_symbols[0] not in month_close_dict:
+        raise ValueError(f"月份 {month} 没有有效数据")
+
+    reference_index = month_close_dict[month_symbols[0]].index
+    T = len(reference_index)
+
+    # 创建该月的数据数组 (T, F, N) - N为该月实际标的数
+    month_factor_array = np.full((T, F, N), np.nan, dtype=np.float64)
+    month_close_array = np.full((T, N), np.nan, dtype=np.float64)
+
+    # 按照 month_symbols 的顺序填充数据
+    for n_idx, symbol in enumerate(month_symbols):
+        # 填充因子数据
+        for f_idx, factor_idx in enumerate(factor_indices):
+            if symbol in month_factor_dict[factor_idx]:
+                month_factor_array[:, f_idx, n_idx] = (
+                    month_factor_dict[factor_idx][symbol]
+                    .reindex(reference_index)
+                    .fillna(np.nan)
+                    .values
+                )
+
+        # 填充收盘价
+        if symbol in month_close_dict:
+            month_close_array[:, n_idx] = (
+                month_close_dict[symbol].reindex(reference_index).fillna(np.nan).values
+            )
+
+    logger.info(f"月份 {month} 加载完成: shape=({T}, {F}, {N}), 标的数={N}")
+
+    return month_factor_array, month_close_array, reference_index
+
+
+def get_cs_factor_data_by_month_dynamic(
+    factors: List[str],
+    symbols_file_path: str,
+    start_month: str,
+    end_month: str,
+    frequency: str = "30m",
+    data_format: str = "parquet",
+    delay_month: int = 0,
+    top_symbols_by_amount: int = None,
+    force_recache: bool = False,
+    parallel: bool = True,
+    max_workers: int = None,
+) -> Dict:
+    """
+    按月加载截面因子数据，支持动态上市的标的（每个月的标的数量可能不同）
+
+    与 get_cs_factor_data_by_month 的区别：
+    - 每个月根据上市时间和成交额动态选择标的
+    - 返回按月分组的数据，每个月的标的数量可能不同
+    - 但保证每个symbol在所有月份中的索引位置固定
+
+    参数:
+        factors: 要加载的因子表达式列表
+        symbols_file_path: symbols文件路径（包含symbol和listing_date）
+        start_month: 开始月份，例如 "202401"
+        end_month: 结束月份，例如 "202412"
+        frequency: 数据频率，例如 "30m"
+        data_format: 数据格式，"parquet" 或 "csv"
+        delay_month: 上市延迟月数
+        top_symbols_by_amount: 每月按成交额筛选的标的数量上限（None表示不限制）
+        force_recache: 是否强制重新加载（忽略缓存）
+        parallel: 是否使用并行处理（多进程）
+        max_workers: 最大工作进程数，None表示使用CPU核心数
+
+    返回:
+        dict: 包含以下键的字典
+            - "factor_data_by_month": list of numpy数组，每个shape (T_month, F, N_month)
+            - "close_data_by_month": list of numpy数组，每个shape (T_month, N_month)
+            - "timestamps_by_month": list of DatetimeIndex
+            - "symbols_by_month": dict，每个月实际使用的symbol列表（按顺序对应数组的第三维）
+    """
+    import hashlib
+    import pickle
+    from util.helper import (
+        load_symbols_with_listing_date,
+        get_symbols_listed_before_month,
+        get_month_range,
+    )
+    from load_data.trades_field_loader import (
+        filter_symbols_by_amount,
+    )
+
+    start_ts = time.perf_counter()
+
+    # ============ 1. 缓存机制 ============
+    cache_dir = os.path.join(config.cachedir, ".cs_factor_data_dynamic")
+    os.makedirs(cache_dir, exist_ok=True)
+
+    cache_params = {
+        "factors": "_".join(sorted(factors)),
+        "symbols_file": symbols_file_path,
+        "start_month": start_month,
+        "end_month": end_month,
+        "frequency": frequency,
+        "data_format": data_format,
+        "delay_month": delay_month,
+        "top_symbols_by_amount": top_symbols_by_amount or "all",
+    }
+    param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
+    cache_key = hashlib.md5(param_str.encode()).hexdigest()
+    cache_file = os.path.join(cache_dir, f"cs_factor_dynamic_{cache_key}.pkl")
+
+    # 检查缓存
+    if not force_recache and os.path.exists(cache_file):
+        try:
+            logger.info(f"从缓存加载动态截面因子数据: {cache_file}")
+            with open(cache_file, "rb") as f:
+                cached_data = pickle.load(f)
+
+            if (
+                cached_data.get("factors") == factors
+                and cached_data.get("start_month") == start_month
+                and cached_data.get("end_month") == end_month
+            ):
+                logger.info(f"缓存命中！")
+                return {
+                    "factor_data_by_month": cached_data["factor_data_by_month"],
+                    "close_data_by_month": cached_data["close_data_by_month"],
+                    "timestamps_by_month": cached_data["timestamps_by_month"],
+                    "symbols_by_month": cached_data["symbols_by_month"],
+                }
+            else:
+                logger.warning("缓存元数据不匹配，重新加载")
+        except Exception as e:
+            logger.warning(f"加载缓存失败: {e}，重新加载")
+
+    # ============ 2. 加载symbols信息 ============
+    symbols_df = load_symbols_with_listing_date(symbols_file_path)
+    logger.info(f"加载了 {len(symbols_df)} 个标的信息")
+
+    # ============ 3. 确定每个月的标的池 ============
+    months = get_month_range(start_month, end_month)
+    symbols_by_month = {}
+    all_symbols_set = set()
+
+    logger.info("确定每个月的标的池...")
+    for month in tqdm(months, desc="确定标的池"):
+        # 获取符合上市条件的标的
+        month_symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
+
+        # 按成交额筛选
+        if top_symbols_by_amount is not None:
+            month_symbols = filter_symbols_by_amount(
+                symbols=month_symbols,
+                month=month,
+                frequency=frequency,
+                top_n=top_symbols_by_amount,
+            )
+
+        symbols_by_month[month] = month_symbols
+
+    # ============ 4. 加载因子映射 ============
+    base_dir = os.path.join(
+        config.datadir, config.market, config.market_type, "factors"
+    )
+    expression_mapping = load_factor_mapping()
+
+    factor_indices = []
+    for expr in factors:
+        idx = expression_mapping.get(expr)
+        if idx is None:
+            raise ValueError(f"因子表达式 {expr} 不在映射中")
+        factor_indices.append(idx)
+
+    F = len(factors)
+
+    # ============ 5. 按月加载数据（支持并行/串行）============
+    factor_data_by_month = []
+    close_data_by_month = []
+    timestamps_by_month = []
+
+    if parallel and len(months) > 1:
+        # 并行处理
+        from concurrent.futures import ProcessPoolExecutor, as_completed
+
+        logger.info(
+            f"使用并行模式加载数据，工作进程数: {max_workers or config.max_workers}"
+        )
+
+        with ProcessPoolExecutor(
+            max_workers=max_workers or config.max_workers
+        ) as executor:
+            # 提交所有月份的加载任务
+            future_to_month = {
+                executor.submit(
+                    _load_single_month_data_dynamic,
+                    month,
+                    symbols_by_month[month],
+                    factor_indices,
+                    base_dir,
+                    frequency,
+                    data_format,
+                ): month
+                for month in months
+            }
+
+            # 收集结果（按月份顺序）
+            month_results = {}
+            for future in tqdm(
+                as_completed(future_to_month),
+                total=len(months),
+                desc="并行加载月度数据",
+            ):
+                month = future_to_month[future]
+                try:
+                    (
+                        month_factor_array,
+                        month_close_array,
+                        reference_index,
+                    ) = future.result()
+                    month_results[month] = (
+                        month_factor_array,
+                        month_close_array,
+                        reference_index,
+                    )
+                except Exception as e:
+                    logger.error(f"月份 {month} 加载失败: {e}")
+                    raise
+
+            # 按月份顺序组装数据
+            for month in months:
+                if month in month_results:
+                    (
+                        month_factor_array,
+                        month_close_array,
+                        reference_index,
+                    ) = month_results[month]
+                    factor_data_by_month.append(month_factor_array)
+                    close_data_by_month.append(month_close_array)
+                    timestamps_by_month.append(reference_index)
+    else:
+        # 串行处理
+        logger.info("使用串行模式加载数据")
+        for month in tqdm(months, desc="加载月度数据"):
+            try:
+                (
+                    month_factor_array,
+                    month_close_array,
+                    reference_index,
+                ) = _load_single_month_data_dynamic(
+                    month=month,
+                    month_symbols=symbols_by_month[month],
+                    factor_indices=factor_indices,
+                    base_dir=base_dir,
+                    frequency=frequency,
+                    data_format=data_format,
+                )
+                factor_data_by_month.append(month_factor_array)
+                close_data_by_month.append(month_close_array)
+                timestamps_by_month.append(reference_index)
+            except Exception as e:
+                logger.error(f"月份 {month} 加载失败: {e}")
+                raise
+
+    elapse = time.perf_counter() - start_ts
+    logger.info(f"\n{'='*80}")
+    logger.info(f"动态截面数据加载完成！")
+    logger.info(f"月份数: {len(months)}, 因子数: {F}")
+    logger.info(f"每月标的数: {[len(symbols_by_month[m]) for m in months]}")
+    logger.info(f"耗时: {elapse:.2f} 秒")
+    logger.info(f"{'='*80}\n")
+
+    # ============ 6. 保存缓存 ============
+    try:
+        cache_data = {
+            "factor_data_by_month": factor_data_by_month,
+            "close_data_by_month": close_data_by_month,
+            "timestamps_by_month": timestamps_by_month,
+            "symbols_by_month": symbols_by_month,
+            "factors": factors,
+            "start_month": start_month,
+            "end_month": end_month,
+            "frequency": frequency,
+            "created_at": pd.Timestamp.now().isoformat(),
+        }
+
+        logger.info(f"保存数据到缓存: {cache_file}")
+        with open(cache_file, "wb") as f:
+            pickle.dump(cache_data, f, protocol=4)
+        logger.info("缓存保存成功")
+    except Exception as e:
+        logger.warning(f"保存缓存失败: {e}")
+
+    return {
+        "factor_data_by_month": factor_data_by_month,
+        "close_data_by_month": close_data_by_month,
+        "timestamps_by_month": timestamps_by_month,
+        "symbols_by_month": symbols_by_month,
+    }
+
+
 if __name__ == "__main__":
     # 示例调用
     factors = ["ts_zscore(ts_rsi(@close,14),10000)"]

@@ -13,7 +13,10 @@ import multiprocessing as mp
 
 import factor_tree_py as ft
 
-from load_data.trades_field_loader import get_trade_field_by_month
+from load_data.trades_field_loader import (
+    get_trade_field_by_month,
+    filter_symbols_by_amount,
+)
 from util.factor_helper import parse_expression
 from util.evaluate import PortfolioMetrics, CrossSectionEvaluator
 from util.helper import (
@@ -1010,32 +1013,12 @@ def evaluate_cs_factor_for_interval_upgrade(
         symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
 
         # 基于当月成交额筛选交易池
-        if top_symbols_by_amount is not None and top_symbols_by_amount < len(symbols):
-            symbol_amounts: list[tuple[str, float]] = []
-            for symbol in symbols:
-                try:
-                    amount_df = get_trade_field_by_month(
-                        symbol=symbol,
-                        start_month=month,
-                        end_month=month,
-                        frequency=frequency,
-                        columns=["amount"],
-                        print_info=False,
-                    )
-                    total_amount = float(amount_df["amount"].fillna(0).sum())
-                except Exception as e:
-                    logger.warning(
-                        f"加载 {symbol} 在 {month} 的成交额数据失败: {e}. 使用0作为成交额。"
-                    )
-                    total_amount = 0.0
-                symbol_amounts.append((symbol, total_amount))
-
-            symbol_amounts.sort(key=lambda x: x[1], reverse=True)
-            top_n = min(top_symbols_by_amount, len(symbol_amounts))
-            symbols = [symbol for symbol, _ in symbol_amounts[:top_n]]
-
-            logger.info(
-                f"月份 {month} 基于成交额筛选前 {len(symbols)} 个交易对作为资产池 (目标: {top_symbols_by_amount})"
+        if top_symbols_by_amount is not None:
+            symbols = filter_symbols_by_amount(
+                symbols=symbols,
+                month=month,
+                frequency=frequency,
+                top_n=top_symbols_by_amount,
             )
 
     logger.info(f"计算因子{expression}在{month}的IC值，交易对数量: {len(symbols)}")

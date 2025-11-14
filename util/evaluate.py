@@ -1966,3 +1966,357 @@ class CrossSectionEvaluator:
         plt.savefig(output_path, dpi=150, bbox_inches="tight")
         plt.close()
         logger.info(f"Analysis chart saved to {output_path}")
+
+
+class CrossSectionEvaluatorUpgrade:
+    """
+    截面因子/模型预测值评估器（升级版 - 支持动态标的池）
+
+    与 CrossSectionEvaluator 的区别：
+    1. 输入是列表形式的月度数据，而不是拼接后的单个数组
+    2. 逐月计算指标，避免 padding 引入的噪音
+    3. 各月的标的数量可以不同
+
+    参数:
+        factor_values_list: list of (T_month, N_month) - 各月因子值
+        returns_list: list of (T_month, N_month) - 各月收益率（用于计算IC）
+        timestamps_list: list of DatetimeIndex - 各月时间戳
+        returns_raw_list: list of (T_month, N_month) - 各月原始收益率（用于计算实际收益，可选）
+        ret_step: int - 收益率步长（默认: 1）
+        seg_num: int - 分组数量（默认: 10）
+        fee_rate: float - 手续费率（默认: 0.0005，即0.05%）
+    """
+
+    def __init__(
+        self,
+        factor_values_list: list,
+        returns_list: list,
+        timestamps_list: list,
+        returns_raw_list: list = None,
+        ret_step: int = 1,
+        seg_num: int = 10,
+        fee_rate: float = 0.0005,
+    ):
+        self.factor_values_list = factor_values_list
+        self.returns_list = returns_list
+        self.timestamps_list = timestamps_list
+        self.returns_raw_list = (
+            returns_raw_list if returns_raw_list is not None else returns_list
+        )
+        self.ret_step = ret_step
+        self.seg_num = seg_num
+        self.fee_rate = fee_rate
+
+        # 验证输入
+        assert len(factor_values_list) == len(returns_list) == len(timestamps_list), (
+            f"List lengths must match: factor={len(factor_values_list)}, "
+            f"returns={len(returns_list)}, timestamps={len(timestamps_list)}"
+        )
+
+        self.n_months = len(factor_values_list)
+        self.metrics = {}
+        self.series_data = {}
+
+    def calculate_metrics(self) -> dict:
+        """
+        计算所有截面指标（逐月处理）
+
+        返回:
+            dict: 包含所有指标的字典
+        """
+        import scipy.stats
+
+        # 全局累积的序列数据
+        all_ic_values = []
+        all_rankic_values = []
+        all_long_short_returns = []
+        all_seg_returns_dict = {i: [] for i in range(self.seg_num)}
+        all_turnover_rates = []
+        all_timestamps = []
+
+        # 维护全局的持仓历史（用于计算换手率和手续费）
+        global_position_history_bottom = [None] * self.ret_step
+        global_position_history_top = [None] * self.ret_step
+
+        # 逐月处理
+        for month_idx in range(self.n_months):
+            factor_values_month = self.factor_values_list[month_idx]  # (T, N)
+            returns_month = self.returns_list[month_idx]  # (T, N)
+            returns_raw_month = self.returns_raw_list[month_idx]  # (T, N)
+            timestamps_month = self.timestamps_list[month_idx]  # (T,)
+
+            T_month, N_month = factor_values_month.shape
+
+            # 验证shape
+            assert (
+                returns_month.shape == factor_values_month.shape
+            ), f"Month {month_idx}: shape mismatch"
+            assert (
+                len(timestamps_month) == T_month
+            ), f"Month {month_idx}: timestamp length mismatch"
+
+            # 该月的分组大小
+            seg_size = max(1, N_month // self.seg_num)
+
+            # 逐时间点计算（该月内）
+            for t in range(T_month):
+                factor_vals = factor_values_month[t]  # (N,)
+                return_vals = returns_month[t]  # (N,)
+                return_vals_raw = returns_raw_month[t]  # (N,)
+
+                # 计算 IC 和 Rank IC
+                valid_mask = ~(np.isnan(factor_vals) | np.isnan(return_vals))
+                if valid_mask.sum() < 10:  # 至少需要10个有效样本
+                    rank_ic = np.nan
+                    ic = np.nan
+                else:
+                    valid_factor = factor_vals[valid_mask]
+                    valid_return = return_vals[valid_mask]
+                    if np.std(valid_factor) < 1e-8 or np.std(valid_return) < 1e-8:
+                        rank_ic = np.nan
+                        ic = np.nan
+                    else:
+                        rank_ic = scipy.stats.spearmanr(valid_factor, valid_return)[0]
+                        ic = np.corrcoef(valid_factor, valid_return)[0, 1]
+
+                all_rankic_values.append(rank_ic)
+                all_ic_values.append(ic)
+
+                # 计算各分组收益
+                if np.all(np.isnan(factor_vals)) or np.all(np.isnan(return_vals_raw)):
+                    all_long_short_returns.append(np.nan)
+                    for seg_id in range(self.seg_num):
+                        all_seg_returns_dict[seg_id].append(np.nan)
+                    all_turnover_rates.append(np.nan)
+
+                    # 更新持仓历史（使用全局时间点索引）
+                    global_t = len(all_timestamps)
+                    global_position_history_bottom[global_t % self.ret_step] = None
+                    global_position_history_top[global_t % self.ret_step] = None
+                else:
+                    # 按因子值从小到大排序
+                    sorted_idx = np.argsort(factor_vals)
+
+                    # 分组
+                    seg_positions = {}
+                    seg_mean_returns = {}
+
+                    for seg_id in range(self.seg_num):
+                        start_idx = seg_id * seg_size
+                        end_idx = (
+                            start_idx + seg_size
+                            if seg_id < self.seg_num - 1
+                            else N_month
+                        )
+                        seg_idx = sorted_idx[start_idx:end_idx]
+                        seg_positions[seg_id] = set(seg_idx)
+
+                        # 计算该组的平均收益
+                        seg_ret_values = return_vals_raw[seg_idx]
+                        seg_mean = (
+                            np.nanmean(seg_ret_values)
+                            if len(seg_ret_values) > 0
+                            else 0.0
+                        )
+                        seg_mean_returns[seg_id] = seg_mean
+
+                    # 计算头尾两组的换手率和手续费
+                    bottom_positions = seg_positions[0]  # 最差组
+                    top_positions = seg_positions[self.seg_num - 1]  # 最好组
+
+                    # 使用全局时间点索引
+                    global_t = len(all_timestamps)
+                    prev_bottom = global_position_history_bottom[
+                        global_t % self.ret_step
+                    ]
+                    prev_top = global_position_history_top[global_t % self.ret_step]
+
+                    if prev_bottom is not None and prev_top is not None:
+                        bottom_to_close = prev_bottom - bottom_positions
+                        bottom_to_open = bottom_positions - prev_bottom
+                        top_to_close = prev_top - top_positions
+                        top_to_open = top_positions - prev_top
+
+                        total_to_close = len(bottom_to_close) + len(top_to_close)
+                        total_to_open = len(bottom_to_open) + len(top_to_open)
+                        total_positions = len(bottom_positions) + len(top_positions)
+
+                        turnover = (
+                            (total_to_close + total_to_open) / (2 * total_positions)
+                            if total_positions > 0
+                            else 0.0
+                        )
+                    else:
+                        turnover = 1.0
+
+                    all_turnover_rates.append(turnover)
+
+                    # 手续费
+                    transaction_cost = turnover * self.fee_rate
+
+                    # 记录当前持仓
+                    global_position_history_bottom[global_t % self.ret_step] = (
+                        bottom_positions
+                    )
+                    global_position_history_top[global_t % self.ret_step] = (
+                        top_positions
+                    )
+
+                    # 计算每个分组的收益（不扣手续费）
+                    for seg_id in range(self.seg_num):
+                        seg_return_per_period = seg_mean_returns[seg_id] / self.ret_step
+                        all_seg_returns_dict[seg_id].append(seg_return_per_period)
+
+                    # 计算多空策略收益（扣除手续费）
+                    long_mean_per_period = (
+                        seg_mean_returns[self.seg_num - 1] - transaction_cost
+                    ) / self.ret_step
+                    short_mean_per_period = (
+                        -seg_mean_returns[0] - transaction_cost
+                    ) / self.ret_step
+                    all_long_short_returns.append(
+                        long_mean_per_period + short_mean_per_period
+                    )
+
+                # 记录时间戳
+                all_timestamps.append(timestamps_month[t])
+
+        # 拼接所有月份的时间戳
+        self.timestamps = pd.DatetimeIndex(all_timestamps)
+
+        # 转换为 Series
+        ic_series = pd.Series(all_ic_values, index=self.timestamps)
+        rankic_series = pd.Series(all_rankic_values, index=self.timestamps)
+        long_short_series = pd.Series(all_long_short_returns, index=self.timestamps)
+        seg_returns_df = pd.DataFrame(all_seg_returns_dict, index=self.timestamps)
+        turnover_series = pd.Series(all_turnover_rates, index=self.timestamps)
+
+        # 保存时间序列数据
+        self.series_data = {
+            "ic_values": ic_series,
+            "rankic_values": rankic_series,
+            "long_short_returns": long_short_series,
+            "seg_returns": seg_returns_df,
+            "turnover_rates": turnover_series,
+        }
+
+        # 计算汇总指标
+        # IC指标
+        ic_nan_ratio = np.isnan(ic_series).sum() / len(ic_series)
+        if ic_nan_ratio > 0.5:
+            ic_mean = np.nan
+            ic_std = np.nan
+            ic_ir = np.nan
+        else:
+            ic_mean = np.nanmean(ic_series)
+            ic_std = np.nanstd(ic_series)
+            ic_ir = ic_mean / ic_std if ic_std > 1e-8 else np.nan
+
+        # Rank IC指标
+        rankic_nan_ratio = np.isnan(rankic_series).sum() / len(rankic_series)
+        if rankic_nan_ratio > 0.5:
+            rankic_mean = np.nan
+            rankic_std = np.nan
+            rankic_ir = np.nan
+        else:
+            rankic_mean = np.nanmean(rankic_series)
+            rankic_std = np.nanstd(rankic_series)
+            rankic_ir = rankic_mean / rankic_std if rankic_std > 1e-8 else np.nan
+
+        # 换手率
+        turnover_rate = np.nanmean(turnover_series) if len(turnover_series) > 0 else 0.0
+
+        # 使用 PortfolioMetrics 计算收益指标
+        portfolio_metrics = PortfolioMetrics(
+            sig=pd.DataFrame(long_short_series),
+            pnl=pd.DataFrame(long_short_series),
+        )
+        portfolio_metrics.calculate_pnl_metrics()
+
+        # 每个分组的平均收益
+        seg_mean_returns = [
+            np.nanmean(seg_returns_df[seg_id]) for seg_id in range(self.seg_num)
+        ]
+
+        # 汇总所有指标
+        self.metrics = {
+            "ic": ic_mean,
+            "ic_std": ic_std,
+            "icir": ic_ir,
+            "rankic": rankic_mean,
+            "rankic_std": rankic_std,
+            "rankicir": rankic_ir,
+            "annual_return": portfolio_metrics.metrics["Annualized Return"],
+            "sharpe_ratio": portfolio_metrics.metrics["Sharpe Ratio"],
+            "sortino_ratio": portfolio_metrics.metrics["Sortino Ratio"],
+            "max_drawdown": portfolio_metrics.metrics["Max Drawdown"],
+            "max_drawdown_duration": portfolio_metrics.metrics["Max Drawdown Days"],
+            "calmar_ratio": portfolio_metrics.metrics["Calmar Ratio"],
+            "return_std": portfolio_metrics.metrics["Std"],
+            "return_skew": portfolio_metrics.metrics["Skew"],
+            "return_kurt": portfolio_metrics.metrics["Kurt"],
+            "long_short_mean": np.nanmean(long_short_series),
+            "seg_returns": seg_mean_returns,
+            "turnover_rate": turnover_rate,
+            "begin_dt": self.timestamps.min().strftime("%Y-%m-%d %H:%M:%S"),
+            "end_dt": self.timestamps.max().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+
+        return self.metrics
+
+    def plot_analysis(
+        self,
+        output_path: str,
+        title: str = "Cross-Section Analysis (Upgrade)",
+        test_evaluator: "CrossSectionEvaluatorUpgrade" = None,
+        frequency: str = "30m",
+        start_month: str = "",
+        end_month: str = "",
+    ) -> None:
+        """
+        绘制综合分析图表（复用 CrossSectionEvaluator 的绘图逻辑）
+
+        参数:
+            output_path: 输出文件路径
+            title: 图表标题
+            test_evaluator: 测试集评估器（可选）
+            frequency: 时间频率
+            start_month: 开始月份
+            end_month: 结束月份
+        """
+        # 确保已计算指标
+        if not self.metrics:
+            self.calculate_metrics()
+
+        # 创建一个临时的 CrossSectionEvaluator 对象用于绘图
+        # 使用拼接后的数据（仅用于绘图，不影响指标计算）
+        temp_evaluator = CrossSectionEvaluator(
+            factor_values=np.zeros((len(self.timestamps), 1)),  # dummy data
+            returns=np.zeros((len(self.timestamps), 1)),
+            timestamps=self.timestamps,
+        )
+
+        # 复制指标和序列数据
+        temp_evaluator.metrics = self.metrics
+        temp_evaluator.series_data = self.series_data
+
+        # 如果有测试集评估器，也创建临时对象
+        temp_test_evaluator = None
+        if test_evaluator is not None and test_evaluator.metrics:
+            temp_test_evaluator = CrossSectionEvaluator(
+                factor_values=np.zeros((len(test_evaluator.timestamps), 1)),
+                returns=np.zeros((len(test_evaluator.timestamps), 1)),
+                timestamps=test_evaluator.timestamps,
+            )
+            temp_test_evaluator.metrics = test_evaluator.metrics
+            temp_test_evaluator.series_data = test_evaluator.series_data
+
+        # 调用原有的绘图方法
+        temp_evaluator.plot_analysis(
+            output_path=output_path,
+            title=title,
+            test_evaluator=temp_test_evaluator,
+            frequency=frequency,
+            start_month=start_month,
+            end_month=end_month,
+        )

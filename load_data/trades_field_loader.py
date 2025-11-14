@@ -86,6 +86,57 @@ def get_trade_field_by_month(
     return result
 
 
+def filter_symbols_by_amount(
+    symbols: list[str],
+    month: str,
+    frequency: str,
+    top_n: int,
+) -> list[str]:
+    """
+    根据成交额筛选标的，返回成交额最大的前N个标的
+
+    参数:
+        symbols: 候选标的列表
+        month: 月份，格式 YYYYMM
+        frequency: 数据频率
+        top_n: 需要筛选的标的数量
+
+    返回:
+        按成交额排序后的前N个标的列表
+    """
+    if top_n >= len(symbols):
+        return symbols
+
+    symbol_amounts = []
+    for symbol in symbols:
+        try:
+            amount_df = get_trade_field_by_month(
+                symbol=symbol,
+                start_month=month,
+                end_month=month,
+                frequency=frequency,
+                columns=["amount"],
+                print_info=False,
+            )
+            total_amount = float(amount_df["amount"].fillna(0).sum())
+        except Exception as e:
+            logger.warning(f"加载 {symbol} 在 {month} 的成交额失败: {e}")
+            total_amount = 0.0
+        symbol_amounts.append((symbol, total_amount))
+
+    # 按成交额降序排序
+    symbol_amounts.sort(key=lambda x: x[1], reverse=True)
+
+    # 返回前N个
+    filtered_symbols = [s for s, _ in symbol_amounts[:top_n]]
+
+    logger.info(
+        f"月份 {month}: 从 {len(symbols)} 个标的中筛选出成交额前 {len(filtered_symbols)} 个"
+    )
+
+    return filtered_symbols
+
+
 if __name__ == "__main__":
     # 示例：加载5m频率的数据
     sym = "BTCUSDT"

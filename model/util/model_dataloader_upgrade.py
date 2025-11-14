@@ -213,6 +213,105 @@ def prepare_ts_model_data(
     }
 
 
+def prepare_cs_model_data_dynamic(
+    symbols_file_path: str,
+    factors: List[str],
+    start_month: str,
+    end_month: str,
+    frequency: str = "30m",
+    delay_month: int = 0,
+    top_symbols_by_amount: int = None,
+    force_recache: bool = False,
+    parallel: bool = True,
+    max_workers: int = None,
+) -> Dict:
+    """
+    准备动态截面深度学习模型数据（支持每月不同的标的数量）
+
+    与 prepare_cs_model_data 的区别：
+    - 使用symbols_file_path而不是固定的symbols列表
+    - 每个月根据上市时间和成交额动态选择标的
+    - 返回按月分组的数据，每个月的标的数量可能不同
+    - 保证每个symbol在所有月份中的索引位置固定
+
+    参数:
+        symbols_file_path: symbols文件路径（包含symbol和listing_date）
+        factors: 因子表达式列表
+        start_month: 开始月份，例如 "202401"
+        end_month: 结束月份，例如 "202412"
+        frequency: 数据频率，例如 "30m"
+        delay_month: 上市延迟月数
+        top_symbols_by_amount: 每月按成交额筛选的标的数量上限（None表示不限制）
+        force_recache: 是否强制重新加载（忽略缓存）
+        parallel: 是否使用并行处理加载数据
+        max_workers: 最大工作进程数，None表示使用CPU核心数
+
+    返回:
+        dict: 包含以下键的字典
+            - "factor_data_by_month": list of numpy数组，每个shape (T_month, F, N_month)
+            - "close_data_by_month": list of numpy数组，每个shape (T_month, N_month)
+            - "timestamps_by_month": list of DatetimeIndex
+            - "symbols_by_month": dict，每个月实际使用的symbol列表（按顺序对应数组的第三维）
+    """
+    from load_data.factor_loader import get_cs_factor_data_by_month_dynamic
+
+    logger.info(f"{'='*80}")
+    logger.info(f"开始加载动态截面模型数据")
+    logger.info(f"因子数量: {len(factors)}")
+    logger.info(f"时间范围: {start_month} 到 {end_month}")
+    logger.info(f"频率: {frequency}")
+    logger.info(f"上市延迟: {delay_month} 个月")
+    logger.info(
+        f"成交额筛选: {top_symbols_by_amount if top_symbols_by_amount else '不限制'}"
+    )
+    logger.info(f"并行加载: {parallel}")
+    logger.info(f"{'='*80}")
+
+    # 使用新的动态加载函数
+    result = get_cs_factor_data_by_month_dynamic(
+        factors=factors,
+        symbols_file_path=symbols_file_path,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        data_format="parquet",
+        delay_month=delay_month,
+        top_symbols_by_amount=top_symbols_by_amount,
+        force_recache=force_recache,
+        parallel=parallel,
+        max_workers=max_workers,
+    )
+
+    factor_data_by_month = result["factor_data_by_month"]
+    close_data_by_month = result["close_data_by_month"]
+    timestamps_by_month = result["timestamps_by_month"]
+    symbols_by_month = result["symbols_by_month"]
+
+    # 输出统计信息
+    logger.info(f"\n{'='*80}")
+    logger.info(f"动态数据加载完成!")
+    logger.info(f"月份数: {len(factor_data_by_month)}")
+    logger.info(
+        f"因子数: {factor_data_by_month[0].shape[1] if factor_data_by_month else 0}"
+    )
+
+    # 统计每个月的标的数
+    months = sorted(symbols_by_month.keys())
+    logger.info(f"每月标的数: {[len(symbols_by_month[m]) for m in months]}")
+    for month in months:
+        symbols = symbols_by_month[month]
+        logger.info(f"  {month}: {len(symbols)} 个标的")
+
+    logger.info(f"{'='*80}\n")
+
+    return {
+        "factor_data_by_month": factor_data_by_month,
+        "close_data_by_month": close_data_by_month,
+        "timestamps_by_month": timestamps_by_month,
+        "symbols_by_month": symbols_by_month,
+    }
+
+
 if __name__ == "__main__":
     # 配置日志
     logging.basicConfig(
