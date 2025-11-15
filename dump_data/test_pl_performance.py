@@ -418,17 +418,17 @@ def print_frequency_comparison_report(results: Dict, symbol: str, month: str):
 
 if __name__ == "__main__":
     # ===== 测试配置 =====
-    month = "202510"
-    symbol = "FILUSDT"
+    month = "202501"
+    symbol = "DOGEUSDT"
 
     # 测试模式选择
     # 模式1: 单次测试 - 比较 Pandas vs Polars 在指定频率下的性能
     # 模式2: 频率对比 - 比较 Polars 在不同频率下的性能差异
-    test_mode = "frequency_comparison"  # 可选: "single_test" 或 "frequency_comparison"
+    test_mode = "single_test"  # 可选: "single_test" 或 "frequency_comparison"
 
     if test_mode == "single_test":
         # ===== 模式1: 单次 Pandas vs Polars 对比测试 =====
-        frequency = "30m"
+        frequency = "5m"
         validate = True
 
         # 历史测试结果（30m频率）:

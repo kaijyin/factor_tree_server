@@ -1,14 +1,14 @@
 import os
 import sys
 import logging
-import pandas as pd
+import polars as pl
 import numpy as np
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from simple_trades_field import (
+from simple_trades_field_pl import (
     _aggregate_to_frequency,
     FREQUENCY_MAP,
     OUTPUT_COLUMNS,
@@ -22,9 +22,9 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def compare_dataframes(df1: pd.DataFrame, df2: pd.DataFrame, label1: str, label2: str):
+def compare_dataframes(df1: pl.DataFrame, df2: pl.DataFrame, label1: str, label2: str):
     """
-    详细比较两个DataFrame的差异
+    详细比较两个DataFrame的差异 (Polars版本)
 
     Args:
         df1: 第一个DataFrame
@@ -51,21 +51,31 @@ def compare_dataframes(df1: pd.DataFrame, df2: pd.DataFrame, label1: str, label2
     else:
         logger.info(f"  ✓ 形状一致")
 
-    # 2. 比较索引
-    logger.info(f"\n2. 索引比较:")
-    if not df1.index.equals(df2.index):
-        logger.error(f"  ❌ 索引不一致!")
-        logger.info(f"  {label1} 索引范围: {df1.index.min()} ~ {df1.index.max()}")
-        logger.info(f"  {label2} 索引范围: {df2.index.min()} ~ {df2.index.max()}")
+    # 2. 比较时间戳列 (假设第一列是timestamp)
+    logger.info(f"\n2. 时间戳比较:")
+    time_col = df1.columns[0]  # 假设第一列是时间戳
 
-        # 找出差异的索引
-        diff_idx = df1.index.symmetric_difference(df2.index)
-        if len(diff_idx) > 0:
-            logger.info(f"  差异索引数量: {len(diff_idx)}")
-            logger.info(f"  前10个差异索引: {diff_idx[:10].tolist()}")
-        all_same = False
+    if time_col in df2.columns:
+        timestamps1 = df1[time_col].to_list()
+        timestamps2 = df2[time_col].to_list()
+
+        if timestamps1 != timestamps2:
+            logger.error(f"  ❌ 时间戳不一致!")
+            logger.info(f"  {label1} 时间范围: {timestamps1[0]} ~ {timestamps1[-1]}")
+            logger.info(f"  {label2} 时间范围: {timestamps2[0]} ~ {timestamps2[-1]}")
+
+            # 找出差异的索引
+            set1 = set(timestamps1)
+            set2 = set(timestamps2)
+            diff = set1.symmetric_difference(set2)
+            if len(diff) > 0:
+                logger.info(f"  差异时间戳数量: {len(diff)}")
+            all_same = False
+        else:
+            logger.info(f"  ✓ 时间戳一致")
     else:
-        logger.info(f"  ✓ 索引一致")
+        logger.warning(f"  ⚠ 第二个DataFrame缺少时间戳列: {time_col}")
+        all_same = False
 
     # 3. 比较列名
     logger.info(f"\n3. 列名比较:")
@@ -83,36 +93,42 @@ def compare_dataframes(df1: pd.DataFrame, df2: pd.DataFrame, label1: str, label2
 
     col_diff_count = 0
     for col in common_cols:
-        # 处理NaN值
+        # 跳过时间戳列（已经比较过了）
+        if col == time_col:
+            continue
+
+        # 获取列数据
         v1 = df1[col]
         v2 = df2[col]
 
-        # 计算非NaN值的差异
-        mask = ~(pd.isna(v1) & pd.isna(v2))  # 两者都是NaN的位置不算差异
-
         # 检查NaN位置是否一致
-        nan_mask1 = pd.isna(v1)
-        nan_mask2 = pd.isna(v2)
-        nan_diff = nan_mask1 != nan_mask2
+        null_mask1 = v1.is_null()
+        null_mask2 = v2.is_null()
 
-        if nan_diff.any():
+        if not null_mask1.equals(null_mask2):
+            null_diff_count = (null_mask1 != null_mask2).sum()
             logger.warning(
-                f"  列 '{col}': NaN位置不一致 "
-                f"({nan_diff.sum()} 个位置, {nan_diff.sum()/len(df1)*100:.2f}%)"
+                f"  列 '{col}': Null位置不一致 "
+                f"({null_diff_count} 个位置, {null_diff_count/len(df1)*100:.2f}%)"
             )
             col_diff_count += 1
             all_same = False
             continue
 
         # 对于数值列，使用近似相等比较
-        if pd.api.types.is_numeric_dtype(v1) and pd.api.types.is_numeric_dtype(v2):
-            # 只比较非NaN的值
-            valid_mask = ~pd.isna(v1)
-            if valid_mask.any():
+        if v1.dtype.is_numeric():
+            # 只比较非null的值
+            valid_mask = ~v1.is_null()
+            valid_count = valid_mask.sum()
+
+            if valid_count > 0:
+                v1_arr = v1.filter(valid_mask).to_numpy()
+                v2_arr = v2.filter(valid_mask).to_numpy()
+
                 # 使用相对和绝对容差
                 close = np.allclose(
-                    v1[valid_mask],
-                    v2[valid_mask],
+                    v1_arr,
+                    v2_arr,
                     rtol=1e-9,
                     atol=1e-12,
                     equal_nan=True,
@@ -120,7 +136,7 @@ def compare_dataframes(df1: pd.DataFrame, df2: pd.DataFrame, label1: str, label2
 
                 if not close:
                     # 找出差异
-                    diff = np.abs(v1[valid_mask] - v2[valid_mask])
+                    diff = np.abs(v1_arr - v2_arr)
                     max_diff = diff.max()
                     mean_diff = diff.mean()
                     diff_count = (diff > 1e-9).sum()
@@ -129,23 +145,22 @@ def compare_dataframes(df1: pd.DataFrame, df2: pd.DataFrame, label1: str, label2
                         f"  列 '{col}': 数值差异 - "
                         f"最大差异: {max_diff:.2e}, "
                         f"平均差异: {mean_diff:.2e}, "
-                        f"差异数量: {diff_count}/{valid_mask.sum()} "
-                        f"({diff_count/valid_mask.sum()*100:.2f}%)"
+                        f"差异数量: {diff_count}/{valid_count} "
+                        f"({diff_count/valid_count*100:.2f}%)"
                     )
 
                     # 显示前几个差异样本
                     diff_indices = np.where(diff > 1e-9)[0][:5]
                     if len(diff_indices) > 0:
                         logger.info(
-                            f"    前几个差异样本 (索引位置, {label1}值, {label2}值, 差异):"
+                            f"    前几个差异样本 (行号, {label1}值, {label2}值, 差异):"
                         )
                         for idx in diff_indices:
-                            actual_idx = v1[valid_mask].index[idx]
                             logger.info(
-                                f"      {actual_idx}: "
-                                f"{v1.loc[actual_idx]:.10f} vs "
-                                f"{v2.loc[actual_idx]:.10f} "
-                                f"(diff: {diff.iloc[idx]:.2e})"
+                                f"      Row {idx}: "
+                                f"{v1_arr[idx]:.10f} vs "
+                                f"{v2_arr[idx]:.10f} "
+                                f"(diff: {diff[idx]:.2e})"
                             )
 
                     col_diff_count += 1
@@ -221,11 +236,11 @@ def test_aggregate_to_frequency(
         return False
 
     logger.info(f"读取已存在的聚合文件: {existing_file_path}")
-    df_existing = pd.read_parquet(existing_file_path)
+    df_existing = pl.read_parquet(existing_file_path)
     logger.info(
         f"已存在文件: shape={df_existing.shape}, 列数={len(df_existing.columns)}"
     )
-    logger.info(f"已存在文件列: {df_existing.columns.tolist()}")
+    logger.info(f"已存在文件列: {df_existing.columns}")
 
     # 2. 调用 _aggregate_to_frequency 重新聚合
     logger.info(f"\n调用 _aggregate_to_frequency 重新聚合...")
@@ -234,7 +249,7 @@ def test_aggregate_to_frequency(
             month=month, symbol=symbol, frequency=frequency
         )
         logger.info(f"重新聚合完成: shape={df_new.shape}, 列数={len(df_new.columns)}")
-        logger.info(f"重新聚合列: {df_new.columns.tolist()}")
+        logger.info(f"重新聚合列: {df_new.columns}")
     except Exception as e:
         logger.error(f"重新聚合失败: {e}")
         import traceback
@@ -254,66 +269,27 @@ def test_aggregate_to_frequency(
 
     for col in OUTPUT_COLUMNS:
         if col in df_existing.columns and col in df_new.columns:
-            if pd.api.types.is_numeric_dtype(df_existing[col]):
+            dtype = df_existing[col].dtype
+            if dtype.is_numeric():
                 mean_existing = df_existing[col].mean()
                 mean_new = df_new[col].mean()
-                diff = abs(mean_existing - mean_new)
 
-                logger.info(
-                    f"{col:<30} {mean_existing:<20.6f} {mean_new:<20.6f} {diff:<15.2e}"
-                )
+                # 处理可能的 None 值
+                if mean_existing is not None and mean_new is not None:
+                    diff = abs(mean_existing - mean_new)
+                    logger.info(
+                        f"{col:<30} {mean_existing:<20.6f} {mean_new:<20.6f} {diff:<15.2e}"
+                    )
+                else:
+                    logger.info(f"{col:<30} {'N/A':<20} {'N/A':<20} {'N/A':<15}")
 
     return is_same
-
-
-def test_multiple_cases():
-    """测试多个案例"""
-    test_cases = [
-        # (month, symbol, frequency)
-        ("202405", "DOGEUSDT", "30m"),
-        # ("202406", "DOGEUSDT", "30m"),
-    ]
-
-    results = []
-    for month, symbol, frequency in test_cases:
-        logger.info(f"\n\n{'='*100}")
-        logger.info(f"测试案例: {symbol} - {month} - {frequency}")
-        logger.info(f"{'='*100}\n")
-
-        try:
-            result = test_aggregate_to_frequency(month, symbol, frequency)
-            results.append((month, symbol, frequency, result))
-        except Exception as e:
-            logger.error(f"测试失败: {e}")
-            import traceback
-
-            traceback.print_exc()
-            results.append((month, symbol, frequency, False))
-
-    # 总结
-    logger.info(f"\n\n{'='*100}")
-    logger.info(f"测试总结")
-    logger.info(f"{'='*100}")
-
-    passed = sum(1 for _, _, _, result in results if result)
-    total = len(results)
-
-    logger.info(f"\n测试结果:")
-    for month, symbol, frequency, result in results:
-        status = "✓ PASS" if result else "❌ FAIL"
-        logger.info(f"  {status}: {symbol} - {month} - {frequency}")
-
-    logger.info(f"\n总计: {passed}/{total} 通过")
-    logger.info(f"{'='*100}\n")
 
 
 if __name__ == "__main__":
     # 测试单个案例
     test_aggregate_to_frequency(
-        month="202508",
-        symbol="FILUSDT",
+        month="202501",
+        symbol="DOGEUSDT",
         frequency=config.field_frequency,
     )
-
-    # 测试多个案例（可选）
-    # test_multiple_cases()
