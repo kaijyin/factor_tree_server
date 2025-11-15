@@ -581,10 +581,10 @@ def process_trades_fields_by_month_with_listing_filter(
 if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
-    start_month = "202405"
+    start_month = "202401"
     end_month = "202510"
     frequency = "5m"
-    thread_num = 1
+    thread_num = 3
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
     # process_trades_fields_by_month_with_listing_filter(
