@@ -2294,6 +2294,8 @@ class CrossSectionEvaluatorUpgrade:
             factor_values=np.zeros((len(self.timestamps), 1)),  # dummy data
             returns=np.zeros((len(self.timestamps), 1)),
             timestamps=self.timestamps,
+            seg_num=self.seg_num,  # 传递正确的 seg_num
+            fee_rate=self.fee_rate,  # 传递正确的 fee_rate
         )
 
         # 复制指标和序列数据
@@ -2307,6 +2309,8 @@ class CrossSectionEvaluatorUpgrade:
                 factor_values=np.zeros((len(test_evaluator.timestamps), 1)),
                 returns=np.zeros((len(test_evaluator.timestamps), 1)),
                 timestamps=test_evaluator.timestamps,
+                seg_num=test_evaluator.seg_num,  # 传递正确的 seg_num
+                fee_rate=test_evaluator.fee_rate,  # 传递正确的 fee_rate
             )
             temp_test_evaluator.metrics = test_evaluator.metrics
             temp_test_evaluator.series_data = test_evaluator.series_data

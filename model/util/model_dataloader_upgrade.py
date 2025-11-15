@@ -214,13 +214,14 @@ def prepare_ts_model_data(
 
 
 def prepare_cs_model_data_dynamic(
-    symbols_file_path: str,
     factors: List[str],
     start_month: str,
     end_month: str,
     frequency: str = "30m",
+    symbols_file_path: str = None,
     delay_month: int = 0,
     top_symbols_by_amount: int = None,
+    fixed_symbols: List[str] = None,
     force_recache: bool = False,
     parallel: bool = True,
     max_workers: int = None,
@@ -235,13 +236,14 @@ def prepare_cs_model_data_dynamic(
     - 保证每个symbol在所有月份中的索引位置固定
 
     参数:
-        symbols_file_path: symbols文件路径（包含symbol和listing_date）
         factors: 因子表达式列表
         start_month: 开始月份，例如 "202401"
         end_month: 结束月份，例如 "202412"
         frequency: 数据频率，例如 "30m"
+        symbols_file_path: symbols文件路径（包含symbol和listing_date），如果fixed_symbols不为None则可忽略
         delay_month: 上市延迟月数
         top_symbols_by_amount: 每月按成交额筛选的标的数量上限（None表示不限制）
+        fixed_symbols: 固定的标的列表（如果不为None，则每月都使用相同的标的列表）
         force_recache: 是否强制重新加载（忽略缓存）
         parallel: 是否使用并行处理加载数据
         max_workers: 最大工作进程数，None表示使用CPU核心数
@@ -260,10 +262,13 @@ def prepare_cs_model_data_dynamic(
     logger.info(f"因子数量: {len(factors)}")
     logger.info(f"时间范围: {start_month} 到 {end_month}")
     logger.info(f"频率: {frequency}")
-    logger.info(f"上市延迟: {delay_month} 个月")
-    logger.info(
-        f"成交额筛选: {top_symbols_by_amount if top_symbols_by_amount else '不限制'}"
-    )
+    if fixed_symbols is not None:
+        logger.info(f"使用固定标的: {len(fixed_symbols)} 个")
+    else:
+        logger.info(f"上市延迟: {delay_month} 个月")
+        logger.info(
+            f"成交额筛选: {top_symbols_by_amount if top_symbols_by_amount else '不限制'}"
+        )
     logger.info(f"并行加载: {parallel}")
     logger.info(f"{'='*80}")
 
@@ -277,6 +282,7 @@ def prepare_cs_model_data_dynamic(
         data_format="parquet",
         delay_month=delay_month,
         top_symbols_by_amount=top_symbols_by_amount,
+        fixed_symbols=fixed_symbols,
         force_recache=force_recache,
         parallel=parallel,
         max_workers=max_workers,

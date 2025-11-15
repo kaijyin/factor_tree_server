@@ -940,13 +940,14 @@ def _load_single_month_data_dynamic(
 
 def get_cs_factor_data_by_month_dynamic(
     factors: List[str],
-    symbols_file_path: str,
-    start_month: str,
-    end_month: str,
+    symbols_file_path: str = None,
+    start_month: str = "",
+    end_month: str = "",
     frequency: str = "30m",
     data_format: str = "parquet",
     delay_month: int = 0,
     top_symbols_by_amount: int = None,
+    fixed_symbols: List[str] = None,
     force_recache: bool = False,
     parallel: bool = True,
     max_workers: int = None,
@@ -961,13 +962,14 @@ def get_cs_factor_data_by_month_dynamic(
 
     参数:
         factors: 要加载的因子表达式列表
-        symbols_file_path: symbols文件路径（包含symbol和listing_date）
+        symbols_file_path: symbols文件路径（包含symbol和listing_date），如果fixed_symbols不为None则可忽略
         start_month: 开始月份，例如 "202401"
         end_month: 结束月份，例如 "202412"
         frequency: 数据频率，例如 "30m"
         data_format: 数据格式，"parquet" 或 "csv"
         delay_month: 上市延迟月数
         top_symbols_by_amount: 每月按成交额筛选的标的数量上限（None表示不限制）
+        fixed_symbols: 固定的标的列表（如果不为None，则每月都使用相同的标的列表）
         force_recache: 是否强制重新加载（忽略缓存）
         parallel: 是否使用并行处理（多进程）
         max_workers: 最大工作进程数，None表示使用CPU核心数
@@ -998,13 +1000,14 @@ def get_cs_factor_data_by_month_dynamic(
 
     cache_params = {
         "factors": "_".join(sorted(factors)),
-        "symbols_file": symbols_file_path,
+        "symbols_file": symbols_file_path or "none",
         "start_month": start_month,
         "end_month": end_month,
         "frequency": frequency,
         "data_format": data_format,
         "delay_month": delay_month,
         "top_symbols_by_amount": top_symbols_by_amount or "all",
+        "fixed_symbols": "_".join(sorted(fixed_symbols)) if fixed_symbols else "none",
     }
     param_str = "_".join(f"{k}={v}" for k, v in cache_params.items())
     cache_key = hashlib.md5(param_str.encode()).hexdigest()
@@ -1034,32 +1037,42 @@ def get_cs_factor_data_by_month_dynamic(
         except Exception as e:
             logger.warning(f"加载缓存失败: {e}，重新加载")
 
-    # ============ 2. 加载symbols信息 ============
-    symbols_df = load_symbols_with_listing_date(symbols_file_path)
-    logger.info(f"加载了 {len(symbols_df)} 个标的信息")
-
-    # ============ 3. 确定每个月的标的池 ============
+    # ============ 2. 确定每个月的标的池 ============
     months = get_month_range(start_month, end_month)
     symbols_by_month = {}
-    all_symbols_set = set()
 
-    logger.info("确定每个月的标的池...")
-    for month in tqdm(months, desc="确定标的池"):
-        # 获取符合上市条件的标的
-        month_symbols = get_symbols_listed_before_month(symbols_df, month, delay_month)
+    if fixed_symbols is not None:
+        # 使用固定的标的列表
+        logger.info(f"使用固定标的列表: {len(fixed_symbols)} 个标的")
+        for month in months:
+            symbols_by_month[month] = fixed_symbols
+    else:
+        # 动态确定标的池
+        if symbols_file_path is None:
+            raise ValueError("symbols_file_path 或 fixed_symbols 必须提供其中之一")
 
-        # 按成交额筛选
-        if top_symbols_by_amount is not None:
-            month_symbols = filter_symbols_by_amount(
-                symbols=month_symbols,
-                month=month,
-                frequency=frequency,
-                top_n=top_symbols_by_amount,
+        symbols_df = load_symbols_with_listing_date(symbols_file_path)
+        logger.info(f"加载了 {len(symbols_df)} 个标的信息")
+
+        logger.info("确定每个月的标的池...")
+        for month in tqdm(months, desc="确定标的池"):
+            # 获取符合上市条件的标的
+            month_symbols = get_symbols_listed_before_month(
+                symbols_df, month, delay_month
             )
 
-        symbols_by_month[month] = month_symbols
+            # 按成交额筛选
+            if top_symbols_by_amount is not None:
+                month_symbols = filter_symbols_by_amount(
+                    symbols=month_symbols,
+                    month=month,
+                    frequency=frequency,
+                    top_n=top_symbols_by_amount,
+                )
 
-    # ============ 4. 加载因子映射 ============
+            symbols_by_month[month] = month_symbols
+
+    # ============ 3. 加载因子映射 ============
     base_dir = os.path.join(
         config.datadir, config.market, config.market_type, "factors"
     )
@@ -1074,7 +1087,7 @@ def get_cs_factor_data_by_month_dynamic(
 
     F = len(factors)
 
-    # ============ 5. 按月加载数据（支持并行/串行）============
+    # ============ 4. 按月加载数据（支持并行/串行）============
     factor_data_by_month = []
     close_data_by_month = []
     timestamps_by_month = []
@@ -1170,7 +1183,7 @@ def get_cs_factor_data_by_month_dynamic(
     logger.info(f"耗时: {elapse:.2f} 秒")
     logger.info(f"{'='*80}\n")
 
-    # ============ 6. 保存缓存 ============
+    # ============ 5. 保存缓存 ============
     try:
         cache_data = {
             "factor_data_by_month": factor_data_by_month,

@@ -39,6 +39,7 @@ import config
 from model.util.model_dataloader_upgrade import prepare_cs_model_data_dynamic
 from util.evaluate import CrossSectionEvaluatorUpgrade
 from util.helper import get_month_range
+from util.helper import get_symbols_listed_before_month_from_file
 
 logger = logging.getLogger(__name__)
 
@@ -187,14 +188,15 @@ def predict_returns_v2(
 
 
 def run_lgbm_experiment_v2(
-    symbols_file_path: str,
     factors: list,
     start_month: str,
     end_month: str,
     frequency: str = "30m",
     ret_frequency: str = "1d",
+    symbols_file_path: str = None,
     delay_month: int = 0,
     top_symbols_by_amount: int = None,
+    fixed_symbols: list = None,
     lgbm_params: dict = None,
     n_estimators: int = 100,
     early_stopping_rounds: int = 10,
@@ -212,14 +214,15 @@ def run_lgbm_experiment_v2(
     运行完整的 LightGBM V2 实验（支持动态标的池）
 
     Args:
-        symbols_file_path: symbols文件路径（包含symbol和listing_date）
         factors: 因子表达式列表
         start_month: 开始月份
         end_month: 结束月份
         frequency: 数据频率
         ret_frequency: 收益频率
+        symbols_file_path: symbols文件路径（包含symbol和listing_date），如果fixed_symbols不为None则可忽略
         delay_month: 上市延迟月数
         top_symbols_by_amount: 每月按成交额筛选的标的数量上限
+        fixed_symbols: 固定的标的列表（如果不为None，则每月都使用相同的标的列表）
         lgbm_params: LightGBM 参数字典
         n_estimators: 最大迭代次数
         early_stopping_rounds: 早停轮数
@@ -251,21 +254,25 @@ def run_lgbm_experiment_v2(
     logger.info("开始 LightGBM V2 截面因子预测实验（动态标的池）")
     logger.info(f"因子数量: {len(factors)}")
     logger.info(f"时间范围: {start_month} - {end_month}")
-    logger.info(f"上市延迟: {delay_month} 个月")
-    logger.info(
-        f"成交额筛选: {top_symbols_by_amount if top_symbols_by_amount else '不限制'}"
-    )
+    if fixed_symbols is not None:
+        logger.info(f"使用固定标的: {len(fixed_symbols)} 个")
+    else:
+        logger.info(f"上市延迟: {delay_month} 个月")
+        logger.info(
+            f"成交额筛选: {top_symbols_by_amount if top_symbols_by_amount else '不限制'}"
+        )
 
     # 1. 加载数据
     logger.info("加载动态数据...")
     data = prepare_cs_model_data_dynamic(
-        symbols_file_path=symbols_file_path,
         factors=factors,
         start_month=start_month,
         end_month=end_month,
         frequency=frequency,
+        symbols_file_path=symbols_file_path,
         delay_month=delay_month,
         top_symbols_by_amount=top_symbols_by_amount,
+        fixed_symbols=fixed_symbols,
         parallel=parallel,
         force_recache=force_recache,
     )
@@ -599,19 +606,24 @@ if __name__ == "__main__":
     ret_frequency = "30m"
     n_estimators = 1500
     early_stopping_rounds = 100
-    seg_num = 10
+    seg_num = 20
     seed = 42
     fee_rate = 0.0002
     force_recache = False
     parallel = True
     train_size = 0.7
     val_size = 0.1
-    delay_month = 0
-    top_symbols_by_amount = None
+    delay_month = 3
+    top_symbols_by_amount = 100
     model_name = f"binance_dynamic_top_{top_symbols_by_amount}_30m"
 
     symbols_file_path = config.binance_symbols_file_path
-
+    fixed_symbols = get_symbols_listed_before_month_from_file(
+        config.binance_symbols_file_path, start_month, 3
+    )
+    # print(fixed_symbols[-10:])
+    # fixed_symbols = fixed_symbols[:50]
+    # print(fixed_symbols[-10:])
     # LightGBM 参数
     lgbm_params = {
         "objective": "regression",
@@ -619,7 +631,7 @@ if __name__ == "__main__":
         "boosting_type": "gbdt",
         "num_leaves": 63,
         "max_depth": 8,
-        "learning_rate": 0.02,
+        "learning_rate": 0.01,
         "feature_fraction": 0.9,
         "bagging_fraction": 0.8,
         "bagging_freq": 5,
@@ -629,15 +641,17 @@ if __name__ == "__main__":
         "reg_lambda": 0.1,
     }
 
+    # 使用方式1: 动态标的池（按上市时间和成交额筛选）
     result = run_lgbm_experiment_v2(
-        symbols_file_path=symbols_file_path,
         factors=test_factors,
         start_month=start_month,
         end_month=end_month,
         frequency=frequency,
         ret_frequency=ret_frequency,
+        symbols_file_path=symbols_file_path,
         delay_month=delay_month,
         top_symbols_by_amount=top_symbols_by_amount,
+        fixed_symbols=fixed_symbols,
         lgbm_params=lgbm_params,
         n_estimators=n_estimators,
         early_stopping_rounds=early_stopping_rounds,
