@@ -167,10 +167,15 @@ def process_factor_for_symbol(
             index=df.index,
         )
 
+        # 将timestamp从索引转换为普通列，保持与系统一致
+        factor_df.index.name = "timestamp"
+        factor_df = factor_df.reset_index()
+
         # 保存因子值和状态到指定格式的文件
         try:
             if data_format == "parquet":
-                factor_df.to_parquet(factor_file, compression="zstd", index=True)
+                # timestamp作为普通列保存，不作为索引
+                factor_df.to_parquet(factor_file, compression="zstd", index=False)
             else:
                 raise ValueError("Unsupported data format. Use 'csv' or 'parquet'.")
 
@@ -601,8 +606,8 @@ def sync_factors_by_month_with_listing_filter(
 if __name__ == "__main__":
     # ===== 配置参数 =====
     csv_file = config.llm_saved_factors_cs_30m_30m
-    start_month = "202501"
-    end_month = "202510"
+    start_month = "202401"
+    end_month = "202401"
     frequency = "30m"
     data_format = "parquet"
     filter_deleted = False

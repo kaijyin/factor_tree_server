@@ -77,14 +77,29 @@ def load_factor_data(
         # 读取数据
         if data_format == "parquet":
             df = pd.read_parquet(factor_path)
-            if df.index.name != "timestamp" and "timestamp" in df.columns:
-                df.set_index("timestamp", inplace=True)
+            # 兼容两种格式：timestamp作为列或索引
+            if "timestamp" in df.columns:
+                # 新格式：timestamp是列
+                df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+                df = df.set_index("timestamp")
+                df.index = df.index.as_unit("ms")
+            elif df.index.name != "timestamp" and pd.api.types.is_datetime64_any_dtype(
+                df.index
+            ):
+                # 旧格式：timestamp是索引（但名称可能不是timestamp）
+                df.index.name = "timestamp"
+                df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+            elif df.index.name == "timestamp":
+                # 旧格式：timestamp是索引且名称正确
+                df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+            else:
+                raise ValueError(f"{factor_path} 缺少 timestamp 列或索引")
         else:
             df = pd.read_csv(
                 factor_path,
                 index_col="timestamp",
             )
-        df.index = pd.to_datetime(df.index, unit="ms")
+            df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
         # 重命名列，使其包含因子信息
         for col in df.columns:
             df = df.rename(columns={col: f"{idx}_{col}"})
@@ -251,9 +266,27 @@ def _load_single_month_data(
 
                     # 尝试读取 Parquet 文件
                     df = pd.read_parquet(factor_path)
+                    # 兼容两种格式：timestamp作为列或索引
+                    if "timestamp" in df.columns:
+                        # 新格式：timestamp是列
+                        df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+                        df = df.set_index("timestamp")
+                        df.index = df.index.as_unit("ms")
+                    elif (
+                        df.index.name != "timestamp"
+                        and pd.api.types.is_datetime64_any_dtype(df.index)
+                    ):
+                        # 旧格式：timestamp是索引（但名称可能不是timestamp）
+                        df.index.name = "timestamp"
+                        df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+                    elif df.index.name == "timestamp":
+                        # 旧格式：timestamp是索引且名称正确
+                        df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+                    else:
+                        raise ValueError(f"{factor_path} 缺少 timestamp 列或索引")
                 else:
                     df = pd.read_csv(factor_path, index_col="timestamp")
-                    df.index = pd.to_datetime(df.index, unit="ms")
+                    df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
             except Exception as e:
                 # 提供详细的错误信息
                 error_msg = (
@@ -565,9 +598,27 @@ def _load_single_month_ts_data(
                 if file_size == 0:
                     raise ValueError(f"文件为空: {factor_path}")
                 df = pd.read_parquet(factor_path)
+                # 兼容两种格式：timestamp作为列或索引
+                if "timestamp" in df.columns:
+                    # 新格式：timestamp是列
+                    df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+                    df = df.set_index("timestamp")
+                    df.index = df.index.as_unit("ms")
+                elif (
+                    df.index.name != "timestamp"
+                    and pd.api.types.is_datetime64_any_dtype(df.index)
+                ):
+                    # 旧格式：timestamp是索引（但名称可能不是timestamp）
+                    df.index.name = "timestamp"
+                    df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+                elif df.index.name == "timestamp":
+                    # 旧格式：timestamp是索引且名称正确
+                    df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+                else:
+                    raise ValueError(f"{factor_path} 缺少 timestamp 列或索引")
             else:
                 df = pd.read_csv(factor_path, index_col="timestamp")
-                df.index = pd.to_datetime(df.index, unit="ms")
+                df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
         except Exception as e:
             error_msg = (
                 f"读取文件失败:\n"
@@ -880,9 +931,27 @@ def _load_single_month_data_dynamic(
             try:
                 if data_format == "parquet":
                     df = pd.read_parquet(factor_path)
+                    # 兼容两种格式：timestamp作为列或索引
+                    if "timestamp" in df.columns:
+                        # 新格式：timestamp是列
+                        df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+                        df = df.set_index("timestamp")
+                        df.index = df.index.as_unit("ms")
+                    elif (
+                        df.index.name != "timestamp"
+                        and pd.api.types.is_datetime64_any_dtype(df.index)
+                    ):
+                        # 旧格式：timestamp是索引（但名称可能不是timestamp）
+                        df.index.name = "timestamp"
+                        df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+                    elif df.index.name == "timestamp":
+                        # 旧格式：timestamp是索引且名称正确
+                        df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+                    else:
+                        raise ValueError(f"{factor_path} 缺少 timestamp 列或索引")
                 else:
                     df = pd.read_csv(factor_path, index_col="timestamp")
-                    df.index = pd.to_datetime(df.index, unit="ms")
+                    df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
 
                 if symbol in df.columns:
                     month_factor_dict[factor_idx][symbol] = df[symbol]

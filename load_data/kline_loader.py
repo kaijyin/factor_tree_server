@@ -63,10 +63,29 @@ def get_kline_by_month(
         )
 
         if os.path.exists(file_path):
-            df = pd.read_parquet(file_path, columns=columns)
-            if df.index.name != "timestamp":
-                raise ValueError(f"数据文件 {file_path} 中没有 'timestamp' 列作为索引")
-            df.index = pd.to_datetime(df.index, unit="ms")
+            # 如果指定了columns，确保timestamp列也被读取
+            read_columns = columns
+            if columns is not None and "timestamp" not in columns:
+                read_columns = ["timestamp"] + list(columns)
+
+            df = pd.read_parquet(file_path, columns=read_columns)
+
+            # 兼容两种格式：timestamp作为列或索引
+            if "timestamp" in df.columns:
+                # 新格式：timestamp是列
+                df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+                df = df.set_index("timestamp")
+                df.index = df.index.as_unit("ms")
+            elif df.index.name == "timestamp" or pd.api.types.is_datetime64_any_dtype(
+                df.index
+            ):
+                # 旧格式：timestamp是索引
+                df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+            else:
+                raise ValueError(f"数据文件 {file_path} 中缺少 'timestamp' 列或索引")
+
+            # 只保留用户需要的列
+            df = df[[c for c in columns if c in df.columns]]
 
             all_data.append(df)
         else:
@@ -141,15 +160,29 @@ def get_target_price_by_month(
                     raise FileNotFoundError(
                         f"文件不存在: {kline_path}. 请检查数据是否已下载。"
                     )
-                # 读取K线数据
-                df = pd.read_parquet(kline_path, columns=["close"])
-                if df.index.name != "timestamp":
+                # 读取K线数据（不指定columns参数以便读取timestamp）
+                df = pd.read_parquet(kline_path)
+
+                # 兼容两种格式：timestamp作为列或索引
+                if "timestamp" in df.columns:
+                    # 新格式：timestamp是列
+                    df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+                    df = df.set_index("timestamp")
+                    df.index = df.index.as_unit("ms")
+                elif (
+                    df.index.name == "timestamp"
+                    or pd.api.types.is_datetime64_any_dtype(df.index)
+                ):
+                    # 旧格式：timestamp是索引
+                    df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+                else:
                     raise ValueError(
-                        f"数据文件 {kline_path} 中没有 'timestamp' 列作为索引"
+                        f"数据文件 {kline_path} 中缺少 'timestamp' 列或索引"
                     )
 
-                # 确保时间戳是datetime类型
-                df.index = pd.to_datetime(df.index)
+                # 只保留close列（timestamp已经设为索引）
+                if "close" not in df.columns:
+                    raise ValueError(f"数据文件 {kline_path} 中缺少 'close' 列")
 
                 # 直接重命名close列为symbol_close
                 df = df.rename(columns={"close": f"{symbol}_close"})

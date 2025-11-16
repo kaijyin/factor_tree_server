@@ -100,12 +100,14 @@ def fetch_and_save_kline_data_for_month(
         all_data, columns=["timestamp", "open", "high", "low", "close", "volume"]
     )
     df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms", utc=True)
-    # 去重并按时间排序
+
+    # 临时设置为索引用于排序和去重
     df.set_index("timestamp", inplace=True)
 
     if not df.index.is_monotonic_increasing:
         df = df.sort_index()
         logger.warning(f"时间索引不连续，已重新排序")
+
     # 记录获取的数据量
     data_count = len(df)
     days_in_month = (end_time - start_time).days
@@ -121,11 +123,18 @@ def fetch_and_save_kline_data_for_month(
         raise ValueError(
             f"获取的数据量 ({data_count}) 不如预期 ({expected_count})，可能数据不完整"
         )
+
+    # 将timestamp从索引转换为普通列，保持与系统一致
+    df.index.name = "timestamp"
+    df = df.reset_index()
+
     # 保存到文件
     if data_format == "parquet":
-        df.to_parquet(file_path, compression="zstd", index=True)
+        # timestamp作为普通列保存，不作为索引
+        df.to_parquet(file_path, compression="zstd", index=False)
     else:
-        df.to_csv(file_path)
+        # CSV也保存为普通列
+        df.to_csv(file_path, index=False)
     # 删除标记文件
     os.remove(not_finish_flag_file)
     logger.info(f"成功保存月度数据到 {file_path}")

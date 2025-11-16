@@ -166,9 +166,13 @@ def _load_trades_df(month: str, symbol: str) -> pd.DataFrame:
         raise FileNotFoundError(f"找不到 trades 源文件: {file_path}")
     df = pd.read_parquet(file_path)
 
-    # 统一索引 timestamp 为 datetime（UTC/naive 均可，按原始文件）
-    if df.index.name != "timestamp":
-        raise ValueError(f"{file_path} 缺少 timestamp 索引或列")
+    # 确保timestamp列存在
+    if "timestamp" not in df.columns:
+        raise ValueError(f"{file_path} 缺少 timestamp 列")
+
+    # 将timestamp列转换为datetime并设置为索引(仅用于处理)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+    df = df.set_index("timestamp")
 
     if not df.index.is_monotonic_increasing:
         logger.error(f"{symbol} {month} 时间索引不连续，已排序")
@@ -454,7 +458,6 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
     # 选定输出列并排序
     agg_base = agg_base[OUTPUT_COLUMNS]
 
-    agg_base.index.name = "timestamp"
     if not isinstance(agg_base.index, pd.DatetimeIndex):
         agg_base.index = pd.to_datetime(agg_base.index, unit="ms")
 
@@ -465,6 +468,12 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
         frequency=frequency,
     )
     agg_base = agg_base.reindex(full_index)
+
+    # reindex会丢失索引名称，需要重新设置
+    agg_base.index.name = "timestamp"
+
+    # 将timestamp从索引转换为普通列
+    agg_base = agg_base.reset_index()
 
     return agg_base
 
@@ -520,7 +529,8 @@ def aggregate_and_save_trades_field_for_month(
     try:
         agg = _aggregate_to_frequency(month=month, symbol=symbol, frequency=frequency)
 
-        agg.to_parquet(out_path, compression="zstd", index=True)
+        # timestamp作为普通列保存，不作为索引
+        agg.to_parquet(out_path, compression="zstd", index=False)
 
         elapse = time.perf_counter() - start_ts
         logger.info(

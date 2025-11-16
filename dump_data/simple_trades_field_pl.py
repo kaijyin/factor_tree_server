@@ -372,6 +372,8 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
     # 左连接以填充缺失的时间点
     agg_base = full_index_df.join(agg_base, on="timestamp", how="left")
 
+    # timestamp已经是普通列，无需额外处理
+
     return agg_base
 
 
@@ -411,7 +413,9 @@ def aggregate_and_save_trades_field_for_month(
 
                 parquet_file = pq.ParquetFile(out_path)
                 existing_columns = set(parquet_file.schema.names)
-                missing_columns = set(OUTPUT_COLUMNS) - existing_columns
+                # 检查OUTPUT_COLUMNS和'timestamp'是否都在parquet文件中
+                required_columns = set(OUTPUT_COLUMNS) | {"timestamp"}
+                missing_columns = required_columns - existing_columns
 
                 if not missing_columns:
                     logger.info(f"所有字段已存在，跳过: {out_path}")
@@ -432,10 +436,8 @@ def aggregate_and_save_trades_field_for_month(
     try:
         agg = _aggregate_to_frequency(month=month, symbol=symbol, frequency=frequency)
 
-        # 转换为 pandas 保存（保持与原版本兼容）
-        agg_pd = agg.to_pandas()
-        agg_pd = agg_pd.set_index("timestamp")
-        agg_pd.to_parquet(out_path, compression="zstd", index=True)
+        # 直接用polars保存，timestamp已经是普通列
+        agg.write_parquet(out_path, compression="zstd")
 
         elapse = time.perf_counter() - start_ts
         logger.info(
@@ -583,32 +585,32 @@ if __name__ == "__main__":
     symbols_file_path = config.binance_symbols_file_path
     start_month = "202401"
     end_month = "202510"
-    frequency = "5m"
-    thread_num = 3
+    frequency = "30m"
+    thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
-    # process_trades_fields_by_month_with_listing_filter(
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     symbols_file_path=symbols_file_path,
-    #     frequency=frequency,
-    #     force=False,
-    #     delay_month=0,
-    #     thread_num=thread_num,
-    # )
-
-    symbols = get_symbols_listed_before_month(
-        load_symbols_with_listing_date(symbols_file_path), start_month, 0
-    )
-    # 方法二：传统方式，固定symbols列表处理
-    process_trades_fields_by_month(
+    process_trades_fields_by_month_with_listing_filter(
         start_month=start_month,
         end_month=end_month,
-        symbols=symbols,
+        symbols_file_path=symbols_file_path,
         frequency=frequency,
         force=False,
+        delay_month=0,
         thread_num=thread_num,
     )
+
+    # symbols = get_symbols_listed_before_month(
+    #     load_symbols_with_listing_date(symbols_file_path), start_month, 0
+    # )
+    # 方法二：传统方式，固定symbols列表处理
+    # process_trades_fields_by_month(
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     symbols=symbols,
+    #     frequency=frequency,
+    #     force=False,
+    #     thread_num=thread_num,
+    # )
 
     logger.info(
         f"trades字段聚合完成: {start_month} - {end_month}, frequency: {frequency}"

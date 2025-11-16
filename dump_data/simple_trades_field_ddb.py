@@ -277,6 +277,8 @@ def _aggregate_to_frequency(
     # 左连接以填充缺失的时间点
     agg_df = full_index_df.merge(agg_df, on="timestamp", how="left")
 
+    # timestamp已经是普通列，无需额外处理
+
     return agg_df
 
 
@@ -346,9 +348,8 @@ def aggregate_and_save_trades_field_for_month(
         # 关闭连接
         con.close()
 
-        # 设置索引并保存（保持与原版本一致）
-        agg_df = agg_df.set_index("timestamp")
-        agg_df.to_parquet(out_path, compression="zstd", index=True)
+        # timestamp作为普通列保存，不作为索引
+        agg_df.to_parquet(out_path, compression="zstd", index=False)
 
         elapse = time.perf_counter() - start_ts
         logger.info(

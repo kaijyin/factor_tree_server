@@ -56,13 +56,24 @@ def get_trade_field_by_month(
                 f"文件不存在: {file_path}. 请先运行 dump_trades_field 生成。"
             )
 
-        df = pd.read_parquet(file_path, columns=columns)
+        # 如果指定了columns，确保timestamp列也被读取
+        read_columns = columns
+        if columns is not None and "timestamp" not in columns:
+            read_columns = ["timestamp"] + list(columns)
 
-        if df.index.name != "timestamp":
-            df.index.name = "timestamp"
+        df = pd.read_parquet(file_path, columns=read_columns)
 
-        # 索引为毫秒整数 => 转为 datetime
-        df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+        # 检查timestamp是否为列，如果是则设置为索引
+        if "timestamp" in df.columns:
+            df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+            df = df.set_index("timestamp")
+            df.index = df.index.as_unit("ms")
+        elif df.index.name == "timestamp":
+            # timestamp已经是索引，转换为datetime
+            df.index = pd.to_datetime(df.index, unit="ms").as_unit("ms")
+        else:
+            raise ValueError(f"{file_path} 缺少 timestamp 列或索引")
+
         parts.append(df)
 
     result = pd.concat(parts, axis=0)

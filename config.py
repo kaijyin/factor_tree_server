@@ -60,11 +60,11 @@ proxy_url = "http://127.0.0.1:7890"
 # 突破因子
 # 反转因子
 symbols = [
-    "1000SHIBUSDT",
-    "1000PEPEUSDT",
-    "DOGEUSDT",
-    # "BTCUSDT",
-    # "ETHUSDT",
+    # "1000SHIBUSDT",
+    # "1000PEPEUSDT",
+    # "DOGEUSDT",
+    "BTCUSDT",
+    "ETHUSDT",
     # "BNBUSDT",
     # "SOLUSDT",
     # "XRPUSDT",

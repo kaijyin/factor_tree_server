@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 
-from util.helper import  create_date_full_time_index,get_date_range
+from util.helper import create_date_full_time_index, get_date_range
 
 logger = logging.getLogger(__name__)
 
@@ -145,9 +145,13 @@ def _load_trades_df_for_date(date: str, symbol: str) -> pd.DataFrame:
 
     df = pd.read_parquet(file_path)
 
-    # 统一索引 timestamp 为 datetime（UTC/naive 均可，按原始文件）
-    if df.index.name != "timestamp":
-        raise ValueError(f"{file_path} 缺少 timestamp 索引或列")
+    # 确保timestamp列存在
+    if "timestamp" not in df.columns:
+        raise ValueError(f"{file_path} 缺少 timestamp 列")
+
+    # 将timestamp列转换为datetime并设置为索引(仅用于处理)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+    df = df.set_index("timestamp")
 
     if not df.index.is_monotonic_increasing:
         logger.warning(f"{symbol} {date} 时间索引不连续，正在排序")
@@ -177,7 +181,9 @@ def _load_trades_df_for_date(date: str, symbol: str) -> pd.DataFrame:
     return df
 
 
-def _aggregate_to_frequency_for_date(date: str, symbol: str, frequency: str) -> pd.DataFrame:
+def _aggregate_to_frequency_for_date(
+    date: str, symbol: str, frequency: str
+) -> pd.DataFrame:
     """按指定频率聚合指定日期的trades数据"""
     if frequency not in FREQUENCY_MAP:
         raise ValueError(
@@ -188,10 +194,7 @@ def _aggregate_to_frequency_for_date(date: str, symbol: str, frequency: str) -> 
     pandas_freq = FREQUENCY_MAP[frequency]
 
     # 计算该频率对应的秒数，用于速度类指标
-    period_seconds = int(
-        pd.Timedelta(pandas_freq).total_seconds()
-    )
-
+    period_seconds = int(pd.Timedelta(pandas_freq).total_seconds())
 
     df["ret"] = df["price"].pct_change()
     # 计算交易间隔时间 (秒)
@@ -268,22 +271,23 @@ def _aggregate_to_frequency_for_date(date: str, symbol: str, frequency: str) -> 
 
     # 量价相关系数
     agg_base["pv_corr"] = grp.apply(
-        lambda g: g["price"].corr(g["volume"]) if len(g) > 2 else np.nan
-        ,include_groups=False
+        lambda g: g["price"].corr(g["volume"]) if len(g) > 2 else np.nan,
+        include_groups=False,
     )
     agg_base["p_acorr"] = grp.apply(
         lambda g: (
             g["price"].corr(pd.Series(np.arange(1, len(g) + 1), index=g.index))
             if len(g) > 2
             else np.nan
-        )
-        ,include_groups=False
+        ),
+        include_groups=False,
     )
     agg_base = agg_base.copy()
 
     # 内存不够用,gc一下
     del df
     import gc
+
     gc.collect()
 
     # 价格加权平均价（VWAP）
@@ -318,13 +322,13 @@ def _aggregate_to_frequency_for_date(date: str, symbol: str, frequency: str) -> 
     # 速度/流动性/冲击
     agg_base["ret_rv"] = grp.apply(
         lambda g: np.sqrt((g["ret"] ** 2).sum()) if len(g) > 1 else np.nan,
-        include_groups=False
+        include_groups=False,
     )
     agg_base["p_impact"] = grp.apply(
         lambda g: (
             (g["ret"].abs() / np.sqrt(g["volume"])).mean() if len(g) > 0 else np.nan
         ),
-        include_groups=False
+        include_groups=False,
     )
     agg_base["tps"] = agg_base["count"] / float(period_seconds)
     agg_base["itv_mean"] = grp["interarrival"].mean()
@@ -376,15 +380,23 @@ def _aggregate_to_frequency_for_date(date: str, symbol: str, frequency: str) -> 
     # 选定输出列并排序
     agg_base = agg_base[OUTPUT_COLUMNS]
 
-    agg_base.index.name = "timestamp"
     if not isinstance(agg_base.index, pd.DatetimeIndex):
         agg_base.index = pd.to_datetime(agg_base.index, unit="ms")
 
-    full_index = create_date_full_time_index(start_date=date,  end_date=date, frequency=frequency)
+    full_index = create_date_full_time_index(
+        start_date=date, end_date=date, frequency=frequency
+    )
 
     agg_base = agg_base.reindex(full_index)
 
+    # reindex会丢失索引名称，需要重新设置
+    agg_base.index.name = "timestamp"
+
+    # 将timestamp从索引转换为普通列
+    agg_base = agg_base.reset_index()
+
     return agg_base
+
 
 def aggregate_and_save_trades_field_for_date(
     date: str,
@@ -432,16 +444,18 @@ def aggregate_and_save_trades_field_for_date(
                 logger.warning(f"读取现有文件失败，将重新计算: {e}")
                 missing_columns = set(OUTPUT_COLUMNS)
 
-
     with open(not_finish_flag, "w") as f:
         f.write("aggregating...")
 
     logger.info(f"开始聚合 {symbol} {date} {frequency} 到 {out_path}")
     start_ts = time.perf_counter()
     try:
-        agg = _aggregate_to_frequency_for_date(date=date, symbol=symbol, frequency=frequency)
+        agg = _aggregate_to_frequency_for_date(
+            date=date, symbol=symbol, frequency=frequency
+        )
 
-        agg.to_parquet(out_path, compression="zstd", index=True)
+        # timestamp作为普通列保存，不作为索引
+        agg.to_parquet(out_path, compression="zstd", index=False)
 
         elapse = time.perf_counter() - start_ts
         logger.info(
@@ -452,8 +466,6 @@ def aggregate_and_save_trades_field_for_date(
         raise
 
     os.remove(not_finish_flag)
-
-
 
 
 def process_trades_fields_by_date(

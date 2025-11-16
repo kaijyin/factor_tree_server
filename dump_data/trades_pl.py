@@ -226,7 +226,8 @@ def download_and_convert_trades_for_day(
 
         # 数据预处理：标准化不同交易所的数据格式
         df = normalize_trades_dataframe(df, market)
-        df = df.sort("timestamp")
+
+        df = df.sort("id")
 
         # 检查时间戳是否递增
         if not df["timestamp"].is_sorted():
@@ -235,7 +236,7 @@ def download_and_convert_trades_for_day(
         # 计算数据丢失率
         loss_ratio = trades_loss_ratio_pl(df)
 
-        # 保存为parquet格式
+        # 保存为parquet格式，timestamp作为普通列，不作为索引
         df.write_parquet(temp_file_path, compression="zstd")
 
         # 删除标记文件
@@ -462,8 +463,29 @@ def download_and_convert_trades_for_month(
         and (not os.path.exists(not_finish_flag_file))
         and os.path.exists(file_path)
     ):
-        logger.info(f"Trades文件已存在: {file_path}")
-        return
+        # 使用schema检查所有需要的列是否存在
+        required_columns = {
+            "id",
+            "price",
+            "qty",
+            "quote_qty",
+            "is_buyer_maker",
+            "timestamp",
+        }
+        try:
+            schema = pl.read_parquet_schema(file_path)
+            existing_columns = set(schema.keys())
+            missing_cols = required_columns - existing_columns
+            if missing_cols:
+                logger.warning(f"文件 {file_path} 缺少列: {missing_cols}，将重新下载。")
+                # 有缺失就不 return，继续后续下载逻辑
+            else:
+                logger.info(f"Trades文件已存在且所有列齐全: {file_path}")
+                return
+        except Exception as e:
+            logger.warning(
+                f"读取已有Parquet文件schema失败({file_path}): {e}，将重新下载。"
+            )
 
     # 创建标记文件，表示正在下载
     with open(not_finish_flag_file, "w") as f:
@@ -505,7 +527,7 @@ def download_and_convert_trades_for_month(
 
         loss_ratio = trades_loss_ratio_pl(df)
 
-        # 保存为parquet格式，使用ZSTD压缩
+        # 保存为parquet格式，使用ZSTD压缩，timestamp作为普通列，不作为索引
         df.write_parquet(file_path, compression="zstd")
 
         # 删除标记文件
@@ -714,7 +736,7 @@ if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
     start_month = "202401"
-    end_month = "202510"
+    end_month = "202401"
     force_download = False
     delay_month = 0
     # 方法一：使用新函数，根据上市日期过滤下载（推荐）

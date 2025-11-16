@@ -266,6 +266,16 @@ def run_lgbm_ts_experiment(
         parallel=parallel,
         force_recache=force_recache,
     )
+    # # 打印data的前10行，包括timestamp和因子值和close
+    # factor_data_sample = data["factor_data"][:10]
+    # close_df_sample = data["close_df"][:10]
+    # timestamps_sample = data["timestamps"][:10]
+    # logger.info("前10行因子数据与收盘价：")
+    # for i in range(10):
+    #     ts = timestamps_sample[i]
+    #     factors_vals = factor_data_sample[i]
+    #     close_val = close_df_sample[i]
+    #     logger.info(f"{i+1}: timestamp={ts}, factors={factors_vals}, close={close_val}")
 
     factor_data = data["factor_data"]  # (T, F)
     close_df = data["close_df"]  # (T,)
@@ -352,19 +362,17 @@ def run_lgbm_ts_experiment(
     signal_normalized = norm_signals(
         signals=signal_df, window=rolling_window, norm_func="zscore"
     )
-    sig_df = filter_top_bottom_signals(
-        signal_series=signal_normalized[symbol],
-        window=rolling_window,
-        top_ratio=0.001,
-        bottom_ratio=0.001,
-    )
-    # # EWM平滑
-    # signal_smoothed = (
-    #     signal_normalized.ewm(span=ret_step, adjust=False).mean().fillna(0)
+    # sig_df = filter_top_bottom_signals(
+    #     signal_series=signal_normalized[symbol],
+    #     window=rolling_window,
+    #     top_ratio=0.001,
+    #     bottom_ratio=0.001,
     # )
-    # signal_final = signal_smoothed[symbol]
-    # signal_final = sinal_
-    signal_final = sig_df
+    # # EWM平滑
+    signal_smoothed = (
+        signal_normalized.ewm(span=ret_step, adjust=False).mean().fillna(0)
+    )
+    signal_final = signal_smoothed[symbol]
     print(signal_final.head())
 
     # 调用封装的回测函数
@@ -582,6 +590,7 @@ if __name__ == "__main__":
     early_stopping_rounds = 50
     seed = 42
     fee_rate = 0.0002
+    force_recache = True
 
     # LightGBM 参数
     lgbm_params = {
@@ -611,6 +620,7 @@ if __name__ == "__main__":
         n_estimators=n_estimators,
         early_stopping_rounds=early_stopping_rounds,
         fee_rate=fee_rate,
+        force_recache=force_recache,
         output_dir=config.outputdir + "/model/lgbm_ts/baseline",
         seed=seed,
     )

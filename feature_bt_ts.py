@@ -646,13 +646,6 @@ def evaluate_timeseries_factor(
     # 大模型生成的因子有很多都不完整但能够解析计算，先将因子表达式统一成完整的表达式
     logger.info(f"parse_expression: {expression}, input_columns: {input_columns}")
 
-    is_normalized = expression.startswith(config.normalize_function)
-    if config.auto_normalize and not is_normalized:
-        expression = (
-            f"{config.normalize_function}({expression},{config.normalize_window})"
-        )
-        is_normalized = True
-
     time.sleep(random.uniform(0, 5.0))  # 模拟处理延迟
 
     random_timestamp = pd.Timestamp.now().strftime("%Y%m%d%H%M%S") + str(
@@ -758,11 +751,9 @@ if __name__ == "__main__":
     expression = "ts_zscore(-ts_rsi(@close,14),10000)"
     # expression = "ts_zscore(@close,10000)"
     expression = "ts_zscore((@huge_amt_imb_120 * @ret_rv_60) * @vwap_pos_60,10000)"
-    expression = (
-        "ts_zscore(add(ts_zscore(@close,30),multiply(ts_rank(@volume,20),-0.5)),10000)"
-    )
+    expression = "minus(@amt_imb)"
     reason = "test"
-    start_month = "202405"
+    start_month = "202401"
     end_month = "202505"
     frequency = "1m"
     reb_frequency = "1m"

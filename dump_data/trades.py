@@ -483,15 +483,13 @@ def download_and_convert_trades_for_month(
         df = df.sort_values("id")
 
         # 检查时间戳是否递增（pandas 使用 is_monotonic_increasing）
-        if not df["timestamp"].is_monotonic_increasing:
-            raise ValueError("时间戳列不是递增的，可能存在数据问题。")
-
-        df = df.set_index("timestamp")
+        if not df["id"].is_monotonic_increasing:
+            raise ValueError("id列不是递增的，可能存在数据问题。")
 
         loss_ratio = trades_loss_ratio(df)
 
         # 保存为parquet格式，使用ZSTD压缩
-        df.to_parquet(file_path, compression="zstd", index=True)
+        df.to_parquet(file_path, compression="zstd", index=False)
 
         # 删除标记文件
         os.remove(not_finish_flag_file)
