@@ -9,6 +9,9 @@ import tracemalloc
 import logging
 from typing import Dict, Tuple
 import pandas as pd
+import polars as pl
+import tempfile
+import shutil
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -416,15 +419,225 @@ def print_frequency_comparison_report(results: Dict, symbol: str, month: str):
     print("\n" + "=" * 80 + "\n")
 
 
+def test_incremental_correctness(
+    month: str, symbol: str, frequency: str = "5m", tolerance: float = 1e-5
+) -> bool:
+    """
+    测试增量计算的正确性
+
+    测试流程：
+    1. 使用 Pandas 版本生成完整结果（作为基准）
+    2. 使用 Polars 版本生成一个只有部分字段的文件（模拟已有文件）
+    3. 使用 Polars 版本进行增量计算，添加缺失字段
+    4. 对比增量计算后的结果与 Pandas 全量计算的结果
+
+    Returns:
+        bool: 增量计算结果是否正确
+    """
+    print("\n" + "=" * 80)
+    print("增量计算正确性测试".center(80))
+    print("=" * 80)
+    print(f"\n测试配置: {symbol} | {month} | {frequency}")
+    print(f"基准: Pandas 全量计算")
+    print(f"测试: Polars 增量计算")
+    print("=" * 80)
+
+    # 创建临时目录用于测试
+    temp_dir = tempfile.mkdtemp()
+    original_datadir = config.datadir
+    original_market = config.market
+    original_market_type = config.market_type
+
+    try:
+        # 在临时目录中创建目录结构，并链接源数据
+        temp_datadir = os.path.join(temp_dir, "data")
+        temp_market_dir = os.path.join(
+            temp_datadir, config.market, config.market_type, "trades", "origin"
+        )
+        os.makedirs(temp_market_dir, exist_ok=True)
+
+        # 链接源数据目录（如果存在）
+        original_trades_dir = os.path.join(
+            original_datadir,
+            config.market,
+            config.market_type,
+            "trades",
+            "origin",
+            month,
+        )
+        if os.path.exists(original_trades_dir):
+            # 创建符号链接指向原始源数据
+            temp_month_dir = os.path.join(temp_market_dir, month)
+            if not os.path.exists(temp_month_dir):
+                os.symlink(original_trades_dir, temp_month_dir)
+
+        # 临时修改配置，使用临时目录
+        config.datadir = temp_datadir
+        # 保持 market 和 market_type 不变，确保源数据路径正确
+
+        # ===== 步骤1: 使用 Pandas 版本生成完整结果（基准）=====
+        logger.info("\n【步骤1】使用 Pandas 版本生成完整结果（基准）...")
+        pd_result = pd_version._aggregate_to_frequency(month, symbol, frequency)
+        pd_result = pd_result.set_index("timestamp")
+        logger.info(
+            f"✓ Pandas 版本完成，共 {len(pd_result)} 行，{len(pd_result.columns)} 列"
+        )
+
+        # ===== 步骤2: 使用 Polars 版本生成只有部分字段的文件 =====
+        logger.info(
+            "\n【步骤2】使用 Polars 版本生成只有部分字段的文件（模拟已有文件）..."
+        )
+
+        # 选择部分字段（例如：只包含基础字段）
+        partial_fields = pl_version.BASE_FIELDS[:5]  # 只取前5个基础字段
+        logger.info(f"模拟已有文件包含字段: {partial_fields}")
+
+        # 使用 Polars 计算这些字段
+        pl_partial = pl_version._aggregate_to_frequency(
+            month, symbol, frequency, fields_to_compute=set(partial_fields)
+        )
+
+        # 保存到文件（模拟已有文件）
+        month_dir = os.path.join(
+            config.datadir,
+            config.market,
+            config.market_type,
+            "trades",
+            "field",
+            frequency,
+            month,
+        )
+        os.makedirs(month_dir, exist_ok=True)
+        output_file = os.path.join(month_dir, f"{symbol}.parquet")
+        pl_partial.write_parquet(output_file, compression="zstd")
+        logger.info(f"✓ 已保存部分字段文件: {output_file}")
+
+        # ===== 步骤3: 使用 Polars 版本进行增量计算 =====
+        logger.info("\n【步骤3】使用 Polars 版本进行增量计算（添加缺失字段）...")
+
+        # 调用增量计算函数
+        pl_version.aggregate_and_save_trades_field_for_month(
+            month=month,
+            symbol=symbol,
+            frequency=frequency,
+            force=False,  # 不强制重新计算，使用增量模式
+        )
+
+        # 读取增量计算后的结果
+        pl_incremental_result = pl.read_parquet(output_file)
+        pl_incremental_result = pl_incremental_result.to_pandas()
+        pl_incremental_result = pl_incremental_result.set_index("timestamp")
+        logger.info(
+            f"✓ 增量计算完成，共 {len(pl_incremental_result)} 行，{len(pl_incremental_result.columns)} 列"
+        )
+
+        # ===== 步骤4: 对比结果 =====
+        logger.info("\n【步骤4】对比增量计算结果与 Pandas 全量计算结果...")
+
+        # 确保索引一致
+        if not pd_result.index.equals(pl_incremental_result.index):
+            logger.warning("⚠ 索引不完全一致，尝试重新对齐...")
+            pl_incremental_result = pl_incremental_result.reindex(pd_result.index)
+
+        # 比较每一列
+        all_match = True
+        mismatches = []
+        missing_in_incremental = []
+        extra_in_incremental = []
+
+        # 检查列是否一致
+        pd_cols = set(pd_result.columns)
+        pl_cols = set(pl_incremental_result.columns)
+
+        missing_in_incremental = pd_cols - pl_cols
+        extra_in_incremental = pl_cols - pd_cols
+
+        if missing_in_incremental:
+            logger.error(f"❌ 增量结果缺少列: {sorted(missing_in_incremental)}")
+            all_match = False
+
+        if extra_in_incremental:
+            logger.warning(f"⚠ 增量结果多出列: {sorted(extra_in_incremental)}")
+
+        # 比较共同列的值
+        common_cols = pd_cols & pl_cols
+        logger.info(f"比较 {len(common_cols)} 个共同列...")
+
+        for col in sorted(common_cols):
+            if col not in pd_version.OUTPUT_COLUMNS:
+                continue  # 跳过非输出列
+
+            pd_col = pd_result[col]
+            pl_col = pl_incremental_result[col]
+
+            # 处理 NaN 值
+            pd_notna = pd_col.notna()
+            pl_notna = pl_col.notna()
+
+            # 检查 NaN 位置是否一致
+            if not (pd_notna == pl_notna).all():
+                nan_diff = (~(pd_notna == pl_notna)).sum()
+                mismatches.append(f"  - {col}: NaN 位置不同 ({nan_diff} 处不同)")
+                all_match = False
+                continue
+
+            # 检查非 NaN 值是否接近
+            mask = pd_notna & pl_notna
+            if mask.any():
+                max_diff = (pd_col[mask] - pl_col[mask]).abs().max()
+                if max_diff > tolerance:
+                    mismatches.append(f"  - {col}: 最大差异 {max_diff:.2e}")
+                    all_match = False
+
+        # 打印结果
+        print("\n" + "=" * 80)
+        if all_match and not missing_in_incremental:
+            print("✓ 增量计算正确性测试通过！")
+            print("  - 所有字段都存在")
+            print("  - 所有字段的值与 Pandas 全量计算结果一致")
+            logger.info("✓ 增量计算正确性验证通过")
+        else:
+            print("❌ 增量计算正确性测试失败！")
+            if missing_in_incremental:
+                print(f"  - 缺少字段: {sorted(missing_in_incremental)}")
+            if mismatches:
+                print("  - 值不匹配的字段:")
+                for mismatch in mismatches:
+                    print(mismatch)
+            logger.error("❌ 增量计算正确性验证失败")
+        print("=" * 80 + "\n")
+
+        return all_match and not missing_in_incremental
+
+    except Exception as e:
+        logger.error(f"❌ 增量计算正确性测试失败: {e}")
+        import traceback
+
+        traceback.print_exc()
+        return False
+
+    finally:
+        # 恢复原始配置
+        config.datadir = original_datadir
+        config.market = original_market
+        config.market_type = original_market_type
+
+        # 清理临时目录
+        if os.path.exists(temp_dir):
+            shutil.rmtree(temp_dir)
+            logger.info(f"已清理临时目录: {temp_dir}")
+
+
 if __name__ == "__main__":
     # ===== 测试配置 =====
-    month = "202501"
-    symbol = "DOGEUSDT"
+    month = "202401"
+    symbol = "FILUSDT"
 
     # 测试模式选择
     # 模式1: 单次测试 - 比较 Pandas vs Polars 在指定频率下的性能
     # 模式2: 频率对比 - 比较 Polars 在不同频率下的性能差异
-    test_mode = "single_test"  # 可选: "single_test" 或 "frequency_comparison"
+    # 模式3: 增量计算正确性测试 - 验证 Polars 增量计算与 Pandas 全量计算结果一致
+    test_mode = "incremental_test"  # 可选: "single_test", "frequency_comparison", "incremental_test"
 
     if test_mode == "single_test":
         # ===== 模式1: 单次 Pandas vs Polars 对比测试 =====
@@ -481,6 +694,41 @@ if __name__ == "__main__":
             frequencies=frequencies,
             validate=validate,
         )
+
+    elif test_mode == "incremental_test":
+        # ===== 模式3: 增量计算正确性测试 =====
+        frequency = "5m"
+        tolerance = 1e-5
+
+        print("\n" + "🚀" * 40)
+        print("增量计算正确性测试")
+        print("🚀" * 40)
+        print(f"\n测试标的: {symbol}")
+        print(f"测试月份: {month}")
+        print(f"测试频率: {frequency}")
+        print(f"容差: {tolerance}")
+        print("\n测试流程:")
+        print("  1. 使用 Pandas 版本生成完整结果（基准）")
+        print("  2. 使用 Polars 版本生成只有部分字段的文件（模拟已有文件）")
+        print("  3. 使用 Polars 版本进行增量计算，添加缺失字段")
+        print("  4. 对比增量计算后的结果与 Pandas 全量计算的结果")
+        print("\n" + "=" * 80)
+
+        # 运行增量计算正确性测试
+        success = test_incremental_correctness(
+            month=month,
+            symbol=symbol,
+            frequency=frequency,
+            tolerance=tolerance,
+        )
+
+        if success:
+            print("\n✅ 所有测试通过！增量计算功能正确。")
+        else:
+            print("\n❌ 测试失败！请检查增量计算实现。")
+
     else:
         print(f"⚠ 未知的测试模式: {test_mode}")
-        print("请设置 test_mode 为 'single_test' 或 'frequency_comparison'")
+        print(
+            "请设置 test_mode 为 'single_test', 'frequency_comparison' 或 'incremental_test'"
+        )

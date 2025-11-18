@@ -48,45 +48,45 @@ POLARS_FREQUENCY_MAP = {
 }
 
 # 尺寸分桶配置
-# SIZE_BUCKET_LABELS = ["small", "mid", "large", "big", "huge"]
-# SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99, 0.999]  # 分位阈值
-SIZE_BUCKET_LABELS = ["small", "mid", "large", "huge"]
-SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99]  # 分位阈值
+SIZE_BUCKET_LABELS = ["small", "mid", "large", "big", "huge"]
+SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99, 0.999]  # 分位阈值
+# SIZE_BUCKET_LABELS = ["small", "mid", "large", "huge"]
+# SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99]  # 分位阈值
 
 
-def _base_output_columns() -> list[str]:
-    base = [
-        "open",
-        "high",
-        "low",
-        "close",
-        "volume",
-        "amount",
-        "count",
-        "buy_cnt",
-        "sell_cnt",
-        "buy_vol",
-        "sell_vol",
-        "buy_amt",
-        "sell_amt",
-    ]
-    corrs = [
-        "pv_corr",  # 价格-成交量相关
-        "p_acorr",  # 价格与时间顺序(1..n)相关,如果相关性强，说明趋势强,相关性弱，说明在震荡
-        "ret_acorr",  # 收益的自相关
-    ]
-    vola = [
-        "ret_rv",  # 已实现波动率
-    ]
+# 字段分组定义
+BASE_FIELDS = [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "amount",
+    "count",
+    "buy_cnt",
+    "sell_cnt",
+    "buy_vol",
+    "sell_vol",
+    "buy_amt",
+    "sell_amt",
+]
 
-    return base + corrs + vola
+CORR_FIELDS = [
+    "pv_corr",  # 价格-成交量相关
+    "p_acorr",  # 价格与时间顺序(1..n)相关,如果相关性强，说明趋势强,相关性弱，说明在震荡
+    "ret_acorr",  # 收益的自相关
+]
+
+VOLA_FIELDS = [
+    "ret_rv",  # 已实现波动率
+]
 
 
-def _extend_output_columns_for_buckets() -> list[str]:
+def _get_bucket_fields() -> list[str]:
+    """获取分桶字段列表"""
     cols: list[str] = []
     for b in SIZE_BUCKET_LABELS:
         cols += [
-            # 汇总 - 桶名前置
             f"{b}_cnt",
             f"{b}_vol",
             f"{b}_amt",
@@ -100,10 +100,10 @@ def _extend_output_columns_for_buckets() -> list[str]:
     return cols
 
 
+BUCKET_FIELDS = _get_bucket_fields()
+
 # 最终输出列（顺序即为输出文件列顺序）
-OUTPUT_COLUMNS: list[str] = (
-    _base_output_columns() + _extend_output_columns_for_buckets()
-)
+OUTPUT_COLUMNS: list[str] = BASE_FIELDS + CORR_FIELDS + VOLA_FIELDS + BUCKET_FIELDS
 
 
 def _load_trades_df(month: str, symbol: str) -> pl.DataFrame:
@@ -165,13 +165,15 @@ def _load_trades_df(month: str, symbol: str) -> pl.DataFrame:
     return df
 
 
-def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataFrame:
-    """按指定频率聚合trades数据"""
-    if frequency not in FREQUENCY_MAP:
-        raise ValueError(
-            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
-        )
+def _prepare_trades_data_for_aggregation(
+    month: str, symbol: str, frequency: str
+) -> tuple[pl.DataFrame, tuple[float, ...]]:
+    """
+    准备trades数据用于聚合，包括分桶阈值计算
 
+    Returns:
+        (df, quantiles): 处理后的DataFrame和分位数元组
+    """
     df = _load_trades_df(month, symbol)
     polars_freq = POLARS_FREQUENCY_MAP[frequency]
 
@@ -185,8 +187,7 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
     # 对齐到指定频率
     df = df.with_columns([pl.col("timestamp").dt.truncate(polars_freq).alias("period")])
 
-    # 计算对数成交额并基于分位数打桶
-    # 用前5天数据计算分位数
+    # 计算分位数阈值
     start_date = pd.to_datetime(month, format="%Y%m")
     end_date = start_date + pd.DateOffset(days=5)
     start_date_pl = pl.lit(start_date).cast(pl.Datetime("ms", "UTC"))
@@ -210,15 +211,15 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
         df_for_quantile["amount"].quantile(
             SIZE_BUCKET_QUANTILES[2], interpolation="linear"
         ),
-        # df_for_quantile["amount"].quantile(
-        #     SIZE_BUCKET_QUANTILES[3], interpolation="linear"
-        # ),
+        df_for_quantile["amount"].quantile(
+            SIZE_BUCKET_QUANTILES[3], interpolation="linear"
+        ),
     )
     logger.info(
         f"总数据量: {len(df)}，使用前5天数据计算 {month} 的分位数进行分桶: {symbol} amt quantiles: {qs} "
     )
 
-    # 创建分桶
+    # 创建分桶标签
     df = df.with_columns(
         [
             pl.when(pl.col("amount") <= qs[0])
@@ -227,8 +228,8 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
             .then(pl.lit("mid"))
             .when(pl.col("amount") <= qs[2])
             .then(pl.lit("large"))
-            # .when(pl.col("amount") <= qs[3])
-            # .then(pl.lit("big"))
+            .when(pl.col("amount") <= qs[3])
+            .then(pl.lit("big"))
             .otherwise(pl.lit("huge"))
             .alias("size_bucket")
         ]
@@ -254,7 +255,11 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
             ]
         )
 
-    # 基础聚合
+    return df, qs
+
+
+def _compute_base_fields(df: pl.DataFrame) -> pl.DataFrame:
+    """计算基础字段"""
     agg_exprs = [
         pl.col("price").first().alias("open"),
         pl.col("price").max().alias("high"),
@@ -270,8 +275,12 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
         pl.col("buy_amt").sum().alias("buy_amt"),
         pl.col("sell_amt").sum().alias("sell_amt"),
     ]
+    return df.group_by("period", maintain_order=True).agg(agg_exprs)
 
-    # 各桶聚合
+
+def _compute_bucket_fields(df: pl.DataFrame) -> pl.DataFrame:
+    """计算分桶字段"""
+    agg_exprs = []
     for b in SIZE_BUCKET_LABELS:
         agg_exprs.extend(
             [
@@ -286,24 +295,22 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
                 pl.col(f"sell_cnt_{b}").sum().alias(f"{b}_sell_cnt"),
             ]
         )
+    return df.group_by("period", maintain_order=True).agg(agg_exprs)
 
-    # 高级指标聚合 (使用 struct 来存储中间数据供后续计算)
-    agg_exprs.extend(
-        [
-            pl.col("price").alias("_prices"),
-            pl.col("volume").alias("_volumes"),
-            pl.col("ret").alias("_rets"),
-        ]
-    )
 
+def _compute_correlation_and_volatility_fields(df: pl.DataFrame) -> pl.DataFrame:
+    """计算相关性字段和波动率字段"""
+    # 聚合中间数据
+    agg_exprs = [
+        pl.col("price").alias("_prices"),
+        pl.col("volume").alias("_volumes"),
+        pl.col("ret").alias("_rets"),
+    ]
     agg_base = df.group_by("period", maintain_order=True).agg(agg_exprs)
 
-    # 计算高级指标 - 转换为Pandas使用apply（在这一步Pandas更快）
-
-    # 只提取需要计算的列，转为Pandas
+    # 转换为Pandas计算
     temp_df = agg_base.select(["_prices", "_volumes", "_rets"]).to_pandas()
 
-    # 使用Pandas的apply一次性计算所有指标（与Pandas版本逻辑一致）
     def _compute_advanced_metrics_pd(row):
         """计算所有高级指标（Pandas版本）"""
         prices = row["_prices"]
@@ -345,19 +352,100 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
 
         return pd.Series(result)
 
-    # 使用Pandas的apply计算
     metrics_pd = temp_df.apply(_compute_advanced_metrics_pd, axis=1)
-
-    # 转回Polars并合并
     metrics_pl = pl.from_pandas(metrics_pd)
-    agg_base = pl.concat([agg_base, metrics_pl], how="horizontal")
 
-    # 删除中间列
-    agg_base = agg_base.drop(["_prices", "_volumes", "_rets"])
+    # 合并到原始聚合结果
+    result = pl.concat([agg_base.select(["period"]), metrics_pl], how="horizontal")
+    return result
 
-    # 选定输出列并排序
-    agg_base = agg_base.select(["period"] + OUTPUT_COLUMNS)
-    agg_base = agg_base.rename({"period": "timestamp"})
+
+def _aggregate_to_frequency(
+    month: str, symbol: str, frequency: str, fields_to_compute: set[str] | None = None
+) -> pl.DataFrame:
+    """
+    按指定频率聚合trades数据，支持增量计算
+
+    Args:
+        month: 月份
+        symbol: 交易对
+        frequency: 频率
+        fields_to_compute: 需要计算的字段集合，None表示计算所有字段
+
+    Returns:
+        聚合后的DataFrame，包含timestamp列和计算的字段
+    """
+    if frequency not in FREQUENCY_MAP:
+        raise ValueError(
+            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
+        )
+
+    # 如果未指定字段，计算所有字段
+    if fields_to_compute is None:
+        fields_to_compute = set(OUTPUT_COLUMNS)
+
+    # 准备数据（包括分桶）
+    df, _ = _prepare_trades_data_for_aggregation(month, symbol, frequency)
+
+    # 确定需要计算的字段组
+    need_base = bool(fields_to_compute & set(BASE_FIELDS))
+    need_bucket = bool(fields_to_compute & set(BUCKET_FIELDS))
+    need_corr_vola = bool(fields_to_compute & (set(CORR_FIELDS) | set(VOLA_FIELDS)))
+
+    # 收集所有计算结果
+    result_parts = []
+
+    # 计算基础字段
+    if need_base:
+        base_df = _compute_base_fields(df)
+        # 只选择需要的字段
+        base_fields_to_select = ["period"] + [
+            f for f in BASE_FIELDS if f in fields_to_compute
+        ]
+        base_df = base_df.select(base_fields_to_select)
+        result_parts.append(base_df)
+
+    # 计算分桶字段
+    if need_bucket:
+        bucket_df = _compute_bucket_fields(df)
+        # 只选择需要的字段
+        bucket_fields_to_select = ["period"] + [
+            f for f in BUCKET_FIELDS if f in fields_to_compute
+        ]
+        bucket_df = bucket_df.select(bucket_fields_to_select)
+        result_parts.append(bucket_df)
+
+    # 计算相关性和波动率字段
+    if need_corr_vola:
+        corr_vola_df = _compute_correlation_and_volatility_fields(df)
+        # 只选择需要的字段
+        corr_vola_fields_to_select = ["period"] + [
+            f for f in CORR_FIELDS + VOLA_FIELDS if f in fields_to_compute
+        ]
+        corr_vola_df = corr_vola_df.select(corr_vola_fields_to_select)
+        result_parts.append(corr_vola_df)
+
+    # 合并所有结果
+    if len(result_parts) == 0:
+        # 如果没有需要计算的字段，返回只有timestamp的DataFrame
+        full_index = create_complete_time_index(
+            start_month=month,
+            end_month=month,
+            frequency=frequency,
+        )
+        return pl.DataFrame({"timestamp": full_index})
+
+    # 合并所有部分
+    if len(result_parts) == 1:
+        agg_result = result_parts[0]
+    else:
+        # 按period合并
+        agg_result = result_parts[0]
+        for part in result_parts[1:]:
+            agg_result = agg_result.join(part, on="period", how="full", coalesce=True)
+
+    # 重命名period为timestamp
+    agg_result = agg_result.rename({"period": "timestamp"})
 
     # 用完整的时间索引重新对齐
     full_index = create_complete_time_index(
@@ -370,11 +458,9 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pl.DataF
     full_index_df = pl.DataFrame({"timestamp": full_index})
 
     # 左连接以填充缺失的时间点
-    agg_base = full_index_df.join(agg_base, on="timestamp", how="left")
+    agg_result = full_index_df.join(agg_result, on="timestamp", how="left")
 
-    # timestamp已经是普通列，无需额外处理
-
-    return agg_base
+    return agg_result
 
 
 def aggregate_and_save_trades_field_for_month(
@@ -383,7 +469,10 @@ def aggregate_and_save_trades_field_for_month(
     frequency: str = "1m",
     force: bool = False,
 ):
-    """聚合并保存指定月份、品种、频率的trades字段数据"""
+    """
+    聚合并保存指定月份、品种、频率的trades字段数据
+    支持增量计算：只计算缺失的字段，并与已有文件合并
+    """
     if frequency not in FREQUENCY_MAP:
         raise ValueError(
             f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
@@ -403,9 +492,14 @@ def aggregate_and_save_trades_field_for_month(
     out_path = os.path.join(month_dir, f"{symbol}.parquet")
     not_finish_flag = out_path + ".not_finish"
 
+    # 检查已有文件并确定需要计算的字段
+    existing_df = None
+    fields_to_compute = None
+
     if os.path.exists(out_path) and not os.path.exists(not_finish_flag):
         if force:
             logger.info(f"强制重新计算: {out_path}")
+            fields_to_compute = set(OUTPUT_COLUMNS)
         else:
             # 读取现有文件检查列
             try:
@@ -413,8 +507,8 @@ def aggregate_and_save_trades_field_for_month(
 
                 parquet_file = pq.ParquetFile(out_path)
                 existing_columns = set(parquet_file.schema.names)
-                # 检查OUTPUT_COLUMNS和'timestamp'是否都在parquet文件中
-                required_columns = set(OUTPUT_COLUMNS) | {"timestamp"}
+                # 检查OUTPUT_COLUMNS是否都在parquet文件中
+                required_columns = set(OUTPUT_COLUMNS)
                 missing_columns = required_columns - existing_columns
 
                 if not missing_columns:
@@ -424,24 +518,79 @@ def aggregate_and_save_trades_field_for_month(
                     logger.info(
                         f"发现 {len(missing_columns)} 个新字段需要计算: {sorted(missing_columns)}"
                     )
+                    # 只计算缺失的字段（排除timestamp，它只是合并键）
+                    fields_to_compute = missing_columns - {"timestamp"}
+                    if not fields_to_compute:
+                        # 理论上不应该到这里，但为了安全
+                        logger.info(f"没有需要计算的字段，跳过: {out_path}")
+                        return
+                    # 读取已有数据用于后续合并
+                    existing_df = pl.read_parquet(out_path)
             except Exception as e:
                 logger.warning(f"读取现有文件失败，将重新计算: {e}")
-                missing_columns = set(OUTPUT_COLUMNS)
+                fields_to_compute = set(OUTPUT_COLUMNS)
+    else:
+        # 文件不存在或正在处理中，计算所有字段
+        fields_to_compute = set(OUTPUT_COLUMNS)
 
     with open(not_finish_flag, "w") as f:
         f.write("aggregating...")
 
     logger.info(f"开始聚合 {symbol} {month} {frequency} 到 {out_path}")
+    if fields_to_compute and len(fields_to_compute) < len(OUTPUT_COLUMNS):
+        logger.info(f"增量计算模式: 只计算 {len(fields_to_compute)} 个缺失字段")
     start_ts = time.perf_counter()
     try:
-        agg = _aggregate_to_frequency(month=month, symbol=symbol, frequency=frequency)
+        # 只计算需要的字段
+        new_fields_df = _aggregate_to_frequency(
+            month=month,
+            symbol=symbol,
+            frequency=frequency,
+            fields_to_compute=fields_to_compute,
+        )
 
-        # 直接用polars保存，timestamp已经是普通列
-        agg.write_parquet(out_path, compression="zstd")
+        # 如果已有文件，合并新旧数据
+        if existing_df is not None:
+            # 确保timestamp列类型一致
+            if "timestamp" in existing_df.columns:
+                existing_df = existing_df.with_columns(
+                    pl.col("timestamp").cast(pl.Datetime("ms", "UTC"))
+                )
+            if "timestamp" in new_fields_df.columns:
+                new_fields_df = new_fields_df.with_columns(
+                    pl.col("timestamp").cast(pl.Datetime("ms", "UTC"))
+                )
+
+            # 按timestamp合并：保留已有字段，添加新字段
+            # 使用coalesce确保新字段覆盖旧字段（如果有冲突）
+            merged_df = existing_df.join(
+                new_fields_df, on="timestamp", how="full", coalesce=True
+            )
+
+            # 确保列顺序：timestamp + OUTPUT_COLUMNS
+            columns_to_select = ["timestamp"] + [
+                col for col in OUTPUT_COLUMNS if col in merged_df.columns
+            ]
+            merged_df = merged_df.select(columns_to_select)
+
+            # 按timestamp排序
+            merged_df = merged_df.sort("timestamp")
+        else:
+            # 没有已有文件，直接使用新计算的数据
+            merged_df = new_fields_df
+            # 确保列顺序
+            columns_to_select = ["timestamp"] + [
+                col for col in OUTPUT_COLUMNS if col in merged_df.columns
+            ]
+            merged_df = merged_df.select(columns_to_select)
+
+        # 保存结果
+        merged_df.write_parquet(out_path, compression="zstd")
 
         elapse = time.perf_counter() - start_ts
         logger.info(
-            f"保存完成: {out_path}, 行数: {len(agg)}, 频率: {frequency}, 耗时: {elapse:.2f}秒"
+            f"保存完成: {out_path}, 行数: {len(merged_df)}, 字段数: {len(merged_df.columns)-1}, "
+            f"频率: {frequency}, 耗时: {elapse:.2f}秒"
         )
     except Exception as e:
         logger.error(f"聚合失败 {symbol} {month} {frequency}: {e}")
@@ -584,33 +733,34 @@ if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
     start_month = "202401"
-    end_month = "202510"
+    end_month = "202401"
     frequency = "5m"
     thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
-    process_trades_fields_by_month_with_listing_filter(
-        start_month=start_month,
-        end_month=end_month,
-        symbols_file_path=symbols_file_path,
-        frequency=frequency,
-        force=False,
-        delay_month=0,
-        thread_num=thread_num,
-    )
-
-    # symbols = get_symbols_listed_before_month(
-    #     load_symbols_with_listing_date(symbols_file_path), start_month, 0
-    # )
-    # 方法二：传统方式，固定symbols列表处理
-    # process_trades_fields_by_month(
+    # process_trades_fields_by_month_with_listing_filter(
     #     start_month=start_month,
     #     end_month=end_month,
-    #     symbols=symbols,
+    #     symbols_file_path=symbols_file_path,
     #     frequency=frequency,
     #     force=False,
+    #     delay_month=0,
     #     thread_num=thread_num,
     # )
+
+    symbols = get_symbols_listed_before_month(
+        load_symbols_with_listing_date(symbols_file_path), start_month, 0
+    )
+    symbols = ["DOGEUSDT"]
+    # 方法二：传统方式，固定symbols列表处理
+    process_trades_fields_by_month(
+        start_month=start_month,
+        end_month=end_month,
+        symbols=symbols,
+        frequency=frequency,
+        force=False,
+        thread_num=thread_num,
+    )
 
     logger.info(
         f"trades字段聚合完成: {start_month} - {end_month}, frequency: {frequency}"
