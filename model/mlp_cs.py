@@ -839,29 +839,30 @@ if __name__ == "__main__":
 
     factor_df = pd.read_csv(config.saved_factors_cs_with_large)
     test_factors = factor_df["expression"].tolist()
-    start_month = "202401"
+    start_month = "202405"
     end_month = "202510"
     # 试试lambdarank和ndcg
     test_symbols = get_symbols_listed_before_month_from_file(
         config.binance_symbols_file_path, start_month, 0
     )
 
-    # test_symbols = test_symbols[:100]
+    test_symbols = test_symbols[:100]
+
     frequency = "30m"
     ret_frequency = "30m"
-    force_recache = True
+    force_recache = False
     parallel = True
-    model_name = f"auto_train_all_symbols_too"
+    model_name = f"binance_top100_full_30m_202405_seg_10"
     seg_num = 10
     fee_rate = 0.0002
 
     seed = 42
     n_epochs = 50
     batch_size = 1024
-    lr = 0.01
+    lr = 0.001
     patience = 5
     hidden_dim = 64
-    n_layers = 3
+    n_layers = 4
     dropout = 0.1
     loss_func = "ic_loss"
     train_size = 0.7

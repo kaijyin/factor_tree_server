@@ -367,15 +367,15 @@ def fix_all_factors(
 
 def main():
     # ===== 配置参数 =====
-    start_month = "202402"
+    start_month = "202401"
     end_month = "202510"
     symbol_file = config.binance_symbols_file_path  # 默认使用 config 中的路径
-    fix_trades = False  # 修复 trades 原始文件
-    fix_fields = True  # 修复 field 聚合文件
-    fix_factors = True  # 修复 factor 文件
+    fix_trades = True  # 修复 trades 原始文件
+    fix_fields = False  # 修复 field 聚合文件
+    fix_factors = False  # 修复 factor 文件
     field_frequencies = ["30m"]  # field 频率列表
     factor_frequencies = ["30m"]  # factor 频率列表
-    max_workers = 11  # 最大并行工作数
+    max_workers = 1  # 最大并行工作数
     delay_month = 0  # 上市延迟月数（只处理上市超过该月数的 symbol）
 
     # 加载 symbols

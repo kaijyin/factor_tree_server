@@ -549,7 +549,7 @@ if __name__ == "__main__":
     test_factors = factor_df["expression"].tolist()
     # 这个因子最有用，但是单独用却不挣钱
     # test_factors = ["divide(subtract(@high,@close),subtract(@high,@low))"]
-    start_month = "202401"
+    start_month = "202405"
     end_month = "202510"
     frequency = "30m"
     ret_frequency = "30m"
@@ -558,16 +558,16 @@ if __name__ == "__main__":
     seg_num = 20
     seed = 42
     fee_rate = 0.0002
-    force_recache = False
+    force_recache = True
     parallel = True
     train_size = 0.7
     val_size = 0.1
-    model_name = f"okx_all_full_30m_202401_seg_20_new"
+    model_name = f"binance_all_full_30m_202401_seg_20_new"
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
     test_symbols = get_symbols_listed_before_month_from_file(
-        config.bn_okx_symbols_file_path, start_month, 0
+        config.binance_symbols_file_path, start_month, 0
     )
     test_symbols = test_symbols[:100]
 

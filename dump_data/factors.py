@@ -605,36 +605,20 @@ def sync_factors_by_month_with_listing_filter(
 
 if __name__ == "__main__":
     # ===== 配置参数 =====
-    csv_file = config.llm_saved_factors_cs_30m_30m
+    symbols_file_path = config.binance_symbols_file_path
+    csv_file = config.llm_saved_factors_cs_5m_15m
     start_month = "202401"
-    end_month = "202401"
-    frequency = "30m"
+    end_month = "202510"
+    frequency = "5m"
     data_format = "parquet"
     filter_deleted = False
     force_download = False
     remove_others = False
 
-    symbols_file_path = config.binance_symbols_file_path
-    delay_month = 0  # 上市延迟月数，0表示不延迟
-    sync_factors_by_month_with_listing_filter(
-        csv_file=csv_file,
-        symbols_file_path=symbols_file_path,
-        start_month=start_month,
-        end_month=end_month,
-        frequency=frequency,
-        data_format=data_format,
-        filter_deleted=filter_deleted,
-        force_download=force_download,
-        remove_others=remove_others,
-        delay_month=delay_month,
-    )
-
-    # symbols = get_symbols_listed_before_month_from_file(
-    #     symbols_file_path, start_month, 0
-    # )
-    # sync_factors_by_month(
+    # delay_month = 0  # 上市延迟月数，0表示不延迟
+    # sync_factors_by_month_with_listing_filter(
     #     csv_file=csv_file,
-    #     symbols=symbols,
+    #     symbols_file_path=symbols_file_path,
     #     start_month=start_month,
     #     end_month=end_month,
     #     frequency=frequency,
@@ -642,4 +626,20 @@ if __name__ == "__main__":
     #     filter_deleted=filter_deleted,
     #     force_download=force_download,
     #     remove_others=remove_others,
+    #     delay_month=delay_month,
     # )
+
+    symbols = get_symbols_listed_before_month_from_file(
+        symbols_file_path, start_month, 0
+    )
+    sync_factors_by_month(
+        csv_file=csv_file,
+        symbols=symbols,
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        data_format=data_format,
+        filter_deleted=filter_deleted,
+        force_download=force_download,
+        remove_others=remove_others,
+    )

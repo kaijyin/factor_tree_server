@@ -650,7 +650,7 @@ def save_factors(
             # 如果括号数目超过10
             if origin_expression.count("(") > 10:
                 return False
-            if sharpe < 1.5:
+            if sharpe < 2:
                 return False
             if abs(max_drawdown_duration) > 150:
                 return False
@@ -1708,32 +1708,31 @@ if __name__ == "__main__":
     seg_num = 10
     delay_month = 3
     top_symbols_by_amount = 1000
-    expression = "minus(minus(ts_zscore(ts_ema(@open, 10) / ts_ema(@close, 10) - 1, 60) * ts_kurt(ts_diff(@huge_buy_amt / @huge_sell_amt, 1), 30) * (1 + ts_ema(@huge_amt_rt_30, 30))))"
+    expression = "minus(ts_ema(@amt_imb, 12) * ts_skew(@huge_sell_vol, 24) / ts_std(@huge_sell_vol, 24) * ts_ema(@vwap, 12) / ts_ema(@vwap, 48) * ts_wmean(@huge_sell_vol, @close, 24) * if(abs(ts_ema(@amt_imb, 12)) > 0.3, 1, 0))"
     reason = "test"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
-
-    ret_frequency = "30m"
-    frequency = "30m"
+    frequency = "5m"
+    ret_frequency = "15m"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(
-    #     high_value_file=config.llm_saved_factors_cs_30m_30m,
+    #     high_value_file=config.llm_saved_factors_cs_5m_15m,
     #     all_file=config.all_factors_cs,
-    #     clean_file=True,
+    #     clean_file=False,
     # )
 
-    # start_month = "202403"
-    # end_month = "202403"
-    # df = filter_factors(
-    #     factor_file_path=config.llm_saved_factors_cs_30m_30m,
-    #     corr_threshold=0.8,
-    #     rank_by="sharpe_ratio",
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     frequency=frequency,
-    #     symbols_file_path=symbol_file_path,
-    # )
-    # df.to_csv("filtered_factors_30m.csv", index=False)
+    start_month = "202401"
+    end_month = "202401"
+    df = filter_factors(
+        factor_file_path=config.llm_saved_factors_cs_5m_15m,
+        corr_threshold=0.80,
+        rank_by="sharpe_ratio",
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        symbols_file_path=symbol_file_path,
+    )
+    df.to_csv("filtered_factors_5m_15m.csv", index=False)
 
     # import pandas as pd
 
@@ -1791,7 +1790,7 @@ if __name__ == "__main__":
     #     force_bt=True,
     #     parallel=True,  # 默认使用并行处理
     #     if_draw=True,
-    #     append_symbols=True,
+    #     append_symbols=False,
     #     top_symbols_by_amount=top_symbols_by_amount,
     # )
     # if "error" in result:

@@ -585,7 +585,7 @@ if __name__ == "__main__":
     symbols_file_path = config.binance_symbols_file_path
     start_month = "202401"
     end_month = "202510"
-    frequency = "30m"
+    frequency = "5m"
     thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）

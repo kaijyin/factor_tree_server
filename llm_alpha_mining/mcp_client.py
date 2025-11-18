@@ -37,8 +37,8 @@ class MCPClient:
             seg_num = 10
             delay_month = 3
 
-            ret_frequency = "30m"
-            frequency = "30m"
+            ret_frequency = "15m"
+            frequency = "5m"
             symbol_file_path = config.binance_symbols_file_path
             result = evaluate_cs_factor(
                 expression=expression,
@@ -50,6 +50,7 @@ class MCPClient:
                 ret_frequency=ret_frequency,
                 fee_rate=fee_rate,
                 seg_num=seg_num,
+                append_symbols=False,
                 delay_month=delay_month,
                 parallel=True,
                 if_draw=False,
