@@ -23,16 +23,16 @@ class Settings:
     # gpt-4-gizmo
     # LLM generation parameters
     llm_temperature: float = float(
-        os.environ.get("LLM_TEMPERATURE", "1")
+        os.environ.get("LLM_TEMPERATURE", "1.5")
     )  # Temperature for LLM generation (0.0-2.0), higher = more creative
 
     # Factor quality thresholds
     min_sharpe_threshold: float = float(
-        os.environ.get("MIN_SHARPE_THRESHOLD", "1.5")
+        os.environ.get("MIN_SHARPE_THRESHOLD", "2")
     )  # Minimum |sharpe| for a factor to be considered quality
 
     min_ar_threshold: float = float(
-        os.environ.get("MIN_AR_THRESHOLD", "0.1")
+        os.environ.get("MIN_AR_THRESHOLD", "1")
     )  # Minimum |ar| for a factor to be considered quality
 
     max_turnover_rate_threshold: float = float(

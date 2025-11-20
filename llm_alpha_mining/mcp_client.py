@@ -50,7 +50,7 @@ class MCPClient:
                 ret_frequency=ret_frequency,
                 fee_rate=fee_rate,
                 seg_num=seg_num,
-                append_symbols=False,
+                append_symbols=True,
                 delay_month=delay_month,
                 parallel=True,
                 if_draw=False,

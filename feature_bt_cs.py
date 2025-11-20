@@ -10,6 +10,7 @@ import random
 import re
 import datetime as dt
 import multiprocessing as mp
+from concurrent.futures import ProcessPoolExecutor
 
 import factor_tree_py as ft
 
@@ -28,6 +29,95 @@ from util.helper import (
 import config
 
 logger = logging.getLogger(__name__)
+
+
+def compute_factor_vector_for_filter(args):
+    """
+    计算单个因子的截面rank标准化序列，用于filter_factors并行处理
+
+    Args:
+        args: tuple 包含 (idx, expression, months, fixed_symbols, frequency, total_count)
+
+    Returns:
+        tuple(idx, factor_vector) 或 None
+    """
+
+    (
+        idx,
+        expression,
+        months,
+        fixed_symbols,
+        frequency,
+        total_count,
+    ) = args
+
+    logger.info(f"处理因子 {idx + 1}/{total_count}")
+
+    try:
+        parse_result = parse_expression(expression)
+        if not parse_result["parse_expression"]:
+            return None
+
+        expr_parsed = parse_result["parse_expression"]
+        input_cols = parse_result["input_columns"]
+
+        # 创建FactorTree并构建计算树
+        ft_calc = ft.FactorTree(len(fixed_symbols))
+        ft_calc.create_tree(expr_parsed)
+
+        ranked_values = []
+        for month in months:
+            # 加载所有标的的数据
+            month_data = {}
+            for sym in fixed_symbols:
+                try:
+                    month_data[sym] = get_trade_field_by_month(
+                        sym, month, month, frequency, input_cols, False
+                    )
+                except Exception:
+                    pass
+
+            if len(month_data.keys()) != len(fixed_symbols):
+                raise ValueError("当月有标的缺失数据")
+            # --- 只保留前一周的数据 ---
+            date_index = month_data[fixed_symbols[0]].index
+            if len(date_index) > 0:
+                last_dt = date_index[-1]
+                start_dt = last_dt - pd.Timedelta(days=7)
+                if not isinstance(date_index, pd.DatetimeIndex):
+                    date_index = pd.to_datetime(date_index)
+                mask = date_index >= start_dt
+                for sym in fixed_symbols:
+                    month_data[sym] = month_data[sym].loc[mask]
+            time_length = len(month_data[fixed_symbols[0]].index)
+
+            all_fields_data = {}
+            for field in input_cols:
+                field_data = []
+                for sym in fixed_symbols:
+                    field_data.append(month_data[sym][field].values.astype(np.float64))
+                all_fields_data[field] = np.stack(field_data, axis=1)  # (T, N)
+
+            # 逐时刻计算因子值
+            for t in range(time_length):
+                current_data = {
+                    field: all_fields_data[field][t, :] for field in input_cols
+                }
+                factor_values = ft_calc.update(current_data)
+                mask = ~np.isnan(factor_values)
+                ranks = np.full(len(factor_values), np.nan)
+                if mask.sum() > 1:
+                    ranks[mask] = pd.Series(factor_values[mask]).rank(pct=True).values
+                ranked_values.append(ranks)
+
+        if ranked_values:
+            return (idx, np.concatenate([rv.flatten() for rv in ranked_values]))
+        else:
+            return None
+
+    except Exception as e:
+        logger.warning(f"因子{idx + 1}失败: {e}")
+        return None
 
 
 # 做初步筛选，把那些只是稍微改了表达式里的结构的因子删掉
@@ -144,75 +234,39 @@ def filter_factors(
         valid_indices = []
         factor_vectors = []
 
-        for idx, expression in enumerate(expressions):
-            logger.info(f"处理因子 {idx+1}/{len(expressions)}")
+        # 使用 ProcessPoolExecutor 进行并行
+        factor_vectors = []
+        valid_indices = []
+        months_tuple = tuple(months)
+        total_count = len(expressions)
+        max_workers = getattr(config, "max_workers", None) or os.cpu_count() or 1
+        max_workers = min(max_workers, total_count) if total_count > 0 else 1
 
-            try:
-                parse_result = parse_expression(expression)
-                if not parse_result["parse_expression"]:
-                    continue
+        task_args = [
+            (
+                idx,
+                expression,
+                months_tuple,
+                fixed_symbols,
+                frequency,
+                total_count,
+            )
+            for idx, expression in enumerate(expressions)
+        ]
 
-                expr_parsed = parse_result["parse_expression"]
-                input_cols = parse_result["input_columns"]
+        with ProcessPoolExecutor(max_workers=max_workers) as executor:
+            results = list(
+                executor.map(
+                    compute_factor_vector_for_filter,
+                    task_args,
+                )
+            )
 
-                # 创建FactorTree并构建计算树
-                ft_calc = ft.FactorTree(len(fixed_symbols))
-                ft_calc.create_tree(expr_parsed)
-
-                ranked_values = []
-                for month in months:
-                    # 加载所有标的的数据
-                    month_data = {}
-                    for sym in fixed_symbols:
-                        try:
-                            month_data[sym] = get_trade_field_by_month(
-                                sym, month, month, frequency, input_cols, False
-                            )
-                        except:
-                            pass
-
-                    if len(month_data.keys()) != len(fixed_symbols):
-                        raise ValueError("当月有标的缺失数据")
-                    time_length = len(month_data[fixed_symbols[0]].index)
-
-                    all_fields_data = {}
-                    for field in input_cols:
-                        field_data = []
-                        for sym in fixed_symbols:
-                            field_data.append(
-                                month_data[sym][field].values.astype(np.float64)
-                            )
-
-                        all_fields_data[field] = np.stack(field_data, axis=1)  # (T, N)
-
-                    # 逐时刻计算因子值
-                    for t in range(time_length):
-                        # 提取当前时刻的截面数据
-                        current_data = {
-                            field: all_fields_data[field][t, :] for field in input_cols
-                        }
-
-                        # 计算因子值，返回 (N,) 数组
-                        factor_values = ft_calc.update(current_data)
-
-                        # 截面rank标准化
-                        mask = ~np.isnan(factor_values)
-                        ranks = np.full(len(factor_values), np.nan)
-                        if mask.sum() > 1:
-                            ranks[mask] = (
-                                pd.Series(factor_values[mask]).rank(pct=True).values
-                            )
-                        ranked_values.append(ranks)
-
-                if ranked_values:
-                    factor_vectors.append(
-                        np.concatenate([rv.flatten() for rv in ranked_values])
-                    )
-                    valid_indices.append(idx)
-
-            except Exception as e:
-                logger.warning(f"因子{idx+1}失败: {e}")
-
+        for res in results:
+            if res is not None:
+                idx, factor_vector = res
+                factor_vectors.append(factor_vector)
+                valid_indices.append(idx)
         if not valid_indices:
             logger.error("没有有效的因子值")
             return pd.DataFrame()
@@ -650,7 +704,7 @@ def save_factors(
             # 如果括号数目超过10
             if origin_expression.count("(") > 10:
                 return False
-            if sharpe < 2:
+            if sharpe < 3:
                 return False
             if abs(max_drawdown_duration) > 150:
                 return False
@@ -1708,37 +1762,37 @@ if __name__ == "__main__":
     seg_num = 10
     delay_month = 3
     top_symbols_by_amount = 1000
-    expression = "minus(ts_ema(@amt_imb, 12) * ts_skew(@huge_sell_vol, 24) / ts_std(@huge_sell_vol, 24) * ts_ema(@vwap, 12) / ts_ema(@vwap, 48) * ts_wmean(@huge_sell_vol, @close, 24) * if(abs(ts_ema(@amt_imb, 12)) > 0.3, 1, 0))"
+    expression = "minus(ts_rank(subtract(divide(@close,@open),1),96))"
     reason = "test"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
     frequency = "5m"
-    ret_frequency = "15m"
+    ret_frequency = "5m"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(
-    #     high_value_file=config.llm_saved_factors_cs_5m_15m,
+    #     high_value_file="llm_saved_factors_cs_5m_15m_merged.csv",
     #     all_file=config.all_factors_cs,
-    #     clean_file=False,
+    #     clean_file=True,
     # )
 
-    start_month = "202401"
-    end_month = "202401"
-    df = filter_factors(
-        factor_file_path=config.llm_saved_factors_cs_5m_15m,
-        corr_threshold=0.80,
-        rank_by="sharpe_ratio",
-        start_month=start_month,
-        end_month=end_month,
-        frequency=frequency,
-        symbols_file_path=symbol_file_path,
-    )
-    df.to_csv("filtered_factors_5m_15m.csv", index=False)
+    # start_month = "202401"
+    # end_month = "202401"
+    # df = filter_factors(
+    #     factor_file_path="llm_saved_factors_cs_5m_15m_merged.csv",
+    #     corr_threshold=0.85,
+    #     rank_by="sharpe_ratio",
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     frequency=frequency,
+    #     symbols_file_path=symbol_file_path,
+    # )
+    # df.to_csv("filtered_factors_5m_15m.csv", index=False)
 
     # import pandas as pd
 
     # # 读取两个csv文件
-    # df1 = pd.read_csv(config.llm_saved_factors_cs_30m_30m)
-    # df2 = pd.read_csv(config.saved_factors_cs_with_large)
+    # df1 = pd.read_csv(config.llm_saved_factors_cs_5m_15m)
+    # df2 = pd.read_csv(config.llm_saved_factors_cs_5m_15m_filtered)
 
     # # 合并两个dataframe，自动对齐不同的列，不存在的列补nan
     # merged_df = pd.concat([df1, df2], ignore_index=True, sort=True)
@@ -1754,7 +1808,7 @@ if __name__ == "__main__":
     # merged_df = merged_df[ordered_columns + remaining_columns]
 
     # # 保存到all_llm_factors_cs文件
-    # merged_df.to_csv(config.all_llm_factors_cs, index=False)
+    # merged_df.to_csv("llm_saved_factors_cs_5m_15m_merged.csv", index=False)
 
     # 选项2: 重新运行保存的因子（negative sharpe）
     # rerun_saved_factors(

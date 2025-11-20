@@ -733,35 +733,35 @@ if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
     start_month = "202401"
-    end_month = "202401"
+    end_month = "202510"
     frequency = "5m"
     thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
-    # process_trades_fields_by_month_with_listing_filter(
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     symbols_file_path=symbols_file_path,
-    #     frequency=frequency,
-    #     force=False,
-    #     delay_month=0,
-    #     thread_num=thread_num,
-    # )
-
-    symbols = get_symbols_listed_before_month(
-        load_symbols_with_listing_date(symbols_file_path), start_month, 0
-    )
-    symbols = ["DOGEUSDT"]
-    # 方法二：传统方式，固定symbols列表处理
-    process_trades_fields_by_month(
+    process_trades_fields_by_month_with_listing_filter(
         start_month=start_month,
         end_month=end_month,
-        symbols=symbols,
+        symbols_file_path=symbols_file_path,
         frequency=frequency,
         force=False,
+        delay_month=0,
         thread_num=thread_num,
     )
 
-    logger.info(
-        f"trades字段聚合完成: {start_month} - {end_month}, frequency: {frequency}"
-    )
+    # symbols = get_symbols_listed_before_month(
+    #     load_symbols_with_listing_date(symbols_file_path), start_month, 0
+    # )
+    # symbols = ["DOGEUSDT"]
+    # # 方法二：传统方式，固定symbols列表处理
+    # process_trades_fields_by_month(
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     symbols=symbols,
+    #     frequency=frequency,
+    #     force=False,
+    #     thread_num=thread_num,
+    # )
+
+    # logger.info(
+    #     f"trades字段聚合完成: {start_month} - {end_month}, frequency: {frequency}"
+    # )
