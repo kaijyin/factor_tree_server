@@ -1493,6 +1493,7 @@ class CrossSectionEvaluator:
         ret_step: int = 1,
         seg_num: int = 10,
         fee_rate: float = 0.0005,
+        symbol_idx_dict: dict = None,
     ):
         self.factor_values = factor_values  # (T, N)
         self.returns = returns  # (T, N) 用于计算IC
@@ -1503,6 +1504,7 @@ class CrossSectionEvaluator:
         self.ret_step = ret_step
         self.seg_num = seg_num
         self.fee_rate = fee_rate
+        self.symbol_idx_dict = symbol_idx_dict  # symbol与idx的对应关系
 
         # 验证输入shape
         assert (
@@ -1515,6 +1517,18 @@ class CrossSectionEvaluator:
         self.T, self.N = factor_values.shape
         self.metrics = {}
         self.series_data = {}  # 存储时间序列数据
+
+        # 初始化币种选中频率统计
+        if symbol_idx_dict is not None:
+            # 创建反向字典：idx -> symbol
+            self.idx_to_symbol = {
+                idx: symbol for symbol, idx in symbol_idx_dict.items()
+            }
+            # 为每个分组初始化选中计数器
+            self.symbol_selection_stats = {seg_id: {} for seg_id in range(seg_num)}
+        else:
+            self.idx_to_symbol = None
+            self.symbol_selection_stats = None
 
     def calculate_metrics(self) -> dict:
         """
@@ -1591,6 +1605,18 @@ class CrossSectionEvaluator:
                         np.nanmean(seg_ret_values) if len(seg_ret_values) > 0 else 0.0
                     )
                     seg_mean_returns[seg_id] = seg_mean
+
+                    # 记录该分组中选中的币种（如果提供了symbol_idx_dict）
+                    if (
+                        self.symbol_selection_stats is not None
+                        and self.idx_to_symbol is not None
+                    ):
+                        for idx in seg_idx:
+                            symbol = self.idx_to_symbol.get(idx)
+                            if symbol is not None:
+                                if symbol not in self.symbol_selection_stats[seg_id]:
+                                    self.symbol_selection_stats[seg_id][symbol] = 0
+                                self.symbol_selection_stats[seg_id][symbol] += 1
 
                 # 计算头尾两组的换手率和手续费
                 bottom_positions = seg_positions[0]  # 最差组

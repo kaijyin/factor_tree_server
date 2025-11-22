@@ -1,0 +1,37 @@
+{
+    "// 说明": "MLP模型配置示例",
+    "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT"
+    ],
+    "factor_expressions": [
+        "ts_mean(@close, 30)",
+        "ts_std(@close, 30)",
+        "divide(subtract(@high,@close),subtract(@high,@low))"
+    ],
+    "market_data_source": "binance",
+    "order_executor": "binance",
+    "testnet": false,
+    "model_type": "mlp",
+    "model_path": "output/model/mlp_cs/deep_mlp",
+    "model_config": {
+        "hidden_dim": 64,
+        "n_layers": 4,
+        "dropout": 0.1
+    },
+    "bucket_threshold_file": "config/bucket_thresholds.json",
+    "period_minutes": 30,
+    "buffer_minutes": 35,
+    "seg_num": 20,
+    "long_segments": [
+        19
+    ],
+    "short_segments": [
+        0
+    ],
+    "slippage": 0.0001,
+    "use_limit_order": true,
+    "api_key": "YOUR_API_KEY",
+    "api_secret": "YOUR_API_SECRET"
+}

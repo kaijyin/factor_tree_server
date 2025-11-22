@@ -1,0 +1,40 @@
+{
+    "// 注释": "这是一个配置示例文件，请复制为 realtrade.json 并填写实际值",
+    "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT"
+    ],
+    "factor_expressions": [
+        "ts_mean(@close, 30)",
+        "ts_std(@close, 30)",
+        "divide(subtract(@high,@close),subtract(@high,@low))",
+        "imbalance(@buy_amt,@sell_amt)",
+        "ts_mean(@amt_imb,20)"
+    ],
+    "market_data_source": "binance",
+    "order_executor": "binance",
+    "testnet": false,
+    "model_type": "lgbm",
+    "model_path": "output/model/lgbm_cs/baseline_30m",
+    "model_config": {},
+    "bucket_threshold_file": "config/bucket_thresholds.json",
+    "period_minutes": 30,
+    "buffer_minutes": 35,
+    "stabilization_minutes": 5,
+    "seg_num": 20,
+    "long_segments": [
+        19
+    ],
+    "short_segments": [
+        0
+    ],
+    "max_position_per_symbol": 0.1,
+    "slippage": 0.0001,
+    "use_limit_order": true,
+    "limit_order_timeout": 30,
+    "state_dir": "cache/factor_tree_states",
+    "api_key": "YOUR_API_KEY",
+    "api_secret": "YOUR_API_SECRET",
+    "passphrase": "YOUR_PASSPHRASE"
+}

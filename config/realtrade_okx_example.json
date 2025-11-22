@@ -1,0 +1,34 @@
+{
+    "// 说明": "OKX配置示例 - Binance行情 + OKX交易",
+    "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT"
+    ],
+    "factor_expressions": [
+        "ts_mean(@close, 30)",
+        "ts_std(@close, 30)",
+        "divide(subtract(@high,@close),subtract(@high,@low))"
+    ],
+    "market_data_source": "binance",
+    "order_executor": "okx",
+    "testnet": false,
+    "model_type": "lgbm",
+    "model_path": "output/model/lgbm_cs/baseline_30m",
+    "model_config": {},
+    "bucket_threshold_file": "config/bucket_thresholds.json",
+    "period_minutes": 30,
+    "buffer_minutes": 35,
+    "seg_num": 20,
+    "long_segments": [
+        19
+    ],
+    "short_segments": [
+        0
+    ],
+    "slippage": 0.0001,
+    "use_limit_order": true,
+    "api_key": "YOUR_OKX_API_KEY",
+    "api_secret": "YOUR_OKX_API_SECRET",
+    "passphrase": "YOUR_OKX_PASSPHRASE"
+}

@@ -1,0 +1,289 @@
+"""实盘交易系统主类"""
+
+import asyncio
+import logging
+from datetime import datetime, timedelta
+from typing import Dict
+
+from .core import TimeAligner, CrossSectionNormalizer
+from .factory import MarketDataSourceFactory, OrderExecutorFactory, PredictorFactory
+from .modules import (
+    DataCollector,
+    FieldAggregator,
+    FactorTreeManager,
+    SignalGenerator,
+    PositionManager,
+    OrderManager,
+    WarmupManager,
+    analyze_warmup_requirements,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class RealtimeTradingSystem:
+    """
+    实盘交易系统（解耦合版本）
+
+    高度解耦的交易系统，支持多交易所、多模型。
+    """
+
+    def __init__(self, config: dict):
+        """
+        初始化
+
+        Args:
+            config: 配置字典
+        """
+        self.config = config
+        self.symbols = config["symbols"]
+        self.factor_expressions = config["factor_expressions"]
+        self.period_minutes = config.get("period_minutes", 30)
+
+        # 创建行情数据源（通过工厂）
+        market_source_type = config.get("market_data_source", "binance")
+        testnet = config.get("testnet", False)
+        self.market_data_source = MarketDataSourceFactory.create(
+            market_source_type, testnet=testnet
+        )
+
+        # 创建订单执行器（通过工厂）
+        order_executor_type = config.get("order_executor", "binance")
+        self.order_executor = OrderExecutorFactory.create(
+            order_executor_type, testnet=testnet
+        )
+
+        # 创建预测器（通过工厂）
+        model_type = config.get("model_type", "lgbm")
+        self.predictor = PredictorFactory.create(model_type)
+
+        # 加载模型
+        self.predictor.load_model(config["model_path"], config.get("model_config", {}))
+
+        # 初始化核心模块
+        from .core.bucket_threshold import BucketThresholdLoader
+
+        self.data_collector = DataCollector(
+            self.symbols,
+            self.market_data_source,
+            buffer_minutes=config.get("buffer_minutes", 35),
+        )
+
+        self.threshold_loader = BucketThresholdLoader(config["bucket_threshold_file"])
+        self.field_aggregator = FieldAggregator(self.threshold_loader)
+
+        self.factor_tree_manager = FactorTreeManager(
+            self.factor_expressions,
+            self.symbols,
+            state_dir=config.get("state_dir", "cache/factor_tree_states"),
+        )
+
+        self.normalizer = CrossSectionNormalizer()
+
+        self.signal_generator = SignalGenerator(
+            self.predictor, self.factor_expressions, self.symbols
+        )
+
+        self.position_manager = PositionManager(
+            seg_num=config.get("seg_num", 20),
+            long_segments=config.get("long_segments"),
+            short_segments=config.get("short_segments"),
+            max_position_per_symbol=config.get("max_position_per_symbol", 0.1),
+        )
+
+        self.order_manager = OrderManager(
+            self.order_executor,
+            slippage=config.get("slippage", 0.0001),
+            use_limit_order=config.get("use_limit_order", True),
+            limit_order_timeout=config.get("limit_order_timeout", 30),
+        )
+
+        # Warmup管理器
+        warmup_periods = analyze_warmup_requirements(self.factor_expressions)
+        self.warmup_manager = WarmupManager(warmup_periods)
+
+        # 内存状态
+        self.current_positions: Dict[str, float] = {}
+        self.running = False
+
+        logger.info("=" * 80)
+        logger.info("实盘交易系统初始化完成")
+        logger.info(f"行情数据源: {self.market_data_source.get_source_name()}")
+        logger.info(f"订单执行器: {self.order_executor.get_executor_name()}")
+        logger.info(f"预测模型: {self.predictor.get_model_type()}")
+        logger.info(f"Symbol数量: {len(self.symbols)}")
+        logger.info(f"因子数量: {len(self.factor_expressions)}")
+        logger.info(f"周期: {self.period_minutes}分钟")
+        logger.info("=" * 80)
+
+    async def run(self):
+        """主循环"""
+        try:
+            # 初始化订单执行器
+            logger.info("初始化订单执行器...")
+            await self.order_executor.initialize(
+                self.config["api_key"],
+                self.config["api_secret"],
+                passphrase=self.config.get("passphrase"),  # OKX需要
+            )
+
+            # 启动数据采集
+            logger.info("启动数据采集...")
+            await self.data_collector.start()
+
+            # 等待数据稳定
+            stabilization_minutes = self.config.get("stabilization_minutes", 5)
+            logger.info(f"等待数据采集稳定（{stabilization_minutes}分钟）...")
+            await asyncio.sleep(stabilization_minutes * 60)
+
+            # 检查数据状态
+            buffer_info = self.data_collector.get_buffer_info()
+            logger.info(
+                f"数据缓冲区状态: {len([s for s in buffer_info.values() if s.get('count', 0) > 0])} 个symbol有数据"
+            )
+
+            logger.info("开始主循环")
+            self.running = True
+
+            while self.running:
+                try:
+                    cycle_start = datetime.now()
+
+                    # 等待下一个周期整点
+                    await self._wait_for_next_cycle()
+
+                    period_start = TimeAligner.get_current_period_timestamp(
+                        datetime.now(), self.period_minutes
+                    )
+                    period_end = period_start + timedelta(minutes=self.period_minutes)
+
+                    logger.info(f"\n{'='*80}")
+                    logger.info(
+                        f"开始处理周期: {period_start.strftime('%Y-%m-%d %H:%M:%S')}"
+                    )
+                    logger.info(f"{'='*80}")
+
+                    # 执行交易逻辑
+                    await self._process_period(period_start, period_end, cycle_start)
+
+                except Exception as e:
+                    logger.error(f"❌ 周期执行失败: {e}", exc_info=True)
+
+                await asyncio.sleep(1)
+
+        except KeyboardInterrupt:
+            logger.info("收到中断信号，正在停止...")
+        finally:
+            await self.stop()
+
+    async def _process_period(
+        self, period_start: datetime, period_end: datetime, cycle_start: datetime
+    ):
+        """处理单个周期"""
+        # 1. 收集trades
+        logger.info("📊 收集trades数据...")
+        period_trades = {}
+        for symbol in self.symbols:
+            trades = self.data_collector.get_trades_for_period(
+                symbol, period_start, period_end
+            )
+            if trades:
+                period_trades[symbol] = trades
+
+        logger.info(f"收集到 {len(period_trades)} 个symbol的trades数据")
+
+        # 2. 聚合字段
+        logger.info("⚙️  聚合字段...")
+        latest_fields = {}
+        for symbol, trades in period_trades.items():
+            try:
+                field_df = self.field_aggregator.aggregate_period(
+                    symbol, trades, period_start
+                )
+                if field_df is not None:
+                    latest_fields[symbol] = field_df
+            except Exception as e:
+                logger.error(f"聚合字段失败 {symbol}: {e}")
+
+        logger.info(f"聚合完成: {len(latest_fields)} 个symbol")
+
+        # 3. 计算因子
+        logger.info("🧮 计算因子...")
+        factor_matrix = self.factor_tree_manager.compute_all_factors(latest_fields)
+        valid_factors = (~np.isnan(factor_matrix)).sum()
+        logger.info(f"因子计算完成: {valid_factors}/{factor_matrix.size} 个有效值")
+
+        # 定期保存状态
+        if period_start.hour % 1 == 0 and period_start.minute == 0:
+            logger.info("💾 保存FactorTree状态...")
+            self.factor_tree_manager.save_states()
+
+        # 4. 截面标准化
+        logger.info("📐 截面标准化...")
+        normalized_factors = self.normalizer.normalize_factors(factor_matrix)
+
+        # 5. 生成信号
+        logger.info("🤖 生成信号...")
+        predictions = self.signal_generator.generate_signals(normalized_factors)
+
+        # 6. Warmup检查
+        self.warmup_manager.on_period_completed()
+
+        if not self.warmup_manager.can_trade():
+            logger.info("⏳ Warmup中，本周期不交易")
+            return
+
+        # 7. 计算目标仓位
+        logger.info("📊 计算目标仓位...")
+        target_positions = self.position_manager.calculate_target_positions(
+            predictions, self.symbols
+        )
+
+        # 8. 执行调仓
+        logger.info("💰 执行调仓...")
+        orders = await self.order_manager.execute_rebalance(
+            target_positions, self.current_positions
+        )
+
+        # 更新当前持仓
+        self.current_positions = target_positions
+
+        elapsed = (datetime.now() - cycle_start).total_seconds()
+        logger.info(f"✅ 周期完成: {len(orders)} 个订单, 耗时 {elapsed:.1f}秒")
+
+    async def _wait_for_next_cycle(self):
+        """等待下一个周期整点"""
+        now = datetime.now()
+        next_period = TimeAligner.get_next_period_timestamp(now, self.period_minutes)
+        wait_seconds = (next_period - now).total_seconds()
+
+        if wait_seconds < 0:
+            wait_seconds += self.period_minutes * 60
+
+        logger.info(
+            f"⏰ 等待 {wait_seconds:.0f}秒 到 {next_period.strftime('%Y-%m-%d %H:%M:%S')}"
+        )
+        await asyncio.sleep(max(0, wait_seconds))
+
+    async def stop(self):
+        """停止系统"""
+        logger.info("正在停止实盘交易系统...")
+        self.running = False
+
+        # 保存最终状态
+        try:
+            self.factor_tree_manager.save_states()
+        except Exception as e:
+            logger.error(f"保存最终状态失败: {e}")
+
+        # 停止数据采集
+        try:
+            await self.data_collector.stop()
+        except Exception as e:
+            logger.error(f"停止数据采集失败: {e}")
+
+        logger.info("实盘交易系统已停止")
+
+
+# 导入numpy用于因子矩阵计算
+import numpy as np

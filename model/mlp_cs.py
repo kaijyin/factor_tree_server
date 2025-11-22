@@ -516,6 +516,8 @@ def run_mlp_experiment(
         parallel=parallel,
         force_recache=force_recache,
     )
+    factor_idx_dict = {factor: i for i, factor in enumerate(factors)}
+    symbol_idx_dict = {symbol: i for i, symbol in enumerate(symbols)}
 
     factor_data = data["factor_data"]  # (T, F, N)
     close_df = data["close_df"]  # (T, N)
@@ -673,6 +675,7 @@ def run_mlp_experiment(
         ret_step=ret_step,
         seg_num=seg_num,
         fee_rate=fee_rate,
+        symbol_idx_dict=symbol_idx_dict,  # 传入symbol与idx的对应关系
     )
 
     # 计算所有指标
@@ -721,6 +724,83 @@ def run_mlp_experiment(
     # 保存模型
     torch.save(model.state_dict(), os.path.join(output_dir, "model.pth"))
     logger.info(f"模型已保存到 {output_dir}/model.pth")
+
+    # 保存因子字典
+    with open(os.path.join(output_dir, "factor_idx_dict.json"), "w") as f:
+        json.dump(factor_idx_dict, f, indent=2)
+    logger.info(f"因子字典已保存到 {output_dir}/factor_idx_dict.json")
+
+    # 保存symbol字典
+    with open(os.path.join(output_dir, "symbol_idx_dict.json"), "w") as f:
+        json.dump(symbol_idx_dict, f, indent=2)
+    logger.info(f"Symbol字典已保存到 {output_dir}/symbol_idx_dict.json")
+
+    # 保存模型配置（用于未来加载模型）
+    model_config = {
+        "n_factors": n_factors_count,
+        "hidden_dim": hidden_dim,
+        "n_layers": n_layers,
+        "dropout": dropout,
+        "loss_func": loss_func,
+        "lr": lr,
+        "batch_size": batch_size,
+        "frequency": frequency,
+        "ret_frequency": ret_frequency,
+        "seg_num": seg_num,
+        "fee_rate": fee_rate,
+        "train_size": train_size,
+        "val_size": val_size,
+        "seed": seed,
+    }
+    with open(os.path.join(output_dir, "model_config.json"), "w") as f:
+        json.dump(model_config, f, indent=2)
+    logger.info(f"模型配置已保存到 {output_dir}/model_config.json")
+
+    # 保存币种选中频率统计
+    try:
+        if hasattr(evaluator, "symbol_selection_stats"):
+            # 保存每个分组的选中频率统计
+            symbol_stats_dir = os.path.join(output_dir, "symbol_selection_stats")
+            os.makedirs(symbol_stats_dir, exist_ok=True)
+
+            # 1. 保存各分组的选中频率
+            for seg_id, selection_counts in evaluator.symbol_selection_stats.items():
+                seg_df = pd.DataFrame(
+                    list(selection_counts.items()),
+                    columns=["symbol", "selection_count"],
+                ).sort_values("selection_count", ascending=False)
+                seg_df["selection_probability"] = seg_df["selection_count"] / len(
+                    test_timestamps
+                )
+                seg_df.to_csv(
+                    os.path.join(symbol_stats_dir, f"segment_{seg_id}_selection.csv"),
+                    index=False,
+                )
+
+            # 2. 保存汇总统计：每个币种在所有分组中的选中概率
+            summary_stats = {}
+            for symbol in symbols:
+                symbol_stat = {"symbol": symbol}
+                for seg_id in range(seg_num):
+                    count = evaluator.symbol_selection_stats.get(seg_id, {}).get(
+                        symbol, 0
+                    )
+                    prob = (
+                        count / len(test_timestamps) if len(test_timestamps) > 0 else 0
+                    )
+                    symbol_stat[f"seg_{seg_id}_count"] = count
+                    symbol_stat[f"seg_{seg_id}_prob"] = prob
+                summary_stats[symbol] = symbol_stat
+
+            summary_df = pd.DataFrame(summary_stats.values())
+            summary_df.to_csv(
+                os.path.join(symbol_stats_dir, "all_symbols_selection_summary.csv"),
+                index=False,
+            )
+
+            logger.info(f"币种选中频率统计已保存到 {symbol_stats_dir}/")
+    except Exception as e:
+        logger.warning(f"币种选中频率统计保存失败: {e}")
 
     # 使用新的绘图接口绘制综合分析图
     try:
