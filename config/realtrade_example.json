@@ -18,6 +18,7 @@
     "model_type": "lgbm",
     "model_path": "output/model/lgbm_cs/baseline_30m",
     "model_config": {},
+    "norm_func": "rank",
     "bucket_threshold_file": "config/bucket_thresholds.json",
     "period_minutes": 30,
     "buffer_minutes": 35,

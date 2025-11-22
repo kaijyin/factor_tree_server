@@ -79,6 +79,7 @@ class RealtimeTradingSystem:
         )
 
         self.normalizer = CrossSectionNormalizer()
+        self.norm_func = config.get("norm_func", "rank")  # 默认使用rank标准化
 
         self.signal_generator = SignalGenerator(
             self.predictor, self.factor_expressions, self.symbols
@@ -111,6 +112,7 @@ class RealtimeTradingSystem:
         logger.info(f"行情数据源: {self.market_data_source.get_source_name()}")
         logger.info(f"订单执行器: {self.order_executor.get_executor_name()}")
         logger.info(f"预测模型: {self.predictor.get_model_type()}")
+        logger.info(f"标准化方法: {self.norm_func}")
         logger.info(f"Symbol数量: {len(self.symbols)}")
         logger.info(f"因子数量: {len(self.factor_expressions)}")
         logger.info(f"周期: {self.period_minutes}分钟")
@@ -219,8 +221,10 @@ class RealtimeTradingSystem:
             self.factor_tree_manager.save_states()
 
         # 4. 截面标准化
-        logger.info("📐 截面标准化...")
-        normalized_factors = self.normalizer.normalize_factors(factor_matrix)
+        logger.info(f"📐 截面标准化（方法: {self.norm_func}）...")
+        normalized_factors = self.normalizer.normalize_factors(
+            factor_matrix, method=self.norm_func
+        )
 
         # 5. 生成信号
         logger.info("🤖 生成信号...")

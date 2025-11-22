@@ -20,6 +20,7 @@
         "n_layers": 4,
         "dropout": 0.1
     },
+    "norm_func": "rank",
     "bucket_threshold_file": "config/bucket_thresholds.json",
     "period_minutes": 30,
     "buffer_minutes": 35,
