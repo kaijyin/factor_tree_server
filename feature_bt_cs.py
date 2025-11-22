@@ -1762,11 +1762,11 @@ if __name__ == "__main__":
     seg_num = 10
     delay_month = 3
     top_symbols_by_amount = 1000
-    expression = "minus(ts_rank(subtract(divide(@close,@open),1),96))"
-    reason = "test"
+    expression = "minus(ts_rank(@ret_oc, 48))"
+    reason = "ret_oc reverse"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
     frequency = "5m"
-    ret_frequency = "5m"
+    ret_frequency = "15m"
     symbol_file_path = config.binance_symbols_file_path
     # 选项1: 保存因子
     # save_factors(
@@ -1775,18 +1775,18 @@ if __name__ == "__main__":
     #     clean_file=True,
     # )
 
-    # start_month = "202401"
-    # end_month = "202401"
-    # df = filter_factors(
-    #     factor_file_path="llm_saved_factors_cs_5m_15m_merged.csv",
-    #     corr_threshold=0.85,
-    #     rank_by="sharpe_ratio",
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     frequency=frequency,
-    #     symbols_file_path=symbol_file_path,
-    # )
-    # df.to_csv("filtered_factors_5m_15m.csv", index=False)
+    start_month = "202401"
+    end_month = "202401"
+    df = filter_factors(
+        factor_file_path=config.llm_saved_factors_cs_5m_15m,
+        corr_threshold=0.6,
+        rank_by="sharpe_ratio",
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        symbols_file_path=symbol_file_path,
+    )
+    df.to_csv("filtered_factors_5m_15m.csv", index=False)
 
     # import pandas as pd
 

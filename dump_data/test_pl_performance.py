@@ -489,7 +489,12 @@ def test_incremental_correctness(
         )
 
         # 选择部分字段（例如：只包含基础字段）
-        partial_fields = pl_version.BASE_FIELDS[:5]  # 只取前5个基础字段
+        partial_fields = (
+            pl_version.BASE_FIELDS
+            + pl_version.CORR_FIELDS
+            + pl_version.VOLA_FIELDS
+            + ["large_buy_amt", "large_sell_amt"]
+        )  # 只取前5个基础字段
         logger.info(f"模拟已有文件包含字段: {partial_fields}")
 
         # 使用 Polars 计算这些字段

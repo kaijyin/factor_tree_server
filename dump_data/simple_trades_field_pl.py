@@ -574,7 +574,12 @@ def aggregate_and_save_trades_field_for_month(
             merged_df = merged_df.select(columns_to_select)
 
             # 按timestamp排序
-            merged_df = merged_df.sort("timestamp")
+            timestamp_series = merged_df["timestamp"]
+            if not timestamp_series.is_sorted():
+                logger.info(
+                    f"{symbol} {month} {frequency} timestamp 未排序，已根据 timestamp 排序"
+                )
+                merged_df = merged_df.sort("timestamp")
         else:
             # 没有已有文件，直接使用新计算的数据
             merged_df = new_fields_df
@@ -734,7 +739,7 @@ if __name__ == "__main__":
     symbols_file_path = config.binance_symbols_file_path
     start_month = "202401"
     end_month = "202510"
-    frequency = "5m"
+    frequency = "30m"
     thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）

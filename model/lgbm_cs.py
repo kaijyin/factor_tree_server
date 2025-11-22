@@ -543,41 +543,39 @@ if __name__ == "__main__":
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    # 测试
-
-    factor_df = pd.read_csv(config.all_llm_factors_cs_full)
+    factor_df = pd.read_csv(config.all_llm_factors_cs)
     test_factors = factor_df["expression"].tolist()
     # 这个因子最有用，但是单独用却不挣钱
     # test_factors = ["divide(subtract(@high,@close),subtract(@high,@low))"]
-    start_month = "202405"
+    start_month = "202401"
     end_month = "202510"
     frequency = "30m"
     ret_frequency = "30m"
     n_estimators = 1500
     early_stopping_rounds = 100
-    seg_num = 10
+    seg_num = 20
     seed = 42
     fee_rate = 0.0002
     force_recache = False
     parallel = True
     train_size = 0.7
     val_size = 0.1
-    model_name = f"binance_llm_factors_cs_30m_202405_seg_10"
+    model_name = f"baseline_30m"
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
     test_symbols = get_symbols_listed_before_month_from_file(
-        config.binance_symbols_file_path, "202405", 0
+        config.binance_symbols_file_path, start_month, 0
     )
-    # test_symbols = test_symbols[:100]
+    test_symbols = test_symbols[:100]
 
     # LightGBM 参数
     lgbm_params = {
         "objective": "regression",
         "metric": "mse",
         "boosting_type": "gbdt",
-        "num_leaves": 31,
-        "max_depth": 6,
+        "num_leaves": 63,
+        "max_depth": 8,
         "learning_rate": 0.01,
         "feature_fraction": 0.9,
         "bagging_fraction": 0.8,
