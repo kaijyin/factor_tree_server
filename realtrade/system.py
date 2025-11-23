@@ -7,7 +7,7 @@ from typing import Dict
 import json
 import os
 
-from .core import TimeAligner, CrossSectionNormalizer
+from .core import TimeAligner, CrossSectionNormalizer, SymbolInfoManager
 from .factory import MarketDataSourceFactory, OrderExecutorFactory, PredictorFactory
 from .modules import (
     DataCollector,
@@ -108,8 +108,17 @@ class RealtimeTradingSystem:
             max_position_per_symbol=config.get("max_position_per_symbol", 0.1),
         )
 
+        # 初始化Symbol信息管理器（从API动态获取）
+        market_source = config.get("market_data_source", "binance")
+        logger.info(f"从 {market_source.upper()} API 动态获取Symbol交易规则...")
+        self.symbol_info_manager = SymbolInfoManager(
+            source=market_source, symbols=self.symbols
+        )
+
         self.order_manager = OrderManager(
             self.order_executor,
+            self.symbol_info_manager,
+            total_capital=config.get("total_capital", 10000.0),
             slippage=config.get("slippage", 0.0001),
             use_limit_order=config.get("use_limit_order", True),
             limit_order_timeout=config.get("limit_order_timeout", 30),
@@ -301,8 +310,10 @@ class RealtimeTradingSystem:
             f"调仓完成: {len(orders)} 个订单 [耗时: {step_times['7_execute_rebalance']:.3f}s]"
         )
 
-        # 更新当前持仓
-        self.current_positions = target_positions
+        # 更新当前持仓（从交易所获取实际持仓数量）
+        logger.info("📊 更新持仓信息...")
+        self.current_positions = await self.order_executor.get_positions()
+        logger.info(f"当前持仓: {len(self.current_positions)} 个symbol")
 
         elapsed = (datetime.now(timezone.utc) - cycle_start).total_seconds()
         logger.info(f"✅ 周期完成: {len(orders)} 个订单, 总耗时 {elapsed:.1f}秒")

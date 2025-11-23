@@ -78,6 +78,11 @@ def get_binance_perpetual_symbols():
                 )  # 24小时交易额(USDT)
                 price = float(ticker_info.get("lastPrice", 0))  # 最新价格
 
+                # 计算每分钟平均交易额
+                avg_amount_per_minute = (
+                    quote_volume_24h / (24 * 60) if quote_volume_24h > 0 else 0
+                )
+
                 # 获取上市时间
                 listing_time = listing_time = datetime.fromtimestamp(
                     symbol_info["onboardDate"] / 1000
@@ -111,6 +116,7 @@ def get_binance_perpetual_symbols():
                         "market_step_size": market_step_size,
                         "valid_min_qty": valid_min_qty,  # 满足所有约束的最小合法成交量
                         "quote_volume_24h": quote_volume_24h,
+                        "avg_amount_per_minute": avg_amount_per_minute,  # 每分钟平均交易额(USDT)
                         "listing_date": listing_time,
                     }
                 )
@@ -194,6 +200,11 @@ def get_okx_perpetual_symbols():
                     ticker_info.get("volCcy24h", 0)
                 )  # 24小时交易额(USDT)
 
+                # 计算每分钟平均交易额
+                avg_amount_per_minute = (
+                    quote_volume_24h / (24 * 60) if quote_volume_24h > 0 else 0
+                )
+
                 # 获取交易规则
                 min_size = float(inst.get("minSz", 0))  # 最小下单数量
                 lot_size = float(inst.get("lotSz", 0))  # 下单数量精度
@@ -234,6 +245,7 @@ def get_okx_perpetual_symbols():
                         "market_step_size": lot_size,
                         "valid_min_qty": valid_min_qty,
                         "quote_volume_24h": quote_volume_24h,
+                        "avg_amount_per_minute": avg_amount_per_minute,  # 每分钟平均交易额(USDT)
                         "listing_date": listing_date,
                     }
                 )

@@ -6,6 +6,7 @@ from typing import Dict, List
 
 from ..executor.base import IOrderExecutor
 from ..core.data_types import Order, OrderSide, OrderType, OrderStatus
+from ..core.symbol_info_manager import SymbolInfoManager
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +21,8 @@ class OrderManager:
     def __init__(
         self,
         order_executor: IOrderExecutor,
+        symbol_info_manager: SymbolInfoManager,
+        total_capital: float,
         slippage: float = 0.0001,
         use_limit_order: bool = True,
         limit_order_timeout: int = 30,
@@ -29,17 +32,22 @@ class OrderManager:
 
         Args:
             order_executor: 订单执行器接口
+            symbol_info_manager: Symbol信息管理器
+            total_capital: 总资金量(USDT)
             slippage: 滑点（默认0.01%）
             use_limit_order: 是否使用限价单
             limit_order_timeout: 限价单超时时间（秒）
         """
         self.order_executor = order_executor
+        self.symbol_info_manager = symbol_info_manager
+        self.total_capital = total_capital
         self.slippage = slippage
         self.use_limit_order = use_limit_order
         self.limit_order_timeout = limit_order_timeout
 
         logger.info(
             f"订单管理器初始化: 执行器={order_executor.get_executor_name()}, "
+            f"总资金={total_capital:.2f} USDT, "
             f"滑点={slippage:.4%}, 限价单={'是' if use_limit_order else '否'}"
         )
 
@@ -50,8 +58,8 @@ class OrderManager:
         执行调仓
 
         Args:
-            target_positions: 目标仓位 {symbol: position}
-            current_positions: 当前仓位 {symbol: position}
+            target_positions: 目标仓位比例 {symbol: position_ratio}，如 {"BTCUSDT": 0.1}
+            current_positions: 当前仓位（实际持有的币数量） {symbol: quantity}
 
         Returns:
             订单列表
@@ -62,12 +70,8 @@ class OrderManager:
         all_symbols = set(target_positions.keys()) | set(current_positions.keys())
 
         for symbol in all_symbols:
-            target_pos = target_positions.get(symbol, 0.0)
-            current_pos = current_positions.get(symbol, 0.0)
-            delta = target_pos - current_pos
-
-            if abs(delta) < 0.001:  # 变化太小，忽略
-                continue
+            target_ratio = target_positions.get(symbol, 0.0)  # 目标仓位比例
+            current_qty = current_positions.get(symbol, 0.0)  # 当前持有数量
 
             try:
                 # 获取当前价格
@@ -77,15 +81,46 @@ class OrderManager:
                     logger.error(f"无法获取价格: {symbol}")
                     continue
 
+                # 计算目标金额和目标数量
+                target_notional = (
+                    abs(target_ratio) * self.total_capital
+                )  # 目标金额(USDT)
+                target_qty = self.symbol_info_manager.calculate_quantity(
+                    symbol, target_notional, current_price
+                )
+
+                # 处理做空情况
+                if target_ratio < 0:
+                    target_qty = -target_qty
+
+                # 计算需要调整的数量
+                delta_qty = target_qty - current_qty
+
+                # 检查变化是否足够大（基于最小下单量）
+                symbol_info = self.symbol_info_manager.get_symbol_info(symbol)
+                min_qty_threshold = symbol_info.valid_min_qty if symbol_info else 0.001
+
+                if abs(delta_qty) < min_qty_threshold:
+                    logger.debug(f"{symbol}: 仓位变化太小 ({delta_qty:.6f}), 忽略")
+                    continue
+
+                logger.info(
+                    f"{symbol}: 目标比例={target_ratio:.4f}, "
+                    f"目标金额={target_notional:.2f} USDT, "
+                    f"目标数量={target_qty:.6f}, "
+                    f"当前数量={current_qty:.6f}, "
+                    f"需调整={delta_qty:.6f}"
+                )
+
                 # 创建订单
-                order = self._create_order(symbol, delta, current_price)
+                order = self._create_order(symbol, delta_qty, current_price)
 
                 # 下单
                 order = await self.order_executor.place_order(order)
                 orders.append(order)
 
             except Exception as e:
-                logger.error(f"下单失败 {symbol}: {e}")
+                logger.error(f"下单失败 {symbol}: {e}", exc_info=True)
 
         # 如果使用限价单，监控订单状态
         if self.use_limit_order and orders:
@@ -94,17 +129,31 @@ class OrderManager:
         logger.info(f"调仓完成: 提交 {len(orders)} 个订单")
         return orders
 
-    def _create_order(self, symbol: str, delta: float, current_price: float) -> Order:
-        """创建订单"""
+    def _create_order(
+        self, symbol: str, delta_qty: float, current_price: float
+    ) -> Order:
+        """
+        创建订单
+
+        Args:
+            symbol: 交易对
+            delta_qty: 需要调整的数量（正数买入，负数卖出）
+            current_price: 当前价格
+
+        Returns:
+            订单对象
+        """
+        quantity = abs(delta_qty)
+
         if self.use_limit_order:
             # 限价单
-            if delta > 0:  # 买入
+            if delta_qty > 0:  # 买入
                 limit_price = current_price * (1 + self.slippage)
                 return Order(
                     symbol=symbol,
                     side=OrderSide.BUY,
                     order_type=OrderType.LIMIT,
-                    quantity=abs(delta),
+                    quantity=quantity,
                     price=limit_price,
                 )
             else:  # 卖出
@@ -113,16 +162,16 @@ class OrderManager:
                     symbol=symbol,
                     side=OrderSide.SELL,
                     order_type=OrderType.LIMIT,
-                    quantity=abs(delta),
+                    quantity=quantity,
                     price=limit_price,
                 )
         else:
             # 市价单
             return Order(
                 symbol=symbol,
-                side=OrderSide.BUY if delta > 0 else OrderSide.SELL,
+                side=OrderSide.BUY if delta_qty > 0 else OrderSide.SELL,
                 order_type=OrderType.MARKET,
-                quantity=abs(delta),
+                quantity=quantity,
             )
 
     async def _monitor_limit_orders(self, orders: List[Order]):

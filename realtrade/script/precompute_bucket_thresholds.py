@@ -11,7 +11,9 @@ import polars as pl
 import pandas as pd
 
 # 添加项目路径
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+)
 import config
 
 from util.helper import (
@@ -200,7 +202,7 @@ def main(
 
 if __name__ == "__main__":
 
-    month = "202405"
+    month = "202510"
     symbols_file_path = config.binance_symbols_file_path
     delay_month = 0
     output = os.path.join(config.repositorydir, "config", "bucket_thresholds.json")
