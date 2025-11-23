@@ -175,21 +175,14 @@ class RealtimeTradingSystem:
 
             while self.running:
                 try:
-                    cycle_start = datetime.now(timezone.utc)
-
                     # 等待下一个周期整点
-                    await self._wait_for_next_cycle()
-
-                    period_start = TimeAligner.get_current_period_timestamp(
-                        datetime.now(timezone.utc), self.period_minutes
+                    cycle_start, period_start, period_end = (
+                        await self._wait_for_next_cycle()
                     )
-                    period_end = period_start + timedelta(minutes=self.period_minutes)
 
-                    logger.info(f"\n{'='*80}")
                     logger.info(
-                        f"开始处理周期: {period_start.strftime('%Y-%m-%d %H:%M:%S')}"
+                        f"开始处理周期: {period_start.isoformat()}-{period_end.isoformat()}"
                     )
-                    logger.info(f"{'='*80}")
 
                     # 执行交易逻辑
                     await self._process_period(period_start, period_end, cycle_start)
@@ -211,6 +204,8 @@ class RealtimeTradingSystem:
         import time
 
         step_times = {}  # 记录各步骤耗时
+        self.current_positions = await self.order_executor.get_positions()
+        logger.info(f"当前持仓: {len(self.current_positions)} 个symbol")
 
         # 1. 收集trades
         logger.info("📊 收集trades数据...")
@@ -310,11 +305,6 @@ class RealtimeTradingSystem:
             f"调仓完成: {len(orders)} 个订单 [耗时: {step_times['7_execute_rebalance']:.3f}s]"
         )
 
-        # 更新当前持仓（从交易所获取实际持仓数量）
-        logger.info("📊 更新持仓信息...")
-        self.current_positions = await self.order_executor.get_positions()
-        logger.info(f"当前持仓: {len(self.current_positions)} 个symbol")
-
         elapsed = (datetime.now(timezone.utc) - cycle_start).total_seconds()
         logger.info(f"✅ 周期完成: {len(orders)} 个订单, 总耗时 {elapsed:.1f}秒")
 
@@ -337,17 +327,18 @@ class RealtimeTradingSystem:
 
     async def _wait_for_next_cycle(self):
         """等待下一个周期整点"""
-        now = datetime.now(timezone.utc)
-        next_period = TimeAligner.get_next_period_timestamp(now, self.period_minutes)
-        wait_seconds = (next_period - now).total_seconds()
-
-        if wait_seconds < 0:
-            wait_seconds += self.period_minutes * 60
-
-        logger.info(
-            f"⏰ 等待 {wait_seconds:.0f}秒 到 {next_period.strftime('%Y-%m-%d %H:%M:%S')}"
+        cycle_start = datetime.now(timezone.utc)
+        period_start = TimeAligner.get_current_period_timestamp(
+            cycle_start, self.period_minutes
         )
-        await asyncio.sleep(max(0, wait_seconds))
+        period_end = TimeAligner.get_next_period_timestamp(
+            cycle_start, self.period_minutes
+        )
+        wait_seconds = (period_end - cycle_start).total_seconds()
+
+        logger.info(f"⏰ 等待 {wait_seconds:.0f}秒 到 {period_end.isoformat()}")
+        await asyncio.sleep(wait_seconds)
+        return cycle_start, period_start, period_end
 
     async def stop(self):
         """停止系统"""

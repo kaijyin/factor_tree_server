@@ -91,12 +91,16 @@ class PositionManager:
         ]
 
         if long_symbols:
-            pos_per_long = min(self.max_position_per_symbol, 1.0 / len(long_symbols))
+            pos_per_long = min(
+                self.max_position_per_symbol, 1.0 / (2 * len(long_symbols))
+            )
             for symbol in long_symbols:
                 target_positions[symbol] = pos_per_long
 
         if short_symbols:
-            pos_per_short = min(self.max_position_per_symbol, 1.0 / len(short_symbols))
+            pos_per_short = min(
+                self.max_position_per_symbol, 1.0 / (2 * len(short_symbols))
+            )
             for symbol in short_symbols:
                 target_positions[symbol] = -pos_per_short
 

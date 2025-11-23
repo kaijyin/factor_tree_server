@@ -631,13 +631,13 @@ if __name__ == "__main__":
     parallel = True
     train_size = 0.7
     val_size = 0.1
-    model_name = f"baseline_30m"
+    model_name = f"baseline_30m_okx"
     norm_func = "rank"
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
     test_symbols = get_symbols_listed_before_month_from_file(
-        config.binance_symbols_file_path, start_month, 0
+        config.bn_okx_symbols_file_path, start_month, 0
     )
     test_symbols = test_symbols[:100]
 
