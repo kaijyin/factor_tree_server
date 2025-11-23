@@ -183,6 +183,7 @@ def run_lgbm_experiment(
     train_size: float = 0.5,
     val_size: float = 0.1,
     seed: int = 42,
+    norm_func: str = "rank",
 ) -> dict:
     """
     运行完整的 LightGBM 实验
@@ -208,7 +209,7 @@ def run_lgbm_experiment(
         train_size: 训练集比例
         val_size: 验证集比例
         seed: 随机种子，用于保证实验的可复现性（默认42）
-
+        norm_func: 截面标准化函数
     Returns:
         实验结果字典
     """
@@ -276,10 +277,13 @@ def run_lgbm_experiment(
 
     # nan设置为0
     logger.info("对收益率进行截面标准化...")
-    # returns_mean = np.nanmean(returns_array, axis=1, keepdims=True)
-    # returns_std = np.nanstd(returns_array, axis=1, keepdims=True)
-    # returns_std = np.where(returns_std < 1e-8, 1.0, returns_std)
-    # returns_normalized = (returns_array - returns_mean) / returns_std
+
+    def zscore_normalize(x, axis=1):
+        x_mean = np.nanmean(x, axis=axis, keepdims=True)
+        x_std = np.nanstd(x, axis=axis, keepdims=True)
+        x_std = np.where(x_std < 1e-8, 1.0, x_std)
+        normalized = (x - x_mean) / x_std
+        return np.nan_to_num(normalized, nan=0)
 
     # 返回每只股票在该截面的rank, 范围0-1, 忽略nan
     # 1.IC提升了很多，比rankic还高。
@@ -293,27 +297,15 @@ def run_lgbm_experiment(
         normed_ranks[nan_mask] = 0  # nan的地方补0
         return normed_ranks
 
-    returns_normalized = rank_normalize(returns_array)
-
-    # 3. 截面标准化因子
-    logger.info("对因子进行截面标准化...")
-    # factor_mean = np.nanmean(factor_data, axis=2, keepdims=True)
-    # factor_std = np.nanstd(factor_data, axis=2, keepdims=True)
-    # factor_std = np.where(factor_std < 1e-8, 1.0, factor_std)
-    # factor_normalized = (factor_data - factor_mean) / factor_std
-    # factor_normalized = np.nan_to_num(factor_normalized, nan=0)
-
-    # 对因子做截面rank标准化
-    def rank_normalize_factors(factors, axis=2):
-        # factors为3d: (time, stock, factor)
-        ranks = np.argsort(np.argsort(factors, axis=axis), axis=axis)
-        nan_mask = np.isnan(factors)
-        n_valid = np.sum(~nan_mask, axis=axis, keepdims=True)
-        normed_ranks = ranks / (n_valid - 1 + 1e-8)
-        normed_ranks[nan_mask] = 0
-        return normed_ranks
-
-    factor_normalized = rank_normalize_factors(factor_data)
+    logger.info(f"对收益率和因子进行截面{norm_func}标准化...")
+    if norm_func == "rank":
+        returns_normalized = rank_normalize(returns_array)
+        factor_normalized = rank_normalize(factor_data, axis=2)
+    elif norm_func == "zscore":
+        returns_normalized = zscore_normalize(returns_array)
+        factor_normalized = zscore_normalize(factor_data, axis=2)
+    else:
+        raise ValueError(f"不支持的截面标准化函数: {norm_func}")
 
     # 4. 数据拆分
     T = len(factor_normalized)
@@ -435,6 +427,7 @@ def run_lgbm_experiment(
         "train_size": train_size,
         "val_size": val_size,
         "seed": seed,
+        "norm_func": norm_func,
     }
     with open(os.path.join(output_dir, "model_config.json"), "w") as f:
         json.dump(model_config, f, indent=2)
@@ -625,7 +618,6 @@ if __name__ == "__main__":
     factor_df = pd.read_csv(config.all_llm_factors_cs)
     test_factors = factor_df["expression"].tolist()
     # 这个因子最有用，但是单独用却不挣钱
-    # test_factors = ["divide(subtract(@high,@close),subtract(@high,@low))"]
     start_month = "202401"
     end_month = "202510"
     frequency = "30m"
@@ -640,6 +632,7 @@ if __name__ == "__main__":
     train_size = 0.7
     val_size = 0.1
     model_name = f"baseline_30m"
+    norm_func = "rank"
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
@@ -675,6 +668,7 @@ if __name__ == "__main__":
         lgbm_params=lgbm_params,
         n_estimators=n_estimators,
         early_stopping_rounds=early_stopping_rounds,
+        norm_func=norm_func,
         seg_num=seg_num,
         fee_rate=fee_rate,
         output_dir=config.outputdir + f"/model/lgbm_cs/{model_name}",

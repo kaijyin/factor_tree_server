@@ -60,10 +60,7 @@ class BucketThresholdLoader:
             (q10, q30, q80, q95): 四个分位数阈值
         """
         if symbol not in self.thresholds:
-            logger.warning(
-                f"{symbol} 没有预计算的阈值，使用默认值 " f"(100, 500, 5000, 50000)"
-            )
-            return (100.0, 500.0, 5000.0, 50000.0)
+            raise ValueError(f"没有预计算的阈值: {symbol}")
 
         thresholds = self.thresholds[symbol]
         return tuple(thresholds)
@@ -79,7 +76,7 @@ class BucketThresholdLoader:
     def get_summary(self) -> Dict[str, any]:
         """获取阈值统计摘要"""
         if not self.thresholds:
-            return {"count": 0}
+            raise ValueError("没有预计算的阈值")
 
         # 统计阈值分布
         all_thresholds = [

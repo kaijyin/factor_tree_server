@@ -81,7 +81,12 @@ class DataCollector:
             try:
                 await asyncio.sleep(300)  # 每5分钟清理一次
 
-                cutoff_time = datetime.now() - timedelta(minutes=self.buffer_minutes)
+                # 使用UTC时区的datetime，与Trade.timestamp保持一致
+                from datetime import timezone
+
+                cutoff_time = datetime.now(timezone.utc) - timedelta(
+                    minutes=self.buffer_minutes
+                )
 
                 for symbol in self.symbols:
                     buffer = self.trade_buffers[symbol]

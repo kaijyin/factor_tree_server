@@ -6,7 +6,7 @@ import logging
 import argparse
 from pathlib import Path
 
-from system import RealtimeTradingSystem
+from .system import RealtimeTradingSystem
 
 
 def setup_logging(log_file: str = None, log_level: str = "INFO"):
@@ -51,19 +51,6 @@ async def main():
         logger.info(f"加载配置文件: {args.config}")
         with open(args.config, "r") as f:
             config = json.load(f)
-
-        # 验证必需配置
-        required_keys = [
-            "symbols",
-            "factor_expressions",
-            "model_path",
-            "bucket_threshold_file",
-            "api_key",
-            "api_secret",
-        ]
-        missing_keys = [k for k in required_keys if k not in config]
-        if missing_keys:
-            raise ValueError(f"配置文件缺少必需的键: {missing_keys}")
 
         # 创建系统
         logger.info("创建实盘交易系统...")

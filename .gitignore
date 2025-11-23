@@ -24,6 +24,9 @@ plots/*
 
 model/current_model/
 
+config/
+cache/
+
 
 *.log
 *.png

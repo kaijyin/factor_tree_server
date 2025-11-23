@@ -2,8 +2,10 @@
 
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict
+import json
+import os
 
 from .core import TimeAligner, CrossSectionNormalizer
 from .factory import MarketDataSourceFactory, OrderExecutorFactory, PredictorFactory
@@ -36,8 +38,22 @@ class RealtimeTradingSystem:
             config: 配置字典
         """
         self.config = config
-        self.symbols = config["symbols"]
-        self.factor_expressions = config["factor_expressions"]
+        model_path = config["model_path"]
+
+        symbol_idx_dict = json.load(
+            open(os.path.join(model_path, "symbol_idx_dict.json"))
+        )
+        factor_idx_dict = json.load(
+            open(os.path.join(model_path, "factor_idx_dict.json"))
+        )
+        model_config = json.load(open(os.path.join(model_path, "model_config.json")))
+
+        self.symbols = [
+            s for s, _ in sorted(symbol_idx_dict.items(), key=lambda x: x[1])
+        ]
+        self.factor_expressions = [
+            f for f, _ in sorted(factor_idx_dict.items(), key=lambda x: x[1])
+        ]
         self.period_minutes = config.get("period_minutes", 30)
 
         # 创建行情数据源（通过工厂）
@@ -58,7 +74,7 @@ class RealtimeTradingSystem:
         self.predictor = PredictorFactory.create(model_type)
 
         # 加载模型
-        self.predictor.load_model(config["model_path"], config.get("model_config", {}))
+        self.predictor.load_model(model_path, model_config)
 
         # 初始化核心模块
         from .core.bucket_threshold import BucketThresholdLoader
@@ -79,7 +95,7 @@ class RealtimeTradingSystem:
         )
 
         self.normalizer = CrossSectionNormalizer()
-        self.norm_func = config.get("norm_func", "rank")  # 默认使用rank标准化
+        self.norm_func = model_config.get("norm_func", "rank")
 
         self.signal_generator = SignalGenerator(
             self.predictor, self.factor_expressions, self.symbols
@@ -134,6 +150,7 @@ class RealtimeTradingSystem:
             await self.data_collector.start()
 
             # 等待数据稳定
+            # NOTE:这里是否应该等待period_minutes的时间？
             stabilization_minutes = self.config.get("stabilization_minutes", 5)
             logger.info(f"等待数据采集稳定（{stabilization_minutes}分钟）...")
             await asyncio.sleep(stabilization_minutes * 60)
@@ -149,13 +166,13 @@ class RealtimeTradingSystem:
 
             while self.running:
                 try:
-                    cycle_start = datetime.now()
+                    cycle_start = datetime.now(timezone.utc)
 
                     # 等待下一个周期整点
                     await self._wait_for_next_cycle()
 
                     period_start = TimeAligner.get_current_period_timestamp(
-                        datetime.now(), self.period_minutes
+                        datetime.now(timezone.utc), self.period_minutes
                     )
                     period_end = period_start + timedelta(minutes=self.period_minutes)
 
@@ -182,8 +199,13 @@ class RealtimeTradingSystem:
         self, period_start: datetime, period_end: datetime, cycle_start: datetime
     ):
         """处理单个周期"""
+        import time
+
+        step_times = {}  # 记录各步骤耗时
+
         # 1. 收集trades
         logger.info("📊 收集trades数据...")
+        step_start = time.time()
         period_trades = {}
         for symbol in self.symbols:
             trades = self.data_collector.get_trades_for_period(
@@ -191,11 +213,14 @@ class RealtimeTradingSystem:
             )
             if trades:
                 period_trades[symbol] = trades
-
-        logger.info(f"收集到 {len(period_trades)} 个symbol的trades数据")
+        step_times["1_collect_trades"] = time.time() - step_start
+        logger.info(
+            f"收集到 {len(period_trades)} 个symbol的trades数据 [耗时: {step_times['1_collect_trades']:.3f}s]"
+        )
 
         # 2. 聚合字段
         logger.info("⚙️  聚合字段...")
+        step_start = time.time()
         latest_fields = {}
         for symbol, trades in period_trades.items():
             try:
@@ -206,58 +231,102 @@ class RealtimeTradingSystem:
                     latest_fields[symbol] = field_df
             except Exception as e:
                 logger.error(f"聚合字段失败 {symbol}: {e}")
-
-        logger.info(f"聚合完成: {len(latest_fields)} 个symbol")
+        step_times["2_aggregate_fields"] = time.time() - step_start
+        logger.info(
+            f"聚合完成: {len(latest_fields)} 个symbol [耗时: {step_times['2_aggregate_fields']:.3f}s]"
+        )
 
         # 3. 计算因子
         logger.info("🧮 计算因子...")
+        step_start = time.time()
         factor_matrix = self.factor_tree_manager.compute_all_factors(latest_fields)
         valid_factors = (~np.isnan(factor_matrix)).sum()
-        logger.info(f"因子计算完成: {valid_factors}/{factor_matrix.size} 个有效值")
+        step_times["3_compute_factors"] = time.time() - step_start
+        logger.info(
+            f"因子计算完成: {valid_factors}/{factor_matrix.size} 个有效值 [耗时: {step_times['3_compute_factors']:.3f}s]"
+        )
 
         # 定期保存状态
         if period_start.hour % 1 == 0 and period_start.minute == 0:
             logger.info("💾 保存FactorTree状态...")
+            step_start = time.time()
             self.factor_tree_manager.save_states()
+            step_times["3.5_save_states"] = time.time() - step_start
+            logger.info(f"状态保存完成 [耗时: {step_times['3.5_save_states']:.3f}s]")
 
         # 4. 截面标准化
         logger.info(f"📐 截面标准化（方法: {self.norm_func}）...")
+        step_start = time.time()
         normalized_factors = self.normalizer.normalize_factors(
             factor_matrix, method=self.norm_func
         )
+        step_times["4_normalize"] = time.time() - step_start
+        logger.info(f"标准化完成 [耗时: {step_times['4_normalize']:.3f}s]")
 
         # 5. 生成信号
         logger.info("🤖 生成信号...")
+        step_start = time.time()
         predictions = self.signal_generator.generate_signals(normalized_factors)
+        step_times["5_generate_signals"] = time.time() - step_start
+        logger.info(f"信号生成完成 [耗时: {step_times['5_generate_signals']:.3f}s]")
 
         # 6. Warmup检查
         self.warmup_manager.on_period_completed()
 
         if not self.warmup_manager.can_trade():
             logger.info("⏳ Warmup中，本周期不交易")
+            # 打印各步骤耗时统计
+            self._log_step_times(step_times)
             return
 
         # 7. 计算目标仓位
         logger.info("📊 计算目标仓位...")
+        step_start = time.time()
         target_positions = self.position_manager.calculate_target_positions(
             predictions, self.symbols
+        )
+        step_times["6_calculate_positions"] = time.time() - step_start
+        logger.info(
+            f"目标仓位计算完成 [耗时: {step_times['6_calculate_positions']:.3f}s]"
         )
 
         # 8. 执行调仓
         logger.info("💰 执行调仓...")
+        step_start = time.time()
         orders = await self.order_manager.execute_rebalance(
             target_positions, self.current_positions
+        )
+        step_times["7_execute_rebalance"] = time.time() - step_start
+        logger.info(
+            f"调仓完成: {len(orders)} 个订单 [耗时: {step_times['7_execute_rebalance']:.3f}s]"
         )
 
         # 更新当前持仓
         self.current_positions = target_positions
 
-        elapsed = (datetime.now() - cycle_start).total_seconds()
-        logger.info(f"✅ 周期完成: {len(orders)} 个订单, 耗时 {elapsed:.1f}秒")
+        elapsed = (datetime.now(timezone.utc) - cycle_start).total_seconds()
+        logger.info(f"✅ 周期完成: {len(orders)} 个订单, 总耗时 {elapsed:.1f}秒")
+
+        # 打印各步骤耗时统计
+        self._log_step_times(step_times)
+
+    def _log_step_times(self, step_times: dict):
+        """打印各步骤耗时统计"""
+        logger.info("=" * 60)
+        logger.info("⏱️  各步骤耗时统计:")
+        total_time = sum(step_times.values())
+
+        # 按步骤顺序排列
+        for step_name, duration in sorted(step_times.items()):
+            percentage = (duration / total_time * 100) if total_time > 0 else 0
+            logger.info(f"  {step_name:<25} {duration:>6.3f}s  ({percentage:>5.1f}%)")
+
+        logger.info(f"  {'TOTAL':<25} {total_time:>6.3f}s  (100.0%)")
+        logger.info("=" * 60)
 
     async def _wait_for_next_cycle(self):
         """等待下一个周期整点"""
-        now = datetime.now()
+        now = datetime.now(timezone.utc)
         next_period = TimeAligner.get_next_period_timestamp(now, self.period_minutes)
         wait_seconds = (next_period - now).total_seconds()
 

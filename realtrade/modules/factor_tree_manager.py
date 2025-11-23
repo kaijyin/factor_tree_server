@@ -7,7 +7,7 @@ import numpy as np
 import polars as pl
 
 try:
-    import factor_tree as ft
+    import factor_tree_py as ft
 except ImportError:
     ft = None
 
