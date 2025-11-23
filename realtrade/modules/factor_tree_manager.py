@@ -51,7 +51,8 @@ class FactorTreeManager:
             self.factor_trees[expr] = tree
 
         # 加载历史状态
-        self._load_states()
+        # NOTE:24小时交易，不加载历史状态
+        # self._load_states()
 
         logger.info(
             f"因子树管理器初始化: {len(factor_expressions)} 个因子, {len(symbols)} 个symbol"
@@ -137,7 +138,7 @@ class FactorTreeManager:
         input_fields = set()
         for expr in self.factor_expressions:
             try:
-                fields = ft.FactorTree.GetInputNames(expr)
+                fields = ft.FactorTree.get_input_names(expr)
                 input_fields.update(fields)
             except Exception as e:
                 logger.warning(f"提取输入字段失败 {expr[:50]}: {e}")

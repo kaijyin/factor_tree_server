@@ -32,8 +32,8 @@ def analyze_warmup_requirements(factor_expressions: List[str]) -> int:
 
     logger.info(f"因子所需的最大窗口: {max_window} 个周期")
 
-    # 至少需要1个周期
-    return max(1, max_window)
+    # TODO:Update here
+    return min(30, max_window)
 
 
 class WarmupManager:

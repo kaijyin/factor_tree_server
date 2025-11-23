@@ -74,6 +74,17 @@ class BinanceMarketDataSource(IMarketDataSource):
 
                         try:
                             data = json.loads(message)
+                            trade_type = data.get("X", "MARKET")
+                            if trade_type != "MARKET":
+                                # 跳过非市场交易（INSURANCE_FUND, LIQUIDATION等）
+                                continue
+
+                            # 过滤掉无效的价格和数量
+                            price = float(data.get("p", 0))
+                            qty = float(data.get("q", 0))
+                            if price <= 0 or qty <= 0:
+                                continue
+
                             trade = self._parse_trade(data)
 
                             # 如果队列满了，移除旧数据
