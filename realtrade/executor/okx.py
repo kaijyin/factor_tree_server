@@ -7,9 +7,11 @@ from datetime import datetime
 try:
     import okx.Account as Account
     import okx.Trade as Trade
+    import okx.MarketData as MarketData
 except ImportError:
     Account = None
     Trade = None
+    MarketData = None
 
 from .base import IOrderExecutor
 from ..core.data_types import Order, OrderSide, OrderType, OrderStatus
@@ -30,10 +32,11 @@ class OKXOrderExecutor(IOrderExecutor):
         self.testnet = testnet
         self.trade_api = None
         self.account_api = None
+        self.market_api = None
 
     async def initialize(self, api_key: str, api_secret: str, **kwargs):
         """初始化（OKX需要额外的passphrase）"""
-        if Trade is None or Account is None:
+        if Trade is None or Account is None or MarketData is None:
             raise RuntimeError("OKX库未安装，请运行: pip install python-okx")
 
         passphrase = kwargs.get("passphrase")
@@ -43,10 +46,23 @@ class OKXOrderExecutor(IOrderExecutor):
         # flag: '0' = 实盘, '1' = 模拟盘
         flag = "1" if self.testnet else "0"
 
-        self.trade_api = Trade.TradeAPI(api_key, api_secret, passphrase, False, flag)
-        self.account_api = Account.AccountAPI(
-            api_key, api_secret, passphrase, False, flag
+        # 正确的API初始化参数顺序
+        self.trade_api = Trade.TradeAPI(
+            api_key=api_key,
+            api_secret_key=api_secret,
+            passphrase=passphrase,
+            use_server_time=False,
+            flag=flag,
         )
+        self.account_api = Account.AccountAPI(
+            api_key=api_key,
+            api_secret_key=api_secret,
+            passphrase=passphrase,
+            use_server_time=False,
+            flag=flag,
+        )
+        # MarketData API 不需要认证（公开数据）
+        self.market_api = MarketData.MarketAPI(flag=flag)
 
         logger.info(f"OKX交易执行器已初始化 ({self.get_executor_name()})")
 
@@ -147,7 +163,7 @@ class OKXOrderExecutor(IOrderExecutor):
         """获取当前价格"""
         try:
             inst_id = self._convert_symbol(symbol)
-            response = self.trade_api.get_ticker(instId=inst_id)
+            response = self.market_api.get_ticker(instId=inst_id)
             if response["code"] == "0":
                 return float(response["data"][0]["last"])
             return 0.0

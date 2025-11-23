@@ -125,7 +125,14 @@ class RealtimeTradingSystem:
         )
 
         # Warmup管理器
-        warmup_periods = analyze_warmup_requirements(self.factor_expressions)
+        # 优先使用配置的warmup_rounds，否则自动分析因子表达式计算
+        warmup_periods = config.get("warmup_rounds")
+        if warmup_periods is None:
+            warmup_periods = analyze_warmup_requirements(self.factor_expressions)
+            logger.info(f"自动分析得到warmup周期数: {warmup_periods}")
+        else:
+            logger.info(f"使用配置的warmup周期数: {warmup_periods}")
+
         self.warmup_manager = WarmupManager(warmup_periods)
 
         # 内存状态

@@ -618,13 +618,13 @@ if __name__ == "__main__":
     factor_df = pd.read_csv(config.all_llm_factors_cs)
     test_factors = factor_df["expression"].tolist()
     # 这个因子最有用，但是单独用却不挣钱
-    start_month = "202401"
+    start_month = "202405"
     end_month = "202510"
     frequency = "30m"
     ret_frequency = "30m"
     n_estimators = 1500
     early_stopping_rounds = 100
-    seg_num = 20
+    seg_num = 10
     seed = 42
     fee_rate = 0.0002
     force_recache = False
@@ -639,7 +639,6 @@ if __name__ == "__main__":
     test_symbols = get_symbols_listed_before_month_from_file(
         config.bn_okx_symbols_file_path, start_month, 0
     )
-    test_symbols = test_symbols[:100]
 
     # LightGBM 参数
     lgbm_params = {
