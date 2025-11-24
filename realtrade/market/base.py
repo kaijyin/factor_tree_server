@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from typing import List
 import asyncio
 
-from ..core.data_types import Trade
+from ..core.data_types import Trade, BookTicker
 
 
 class IMarketDataSource(ABC):
@@ -30,6 +30,32 @@ class IMarketDataSource(ABC):
 
         Returns:
             异步队列，接收Trade对象
+        """
+        pass
+
+    @abstractmethod
+    async def subscribe_book_ticker(self, symbol: str) -> asyncio.Queue:
+        """
+        订阅最优挂单数据
+
+        Args:
+            symbol: 交易对
+
+        Returns:
+            异步队列，接收BookTicker对象
+        """
+        pass
+
+    @abstractmethod
+    def get_best_bid_ask(self, symbol: str) -> tuple[float, float]:
+        """
+        获取当前最优买卖价
+
+        Args:
+            symbol: 交易对
+
+        Returns:
+            (bid_price, ask_price)元组
         """
         pass
 

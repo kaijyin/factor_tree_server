@@ -55,6 +55,15 @@ class DataCollector:
             task = asyncio.create_task(self._consume_trades(symbol, queue))
             self._tasks.append(task)
 
+        # 订阅所有symbol的book ticker（用于获取最优挂单价）
+        for symbol in self.symbols:
+            try:
+                queue = await self.market_data_source.subscribe_book_ticker(symbol)
+                # book ticker数据不需要存储，market_data_source内部会维护最新价格
+                logger.debug(f"已订阅 {symbol} 的BookTicker")
+            except Exception as e:
+                logger.warning(f"订阅 {symbol} 的BookTicker失败: {e}")
+
         # 启动清理任务
         cleanup_task = asyncio.create_task(self._periodic_cleanup())
         self._tasks.append(cleanup_task)

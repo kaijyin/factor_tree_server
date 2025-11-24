@@ -6,6 +6,18 @@ from enum import Enum
 from typing import Optional
 
 
+@dataclass
+class BookTicker:
+    """订单簿最优挂单数据"""
+
+    symbol: str
+    bid_price: float  # 最优买价
+    bid_qty: float  # 最优买量
+    ask_price: float  # 最优卖价
+    ask_qty: float  # 最优卖量
+    timestamp: datetime
+
+
 class OrderSide(Enum):
     """订单方向"""
 
@@ -18,6 +30,7 @@ class OrderType(Enum):
 
     MARKET = "MARKET"
     LIMIT = "LIMIT"
+    MAKER_ONLY = "MAKER_ONLY"  # 只做maker，保证不会立即成交
 
 
 class OrderStatus(Enum):

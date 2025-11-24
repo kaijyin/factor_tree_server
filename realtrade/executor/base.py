@@ -12,12 +12,19 @@ class IOrderExecutor(ABC):
     @abstractmethod
     async def initialize(self, api_key: str, api_secret: str, **kwargs):
         """
-        初始化API连接
+        初始化API连接（WebSocket）
 
         Args:
             api_key: API密钥
             api_secret: API密钥
             **kwargs: 其他参数（如OKX的passphrase）
+        """
+        pass
+
+    @abstractmethod
+    async def disconnect(self):
+        """
+        断开WebSocket连接
         """
         pass
 

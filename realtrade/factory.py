@@ -5,8 +5,8 @@ from .market.binance import BinanceMarketDataSource
 from .market.okx import OKXMarketDataSource
 
 from .executor.base import IOrderExecutor
-from .executor.binance import BinanceOrderExecutor
-from .executor.okx import OKXOrderExecutor
+from .executor.binance_ws import BinanceWSOrderExecutor
+from .executor.okx_ws import OKXWSOrderExecutor
 
 from .predictor.base import IPredictor
 from .predictor.lgbm_predictor import LGBMPredictor
@@ -47,8 +47,8 @@ class OrderExecutorFactory:
         创建订单执行器
 
         Args:
-            executor_type: 执行器类型（"binance"或"okx"）
-            **kwargs: 额外参数（如testnet）
+            executor_type: 执行器类型（"binance"、"okx"、"binance_ws"、"okx_ws"）
+            **kwargs: 额外参数（如testnet, use_websocket）
 
         Returns:
             IOrderExecutor实例
@@ -56,9 +56,13 @@ class OrderExecutorFactory:
         testnet = kwargs.get("testnet", False)
 
         if executor_type.lower() == "binance":
-            return BinanceOrderExecutor(testnet=testnet)
+            return BinanceWSOrderExecutor(testnet=testnet)
         elif executor_type.lower() == "okx":
-            return OKXOrderExecutor(testnet=testnet)
+            return OKXWSOrderExecutor(testnet=testnet)
+        elif executor_type.lower() == "binance_ws":
+            return BinanceWSOrderExecutor(testnet=testnet)
+        elif executor_type.lower() == "okx_ws":
+            return OKXWSOrderExecutor(testnet=testnet)
         else:
             raise ValueError(f"不支持的订单执行器: {executor_type}")
 

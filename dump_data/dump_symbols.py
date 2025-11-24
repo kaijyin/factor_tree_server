@@ -1,4 +1,3 @@
-import ccxt
 import pandas as pd
 import requests
 from datetime import datetime
@@ -196,9 +195,10 @@ def get_okx_perpetual_symbols():
                 # 获取ticker信息
                 ticker_info = ticker_data.get(inst_id, {})
                 price = float(ticker_info.get("last", 0))  # 最新价格
-                quote_volume_24h = float(
+                base_volume_24h = float(
                     ticker_info.get("volCcy24h", 0)
-                )  # 24小时交易额(USDT)
+                )  # 24小时交易量(基础货币)
+                quote_volume_24h = base_volume_24h * price  # 24小时交易额(USDT)
 
                 # 计算每分钟平均交易额
                 avg_amount_per_minute = (

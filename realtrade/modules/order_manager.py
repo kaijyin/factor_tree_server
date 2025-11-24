@@ -2,9 +2,10 @@
 
 import asyncio
 import logging
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from ..executor.base import IOrderExecutor
+from ..market.base import IMarketDataSource
 from ..core.data_types import Order, OrderSide, OrderType, OrderStatus
 from ..core.symbol_info_manager import SymbolInfoManager
 
@@ -23,9 +24,12 @@ class OrderManager:
         order_executor: IOrderExecutor,
         symbol_info_manager: SymbolInfoManager,
         total_capital: float,
-        slippage: float = 0.0001,
+        market_data_source: Optional[IMarketDataSource] = None,
         use_limit_order: bool = True,
+        use_maker_only: bool = True,
         limit_order_timeout: int = 30,
+        order_retry_num: int = 3,
+        order_timeout: str = "ignore",
     ):
         """
         初始化
@@ -34,21 +38,34 @@ class OrderManager:
             order_executor: 订单执行器接口
             symbol_info_manager: Symbol信息管理器
             total_capital: 总资金量(USDT)
-            slippage: 滑点（默认0.01%）
+            market_data_source: 行情数据源（用于获取最优挂单价）
             use_limit_order: 是否使用限价单
+            use_maker_only: 是否只做maker
             limit_order_timeout: 限价单超时时间（秒）
+            order_retry_num: 超时或失败重试次数
+            order_timeout: 超时处理方式 ("ignore"或"change_market")
         """
         self.order_executor = order_executor
         self.symbol_info_manager = symbol_info_manager
+        self.market_data_source = market_data_source
         self.total_capital = total_capital
-        self.slippage = slippage
         self.use_limit_order = use_limit_order
+        self.use_maker_only = use_maker_only
         self.limit_order_timeout = limit_order_timeout
+        self.order_retry_num = order_retry_num
+        self.order_timeout = order_timeout
+
+        if order_timeout not in ["ignore", "change_market"]:
+            raise ValueError("order_timeout必须是'ignore'或'change_market'")
 
         logger.info(
             f"订单管理器初始化: 执行器={order_executor.get_executor_name()}, "
             f"总资金={total_capital:.2f} USDT, "
-            f"滑点={slippage:.4%}, 限价单={'是' if use_limit_order else '否'}"
+            f"限价单={'是' if use_limit_order else '否'}, "
+            f"只做Maker={'是' if use_maker_only else '否'}, "
+            f"超时={limit_order_timeout}秒, "
+            f"重试={order_retry_num}次, "
+            f"超时策略={order_timeout}"
         )
 
     async def execute_rebalance(
@@ -89,9 +106,10 @@ class OrderManager:
             if result is not None:
                 orders.append(result)
 
-        # 如果使用限价单，监控订单状态
-        if self.use_limit_order and orders:
-            asyncio.create_task(self._monitor_limit_orders(orders))
+        # 如果使用限价单或maker_only，监控订单状态
+        if (self.use_limit_order or self.use_maker_only) and orders:
+            # 启动监控任务，但不等待
+            asyncio.create_task(self._monitor_orders_with_retry(orders))
 
         logger.info(f"调仓完成: 提交 {len(orders)} 个订单")
         return orders
@@ -111,17 +129,34 @@ class OrderManager:
             订单对象，如果不需要调仓则返回None
         """
         try:
-            # 获取当前价格
-            current_price = await self.order_executor.get_current_price(symbol)
-
-            if current_price == 0:
-                logger.error(f"无法获取价格: {symbol}")
+            # 直接从market_data_source获取最优挂单价，避免额外网络请求
+            if not self.market_data_source:
+                logger.error(f"无market_data_source，无法获取最优价格")
                 return None
 
-            # 计算目标金额和目标数量
+            bid, ask = self.market_data_source.get_best_bid_ask(symbol)
+
+            if bid == 0 or ask == 0:
+                logger.error(f"无法获取最优挂单价: {symbol}, bid={bid}, ask={ask}")
+                return None
+
+            # 计算目标金额
             target_notional = abs(target_ratio) * self.total_capital  # 目标金额(USDT)
+
+            # 简化逻辑：买入用bid，卖出用ask，平仓用中间价
+            if target_ratio > 0:
+                # 需要买入，使用bid价（计算和挂单都用bid）
+                calc_price = bid
+            elif target_ratio < 0:
+                # 需要卖出，使用ask价（计算和挂单都用ask）
+                calc_price = ask
+            else:
+                # 平仓，使用中间价
+                calc_price = (bid + ask) / 2
+
+            # 计算目标数量
             target_qty = self.symbol_info_manager.calculate_quantity(
-                symbol, target_notional, current_price
+                symbol, target_notional, calc_price
             )
 
             # 处理做空情况
@@ -142,32 +177,77 @@ class OrderManager:
             logger.info(
                 f"{symbol}: 目标比例={target_ratio:.4f}, "
                 f"目标金额={target_notional:.2f} USDT, "
+                f"挂单价格={calc_price:.2f} (bid={bid:.2f}, ask={ask:.2f}), "
                 f"目标数量={target_qty:.6f}, "
                 f"当前数量={current_qty:.6f}, "
                 f"需调整={delta_qty:.6f}"
             )
 
-            # 创建订单
-            order = self._create_order(symbol, delta_qty, current_price)
-
-            # 下单
-            order = await self.order_executor.place_order(order)
+            # 创建订单并下单，带重试逻辑（不再传递价格，直接在create_order中获取）
+            order = await self._place_order_with_retry(symbol, delta_qty)
             return order
 
         except Exception as e:
             logger.error(f"处理 {symbol} 失败: {e}", exc_info=True)
             return None
 
-    def _create_order(
-        self, symbol: str, delta_qty: float, current_price: float
-    ) -> Order:
+    async def _place_order_with_retry(
+        self, symbol: str, delta_qty: float
+    ) -> Order | None:
         """
-        创建订单
+        下单并在失败时重试
+
+        Args:
+            symbol: 交易对
+            delta_qty: 需要调整的数量
+
+        Returns:
+            订单对象，失败返回None
+        """
+        for attempt in range(self.order_retry_num):
+            try:
+                # 创建订单（内部会获取最新的最优挂单价）
+                order = self._create_order(symbol, delta_qty)
+
+                # 下单
+                order = await self.order_executor.place_order(order)
+
+                # 检查订单状态
+                if order.status == OrderStatus.REJECTED:
+                    if self.use_maker_only and attempt < self.order_retry_num - 1:
+                        # 可能是因为maker_only导致会立即成交被退回
+                        logger.warning(
+                            f"{symbol}: 下单被拒绝(可能因为maker_only), "
+                            f"重试 {attempt + 1}/{self.order_retry_num}"
+                        )
+                        # 短暂延迟后重试（最优挂单价会自动更新）
+                        await asyncio.sleep(0.5)
+                        continue
+                    else:
+                        logger.error(f"{symbol}: 下单被拒绝，达到最大重试次数")
+                        return order
+
+                # 下单成功
+                return order
+
+            except Exception as e:
+                logger.error(
+                    f"{symbol}: 下单失败 (尝试 {attempt + 1}/{self.order_retry_num}): {e}"
+                )
+                if attempt < self.order_retry_num - 1:
+                    await asyncio.sleep(0.5)
+                else:
+                    return None
+
+        return None
+
+    def _create_order(self, symbol: str, delta_qty: float) -> Order:
+        """
+        创建订单（直接使用最优挂单价，不使用滑点）
 
         Args:
             symbol: 交易对
             delta_qty: 需要调整的数量（正数买入，负数卖出）
-            current_price: 当前价格
 
         Returns:
             订单对象
@@ -175,24 +255,33 @@ class OrderManager:
         quantity = abs(delta_qty)
 
         if self.use_limit_order:
-            # 限价单
+            # 获取最优挂单价
+            order_price = self._get_best_order_price(symbol, delta_qty > 0)
+
+            # 如果无法获取最优价，抛出异常
+            if order_price == 0:
+                raise ValueError(f"{symbol}: 无法获取最优挂单价")
+
+            # 决定订单类型
+            order_type = (
+                OrderType.MAKER_ONLY if self.use_maker_only else OrderType.LIMIT
+            )
+
             if delta_qty > 0:  # 买入
-                limit_price = current_price * (1 + self.slippage)
                 return Order(
                     symbol=symbol,
                     side=OrderSide.BUY,
-                    order_type=OrderType.LIMIT,
+                    order_type=order_type,
                     quantity=quantity,
-                    price=limit_price,
+                    price=order_price,
                 )
             else:  # 卖出
-                limit_price = current_price * (1 - self.slippage)
                 return Order(
                     symbol=symbol,
                     side=OrderSide.SELL,
-                    order_type=OrderType.LIMIT,
+                    order_type=order_type,
                     quantity=quantity,
-                    price=limit_price,
+                    price=order_price,
                 )
         else:
             # 市价单
@@ -203,33 +292,132 @@ class OrderManager:
                 quantity=quantity,
             )
 
+    def _get_best_order_price(self, symbol: str, is_buy: bool) -> float:
+        """
+        获取最优挂单价（买入用bid，卖出用ask）
+
+        Args:
+            symbol: 交易对
+            is_buy: 是否买入
+
+        Returns:
+            最优挂单价
+        """
+        if not self.market_data_source:
+            return 0.0
+
+        bid, ask = self.market_data_source.get_best_bid_ask(symbol)
+
+        if is_buy:
+            # 买入使用bid价挂单
+            return bid
+        else:
+            # 卖出使用ask价挂单
+            return ask
+
+    async def _monitor_orders_with_retry(self, orders: List[Order]):
+        """
+        监控订单状态，实现重试逻辑
+
+        Args:
+            orders: 订单列表
+        """
+        # 为每个订单启动独立的监控任务
+        tasks = [self._monitor_single_order(order) for order in orders]
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _monitor_single_order(self, order: Order):
+        """
+        监控单个订单
+
+        Args:
+            order: 订单对象
+        """
+        if not order.order_id:
+            logger.error(f"{order.symbol}: 订单没有order_id，无法监控")
+            return
+
+        retry_count = 0
+
+        while retry_count < self.order_retry_num:
+            try:
+                # 等待超时时间
+                await asyncio.sleep(self.limit_order_timeout)
+
+                # 查询订单状态
+                status = await self.order_executor.get_order_status(
+                    order.symbol, order.order_id
+                )
+
+                if status == OrderStatus.FILLED:
+                    logger.info(f"{order.symbol}: 订单已成交")
+                    return
+
+                # 订单未成交，取消并重试
+                logger.warning(
+                    f"{order.symbol}: 订单超时未成交 (重试 {retry_count + 1}/{self.order_retry_num})"
+                )
+
+                # 取消订单
+                await self.order_executor.cancel_order(order.symbol, order.order_id)
+
+                # 使用最新的最优挂单价重新下单（不需要额外获取价格）
+                new_order = self._create_order(
+                    order.symbol,
+                    order.quantity if order.side == OrderSide.BUY else -order.quantity,
+                )
+
+                new_order = await self.order_executor.place_order(new_order)
+
+                if new_order.status == OrderStatus.REJECTED:
+                    logger.error(f"{order.symbol}: 重新下单失败")
+                    retry_count += 1
+                    continue
+
+                # 更新订单信息，继续监控
+                order.order_id = new_order.order_id
+                order.price = new_order.price
+                retry_count += 1
+
+            except Exception as e:
+                logger.error(f"{order.symbol}: 监控订单失败: {e}")
+                retry_count += 1
+
+        # 达到最大重试次数
+        logger.warning(
+            f"{order.symbol}: 达到最大重试次数 {self.order_retry_num}, "
+            f"超时策略: {self.order_timeout}"
+        )
+
+        if self.order_timeout == "change_market":
+            # 改用市价单完成交易
+            try:
+                # 先取消当前订单
+                if order.order_id:
+                    await self.order_executor.cancel_order(order.symbol, order.order_id)
+
+                # 创建市价单
+                market_order = Order(
+                    symbol=order.symbol,
+                    side=order.side,
+                    order_type=OrderType.MARKET,
+                    quantity=order.quantity,
+                )
+
+                await self.order_executor.place_order(market_order)
+                logger.info(f"{order.symbol}: 已改用市价单完成交易")
+
+            except Exception as e:
+                logger.error(f"{order.symbol}: 改用市价单失败: {e}")
+
+        elif self.order_timeout == "ignore":
+            # 停止尝试
+            logger.info(f"{order.symbol}: 停止尝试")
+
     async def _monitor_limit_orders(self, orders: List[Order]):
-        """监控限价单，超时改为市价单"""
-        await asyncio.sleep(self.limit_order_timeout)
+        """
+        旧的监控函数（已废弃，保留以兼容）
 
-        for order in orders:
-            if order.status == OrderStatus.NEW and order.order_id:
-                try:
-                    # 查询状态
-                    status = await self.order_executor.get_order_status(
-                        order.symbol, order.order_id
-                    )
-
-                    if status != OrderStatus.FILLED:
-                        # 未成交，取消并改为市价单
-                        await self.order_executor.cancel_order(
-                            order.symbol, order.order_id
-                        )
-
-                        market_order = Order(
-                            symbol=order.symbol,
-                            side=order.side,
-                            order_type=OrderType.MARKET,
-                            quantity=order.quantity,
-                        )
-                        await self.order_executor.place_order(market_order)
-
-                        logger.info(f"限价单超时，改为市价单: {order.symbol}")
-
-                except Exception as e:
-                    logger.error(f"监控限价单失败 {order.symbol}: {e}")
+        监控限价单，超时改为市价单
+        """
+        await self._monitor_orders_with_retry(orders)

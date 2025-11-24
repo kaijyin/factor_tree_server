@@ -119,9 +119,12 @@ class RealtimeTradingSystem:
             self.order_executor,
             self.symbol_info_manager,
             total_capital=config.get("total_capital", 10000.0),
-            slippage=config.get("slippage", 0.0001),
+            market_data_source=self.market_data_source,
             use_limit_order=config.get("use_limit_order", True),
+            use_maker_only=config.get("use_maker_only", True),
             limit_order_timeout=config.get("limit_order_timeout", 30),
+            order_retry_num=config.get("order_retry_num", 3),
+            order_timeout=config.get("order_timeout", "ignore"),
         )
 
         # Warmup管理器
@@ -363,6 +366,12 @@ class RealtimeTradingSystem:
             await self.data_collector.stop()
         except Exception as e:
             logger.error(f"停止数据采集失败: {e}")
+
+        # 断开订单执行器
+        try:
+            await self.order_executor.disconnect()
+        except Exception as e:
+            logger.error(f"断开订单执行器失败: {e}")
 
         logger.info("实盘交易系统已停止")
 
