@@ -158,8 +158,23 @@ class OKXWSOrderExecutor(IOrderExecutor):
         while self.connected:
             try:
                 message = await asyncio.wait_for(self.ws.recv(), timeout=60.0)
-                data = json.loads(message)
                 self._last_message_time = time.time()
+
+                # OKX的pong响应是纯字符串"pong"，不是JSON
+                if isinstance(message, str) and message == "pong":
+                    logger.debug("收到pong响应")
+                    continue
+
+                # 尝试解析JSON消息
+                try:
+                    data = json.loads(message)
+                except json.JSONDecodeError:
+                    # 如果不是JSON，记录并跳过
+                    logger.warning(f"收到非JSON消息: {message}")
+                    continue
+
+                # 只在DEBUG级别记录所有消息，避免日志过多
+                logger.debug(f"收到OKX WebSocket消息: {data}")
                 await self._handle_message(data)
             except asyncio.TimeoutError:
                 # 60秒没有消息，检查连接状态
@@ -178,10 +193,7 @@ class OKXWSOrderExecutor(IOrderExecutor):
 
     async def _handle_message(self, data: dict):
         """处理WebSocket消息"""
-        # 处理pong响应
-        if data.get("event") == "pong":
-            logger.debug("收到pong响应")
-            return
+        # 注意：pong字符串响应已在_listen中处理，这里只处理JSON消息
 
         # 处理错误消息
         if data.get("event") == "error":
@@ -203,6 +215,12 @@ class OKXWSOrderExecutor(IOrderExecutor):
         elif data.get("arg", {}).get("channel") == "positions":
             for pos_data in data.get("data", []):
                 await self._handle_position_update(pos_data)
+
+        # 处理账户推送（account频道）
+        elif data.get("arg", {}).get("channel") == "account":
+            # account频道会频繁推送，只在DEBUG级别记录
+            logger.debug(f"收到账户更新: {data.get('eventType', 'unknown')}")
+            # 可以在这里处理账户余额变化等
 
         # 处理订单请求响应
         elif data.get("op") == "order":
