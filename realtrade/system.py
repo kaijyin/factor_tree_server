@@ -103,8 +103,8 @@ class RealtimeTradingSystem:
 
         self.position_manager = PositionManager(
             seg_num=config.get("seg_num", 20),
-            long_segments=config.get("long_segments"),
-            short_segments=config.get("short_segments"),
+            long_segments=config.get("long_segments", 19),
+            short_segments=config.get("short_segments", 0),
             max_position_per_symbol=config.get("max_position_per_symbol", 0.1),
         )
 
@@ -158,10 +158,13 @@ class RealtimeTradingSystem:
         try:
             # 初始化订单执行器
             logger.info("初始化订单执行器...")
+            # 获取代理配置（优先使用配置文件，否则从config.py导入）
+            http_proxy = self.config.get("http_proxy")
             await self.order_executor.initialize(
                 self.config["api_key"],
                 self.config["api_secret"],
                 passphrase=self.config.get("passphrase"),  # OKX需要
+                http_proxy=http_proxy,
             )
 
             # 启动数据采集
@@ -260,14 +263,6 @@ class RealtimeTradingSystem:
             f"因子计算完成: {valid_factors}/{factor_matrix.size} 个有效值 [耗时: {step_times['3_compute_factors']:.3f}s]"
         )
 
-        # 定期保存状态
-        if period_start.hour % 1 == 0 and period_start.minute == 0:
-            logger.info("💾 保存FactorTree状态...")
-            step_start = time.time()
-            self.factor_tree_manager.save_states()
-            step_times["3.5_save_states"] = time.time() - step_start
-            logger.info(f"状态保存完成 [耗时: {step_times['3.5_save_states']:.3f}s]")
-
         # 4. 截面标准化
         logger.info(f"📐 截面标准化（方法: {self.norm_func}）...")
         step_start = time.time()
@@ -282,7 +277,11 @@ class RealtimeTradingSystem:
         step_start = time.time()
         predictions = self.signal_generator.generate_signals(normalized_factors)
         step_times["5_generate_signals"] = time.time() - step_start
-        logger.info(f"信号生成完成 [耗时: {step_times['5_generate_signals']:.3f}s]")
+        # 统计预测结果
+        valid_count = np.sum(~np.isnan(predictions))
+        logger.info(
+            f"信号生成完成: 有效预测 {valid_count}/{len(predictions)} [耗时: {step_times['5_generate_signals']:.3f}s]"
+        )
 
         # 6. Warmup检查
         self.warmup_manager.on_period_completed()

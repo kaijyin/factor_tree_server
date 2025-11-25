@@ -36,10 +36,11 @@ class BinanceWSOrderExecutor(IOrderExecutor):
         self.api_secret = None
 
         # WebSocket URL
+        # 根据币安文档：https://developers.binance.com/docs/zh-CN/derivatives/usds-margined-futures/websocket-api-general-info
         if testnet:
-            self.ws_url = "wss://stream.binancefuture.com/ws-fapi/v1"
+            self.ws_url = "wss://testnet.binancefuture.com/ws-fapi/v1"
         else:
-            self.ws_url = "wss://fstream.binance.com/ws-fapi/v1"
+            self.ws_url = "wss://ws-fapi.binance.com/ws-fapi/v1"
 
         # 连接状态
         self.ws = None
@@ -67,6 +68,9 @@ class BinanceWSOrderExecutor(IOrderExecutor):
         else:
             self.rest_base_url = "https://fapi.binance.com"
 
+        # 代理配置
+        self.http_proxy = None
+
     async def initialize(self, api_key: str, api_secret: str, **kwargs):
         """初始化WebSocket连接"""
         if websockets is None:
@@ -74,6 +78,9 @@ class BinanceWSOrderExecutor(IOrderExecutor):
 
         self.api_key = api_key
         self.api_secret = api_secret
+
+        # 设置代理（如果提供）
+        self.http_proxy = kwargs.get("http_proxy", None)
 
         # 建立WebSocket连接
         await self._connect()
@@ -86,7 +93,6 @@ class BinanceWSOrderExecutor(IOrderExecutor):
     async def _connect(self):
         """建立WebSocket连接"""
         try:
-            # 不设置ping_interval，因为Binance是服务器主动发送ping
             # websockets库会自动回复服务器的ping消息
             self.ws = await websockets.connect(self.ws_url)
             self.connected = True
@@ -186,10 +192,16 @@ class BinanceWSOrderExecutor(IOrderExecutor):
             async with aiohttp.ClientSession() as session:
                 headers = {"X-MBX-APIKEY": self.api_key}
                 async with session.post(
-                    f"{self.rest_base_url}/fapi/v1/listenKey", headers=headers
+                    f"{self.rest_base_url}/fapi/v1/listenKey",
+                    headers=headers,
+                    proxy=self.http_proxy,
                 ) as response:
                     data = await response.json()
-                    self.listen_key = data["listenKey"]
+                    if "listenKey" in data:
+                        self.listen_key = data["listenKey"]
+                    else:
+                        logger.error(f"获取listenKey失败: {data}")
+                        raise Exception(f"获取listenKey失败: {data}")
 
             # 连接用户数据流WebSocket（不设置ping_interval，服务器会主动ping）
             user_ws_url = f"wss://fstream.binance.com/ws/{self.listen_key}"
@@ -273,8 +285,9 @@ class BinanceWSOrderExecutor(IOrderExecutor):
         # 生成请求ID
         request_id = str(uuid.uuid4())
 
-        # 添加签名
+        # 添加API key和签名（SIGNED请求需要）
         timestamp = int(time.time() * 1000)
+        params["apiKey"] = self.api_key
         params["timestamp"] = timestamp
 
         # 构造签名字符串
@@ -460,6 +473,7 @@ class BinanceWSOrderExecutor(IOrderExecutor):
                         f"{self.rest_base_url}/fapi/v1/listenKey",
                         headers=headers,
                         json={"listenKey": self.listen_key},
+                        proxy=self.http_proxy,
                     ) as response:
                         if response.status == 200:
                             logger.info("listenKey延期成功")

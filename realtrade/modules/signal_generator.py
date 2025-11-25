@@ -50,12 +50,6 @@ class SignalGenerator:
                 normalized_factors, self.factor_expressions, self.symbols
             )
 
-            # 统计预测结果
-            valid_count = np.sum(~np.isnan(predictions))
-            logger.debug(
-                f"信号生成完成: 有效预测 {valid_count}/{len(predictions)}, "
-                f"范围 [{np.nanmin(predictions):.6f}, {np.nanmax(predictions):.6f}]"
-            )
 
             return predictions
 

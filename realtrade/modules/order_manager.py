@@ -97,19 +97,27 @@ class OrderManager:
         # 等待所有任务完成
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
-        # 收集成功的订单
+        # 收集成功的订单（过滤掉被拒绝的订单和没有order_id的订单）
         orders = []
+        orders_to_monitor = []
         for result in results:
             if isinstance(result, Exception):
                 # 异常已在 _process_single_symbol 中记录
                 continue
             if result is not None:
                 orders.append(result)
+                # 只监控成功的订单（有order_id且状态不是REJECTED）
+                if (
+                    result.order_id
+                    and result.status != OrderStatus.REJECTED
+                    and (self.use_limit_order or self.use_maker_only)
+                ):
+                    orders_to_monitor.append(result)
 
         # 如果使用限价单或maker_only，监控订单状态
-        if (self.use_limit_order or self.use_maker_only) and orders:
+        if orders_to_monitor:
             # 启动监控任务，但不等待
-            asyncio.create_task(self._monitor_orders_with_retry(orders))
+            asyncio.create_task(self._monitor_orders_with_retry(orders_to_monitor))
 
         logger.info(f"调仓完成: 提交 {len(orders)} 个订单")
         return orders
@@ -252,8 +260,6 @@ class OrderManager:
         Returns:
             订单对象
         """
-        quantity = abs(delta_qty)
-
         if self.use_limit_order:
             # 获取最优挂单价
             order_price = self._get_best_order_price(symbol, delta_qty > 0)
@@ -261,6 +267,17 @@ class OrderManager:
             # 如果无法获取最优价，抛出异常
             if order_price == 0:
                 raise ValueError(f"{symbol}: 无法获取最优挂单价")
+
+            # 计算订单金额，并根据lot size调整数量
+            notional_value = abs(delta_qty) * order_price
+            # 使用symbol_info_manager调整数量，确保符合lot size要求
+            quantity = self.symbol_info_manager.calculate_quantity(
+                symbol, notional_value, order_price
+            )
+
+            # 如果调整后的数量为0，说明金额太小，无法下单
+            if quantity == 0:
+                raise ValueError(f"{symbol}: 订单金额太小，无法满足最小下单要求")
 
             # 决定订单类型
             order_type = (
@@ -284,7 +301,25 @@ class OrderManager:
                     price=order_price,
                 )
         else:
-            # 市价单
+            # 市价单：也需要根据当前价格调整数量以符合lot size要求
+            # 从market_data_source获取当前价格（用于计算）
+            if self.market_data_source:
+                bid, ask = self.market_data_source.get_best_bid_ask(symbol)
+                current_price = (bid + ask) / 2 if bid > 0 and ask > 0 else 0
+            else:
+                current_price = 0
+
+            if current_price > 0:
+                notional_value = abs(delta_qty) * current_price
+                quantity = self.symbol_info_manager.calculate_quantity(
+                    symbol, notional_value, current_price
+                )
+                if quantity == 0:
+                    raise ValueError(f"{symbol}: 订单金额太小，无法满足最小下单要求")
+            else:
+                # 无法获取价格时，直接使用数量（可能不符合lot size）
+                quantity = abs(delta_qty)
+
             return Order(
                 symbol=symbol,
                 side=OrderSide.BUY if delta_qty > 0 else OrderSide.SELL,
@@ -334,7 +369,9 @@ class OrderManager:
             order: 订单对象
         """
         if not order.order_id:
-            logger.error(f"{order.symbol}: 订单没有order_id，无法监控")
+            # 这种情况不应该发生，因为已经在execute_rebalance中过滤了
+            # 但为了安全起见，这里记录警告而不是错误
+            logger.warning(f"{order.symbol}: 订单没有order_id，跳过监控")
             return
 
         retry_count = 0
@@ -358,9 +395,38 @@ class OrderManager:
                     f"{order.symbol}: 订单超时未成交 (重试 {retry_count + 1}/{self.order_retry_num})"
                 )
 
-                # 取消订单
-                await self.order_executor.cancel_order(order.symbol, order.order_id)
+                # 取消订单，并检查是否成功
+                cancel_success = await self.order_executor.cancel_order(
+                    order.symbol, order.order_id
+                )
 
+                if not cancel_success:
+                    # 取消失败，可能是订单已经成交，再次查询订单状态确认
+                    logger.warning(
+                        f"{order.symbol}: 取消订单失败，重新查询订单状态确认"
+                    )
+                    final_status = await self.order_executor.get_order_status(
+                        order.symbol, order.order_id
+                    )
+
+                    if final_status == OrderStatus.FILLED:
+                        # 订单已经成交，不需要重新下单
+                        logger.info(
+                            f"{order.symbol}: 订单已成交（取消失败但查询显示已成交）"
+                        )
+                        return
+                    elif final_status == OrderStatus.CANCELED:
+                        # 订单已经被取消（可能在其他地方被取消）
+                        logger.info(f"{order.symbol}: 订单已被取消")
+                    else:
+                        # 订单状态异常，记录错误但不重新下单
+                        logger.error(
+                            f"{order.symbol}: 取消失败且订单状态异常: {final_status.value}"
+                        )
+                        retry_count += 1
+                        continue
+
+                # 确认取消成功或订单已成交/已取消，重新下单
                 # 使用最新的最优挂单价重新下单（不需要额外获取价格）
                 new_order = self._create_order(
                     order.symbol,

@@ -1,7 +1,7 @@
 diskdir = "/media/yin/Fanxiang7702TB1"
 datadir = f"{diskdir}/crypto_data"
 
-repositorydir = "/home/yin/code/agent/factor_tree_server"
+repositorydir = "/home/yin/code/quant/factor_tree_server"
 
 logdir = f"{repositorydir}/logs"
 cachedir = f"{diskdir}/.cache"

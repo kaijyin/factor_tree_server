@@ -62,6 +62,7 @@ class OKXWSOrderExecutor(IOrderExecutor):
 
         # 请求响应映射
         self.pending_requests: Dict[str, asyncio.Future] = {}  # request_id -> Future
+        self._request_id_counter = 0  # 请求ID计数器
 
     async def initialize(self, api_key: str, api_secret: str, **kwargs):
         """初始化WebSocket连接"""
@@ -198,7 +199,15 @@ class OKXWSOrderExecutor(IOrderExecutor):
         # 处理错误消息
         if data.get("event") == "error":
             error_msg = data.get("msg", "Unknown error")
-            logger.error(f"收到错误消息: {error_msg}")
+            error_id = data.get("id")
+            logger.error(f"收到错误消息: {error_msg}, id={error_id}")
+
+            # 如果错误消息中有id，尝试匹配到pending请求
+            if error_id and error_id in self.pending_requests:
+                future = self.pending_requests.pop(error_id)
+                if not future.done():
+                    future.set_result(data)
+
             # 如果是登录过期，需要重连
             if "login" in error_msg.lower() or "auth" in error_msg.lower():
                 if self.connected and not self._reconnecting:
@@ -279,8 +288,10 @@ class OKXWSOrderExecutor(IOrderExecutor):
             # 转换symbol格式
             inst_id = self._convert_symbol(order.symbol)
 
-            # 生成请求ID
-            request_id = str(uuid.uuid4())
+            # 生成请求ID（OKX要求id必须是字符串，使用时间戳+计数器确保唯一性）
+            self._request_id_counter += 1
+            timestamp_ms = int(time.time() * 1000)
+            request_id = f"{timestamp_ms}{self._request_id_counter % 10000:04d}"
 
             args = {
                 "instId": inst_id,
@@ -331,14 +342,26 @@ class OKXWSOrderExecutor(IOrderExecutor):
                     f"(类型: {order.order_type.value})"
                 )
             else:
+                error_code = response.get("code", "unknown")
                 error_msg = response.get("msg", "未知错误")
-                logger.error(f"OKX WebSocket下单失败: {error_msg}")
+                logger.error(
+                    f"OKX WebSocket下单失败: code={error_code}, msg={error_msg}, "
+                    f"response={response}"
+                )
                 order.status = OrderStatus.REJECTED
 
             return order
 
+        except asyncio.TimeoutError:
+            logger.error(f"OKX WebSocket下单超时: {order.symbol}")
+            self.pending_requests.pop(request_id, None)
+            order.status = OrderStatus.REJECTED
+            return order
         except Exception as e:
-            logger.error(f"OKX WebSocket下单失败: {e}")
+            logger.error(
+                f"OKX WebSocket下单失败: {order.symbol}, 错误: {e}", exc_info=True
+            )
+            self.pending_requests.pop(request_id, None)
             order.status = OrderStatus.REJECTED
             return order
 
@@ -346,7 +369,10 @@ class OKXWSOrderExecutor(IOrderExecutor):
         """取消订单"""
         try:
             inst_id = self._convert_symbol(symbol)
-            request_id = str(uuid.uuid4())
+            # 生成请求ID（OKX要求id必须是字符串，使用时间戳+计数器确保唯一性）
+            self._request_id_counter += 1
+            timestamp_ms = int(time.time() * 1000)
+            request_id = f"{timestamp_ms}{self._request_id_counter % 10000:04d}"
 
             request = {
                 "id": request_id,
