@@ -75,9 +75,6 @@ class BinanceMarketDataSource(IMarketDataSource):
             try:
                 # 不设置ping_interval，让服务器主动发送ping
                 async with websockets.connect(url) as ws:
-                    logger.info(
-                        f"Binance trade WebSocket已连接: {symbol} (服务器每3分钟发送ping)"
-                    )
                     retry_count = 0  # 重置重试计数
 
                     while self._connected:
@@ -165,9 +162,6 @@ class BinanceMarketDataSource(IMarketDataSource):
             try:
                 # 不设置ping_interval，让服务器主动发送ping
                 async with websockets.connect(url) as ws:
-                    logger.info(
-                        f"Binance BookTicker WebSocket已连接: {symbol} (服务器每3分钟发送ping)"
-                    )
                     retry_count = 0  # 重置重试计数
 
                     while self._connected:

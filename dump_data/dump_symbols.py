@@ -87,7 +87,8 @@ def get_binance_perpetual_symbols():
                     symbol_info["onboardDate"] / 1000
                 ).strftime("%Y-%m-%d")
 
-                # 计算满足所有约束的最小合法成交量
+                # 计算满足所有约束的最小合法成交量（张数）
+                # Binance: ct_val=1，张数 = 币数
                 valid_min_qty = None
                 if (
                     market_min_qty is not None
@@ -95,9 +96,9 @@ def get_binance_perpetual_symbols():
                     and min_notional is not None
                     and price > 0
                 ):
-                    # 首先计算满足最小名义价值的数量
+                    # 首先计算满足最小名义价值的数量（币数）
                     qty_for_notional = min_notional / price
-                    # 取最小数量和名义价值要求的较大值
+                    # 取最小数量和名义价值要求的较大值（都是币数，对于Binance币数=张数）
                     min_qty_required = max(market_min_qty, qty_for_notional)
                     # 向上取整到最近的步进倍数
                     if market_step_size > 0:
@@ -114,6 +115,7 @@ def get_binance_perpetual_symbols():
                         "market_min_qty": market_min_qty,
                         "market_step_size": market_step_size,
                         "valid_min_qty": valid_min_qty,  # 满足所有约束的最小合法成交量
+                        "ct_val": 1.0,  # 合约面值（1张合约 = ctVal个币）
                         "quote_volume_24h": quote_volume_24h,
                         "avg_amount_per_minute": avg_amount_per_minute,  # 每分钟平均交易额(USDT)
                         "listing_date": listing_time,
@@ -206,20 +208,28 @@ def get_okx_perpetual_symbols():
                 )
 
                 # 获取交易规则
-                min_size = float(inst.get("minSz", 0))  # 最小下单数量
-                lot_size = float(inst.get("lotSz", 0))  # 下单数量精度
+                min_size = float(inst.get("minSz", 0))  # 最小下单数量（张数）
+                lot_size = float(inst.get("lotSz", 0))  # 下单数量精度（张数）
                 tick_size = float(inst.get("tickSz", 0))  # 价格精度
+                ct_val = float(inst.get("ctVal"))  # 合约面值（1张合约 = ctVal个币）
 
                 # OKX的最小下单金额限制（一般是5 USDT）
                 min_notional = 5.0  # OKX永续合约最小下单金额
 
-                # 计算满足所有约束的最小合法成交量
+                # 计算满足所有约束的最小合法成交量（张数）
                 valid_min_qty = None
-                if min_size is not None and lot_size is not None and price > 0:
-                    # 首先计算满足最小名义价值的数量
-                    qty_for_notional = min_notional / price
-                    # 取最小数量和名义价值要求的较大值
-                    min_qty_required = max(min_size, qty_for_notional)
+                if (
+                    min_size is not None
+                    and lot_size is not None
+                    and price > 0
+                    and ct_val > 0
+                ):
+                    # 首先计算满足最小名义价值的币数
+                    qty_for_notional_coins = min_notional / price
+                    # 转换为张数（1张 = ct_val个币）
+                    qty_for_notional_contracts = qty_for_notional_coins / ct_val
+                    # 取最小数量和名义价值要求的较大值（都是张数）
+                    min_qty_required = max(min_size, qty_for_notional_contracts)
                     # 向上取整到最近的步进倍数
                     if lot_size > 0:
                         steps = math.ceil(min_qty_required / lot_size)
@@ -241,9 +251,10 @@ def get_okx_perpetual_symbols():
                         "type": "future",
                         "price": price,
                         "min_notional": min_notional,
-                        "market_min_qty": min_size,
-                        "market_step_size": lot_size,
-                        "valid_min_qty": valid_min_qty,
+                        "market_min_qty": min_size,  # 最小下单数量（张数）
+                        "market_step_size": lot_size,  # 下单数量精度（张数）
+                        "valid_min_qty": valid_min_qty,  # 满足所有约束的最小合法成交量（张数）
+                        "ct_val": ct_val,  # 合约面值（1张合约 = ctVal个币）
                         "quote_volume_24h": quote_volume_24h,
                         "avg_amount_per_minute": avg_amount_per_minute,  # 每分钟平均交易额(USDT)
                         "listing_date": listing_date,

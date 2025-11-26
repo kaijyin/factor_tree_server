@@ -18,65 +18,74 @@ class SymbolInfo:
         market_min_qty: float,
         market_step_size: float,
         valid_min_qty: float,
+        ct_val: float = 1.0,  # OKX合约面值，默认1.0（币安为1）
     ):
         self.symbol = symbol
         self.min_notional = min_notional  # 最小下单金额(USDT)
-        self.market_min_qty = market_min_qty  # 市价单最小数量
-        self.market_step_size = market_step_size  # 市价单步进
-        self.valid_min_qty = valid_min_qty  # 满足所有约束的最小合法成交量
+        self.market_min_qty = market_min_qty  # 市价单最小数量（对于OKX是张数）
+        self.market_step_size = market_step_size  # 市价单步进（对于OKX是张数）
+        self.valid_min_qty = (
+            valid_min_qty  # 满足所有约束的最小合法成交量（对于OKX是张数）
+        )
+        self.ct_val = ct_val  # 合约面值（1张合约 = ctVal个币），OKX需要，币安为1
 
     def calculate_quantity(self, notional_value: float, price: float) -> float:
         """
-        根据下单金额和价格计算合法的成交量
+        根据下单金额和价格计算合法的成交量（返回张数）
 
         Args:
             notional_value: 下单金额(USDT)
             price: 价格
 
         Returns:
-            合法的成交量
+            合法的成交量（张数）
+            - 对于Binance(ct_val=1): 张数 = 币数
+            - 对于OKX(ct_val>1): 张数 = 币数/ct_val
         """
         if price <= 0:
             logger.error(f"{self.symbol}: 价格必须大于0")
             return 0.0
 
-        # 计算基础数量
-        base_qty = notional_value / price
+        # 计算基础币数
+        base_qty_coins = notional_value / price
 
         # 确保满足最小金额要求
         if notional_value < self.min_notional:
             logger.warning(
                 f"{self.symbol}: 下单金额 {notional_value:.2f} 小于最小金额 {self.min_notional:.2f}"
             )
-            base_qty = self.min_notional / price
+            base_qty_coins = self.min_notional / price
 
-        # 确保满足最小数量要求
-        if base_qty < self.market_min_qty:
-            base_qty = self.market_min_qty
+        # 转换为张数（Binance: ct_val=1, 张数=币数; OKX: ct_val>1, 张数=币数/ct_val）
+        base_qty_contracts = base_qty_coins / self.ct_val
 
-        # 向上取整到最近的步进倍数
-        if self.market_step_size > 0:
-            steps = math.ceil(base_qty / self.market_step_size)
-            qty = steps * self.market_step_size
+        # 以下所有约束都是基于张数的
+        min_qty_contracts = self.market_min_qty
+        step_size_contracts = self.market_step_size
+
+        # 确保满足最小数量要求（张数）
+        if base_qty_contracts < min_qty_contracts:
+            base_qty_contracts = min_qty_contracts
+
+        # 向上取整到最近的步进倍数（张数）
+        if step_size_contracts > 0:
+            steps = math.ceil(base_qty_contracts / step_size_contracts)
+            qty_contracts = steps * step_size_contracts
         else:
-            qty = base_qty
+            qty_contracts = base_qty_contracts
 
-        # 使用预计算的最小合法数量
-        if self.valid_min_qty is not None and qty < self.valid_min_qty:
-            qty = self.valid_min_qty
+        # 根据步进精度进行舍入（张数）
+        if step_size_contracts > 0:
+            decimal_places = len(str(step_size_contracts).split(".")[-1])
+            qty_contracts = round(qty_contracts, decimal_places)
 
-        # 根据步进精度进行舍入
-        if self.market_step_size > 0:
-            # 计算小数位数
-            decimal_places = len(str(self.market_step_size).split(".")[-1])
-            qty = round(qty, decimal_places)
-
-        logger.debug(
+        logger.info(
             f"{self.symbol}: notional={notional_value:.2f}, price={price:.4f}, "
-            f"base_qty={base_qty:.6f}, final_qty={qty:.6f}"
+            f"base_qty_coins={base_qty_coins:.6f}, qty_contracts={qty_contracts:.6f}, "
+            f"ctVal={self.ct_val}"
         )
 
-        return qty
+        return qty_contracts
 
 
 class SymbolInfoManager:
@@ -148,13 +157,9 @@ class SymbolInfoManager:
                 min_notional = float(row.get("min_notional", 5.0))
                 market_min_qty = float(row.get("market_min_qty", 0.001))
                 market_step_size = float(row.get("market_step_size", 0.001))
-                valid_min_qty = row.get("valid_min_qty")
-
-                # valid_min_qty可能是NaN
-                if pd.isna(valid_min_qty):
-                    valid_min_qty = market_min_qty
-                else:
-                    valid_min_qty = float(valid_min_qty)
+                valid_min_qty = float(row.get("valid_min_qty", 0.001))
+                ct_val = float(row.get("ct_val", 1.0))  # OKX合约面值，默认1.0
+                price = float(row.get("price", 0.0))
 
                 self.symbol_info[symbol] = SymbolInfo(
                     symbol=symbol,
@@ -162,6 +167,10 @@ class SymbolInfoManager:
                     market_min_qty=market_min_qty,
                     market_step_size=market_step_size,
                     valid_min_qty=valid_min_qty,
+                    ct_val=ct_val,
+                )
+                logger.info(
+                    f"成功加载 {symbol} 的交易规则: min_notional={min_notional}, market_min_qty={market_min_qty}, market_step_size={market_step_size}, valid_min_qty={valid_min_qty}, price={price}"
                 )
 
             logger.info(
@@ -201,6 +210,7 @@ class SymbolInfoManager:
         Returns:
             合法的成交量，如果计算失败返回0
         """
+
         info = self.get_symbol_info(symbol)
         if info is None:
             logger.error(f"{symbol}: 无法获取交易规则，无法计算成交量")

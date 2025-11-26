@@ -105,14 +105,16 @@ class RealtimeTradingSystem:
             seg_num=config.get("seg_num", 20),
             long_segments=config.get("long_segments", 19),
             short_segments=config.get("short_segments", 0),
-            max_position_per_symbol=config.get("max_position_per_symbol", 0.1),
         )
 
         # 初始化Symbol信息管理器（从API动态获取）
-        market_source = config.get("market_data_source", "binance")
-        logger.info(f"从 {market_source.upper()} API 动态获取Symbol交易规则...")
+        # 使用order_executor的交易所类型，因为这是实际下单的交易所
+        executor_source = order_executor_type.lower()
+        logger.info(
+            f"从 {executor_source.upper()} API 动态获取Symbol交易规则（用于订单执行）..."
+        )
         self.symbol_info_manager = SymbolInfoManager(
-            source=market_source, symbols=self.symbols
+            source=executor_source, symbols=self.symbols
         )
 
         self.order_manager = OrderManager(
@@ -296,7 +298,7 @@ class RealtimeTradingSystem:
         logger.info("📊 计算目标仓位...")
         step_start = time.time()
         target_positions = self.position_manager.calculate_target_positions(
-            predictions, self.symbols
+            predictions, self.symbols, self.current_positions
         )
         step_times["6_calculate_positions"] = time.time() - step_start
         logger.info(

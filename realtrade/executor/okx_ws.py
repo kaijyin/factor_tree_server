@@ -260,10 +260,16 @@ class OKXWSOrderExecutor(IOrderExecutor):
             logger.debug(f"订单更新: {order.symbol} {order_id} -> {order.status.value}")
 
     async def _handle_position_update(self, pos_data: dict):
-        """处理持仓更新"""
+        """
+        处理持仓更新
+
+        OKX的pos字段表示持仓张数（正数=多头，负数=空头）
+        - 例如：pos=100 表示持有100张多头合约
+        - 换算成币数：币数 = 张数 * ctVal
+        """
         inst_id = pos_data["instId"]
         symbol = self._convert_symbol_back(inst_id)
-        qty = float(pos_data["pos"])
+        qty = float(pos_data["pos"])  # 持仓张数
         self.positions[symbol] = qty
 
     async def _handle_order_response(self, data: dict):
@@ -325,7 +331,7 @@ class OKXWSOrderExecutor(IOrderExecutor):
             await self.ws.send(json.dumps(request))
 
             # 等待响应
-            response = await asyncio.wait_for(future, timeout=30.0)
+            response = await asyncio.wait_for(future, timeout=30)
 
             if response.get("code") == "0" and response.get("data"):
                 result = response["data"][0]

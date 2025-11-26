@@ -19,7 +19,6 @@ class PositionManager:
         seg_num: int = 20,
         long_segments: List[int] = None,
         short_segments: List[int] = None,
-        max_position_per_symbol: float = 0.1,
     ):
         """
         初始化
@@ -28,12 +27,10 @@ class PositionManager:
             seg_num: 分组数量
             long_segments: 做多的分组ID列表（默认最后一组）
             short_segments: 做空的分组ID列表（默认第一组）
-            max_position_per_symbol: 单个symbol最大仓位比例
         """
         self.seg_num = seg_num
         self.long_segments = long_segments or [seg_num - 1]
         self.short_segments = short_segments or [0]
-        self.max_position_per_symbol = max_position_per_symbol
 
         logger.info(
             f"仓位管理器初始化: {seg_num}个分组, "
@@ -41,7 +38,10 @@ class PositionManager:
         )
 
     def calculate_target_positions(
-        self, predictions: np.ndarray, symbols: List[str]
+        self,
+        predictions: np.ndarray,
+        symbols: List[str],
+        current_positions: Dict[str, float] = None,
     ) -> Dict[str, float]:
         """
         计算目标仓位
@@ -49,9 +49,10 @@ class PositionManager:
         Args:
             predictions: 预测收益率，shape (n_symbols,)
             symbols: symbol列表
+            current_positions: 当前持仓 {symbol: quantity}，用于确保历史持仓会被平仓
 
         Returns:
-            target_positions: {symbol: position}，正数表示做多，负数表示做空
+            target_positions: {symbol: position}，正数表示做多，负数表示做空，0表示平仓
         """
         n_symbols = len(predictions)
         valid_mask = ~np.isnan(predictions)
@@ -91,21 +92,31 @@ class PositionManager:
         ]
 
         if long_symbols:
-            pos_per_long = min(
-                self.max_position_per_symbol, 1.0 / (2 * len(long_symbols))
-            )
+            pos_per_long = 0.1
             for symbol in long_symbols:
                 target_positions[symbol] = pos_per_long
 
         if short_symbols:
-            pos_per_short = min(
-                self.max_position_per_symbol, 1.0 / (2 * len(short_symbols))
-            )
+            pos_per_short = 0.1
             for symbol in short_symbols:
                 target_positions[symbol] = -pos_per_short
 
+        # 显式地为所有历史持仓的symbol设置目标仓位（如果不在新的持仓中，设为0表示平仓）
+        close_symbols = []
+        if current_positions:
+            for symbol in current_positions.keys():
+                if symbol not in target_positions:
+                    target_positions[symbol] = 0.0
+                    close_symbols.append(symbol)
+
+        if close_symbols:
+            logger.info(
+                f"需要平仓的symbol ({len(close_symbols)}个): {', '.join(close_symbols)}"
+            )
+
         logger.info(
             f"仓位计算完成: 做多{len(long_symbols)}个, 做空{len(short_symbols)}个, "
+            f"平仓{len(close_symbols)}个, "
             f"总仓位={sum(abs(p) for p in target_positions.values()):.2%}"
         )
 

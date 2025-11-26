@@ -76,7 +76,9 @@ class OrderManager:
 
         Args:
             target_positions: 目标仓位比例 {symbol: position_ratio}，如 {"BTCUSDT": 0.1}
-            current_positions: 当前仓位（实际持有的币数量） {symbol: quantity}
+            current_positions: 当前仓位（实际持有的张数） {symbol: quantity}
+                - Binance: 张数 = 币数 (ct_val=1)
+                - OKX: 张数 = 合约张数 (ct_val>1)
 
         Returns:
             订单列表
@@ -106,7 +108,6 @@ class OrderManager:
                 continue
             if result is not None:
                 orders.append(result)
-                # 只监控成功的订单（有order_id且状态不是REJECTED）
                 if (
                     result.order_id
                     and result.status != OrderStatus.REJECTED
@@ -131,7 +132,7 @@ class OrderManager:
         Args:
             symbol: 交易对
             target_ratio: 目标仓位比例
-            current_qty: 当前持有数量
+            current_qty: 当前持有张数（Binance: 张数=币数; OKX: 张数=合约张数）
 
         Returns:
             订单对象，如果不需要调仓则返回None
@@ -163,9 +164,12 @@ class OrderManager:
                 calc_price = (bid + ask) / 2
 
             # 计算目标数量
-            target_qty = self.symbol_info_manager.calculate_quantity(
-                symbol, target_notional, calc_price
-            )
+            if target_notional > 0:
+                target_qty = self.symbol_info_manager.calculate_quantity(
+                    symbol, target_notional, calc_price
+                )
+            else:
+                target_qty = 0
 
             # 处理做空情况
             if target_ratio < 0:
@@ -174,16 +178,24 @@ class OrderManager:
             # 计算需要调整的数量
             delta_qty = target_qty - current_qty
 
-            # 检查变化是否足够大（基于最小下单量）
-            symbol_info = self.symbol_info_manager.get_symbol_info(symbol)
-            min_qty_threshold = symbol_info.valid_min_qty if symbol_info else 0.001
-
-            if abs(delta_qty) < min_qty_threshold:
-                logger.debug(f"{symbol}: 仓位变化太小 ({delta_qty:.6f}), 忽略")
+            if delta_qty == 0:
+                logger.info(f"{symbol}: 仓位已平衡,无需调整")
                 return None
 
+            # 判断操作类型
+            if current_qty == 0 and target_qty != 0:
+                action_type = "开仓"
+            elif target_qty == 0 and current_qty != 0:
+                action_type = "平仓"
+            elif (current_qty > 0 and target_qty < 0) or (
+                current_qty < 0 and target_qty > 0
+            ):
+                action_type = "反向开仓"
+            else:
+                action_type = "调整仓位"
+
             logger.info(
-                f"{symbol}: 目标比例={target_ratio:.4f}, "
+                f"{symbol} [{action_type}]: 目标比例={target_ratio:.4f}, "
                 f"目标金额={target_notional:.2f} USDT, "
                 f"挂单价格={calc_price:.2f} (bid={bid:.2f}, ask={ask:.2f}), "
                 f"目标数量={target_qty:.6f}, "
@@ -255,10 +267,12 @@ class OrderManager:
 
         Args:
             symbol: 交易对
-            delta_qty: 需要调整的数量（正数买入，负数卖出）
+            delta_qty: 需要调整的张数（正数买入，负数卖出）
+                - Binance: 张数 = 币数 (ct_val=1)
+                - OKX: 张数 = 合约张数 (ct_val>1)
 
         Returns:
-            订单对象
+            订单对象（order.quantity 是张数）
         """
         if self.use_limit_order:
             # 获取最优挂单价
@@ -267,17 +281,6 @@ class OrderManager:
             # 如果无法获取最优价，抛出异常
             if order_price == 0:
                 raise ValueError(f"{symbol}: 无法获取最优挂单价")
-
-            # 计算订单金额，并根据lot size调整数量
-            notional_value = abs(delta_qty) * order_price
-            # 使用symbol_info_manager调整数量，确保符合lot size要求
-            quantity = self.symbol_info_manager.calculate_quantity(
-                symbol, notional_value, order_price
-            )
-
-            # 如果调整后的数量为0，说明金额太小，无法下单
-            if quantity == 0:
-                raise ValueError(f"{symbol}: 订单金额太小，无法满足最小下单要求")
 
             # 决定订单类型
             order_type = (
@@ -289,7 +292,7 @@ class OrderManager:
                     symbol=symbol,
                     side=OrderSide.BUY,
                     order_type=order_type,
-                    quantity=quantity,
+                    quantity=abs(delta_qty),
                     price=order_price,
                 )
             else:  # 卖出
@@ -297,7 +300,7 @@ class OrderManager:
                     symbol=symbol,
                     side=OrderSide.SELL,
                     order_type=order_type,
-                    quantity=quantity,
+                    quantity=abs(delta_qty),
                     price=order_price,
                 )
         else:
@@ -449,19 +452,17 @@ class OrderManager:
                 logger.error(f"{order.symbol}: 监控订单失败: {e}")
                 retry_count += 1
 
+        # 先取消当前订单
+        canceled = await self.order_executor.cancel_order(order.symbol, order.order_id)
         # 达到最大重试次数
         logger.warning(
             f"{order.symbol}: 达到最大重试次数 {self.order_retry_num}, "
-            f"超时策略: {self.order_timeout}"
+            f"超时策略: {self.order_timeout}, "
+            f"取消订单结果: {canceled}"
         )
-
         if self.order_timeout == "change_market":
             # 改用市价单完成交易
             try:
-                # 先取消当前订单
-                if order.order_id:
-                    await self.order_executor.cancel_order(order.symbol, order.order_id)
-
                 # 创建市价单
                 market_order = Order(
                     symbol=order.symbol,
