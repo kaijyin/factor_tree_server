@@ -109,11 +109,6 @@ class PositionManager:
                     target_positions[symbol] = 0.0
                     close_symbols.append(symbol)
 
-        if close_symbols:
-            logger.info(
-                f"需要平仓的symbol ({len(close_symbols)}个): {', '.join(close_symbols)}"
-            )
-
         logger.info(
             f"仓位计算完成: 做多{len(long_symbols)}个, 做空{len(short_symbols)}个, "
             f"平仓{len(close_symbols)}个, "

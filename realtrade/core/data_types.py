@@ -87,3 +87,6 @@ class Order:
             raise ValueError("Limit order requires price")
         if self.price is not None and self.price <= 0:
             raise ValueError(f"Invalid price: {self.price}")
+
+    def __str__(self):
+        return f"order[{self.symbol} {self.order_id} {self.status.value} {self.filled_qty} {self.avg_price} {self.create_time}]"

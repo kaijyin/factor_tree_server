@@ -371,12 +371,6 @@ class OrderManager:
         Args:
             order: 订单对象
         """
-        if not order.order_id:
-            # 这种情况不应该发生，因为已经在execute_rebalance中过滤了
-            # 但为了安全起见，这里记录警告而不是错误
-            logger.warning(f"{order.symbol}: 订单没有order_id，跳过监控")
-            return
-
         retry_count = 0
 
         while retry_count < self.order_retry_num:
@@ -390,12 +384,12 @@ class OrderManager:
                 )
 
                 if status == OrderStatus.FILLED:
-                    logger.info(f"{order.symbol}: 订单已成交")
+                    logger.info(f"{order}: 订单已成交")
                     return
 
                 # 订单未成交，取消并重试
                 logger.warning(
-                    f"{order.symbol}: 订单超时未成交 (重试 {retry_count + 1}/{self.order_retry_num})"
+                    f"{order}: 订单超时未成交 (重试 {retry_count + 1}/{self.order_retry_num})"
                 )
 
                 # 取消订单，并检查是否成功
@@ -404,30 +398,12 @@ class OrderManager:
                 )
 
                 if not cancel_success:
-                    # 取消失败，可能是订单已经成交，再次查询订单状态确认
+                    # 取消失败，重试
                     logger.warning(
-                        f"{order.symbol}: 取消订单失败，重新查询订单状态确认"
+                        f"{order}: 取消订单失败，重试 {retry_count + 1}/{self.order_retry_num}"
                     )
-                    final_status = await self.order_executor.get_order_status(
-                        order.symbol, order.order_id
-                    )
-
-                    if final_status == OrderStatus.FILLED:
-                        # 订单已经成交，不需要重新下单
-                        logger.info(
-                            f"{order.symbol}: 订单已成交（取消失败但查询显示已成交）"
-                        )
-                        return
-                    elif final_status == OrderStatus.CANCELED:
-                        # 订单已经被取消（可能在其他地方被取消）
-                        logger.info(f"{order.symbol}: 订单已被取消")
-                    else:
-                        # 订单状态异常，记录错误但不重新下单
-                        logger.error(
-                            f"{order.symbol}: 取消失败且订单状态异常: {final_status.value}"
-                        )
-                        retry_count += 1
-                        continue
+                    retry_count += 1
+                    continue
 
                 # 确认取消成功或订单已成交/已取消，重新下单
                 # 使用最新的最优挂单价重新下单（不需要额外获取价格）
@@ -439,7 +415,7 @@ class OrderManager:
                 new_order = await self.order_executor.place_order(new_order)
 
                 if new_order.status == OrderStatus.REJECTED:
-                    logger.error(f"{order.symbol}: 重新下单失败")
+                    logger.error(f"{order}: 重新下单失败")
                     retry_count += 1
                     continue
 
@@ -449,17 +425,15 @@ class OrderManager:
                 retry_count += 1
 
             except Exception as e:
-                logger.error(f"{order.symbol}: 监控订单失败: {e}")
+                logger.error(f"{order}: 监控订单失败: {e}")
                 retry_count += 1
 
-        # 先取消当前订单
-        canceled = await self.order_executor.cancel_order(order.symbol, order.order_id)
         # 达到最大重试次数
         logger.warning(
-            f"{order.symbol}: 达到最大重试次数 {self.order_retry_num}, "
-            f"超时策略: {self.order_timeout}, "
-            f"取消订单结果: {canceled}"
+            f"{order}: 达到最大重试次数 {self.order_retry_num}, 尝试取消订单, "
+            f"超时策略: {self.order_timeout}"
         )
+        await self.order_executor.cancel_order(order.symbol, order.order_id)
         if self.order_timeout == "change_market":
             # 改用市价单完成交易
             try:
@@ -471,15 +445,17 @@ class OrderManager:
                     quantity=order.quantity,
                 )
 
-                await self.order_executor.place_order(market_order)
-                logger.info(f"{order.symbol}: 已改用市价单完成交易")
+                market_order = await self.order_executor.place_order(market_order)
+                logger.info(
+                    f"{order}: 已改用市价单完成交易" f"市价单结果: {market_order}"
+                )
 
             except Exception as e:
-                logger.error(f"{order.symbol}: 改用市价单失败: {e}")
+                logger.error(f"{order}: 改用市价单失败: {e}")
 
         elif self.order_timeout == "ignore":
             # 停止尝试
-            logger.info(f"{order.symbol}: 停止尝试")
+            logger.info(f"{order}: 停止尝试下单")
 
     async def _monitor_limit_orders(self, orders: List[Order]):
         """

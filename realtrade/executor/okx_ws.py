@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import copy
 import hmac
 import hashlib
 import json
@@ -253,11 +254,12 @@ class OKXWSOrderExecutor(IOrderExecutor):
                 "filled": OrderStatus.FILLED,
                 "canceled": OrderStatus.CANCELED,
             }
+            origin_order = copy.deepcopy(order)
             order.status = status_map.get(order_data["state"], OrderStatus.REJECTED)
             order.filled_qty = float(order_data.get("accFillSz", 0))
             order.avg_price = float(order_data.get("avgPx", 0))
 
-            logger.debug(f"订单更新: {order.symbol} {order_id} -> {order.status.value}")
+            logger.info(f"{origin_order}: 订单状态更新 -> {order}")
 
     async def _handle_position_update(self, pos_data: dict):
         """
@@ -343,29 +345,28 @@ class OKXWSOrderExecutor(IOrderExecutor):
                 self.orders[order.order_id] = order
 
                 logger.info(
-                    f"OKX WebSocket下单成功: {order.symbol} {order.side.value} "
-                    f"{order.quantity} @ {order.price if order.price else 'MARKET'} "
-                    f"(类型: {order.order_type.value})"
+                    f"{order.symbol} {order.order_id} {order.status.value} {order.filled_qty} {order.avg_price}: 下单成功"
                 )
             else:
                 error_code = response.get("code", "unknown")
                 error_msg = response.get("msg", "未知错误")
                 logger.error(
-                    f"OKX WebSocket下单失败: code={error_code}, msg={error_msg}, "
-                    f"response={response}"
+                    f"{order.symbol} {order.order_id} {order.status.value} {order.filled_qty} {order.avg_price}: 下单失败, code={error_code}, msg={error_msg}, response={response}"
                 )
                 order.status = OrderStatus.REJECTED
 
             return order
 
         except asyncio.TimeoutError:
-            logger.error(f"OKX WebSocket下单超时: {order.symbol}")
+            logger.error(
+                f"{order.symbol} {order.order_id} {order.status.value} {order.filled_qty} {order.avg_price}: 下单超时"
+            )
             self.pending_requests.pop(request_id, None)
             order.status = OrderStatus.REJECTED
             return order
         except Exception as e:
             logger.error(
-                f"OKX WebSocket下单失败: {order.symbol}, 错误: {e}", exc_info=True
+                f"{order.symbol} {order.order_id} {order.status.value} {order.filled_qty} {order.avg_price}: 下单失败, 错误: {e}"
             )
             self.pending_requests.pop(request_id, None)
             order.status = OrderStatus.REJECTED
@@ -403,12 +404,12 @@ class OKXWSOrderExecutor(IOrderExecutor):
 
             success = response.get("code") == "0"
             if success:
-                logger.info(f"OKX WebSocket取消订单: {symbol} {order_id}")
+                logger.info(f"{symbol} {order_id} : 取消订单成功")
                 self.orders.pop(order_id, None)
 
             return success
         except Exception as e:
-            logger.error(f"OKX WebSocket取消订单失败: {e}")
+            logger.error(f"{symbol} {order_id} : 取消订单失败, 错误: {e}")
             return False
 
     async def get_order_status(self, symbol: str, order_id: str) -> OrderStatus:
@@ -456,12 +457,12 @@ class OKXWSOrderExecutor(IOrderExecutor):
                 # 发送ping
                 ping_msg = "ping"
                 await self.ws.send(ping_msg)
-                logger.debug("发送ping保活")
+                logger.info("发送ping保活")
 
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.error(f"发送ping失败: {e}")
+                logger.error(f"发送ping失败, 错误: {e}")
                 if self.connected and not self._reconnecting:
                     await self._reconnect()
                 break
