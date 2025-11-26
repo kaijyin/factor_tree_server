@@ -344,9 +344,7 @@ class OKXWSOrderExecutor(IOrderExecutor):
                 # 缓存订单
                 self.orders[order.order_id] = order
 
-                logger.info(
-                    f"{order.symbol} {order.order_id} {order.status.value} {order.filled_qty} {order.avg_price}: 下单成功"
-                )
+                logger.info(f"{order}: 下单成功")
             else:
                 error_code = response.get("code", "unknown")
                 error_msg = response.get("msg", "未知错误")

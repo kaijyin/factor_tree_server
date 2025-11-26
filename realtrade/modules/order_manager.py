@@ -237,7 +237,7 @@ class OrderManager:
                     if self.use_maker_only and attempt < self.order_retry_num - 1:
                         # 可能是因为maker_only导致会立即成交被退回
                         logger.warning(
-                            f"{symbol}: 下单被拒绝(可能因为maker_only), "
+                            f"{order}: 下单被拒绝(可能因为maker_only), "
                             f"重试 {attempt + 1}/{self.order_retry_num}"
                         )
                         # 短暂延迟后重试（最优挂单价会自动更新）
@@ -397,7 +397,11 @@ class OrderManager:
                     order.symbol, order.order_id
                 )
 
-                if not cancel_success:
+                if (
+                    (not cancel_success)
+                    or (order.status == OrderStatus.FILLED)
+                    or (order.status == OrderStatus.CANCELED)
+                ):
                     # 取消失败，重试
                     logger.warning(
                         f"{order}: 取消订单失败，重试 {retry_count + 1}/{self.order_retry_num}"

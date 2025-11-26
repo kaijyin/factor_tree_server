@@ -89,4 +89,4 @@ class Order:
             raise ValueError(f"Invalid price: {self.price}")
 
     def __str__(self):
-        return f"order[{self.symbol} {self.order_id} {self.status.value} {self.filled_qty} {self.avg_price} {self.create_time}]"
+        return f"order[symbol={self.symbol} order_id={self.order_id} status={self.status.value} quantity={self.quantity:.6f} price={self.price:.6f} type={self.order_type.value} filled_qty={self.filled_qty:.6f} avg_price={self.avg_price:.6f} create_time={self.create_time}]"
