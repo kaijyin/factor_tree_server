@@ -6,7 +6,7 @@ import hashlib
 import json
 import logging
 import time
-from typing import Dict
+from typing import Dict, List
 from datetime import datetime
 import uuid
 
@@ -14,6 +14,11 @@ try:
     import websockets
 except ImportError:
     websockets = None
+
+try:
+    import aiohttp
+except ImportError:
+    aiohttp = None
 
 from .base import IOrderExecutor
 from ..core.data_types import Order, OrderSide, OrderType, OrderStatus
@@ -76,6 +81,9 @@ class BinanceWSOrderExecutor(IOrderExecutor):
         if websockets is None:
             raise RuntimeError("websockets库未安装，请运行: pip install websockets")
 
+        if aiohttp is None:
+            raise RuntimeError("aiohttp库未安装，请运行: pip install aiohttp")
+
         self.api_key = api_key
         self.api_secret = api_secret
 
@@ -87,6 +95,9 @@ class BinanceWSOrderExecutor(IOrderExecutor):
 
         # 启动用户数据流
         await self._start_user_data_stream()
+
+        # 加载现有未成交订单和持仓
+        await self._load_existing_orders_and_positions()
 
         logger.info(f"Binance WebSocket交易执行器已初始化 ({self.get_executor_name()})")
 
@@ -282,6 +293,178 @@ class BinanceWSOrderExecutor(IOrderExecutor):
             symbol = pos["s"]
             qty = float(pos["pa"])
             self.positions[symbol] = qty
+
+    async def _rest_request(
+        self, method: str, endpoint: str, params: dict = None, signed: bool = True
+    ) -> dict:
+        """
+        发送REST API请求
+
+        Args:
+            method: HTTP方法 (GET, POST等)
+            endpoint: API端点路径
+            params: 请求参数
+            signed: 是否需要签名
+
+        Returns:
+            响应数据
+        """
+        url = f"{self.rest_base_url}{endpoint}"
+        headers = {"X-MBX-APIKEY": self.api_key}
+
+        if params is None:
+            params = {}
+
+        # 添加签名
+        if signed:
+            timestamp = int(time.time() * 1000)
+            params["timestamp"] = timestamp
+
+            # 构造签名字符串
+            query_string = "&".join([f"{k}={v}" for k, v in sorted(params.items())])
+            signature = hmac.new(
+                self.api_secret.encode(),
+                query_string.encode(),
+                hashlib.sha256,
+            ).hexdigest()
+            params["signature"] = signature
+
+        # 发送请求
+        async with aiohttp.ClientSession() as session:
+            if method == "GET":
+                async with session.get(
+                    url, params=params, headers=headers, proxy=self.http_proxy
+                ) as response:
+                    return await response.json()
+            elif method == "POST":
+                async with session.post(
+                    url, data=params, headers=headers, proxy=self.http_proxy
+                ) as response:
+                    return await response.json()
+            elif method == "DELETE":
+                async with session.delete(
+                    url, params=params, headers=headers, proxy=self.http_proxy
+                ) as response:
+                    return await response.json()
+
+    async def _load_existing_orders_and_positions(self):
+        """加载现有未成交订单和持仓"""
+        try:
+            # 清空旧的订单缓存（重连时避免残留已成交的订单）
+            self.orders.clear()
+
+            # 获取持仓信息
+            await self._fetch_positions()
+
+            # 获取未成交订单
+            await self._fetch_open_orders()
+
+            logger.info(
+                f"已加载 {len(self.positions)} 个持仓, "
+                f"{len(self.orders)} 个未成交订单"
+            )
+        except Exception as e:
+            logger.error(f"加载现有订单和持仓失败: {e}")
+
+    async def _fetch_positions(self):
+        """获取持仓信息"""
+        try:
+            # 获取持仓 - https://binance-docs.github.io/apidocs/futures/cn/#v2-user_data-2
+            response = await self._rest_request(
+                "GET", "/fapi/v2/positionRisk", {}, signed=True
+            )
+
+            if isinstance(response, list):
+                for pos in response:
+                    symbol = pos["symbol"]
+                    # 安全转换持仓数量
+                    qty_str = pos.get("positionAmt", "0")
+                    try:
+                        qty = float(qty_str) if qty_str else 0.0
+                    except (ValueError, TypeError):
+                        qty = 0.0
+
+                    if abs(qty) > 1e-8:
+                        self.positions[symbol] = qty
+                        logger.info(f"加载持仓: {symbol} = {qty}")
+            else:
+                logger.error(f"获取持仓失败: {response}")
+        except Exception as e:
+            logger.error(f"获取持仓异常: {e}")
+
+    async def _fetch_open_orders(self):
+        """获取未成交订单"""
+        try:
+            # 获取当前挂单 - https://binance-docs.github.io/apidocs/futures/cn/#user_data-3
+            response = await self._rest_request(
+                "GET", "/fapi/v1/openOrders", {}, signed=True
+            )
+
+            if isinstance(response, list):
+                for order_data in response:
+                    symbol = order_data["symbol"]
+                    order_id = str(order_data["orderId"])
+
+                    # 构造Order对象
+                    side = (
+                        OrderSide.BUY if order_data["side"] == "BUY" else OrderSide.SELL
+                    )
+
+                    # 订单类型映射
+                    ord_type = order_data["type"]
+                    time_in_force = order_data.get("timeInForce", "")
+
+                    if ord_type == "MARKET":
+                        order_type = OrderType.MARKET
+                    elif ord_type == "LIMIT":
+                        if time_in_force == "GTX":
+                            order_type = OrderType.MAKER_ONLY
+                        else:
+                            order_type = OrderType.LIMIT
+                    else:
+                        order_type = OrderType.LIMIT
+
+                    # 状态映射
+                    status_map = {
+                        "NEW": OrderStatus.NEW,
+                        "PARTIALLY_FILLED": OrderStatus.PARTIALLY_FILLED,
+                        "FILLED": OrderStatus.FILLED,
+                        "CANCELED": OrderStatus.CANCELED,
+                        "REJECTED": OrderStatus.REJECTED,
+                    }
+                    status = status_map.get(order_data["status"], OrderStatus.NEW)
+
+                    # 安全地转换数值字段
+                    def safe_float(value, default=0.0):
+                        """安全地将值转换为float，处理空字符串"""
+                        if value == "" or value is None:
+                            return default
+                        try:
+                            return float(value)
+                        except (ValueError, TypeError):
+                            return default
+
+                    order = Order(
+                        symbol=symbol,
+                        side=side,
+                        order_type=order_type,
+                        quantity=safe_float(order_data.get("origQty", 0)),
+                        price=safe_float(order_data.get("price", 0)),
+                    )
+                    order.order_id = order_id
+                    order.status = status
+                    order.filled_qty = safe_float(order_data.get("executedQty", 0))
+                    order.avg_price = safe_float(order_data.get("avgPrice", 0))
+                    order.create_time = datetime.fromtimestamp(
+                        int(order_data["time"]) / 1000
+                    )
+
+                    self.orders[order_id] = order
+                    logger.info(f"加载未成交订单: {order}")
+            else:
+                logger.error(f"获取未成交订单失败: {response}")
+        except Exception as e:
+            logger.error(f"获取未成交订单异常: {e}")
 
     async def _send_request(self, method: str, params: dict) -> dict:
         """
@@ -524,6 +707,10 @@ class BinanceWSOrderExecutor(IOrderExecutor):
 
             # 重新启动
             await self._start_user_data_stream()
+
+            # 重连后重新加载订单和持仓（断线期间可能有变化）
+            await self._load_existing_orders_and_positions()
+
             logger.info("用户数据流重连成功")
 
         except Exception as e:
@@ -562,6 +749,10 @@ class BinanceWSOrderExecutor(IOrderExecutor):
 
                 # 重新连接
                 await self._connect()
+
+                # 重连后重新加载订单和持仓（断线期间可能有变化）
+                await self._load_existing_orders_and_positions()
+
                 logger.info("主WebSocket重连成功")
                 break
 

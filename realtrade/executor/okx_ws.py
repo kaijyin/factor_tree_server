@@ -8,13 +8,18 @@ import hashlib
 import json
 import logging
 import time
-from typing import Dict
+from typing import Dict, List
 from datetime import datetime
 
 try:
     import websockets
 except ImportError:
     websockets = None
+
+try:
+    import aiohttp
+except ImportError:
+    aiohttp = None
 
 from .base import IOrderExecutor
 from ..core.data_types import Order, OrderSide, OrderType, OrderStatus
@@ -41,9 +46,11 @@ class OKXWSOrderExecutor(IOrderExecutor):
         if testnet:
             self.ws_url = "wss://wspap.okx.com:8443/ws/v5/private?brokerId=9999"
             self.public_ws_url = "wss://wspap.okx.com:8443/ws/v5/public?brokerId=9999"
+            self.rest_base_url = "https://www.okx.com"  # 测试网也使用主网REST API
         else:
             self.ws_url = "wss://ws.okx.com:8443/ws/v5/private"
             self.public_ws_url = "wss://ws.okx.com:8443/ws/v5/public"
+            self.rest_base_url = "https://www.okx.com"
 
         # 连接状态
         self.ws = None
@@ -64,20 +71,32 @@ class OKXWSOrderExecutor(IOrderExecutor):
         self.pending_requests: Dict[str, asyncio.Future] = {}  # request_id -> Future
         self._request_id_counter = 0  # 请求ID计数器
 
+        # 代理配置
+        self.http_proxy = None
+
     async def initialize(self, api_key: str, api_secret: str, **kwargs):
         """初始化WebSocket连接"""
         if websockets is None:
             raise RuntimeError("websockets库未安装，请运行: pip install websockets")
 
+        if aiohttp is None:
+            raise RuntimeError("aiohttp库未安装，请运行: pip install aiohttp")
+
         self.api_key = api_key
         self.api_secret = api_secret
         self.passphrase = kwargs.get("passphrase")
+
+        # 设置代理（如果提供）
+        self.http_proxy = kwargs.get("http_proxy", None)
 
         if not self.passphrase:
             raise ValueError("OKX需要passphrase参数")
 
         # 建立WebSocket连接
         await self._connect()
+
+        # 加载现有未成交订单和持仓
+        await self._load_existing_orders_and_positions()
 
         logger.info(f"OKX WebSocket交易执行器已初始化 ({self.get_executor_name()})")
 
@@ -92,6 +111,170 @@ class OKXWSOrderExecutor(IOrderExecutor):
             hashlib.sha256,
         )
         return base64.b64encode(mac.digest()).decode("utf-8")
+
+    async def _rest_request(
+        self, method: str, endpoint: str, params: dict = None
+    ) -> dict:
+        """
+        发送REST API请求
+
+        Args:
+            method: HTTP方法 (GET, POST等)
+            endpoint: API端点路径
+            params: 请求参数
+
+        Returns:
+            响应数据
+        """
+        timestamp = datetime.utcnow().isoformat(timespec="milliseconds") + "Z"
+
+        # 构造请求路径
+        request_path = endpoint
+        if method == "GET" and params:
+            query_string = "&".join([f"{k}={v}" for k, v in params.items()])
+            request_path = f"{endpoint}?{query_string}"
+
+        # 生成签名
+        body = ""
+        if method == "POST" and params:
+            body = json.dumps(params)
+
+        sign = self._generate_signature(timestamp, method, request_path, body)
+
+        # 构造请求头
+        headers = {
+            "OK-ACCESS-KEY": self.api_key,
+            "OK-ACCESS-SIGN": sign,
+            "OK-ACCESS-TIMESTAMP": timestamp,
+            "OK-ACCESS-PASSPHRASE": self.passphrase,
+            "Content-Type": "application/json",
+        }
+
+        # 发送请求
+        url = f"{self.rest_base_url}{request_path}"
+
+        async with aiohttp.ClientSession() as session:
+            if method == "GET":
+                async with session.get(
+                    url, headers=headers, proxy=self.http_proxy
+                ) as response:
+                    return await response.json()
+            elif method == "POST":
+                async with session.post(
+                    url, headers=headers, data=body, proxy=self.http_proxy
+                ) as response:
+                    return await response.json()
+
+    async def _load_existing_orders_and_positions(self):
+        """加载现有未成交订单和持仓"""
+        try:
+            # 清空旧的订单缓存（重连时避免残留已成交的订单）
+            self.orders.clear()
+
+            # 获取持仓信息
+            await self._fetch_positions()
+
+            # 获取未成交订单
+            await self._fetch_open_orders()
+
+            logger.info(
+                f"已加载 {len(self.positions)} 个持仓, "
+                f"{len(self.orders)} 个未成交订单"
+            )
+        except Exception as e:
+            logger.error(f"加载现有订单和持仓失败: {e}")
+
+    async def _fetch_positions(self):
+        """获取持仓信息"""
+        try:
+            # 获取持仓 - https://www.okx.com/docs-v5/zh/#trading-account-rest-api-get-positions
+            response = await self._rest_request(
+                "GET", "/api/v5/account/positions", {"instType": "SWAP"}
+            )
+
+            if response.get("code") == "0":
+                positions_data = response.get("data", [])
+                for pos in positions_data:
+                    inst_id = pos["instId"]
+                    symbol = self._convert_symbol_back(inst_id)
+                    qty = float(pos["pos"])  # 持仓张数
+
+                    if abs(qty) > 1e-8:
+                        self.positions[symbol] = qty
+                        logger.info(f"加载持仓: {symbol} = {qty}")
+            else:
+                logger.error(f"获取持仓失败: {response}")
+        except Exception as e:
+            logger.error(f"获取持仓异常: {e}")
+
+    async def _fetch_open_orders(self):
+        """获取未成交订单"""
+        try:
+            # 获取活跃订单 - https://www.okx.com/docs-v5/zh/#order-book-trading-trade-get-order-list
+            response = await self._rest_request(
+                "GET", "/api/v5/trade/orders-pending", {"instType": "SWAP"}
+            )
+
+            if response.get("code") == "0":
+                orders_data = response.get("data", [])
+                for order_data in orders_data:
+                    inst_id = order_data["instId"]
+                    symbol = self._convert_symbol_back(inst_id)
+                    order_id = order_data["ordId"]
+
+                    # 构造Order对象
+                    side = (
+                        OrderSide.BUY if order_data["side"] == "buy" else OrderSide.SELL
+                    )
+
+                    # 订单类型映射
+                    ord_type_map = {
+                        "market": OrderType.MARKET,
+                        "limit": OrderType.LIMIT,
+                        "post_only": OrderType.MAKER_ONLY,
+                    }
+                    order_type = ord_type_map.get(
+                        order_data["ordType"], OrderType.LIMIT
+                    )
+
+                    # 状态映射
+                    status_map = {
+                        "live": OrderStatus.NEW,
+                        "partially_filled": OrderStatus.PARTIALLY_FILLED,
+                    }
+                    status = status_map.get(order_data["state"], OrderStatus.NEW)
+
+                    # 安全地转换数值字段（OKX可能返回空字符串）
+                    def safe_float(value, default=0.0):
+                        """安全地将值转换为float，处理空字符串"""
+                        if value == "" or value is None:
+                            return default
+                        try:
+                            return float(value)
+                        except (ValueError, TypeError):
+                            return default
+
+                    order = Order(
+                        symbol=symbol,
+                        side=side,
+                        order_type=order_type,
+                        quantity=safe_float(order_data["sz"], 0),
+                        price=safe_float(order_data.get("px", 0), 0),
+                    )
+                    order.order_id = order_id
+                    order.status = status
+                    order.filled_qty = safe_float(order_data.get("accFillSz", 0))
+                    order.avg_price = safe_float(order_data.get("avgPx", 0))
+                    order.create_time = datetime.fromtimestamp(
+                        int(order_data["cTime"]) / 1000
+                    )
+
+                    self.orders[order_id] = order
+                    logger.info(f"加载未成交订单: {order}")
+            else:
+                logger.error(f"获取未成交订单失败: {response}")
+        except Exception as e:
+            logger.error(f"获取未成交订单异常: {e}")
 
     async def _connect(self):
         """建立WebSocket连接"""
@@ -502,6 +685,10 @@ class OKXWSOrderExecutor(IOrderExecutor):
 
                 # 重新连接
                 await self._connect()
+
+                # 重连后重新加载订单和持仓（断线期间可能有变化）
+                await self._load_existing_orders_and_positions()
+
                 logger.info("OKX WebSocket重连成功")
                 break
 
