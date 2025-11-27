@@ -174,8 +174,6 @@ class OKXWSOrderExecutor(IOrderExecutor):
                     logger.warning(f"收到非JSON消息: {message}")
                     continue
 
-                # 只在DEBUG级别记录所有消息，避免日志过多
-                logger.debug(f"收到OKX WebSocket消息: {data}")
                 await self._handle_message(data)
             except asyncio.TimeoutError:
                 # 60秒没有消息，检查连接状态
@@ -298,6 +296,7 @@ class OKXWSOrderExecutor(IOrderExecutor):
     async def place_order(self, order: Order) -> Order:
         """下单"""
         try:
+            logger.info(f"{order}: 开始下单")
             # 转换symbol格式
             inst_id = self._convert_symbol(order.symbol)
 

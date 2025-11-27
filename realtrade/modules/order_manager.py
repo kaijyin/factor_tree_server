@@ -55,8 +55,8 @@ class OrderManager:
         self.order_retry_num = order_retry_num
         self.order_timeout = order_timeout
 
-        if order_timeout not in ["ignore", "change_market"]:
-            raise ValueError("order_timeout必须是'ignore'或'change_market'")
+        if order_timeout not in ["ignore", "market"]:
+            raise ValueError("order_timeout必须是'ignore'或'market'")
 
         logger.info(
             f"订单管理器初始化: 执行器={order_executor.get_executor_name()}, "
@@ -309,24 +309,8 @@ class OrderManager:
                     price=order_price,
                 )
         else:
-            # 市价单：也需要根据当前价格调整数量以符合lot size要求
-            # 从market_data_source获取当前价格（用于计算）
-            if self.market_data_source:
-                bid, ask = self.market_data_source.get_best_bid_ask(symbol)
-                current_price = (bid + ask) / 2 if bid > 0 and ask > 0 else 0
-            else:
-                current_price = 0
 
-            if current_price > 0:
-                notional_value = abs(delta_qty) * current_price
-                quantity = self.symbol_info_manager.calculate_quantity(
-                    symbol, notional_value, current_price
-                )
-                if quantity == 0:
-                    raise ValueError(f"{symbol}: 订单金额太小，无法满足最小下单要求")
-            else:
-                # 无法获取价格时，直接使用数量（可能不符合lot size）
-                quantity = abs(delta_qty)
+            quantity = abs(delta_qty)
 
             return Order(
                 symbol=symbol,
@@ -440,7 +424,9 @@ class OrderManager:
             f"{order}: 达到最大重试次数 {self.order_retry_num}, 尝试取消订单, "
             f"超时策略: {self.order_timeout}"
         )
-        await self.order_executor.cancel_order(order.symbol, order.order_id)
+        if order and order.order_id:
+            await self.order_executor.cancel_order(order.symbol, order.order_id)
+
         if self.order_timeout == "market":
             # 改用市价单完成交易
             try:
@@ -454,7 +440,7 @@ class OrderManager:
 
                 market_order = await self.order_executor.place_order(market_order)
                 logger.info(
-                    f"{order}: 已改用市价单完成交易" f"市价单结果: {market_order}"
+                    f"{order}: 已改用市价单完成交易, 市价单结果: {market_order}"
                 )
 
             except Exception as e:

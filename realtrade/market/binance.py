@@ -225,7 +225,7 @@ class BinanceMarketDataSource(IMarketDataSource):
                 if self._connected:
                     retry_count += 1
                     logger.error(f"Binance BookTicker WebSocket错误 {symbol}: {e}")
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 60)
+                    wait_time = min(5 * (2 ** (retry_count - 1)), 10)
                     await asyncio.sleep(wait_time)
                 else:
                     break
