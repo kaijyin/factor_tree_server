@@ -16,7 +16,7 @@ def setup_logging(log_file: str = None, log_level: str = "INFO"):
     handlers = [logging.StreamHandler()]
     if log_file:
         Path(log_file).parent.mkdir(parents=True, exist_ok=True)
-        handlers.append(logging.FileHandler(log_file))
+        handlers.append(logging.FileHandler(log_file, mode="a", encoding="utf-8"))
 
     logging.basicConfig(
         level=getattr(logging, log_level.upper()), format=log_format, handlers=handlers

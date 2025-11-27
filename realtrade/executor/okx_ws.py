@@ -10,7 +10,6 @@ import logging
 import time
 from typing import Dict
 from datetime import datetime
-import uuid
 
 try:
     import websockets
@@ -355,23 +354,19 @@ class OKXWSOrderExecutor(IOrderExecutor):
                 error_code = response.get("code", "unknown")
                 error_msg = response.get("msg", "未知错误")
                 logger.error(
-                    f"{order.symbol} {order.order_id} {order.status.value} {order.filled_qty} {order.avg_price}: 下单失败, code={error_code}, msg={error_msg}, response={response}"
+                    f"{order}: 下单失败, code={error_code}, msg={error_msg}, response={response}"
                 )
                 order.status = OrderStatus.REJECTED
 
             return order
 
         except asyncio.TimeoutError:
-            logger.error(
-                f"{order.symbol} {order.order_id} {order.status.value} {order.filled_qty} {order.avg_price}: 下单超时"
-            )
+            logger.error(f"{order}: 下单超时")
             self.pending_requests.pop(request_id, None)
             order.status = OrderStatus.REJECTED
             return order
         except Exception as e:
-            logger.error(
-                f"{order.symbol} {order.order_id} {order.status.value} {order.filled_qty} {order.avg_price}: 下单失败, 错误: {e}"
-            )
+            logger.error(f"{order}: 下单失败, 错误: {e}")
             self.pending_requests.pop(request_id, None)
             order.status = OrderStatus.REJECTED
             return order
@@ -379,6 +374,10 @@ class OKXWSOrderExecutor(IOrderExecutor):
     async def cancel_order(self, symbol: str, order_id: str) -> bool:
         """取消订单"""
         try:
+            if order_id not in self.orders:
+                logger.warning(f"{order_id}: 订单不存在, 可能已取消或未下单")
+                return True
+
             inst_id = self._convert_symbol(symbol)
             # 生成请求ID（OKX要求id必须是字符串，使用时间戳+计数器确保唯一性）
             self._request_id_counter += 1
@@ -409,6 +408,9 @@ class OKXWSOrderExecutor(IOrderExecutor):
             success = response.get("code") == "0"
             if success:
                 logger.info(f"{symbol} {order_id} : 取消订单成功")
+                order = self.orders.get(order_id)
+                order.status = OrderStatus.CANCELED
+                order.update_time = datetime.now()
                 self.orders.pop(order_id, None)
 
             return success

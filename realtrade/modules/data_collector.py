@@ -49,24 +49,44 @@ class DataCollector:
         # 连接行情数据源
         await self.market_data_source.connect(self.symbols)
 
-        # 订阅所有symbol的trades
-        for symbol in self.symbols:
-            try:
-                queue = await self.market_data_source.subscribe_trades(symbol)
-                logger.debug(f"已订阅 {symbol} 的trades")
-                task = asyncio.create_task(self._consume_trades(symbol, queue))
-                self._tasks.append(task)
-            except Exception as e:
-                logger.warning(f"订阅 {symbol} 的trades失败: {e}")
+        # 批量订阅所有symbol的trades（避免同时建立过多连接）
+        batch_size = 10  # 每批10个连接
+        delay_between_batches = 0.5  # 批次间延迟0.5秒
 
-        # 订阅所有symbol的book ticker（用于获取最优挂单价）
-        for symbol in self.symbols:
-            try:
-                queue = await self.market_data_source.subscribe_book_ticker(symbol)
-                # book ticker数据不需要存储，market_data_source内部会维护最新价格
-                logger.debug(f"已订阅 {symbol} 的BookTicker")
-            except Exception as e:
-                logger.warning(f"订阅 {symbol} 的BookTicker失败: {e}")
+        logger.info(
+            f"开始订阅 {len(self.symbols)} 个symbol的trades（批量大小: {batch_size}）"
+        )
+        for i in range(0, len(self.symbols), batch_size):
+            batch = self.symbols[i : i + batch_size]
+
+            # 并发订阅当前批次
+            tasks = []
+            for symbol in batch:
+                tasks.append(self._subscribe_trade_with_retry(symbol))
+
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+            # 批次间延迟
+            if i + batch_size < len(self.symbols):
+                await asyncio.sleep(delay_between_batches)
+
+        # 批量订阅所有symbol的book ticker（用于获取最优挂单价）
+        logger.info(
+            f"开始订阅 {len(self.symbols)} 个symbol的BookTicker（批量大小: {batch_size}）"
+        )
+        for i in range(0, len(self.symbols), batch_size):
+            batch = self.symbols[i : i + batch_size]
+
+            # 并发订阅当前批次
+            tasks = []
+            for symbol in batch:
+                tasks.append(self._subscribe_book_ticker_with_retry(symbol))
+
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+            # 批次间延迟
+            if i + batch_size < len(self.symbols):
+                await asyncio.sleep(delay_between_batches)
 
         # 启动清理任务
         cleanup_task = asyncio.create_task(self._periodic_cleanup())
@@ -76,6 +96,44 @@ class DataCollector:
             f"数据采集器已启动: {len(self.symbols)} 个symbol, "
             f"数据源: {self.market_data_source.get_source_name()}"
         )
+
+    async def _subscribe_trade_with_retry(self, symbol: str):
+        """订阅trades（带重试）"""
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                queue = await self.market_data_source.subscribe_trades(symbol)
+                logger.debug(f"已订阅 {symbol} 的trades")
+                task = asyncio.create_task(self._consume_trades(symbol, queue))
+                self._tasks.append(task)
+                return
+            except Exception as e:
+                if attempt < max_retries - 1:
+                    logger.warning(
+                        f"订阅 {symbol} 的trades失败 (尝试 {attempt + 1}/{max_retries}): {e}"
+                    )
+                    await asyncio.sleep(1)
+                else:
+                    logger.error(f"订阅 {symbol} 的trades失败（已达最大重试次数）: {e}")
+
+    async def _subscribe_book_ticker_with_retry(self, symbol: str):
+        """订阅BookTicker（带重试）"""
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                queue = await self.market_data_source.subscribe_book_ticker(symbol)
+                logger.debug(f"已订阅 {symbol} 的BookTicker")
+                return
+            except Exception as e:
+                if attempt < max_retries - 1:
+                    logger.warning(
+                        f"订阅 {symbol} 的BookTicker失败 (尝试 {attempt + 1}/{max_retries}): {e}"
+                    )
+                    await asyncio.sleep(1)
+                else:
+                    logger.error(
+                        f"订阅 {symbol} 的BookTicker失败（已达最大重试次数）: {e}"
+                    )
 
     async def _consume_trades(self, symbol: str, queue: asyncio.Queue):
         """消费trades数据"""

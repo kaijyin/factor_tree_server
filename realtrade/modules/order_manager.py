@@ -110,7 +110,7 @@ class OrderManager:
                 orders.append(result)
                 if (
                     result.order_id
-                    and result.status != OrderStatus.REJECTED
+                    and (not result.status == OrderStatus.REJECTED)
                     and (self.use_limit_order or self.use_maker_only)
                 ):
                     orders_to_monitor.append(result)
@@ -441,7 +441,7 @@ class OrderManager:
             f"超时策略: {self.order_timeout}"
         )
         await self.order_executor.cancel_order(order.symbol, order.order_id)
-        if self.order_timeout == "change_market":
+        if self.order_timeout == "market":
             # 改用市价单完成交易
             try:
                 # 创建市价单
@@ -463,11 +463,3 @@ class OrderManager:
         elif self.order_timeout == "ignore":
             # 停止尝试
             logger.info(f"{order}: 停止尝试下单")
-
-    async def _monitor_limit_orders(self, orders: List[Order]):
-        """
-        旧的监控函数（已废弃，保留以兼容）
-
-        监控限价单，超时改为市价单
-        """
-        await self._monitor_orders_with_retry(orders)
