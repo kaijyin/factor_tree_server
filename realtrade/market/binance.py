@@ -51,6 +51,7 @@ class BinanceMarketDataSource(IMarketDataSource):
 
     async def subscribe_trades(self, symbol: str) -> asyncio.Queue:
         """订阅trades"""
+        # NOTE:最多存储60000条交易数据
         queue = asyncio.Queue(maxsize=60000)
         self.queues[symbol] = queue
 
@@ -138,6 +139,7 @@ class BinanceMarketDataSource(IMarketDataSource):
 
     async def subscribe_book_ticker(self, symbol: str) -> asyncio.Queue:
         """订阅最优挂单数据"""
+        # NOTE:最多存储10条BookTicker数据
         queue = asyncio.Queue(maxsize=10)
         self.book_ticker_queues[symbol] = queue
 

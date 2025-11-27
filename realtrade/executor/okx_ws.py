@@ -265,7 +265,7 @@ class OKXWSOrderExecutor(IOrderExecutor):
             order.filled_qty = float(order_data.get("accFillSz", 0))
             order.avg_price = float(order_data.get("avgPx", 0))
 
-            logger.info(f"{origin_order}: 订单状态更新 -> {order}")
+            logger.debug(f"{origin_order}: 订单状态更新 -> {order}")
 
     async def _handle_position_update(self, pos_data: dict):
         """

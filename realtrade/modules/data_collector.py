@@ -51,9 +51,13 @@ class DataCollector:
 
         # 订阅所有symbol的trades
         for symbol in self.symbols:
-            queue = await self.market_data_source.subscribe_trades(symbol)
-            task = asyncio.create_task(self._consume_trades(symbol, queue))
-            self._tasks.append(task)
+            try:
+                queue = await self.market_data_source.subscribe_trades(symbol)
+                logger.debug(f"已订阅 {symbol} 的trades")
+                task = asyncio.create_task(self._consume_trades(symbol, queue))
+                self._tasks.append(task)
+            except Exception as e:
+                logger.warning(f"订阅 {symbol} 的trades失败: {e}")
 
         # 订阅所有symbol的book ticker（用于获取最优挂单价）
         for symbol in self.symbols:
