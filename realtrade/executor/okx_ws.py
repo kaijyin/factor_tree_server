@@ -184,12 +184,18 @@ class OKXWSOrderExecutor(IOrderExecutor):
                 if self.connected and not self._reconnecting:
                     await self._reconnect()
                 break
-            except websockets.ConnectionClosed:
-                logger.warning("WebSocket连接已关闭")
+            except (
+                websockets.ConnectionClosed,
+                websockets.ConnectionClosedError,
+                websockets.WebSocketException,
+            ) as e:
+                # WebSocket连接异常，需要重连
+                logger.warning(f"WebSocket连接异常: {e}")
                 if self.connected and not self._reconnecting:
                     await self._reconnect()
                 break
             except Exception as e:
+                # 数据处理错误，记录并继续（避免单次错误导致连接中断）
                 logger.error(f"处理WebSocket消息失败: {e}")
                 await asyncio.sleep(1)
 

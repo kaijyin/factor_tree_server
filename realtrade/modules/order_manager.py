@@ -160,6 +160,7 @@ class OrderManager:
                 # 需要卖出，使用ask价（计算和挂单都用ask）
                 calc_price = ask
             else:
+                # TODO：改为每次用中间价格下单,成交概率大一些，要看最小价格tick
                 # 平仓，使用中间价
                 calc_price = (bid + ask) / 2
 
@@ -178,8 +179,12 @@ class OrderManager:
             # 计算需要调整的数量
             delta_qty = target_qty - current_qty
 
-            if delta_qty == 0:
-                logger.info(f"{symbol}: 仓位已平衡,无需调整")
+            if delta_qty == 0 or abs(
+                delta_qty
+            ) < self.symbol_info_manager.get_valid_min_qty(symbol, calc_price):
+                logger.info(
+                    f"{symbol}: 仓位已平衡, 调整数量小于最小合法成交量, 无需调整"
+                )
                 return None
 
             # 判断操作类型
@@ -197,7 +202,7 @@ class OrderManager:
             logger.info(
                 f"{symbol} [{action_type}]: 目标比例={target_ratio:.4f}, "
                 f"目标金额={target_notional:.2f} USDT, "
-                f"挂单价格={calc_price:.2f} (bid={bid:.2f}, ask={ask:.2f}), "
+                f"挂单价格={calc_price:.6f} (bid={bid:.6f}, ask={ask:.6f}), "
                 f"目标数量={target_qty:.6f}, "
                 f"当前数量={current_qty:.6f}, "
                 f"需调整={delta_qty:.6f}"
@@ -397,11 +402,7 @@ class OrderManager:
                     order.symbol, order.order_id
                 )
 
-                if (
-                    (not cancel_success)
-                    or (order.status == OrderStatus.FILLED)
-                    or (order.status == OrderStatus.CANCELED)
-                ):
+                if (order.status != OrderStatus.CANCELED) and (not cancel_success):
                     # 取消失败，重试
                     logger.warning(
                         f"{order}: 取消订单失败，重试 {retry_count + 1}/{self.order_retry_num}"
@@ -409,6 +410,7 @@ class OrderManager:
                     retry_count += 1
                     continue
 
+                logger.info(f"{order}: 取消订单成功，重新下单")
                 # 确认取消成功或订单已成交/已取消，重新下单
                 # 使用最新的最优挂单价重新下单（不需要额外获取价格）
                 new_order = self._create_order(
@@ -423,6 +425,7 @@ class OrderManager:
                     retry_count += 1
                     continue
 
+                logger.info(f"{order}: 重新下单成功, 新订单： {new_order}")
                 # 更新订单信息，继续监控
                 order.order_id = new_order.order_id
                 order.price = new_order.price

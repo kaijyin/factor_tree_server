@@ -192,7 +192,16 @@ class BinanceMarketDataSource(IMarketDataSource):
                                 f"{symbol}: 10分钟未收到BookTicker消息，连接可能异常"
                             )
                             break
+                        except (
+                            websockets.ConnectionClosed,
+                            websockets.ConnectionClosedError,
+                            websockets.WebSocketException,
+                        ) as e:
+                            # WebSocket连接异常，需要重连
+                            logger.warning(f"{symbol}: WebSocket连接异常: {e}")
+                            break
                         except Exception as e:
+                            # 数据解析错误，记录但继续接收
                             logger.error(f"解析BookTicker失败 {symbol}: {e}")
 
             except (websockets.ConnectionClosed, websockets.ConnectionClosedError) as e:

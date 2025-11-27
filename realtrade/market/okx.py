@@ -210,9 +210,20 @@ class OKXMarketDataSource(IMarketDataSource):
                                     await queue.put(book_ticker)
 
                         except asyncio.TimeoutError:
-                            logger.warning(f"{symbol}: 60秒未收到BookTicker数据")
-                            continue
+                            logger.warning(
+                                f"{symbol}: 60秒未收到BookTicker数据,可能连接异常,尝试重连"
+                            )
+                            break
+                        except (
+                            websockets.ConnectionClosed,
+                            websockets.ConnectionClosedError,
+                            websockets.WebSocketException,
+                        ) as e:
+                            # WebSocket连接异常，需要重连
+                            logger.warning(f"{symbol}: WebSocket连接异常: {e}")
+                            break
                         except Exception as e:
+                            # 数据解析错误，记录但继续接收
                             logger.error(f"解析BookTicker失败 {symbol}: {e}")
 
             except (websockets.ConnectionClosed, websockets.ConnectionClosedError) as e:

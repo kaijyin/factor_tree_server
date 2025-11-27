@@ -1,6 +1,7 @@
 """因子树管理器"""
 
 import os
+import hashlib
 import logging
 from typing import List, Dict
 import numpy as np
@@ -52,31 +53,47 @@ class FactorTreeManager:
 
         # 加载历史状态
         # NOTE:24小时交易，不加载历史状态
-        # self._load_states()
+        self._load_states()
 
         logger.info(
             f"因子树管理器初始化: {len(factor_expressions)} 个因子, {len(symbols)} 个symbol"
         )
 
+    def _get_factor_hash(self, expr: str) -> str:
+        """
+        获取因子表达式的确定性哈希值（用于文件名）
+
+        Args:
+            expr: 因子表达式
+
+        Returns:
+            十六进制哈希字符串
+        """
+        # 使用MD5生成确定性哈希（不同进程中相同字符串产生相同哈希）
+        return hashlib.md5(expr.encode("utf-8")).hexdigest()[:16]
+
     def _load_states(self):
         """加载历史状态"""
+        load_num = 0
         for expr in self.factor_expressions:
-            state_file = os.path.join(
-                self.state_dir, f"factor_{hash(expr) & 0x7FFFFFFF}.state"
-            )
+            factor_hash = self._get_factor_hash(expr)
+            state_file = os.path.join(self.state_dir, f"factor_{factor_hash}.state")
             if os.path.exists(state_file):
                 try:
                     self.factor_trees[expr].load_checkpoint(state_file)
-                    logger.info(f"加载因子树状态: {expr[:50]}...")
+                    logger.debug(f"加载因子树状态: {expr[:50]}... (hash={factor_hash})")
+                    load_num += 1
                 except Exception as e:
                     logger.warning(f"加载状态失败 {expr[:50]}: {e}")
+        logger.info(
+            f"加载因子树状态目录: {self.state_dir}, 加载成功数量: {load_num},加载成功率: {load_num / len(self.factor_expressions):.2%}"
+        )
 
     def save_states(self):
         """保存状态"""
         for expr, tree in self.factor_trees.items():
-            state_file = os.path.join(
-                self.state_dir, f"factor_{hash(expr) & 0x7FFFFFFF}.state"
-            )
+            factor_hash = self._get_factor_hash(expr)
+            state_file = os.path.join(self.state_dir, f"factor_{factor_hash}.state")
             try:
                 tree.save_checkpoint(state_file)
             except Exception as e:

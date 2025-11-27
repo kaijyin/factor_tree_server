@@ -29,6 +29,20 @@ class SymbolInfo:
         )
         self.ct_val = ct_val  # 合约面值（1张合约 = ctVal个币），OKX需要，币安为1
 
+    def get_valid_min_qty(self, price: float = 0.0) -> float:
+        """
+        获取满足所有约束的最小合法成交量
+
+        Args:
+            price: 价格，默认0.0
+
+        Returns:
+            满足所有约束的最小合法成交量
+        """
+        if price <= 0:
+            return self.valid_min_qty
+        return self.calculate_quantity(self.min_notional, price)
+
     def calculate_quantity(self, notional_value: float, price: float) -> float:
         """
         根据下单金额和价格计算合法的成交量（返回张数）
@@ -169,7 +183,7 @@ class SymbolInfoManager:
                     valid_min_qty=valid_min_qty,
                     ct_val=ct_val,
                 )
-                logger.info(
+                logger.debug(
                     f"成功加载 {symbol} 的交易规则: min_notional={min_notional}, market_min_qty={market_min_qty}, market_step_size={market_step_size}, valid_min_qty={valid_min_qty}, price={price}"
                 )
 
@@ -195,6 +209,22 @@ class SymbolInfoManager:
         if info is None:
             logger.warning(f"未找到 {symbol} 的交易规则信息")
         return info
+
+    def get_valid_min_qty(self, symbol: str, price: float = 0.0) -> float:
+        """
+        获取满足所有约束的最小合法成交量
+
+        Args:
+            symbol: Symbol名称
+            price: 价格
+
+        Returns:
+            满足所有约束的最小合法成交量
+        """
+        info = self.get_symbol_info(symbol)
+        if info is None:
+            return 0.0
+        return info.get_valid_min_qty(price)
 
     def calculate_quantity(
         self, symbol: str, notional_value: float, price: float
