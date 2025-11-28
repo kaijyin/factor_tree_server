@@ -6,6 +6,7 @@ import logging
 from typing import List
 from datetime import datetime
 import pytz
+import random
 
 try:
     import websockets
@@ -66,8 +67,6 @@ class OKXMarketDataSource(IMarketDataSource):
         """WebSocket监听任务（带指数退避重连）"""
         # OKX的symbol格式转换: BTCUSDT -> BTC-USDT-SWAP
         inst_id = self._convert_symbol(symbol)
-        retry_count = 0
-        max_retries = 10
 
         while self._connected:
             try:
@@ -81,7 +80,6 @@ class OKXMarketDataSource(IMarketDataSource):
                     }
                     await ws.send(json.dumps(subscribe_msg))
                     logger.info(f"OKX trade WebSocket已连接: {symbol} ({inst_id})")
-                    retry_count = 0  # 重置重试计数
 
                     while self._connected:
                         try:
@@ -107,35 +105,17 @@ class OKXMarketDataSource(IMarketDataSource):
 
                                     await queue.put(trade)
 
-                        except asyncio.TimeoutError:
-                            logger.warning(f"{symbol}: 60秒未收到trade数据")
-                            continue
                         except Exception as e:
-                            logger.error(f"解析trade失败 {symbol}: {e}")
+                            # 任何异常都视为连接问题，需要重连（除非是主动断连）
+                            logger.error(f"OKX trade WebSocket错误 {symbol}: {e}")
+                            await asyncio.sleep(random.randint(1, 5))
+                            break
 
-            except (websockets.ConnectionClosed, websockets.ConnectionClosedError) as e:
-                if self._connected:
-                    retry_count += 1
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 60)
-                    logger.warning(
-                        f"OKX trade WebSocket断开 {symbol} (重试 {retry_count}/{max_retries}), "
-                        f"等待 {wait_time} 秒后重连"
-                    )
-                    await asyncio.sleep(wait_time)
-
-                    if retry_count >= max_retries:
-                        logger.error(f"{symbol}: 达到最大重连次数，停止重连")
-                        break
-                else:
-                    break
             except Exception as e:
-                if self._connected:
-                    retry_count += 1
-                    logger.error(f"OKX trade WebSocket错误 {symbol}: {e}")
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 60)
-                    await asyncio.sleep(wait_time)
-                else:
+                logger.error(f"OKX trade WebSocket错误 {symbol}: {e}")
+                if not self._connected:
                     break
+                await asyncio.sleep(random.randint(1, 5))
 
     def _convert_symbol(self, symbol: str) -> str:
         """转换symbol格式: BTCUSDT -> BTC-USDT-SWAP"""
@@ -158,8 +138,6 @@ class OKXMarketDataSource(IMarketDataSource):
     async def _ws_listen_book_ticker(self, symbol: str, queue: asyncio.Queue):
         """WebSocket监听BookTicker (OKX使用BBO频道，带指数退避重连)"""
         inst_id = self._convert_symbol(symbol)
-        retry_count = 0
-        max_retries = 10
 
         while self._connected:
             try:
@@ -173,7 +151,6 @@ class OKXMarketDataSource(IMarketDataSource):
                     }
                     await ws.send(json.dumps(subscribe_msg))
                     logger.info(f"OKX BookTicker WebSocket已连接: {symbol} ({inst_id})")
-                    retry_count = 0  # 重置重试计数
 
                     while self._connected:
                         try:
@@ -208,47 +185,17 @@ class OKXMarketDataSource(IMarketDataSource):
                                             pass
 
                                     await queue.put(book_ticker)
-
-                        except asyncio.TimeoutError:
-                            logger.warning(
-                                f"{symbol}: 60秒未收到BookTicker数据,可能连接异常,尝试重连"
-                            )
-                            break
-                        except (
-                            websockets.ConnectionClosed,
-                            websockets.ConnectionClosedError,
-                            websockets.WebSocketException,
-                        ) as e:
-                            # WebSocket连接异常，需要重连
-                            logger.warning(f"{symbol}: WebSocket连接异常: {e}")
-                            break
                         except Exception as e:
-                            # 数据解析错误，记录但继续接收
-                            logger.error(f"解析BookTicker失败 {symbol}: {e}")
+                            # 任何异常都视为连接问题，需要重连（除非是主动断连）
+                            logger.error(f"OKX BookTicker WebSocket错误 {symbol}: {e}")
+                            break  # break内层循环，触发外层重连
 
-            except (websockets.ConnectionClosed, websockets.ConnectionClosedError) as e:
-                if self._connected:
-                    retry_count += 1
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 60)
-                    logger.warning(
-                        f"OKX BookTicker WebSocket断开 {symbol} (重试 {retry_count}/{max_retries}), "
-                        f"等待 {wait_time} 秒后重连"
-                    )
-                    await asyncio.sleep(wait_time)
-
-                    if retry_count >= max_retries:
-                        logger.error(f"{symbol}: 达到最大重连次数，停止重连")
-                        break
-                else:
-                    break
             except Exception as e:
-                if self._connected:
-                    retry_count += 1
-                    logger.error(f"OKX BookTicker WebSocket错误 {symbol}: {e}")
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 60)
-                    await asyncio.sleep(wait_time)
-                else:
+
+                logger.error(f"OKX BookTicker WebSocket错误 {symbol}: {e}")
+                if not self._connected:
                     break
+                await asyncio.sleep(random.randint(1, 5))
 
     def _parse_book_ticker(self, data: dict, symbol: str) -> BookTicker:
         """解析OKX BBO消息"""

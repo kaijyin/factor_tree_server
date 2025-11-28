@@ -135,28 +135,12 @@ class BinanceWSOrderExecutor(IOrderExecutor):
                 )  # 10分钟超时
                 data = json.loads(message)
                 await self._handle_message(data)
-            except asyncio.TimeoutError:
-                # 10分钟没有消息（包括ping），可能连接异常
-                logger.warning("10分钟未收到任何消息（包括ping），连接可能异常")
-                if self.connected and not self._reconnecting:
-                    await self._reconnect()
-                break
-            except (
-                websockets.ConnectionClosed,
-                websockets.ConnectionClosedError,
-                websockets.WebSocketException,
-            ) as e:
-                # WebSocket连接异常，需要重连
-                logger.warning(f"WebSocket连接异常: {e}")
-                if self.connected and not self._reconnecting:
-                    await self._reconnect()
-                break
-            except json.JSONDecodeError as e:
-                logger.error(f"JSON解析失败: {e}, message: {message}")
             except Exception as e:
-                # 数据处理错误，记录并继续（避免单次错误导致连接中断）
+                # 任何异常都视为连接问题，需要重连（除非是主动断连）
                 logger.error(f"处理WebSocket消息失败: {e}")
-                await asyncio.sleep(1)
+                if self.connected and not self._reconnecting:
+                    await self._reconnect()
+                break
 
     async def _handle_message(self, data: dict):
         """处理WebSocket消息"""
@@ -280,11 +264,21 @@ class BinanceWSOrderExecutor(IOrderExecutor):
                     await self._reconnect_user_data_stream()
                 break
             except json.JSONDecodeError as e:
+                # JSON解析失败也视为连接问题，需要重连（除非是主动断连）
+                if not self.connected:
+                    break
                 logger.error(f"用户数据流JSON解析失败: {e}")
+                if not self._reconnecting:
+                    await self._reconnect_user_data_stream()
+                break
             except Exception as e:
-                # 数据处理错误，记录并继续（避免单次错误导致连接中断）
+                # 任何异常都视为连接问题，需要重连（除非是主动断连）
+                if not self.connected:
+                    break
                 logger.error(f"处理用户数据流消息失败: {e}")
-                await asyncio.sleep(1)
+                if not self._reconnecting:
+                    await self._reconnect_user_data_stream()
+                break
 
     async def _handle_account_update(self, account_data: dict):
         """处理账户更新"""

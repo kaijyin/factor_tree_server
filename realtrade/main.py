@@ -22,9 +22,9 @@ def setup_logging(log_file: str = None, log_level: str = "INFO"):
         level=getattr(logging, log_level.upper()), format=log_format, handlers=handlers
     )
 
-    # 抑制websockets库的DEBUG日志（避免刷屏）
-    logging.getLogger("websockets.client").setLevel(logging.WARNING)
-    logging.getLogger("websockets.server").setLevel(logging.WARNING)
+    # # 抑制websockets库的DEBUG日志（避免刷屏）
+    # logging.getLogger("websockets.client").setLevel(logging.WARNING)
+    # logging.getLogger("websockets.server").setLevel(logging.WARNING)
 
 
 async def main():
@@ -35,7 +35,7 @@ async def main():
         "--config", type=str, default="config/realtrade.json", help="配置文件路径"
     )
     parser.add_argument(
-        "--log-file", type=str, default="logs/realtrade.log", help="日志文件路径"
+        "--log-file", type=str, default="logs/realtrade_v2.log", help="日志文件路径"
     )
     parser.add_argument(
         "--log-level",

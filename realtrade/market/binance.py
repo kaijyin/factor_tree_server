@@ -112,6 +112,7 @@ class BinanceMarketDataSource(IMarketDataSource):
                             break
                         except Exception as e:
                             logger.error(f"解析trade失败 {symbol}: {e}")
+                            break  # break内层循环，触发外层重连
 
             except (websockets.ConnectionClosed, websockets.ConnectionClosedError) as e:
                 if self._connected:
@@ -203,8 +204,11 @@ class BinanceMarketDataSource(IMarketDataSource):
                             logger.warning(f"{symbol}: WebSocket连接异常: {e}")
                             break
                         except Exception as e:
-                            # 数据解析错误，记录但继续接收
+                            # 任何异常都视为连接问题，需要重连（除非是主动断连）
+                            if not self._connected:
+                                break
                             logger.error(f"解析BookTicker失败 {symbol}: {e}")
+                            break  # break内层循环，触发外层重连
 
             except (websockets.ConnectionClosed, websockets.ConnectionClosedError) as e:
                 if self._connected:
