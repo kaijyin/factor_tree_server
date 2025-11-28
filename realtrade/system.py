@@ -175,7 +175,7 @@ class RealtimeTradingSystem:
 
             # 等待数据稳定
             # NOTE:这里是否应该等待period_minutes的时间？
-            stabilization_minutes = self.config.get("stabilization_minutes", 5)
+            stabilization_minutes = self.config.get("stabilization_minutes", 30)
             logger.info(f"等待数据采集稳定（{stabilization_minutes}分钟）...")
             await asyncio.sleep(stabilization_minutes * 60)
 
@@ -187,13 +187,21 @@ class RealtimeTradingSystem:
 
             logger.info("开始主循环")
             self.running = True
-
             while self.running:
                 try:
-                    # 等待下一个周期整点
-                    cycle_start, period_start, period_end = (
-                        await self._wait_for_next_cycle()
+                    cycle_start = datetime.now(timezone.utc)
+                    period_start = TimeAligner.get_current_period_timestamp(
+                        cycle_start, self.period_minutes
                     )
+                    period_end = TimeAligner.get_next_period_timestamp(
+                        cycle_start, self.period_minutes
+                    )
+                    wait_seconds = (period_end - cycle_start).total_seconds()
+
+                    logger.info(
+                        f"⏰ 等待 {wait_seconds:.0f}秒 到 {period_end.isoformat()}"
+                    )
+                    await asyncio.sleep(wait_seconds)
 
                     logger.info(
                         f"开始处理周期: {period_start.isoformat()}-{period_end.isoformat()}"
@@ -335,21 +343,6 @@ class RealtimeTradingSystem:
 
         logger.info(f"  {'TOTAL':<25} {total_time:>6.3f}s  (100.0%)")
         logger.info("=" * 60)
-
-    async def _wait_for_next_cycle(self):
-        """等待下一个周期整点"""
-        cycle_start = datetime.now(timezone.utc)
-        period_start = TimeAligner.get_current_period_timestamp(
-            cycle_start, self.period_minutes
-        )
-        period_end = TimeAligner.get_next_period_timestamp(
-            cycle_start, self.period_minutes
-        )
-        wait_seconds = (period_end - cycle_start).total_seconds()
-
-        logger.info(f"⏰ 等待 {wait_seconds:.0f}秒 到 {period_end.isoformat()}")
-        await asyncio.sleep(wait_seconds)
-        return cycle_start, period_start, period_end
 
     async def stop(self):
         """停止系统"""

@@ -79,7 +79,7 @@ class OKXMarketDataSource(IMarketDataSource):
                         "args": [{"channel": "trades", "instId": inst_id}],
                     }
                     await ws.send(json.dumps(subscribe_msg))
-                    logger.info(f"OKX trade WebSocket已连接: {symbol} ({inst_id})")
+                    logger.debug(f"OKX trade WebSocket已连接: {symbol} ({inst_id})")
 
                     while self._connected:
                         try:
@@ -150,7 +150,9 @@ class OKXMarketDataSource(IMarketDataSource):
                         "args": [{"channel": "bbo-tbt", "instId": inst_id}],
                     }
                     await ws.send(json.dumps(subscribe_msg))
-                    logger.info(f"OKX BookTicker WebSocket已连接: {symbol} ({inst_id})")
+                    logger.debug(
+                        f"OKX BookTicker WebSocket已连接: {symbol} ({inst_id})"
+                    )
 
                     while self._connected:
                         try:
