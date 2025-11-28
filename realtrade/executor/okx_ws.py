@@ -362,7 +362,8 @@ class OKXWSOrderExecutor(IOrderExecutor):
                 # 任何异常都视为连接问题，需要重连（除非是主动断连）
                 logger.error(f"处理WebSocket消息失败: {e}")
                 if self.connected and not self._reconnecting:
-                    await self._reconnect()
+                    # 创建独立的重连任务，避免取消正在执行重连的当前任务
+                    asyncio.create_task(self._reconnect())
                 break
 
     async def _handle_message(self, data: dict):
@@ -384,8 +385,9 @@ class OKXWSOrderExecutor(IOrderExecutor):
             # 如果是登录过期，需要重连
             if "login" in error_msg.lower() or "auth" in error_msg.lower():
                 if self.connected and not self._reconnecting:
-                    logger.warning("登录已过期，需要重新连接")
-                    await self._reconnect()
+                    logger.error("登录已过期，需要重新连接")
+                    # 创建独立的重连任务，避免取消正在执行重连的当前任务
+                    asyncio.create_task(self._reconnect())
             return
 
         # 处理订单推送
@@ -633,12 +635,11 @@ class OKXWSOrderExecutor(IOrderExecutor):
                 await self.ws.send(ping_msg)
                 logger.info("发送ping保活")
 
-            except asyncio.CancelledError:
-                break
             except Exception as e:
                 logger.error(f"发送ping失败, 错误: {e}")
                 if self.connected and not self._reconnecting:
-                    await self._reconnect()
+                    # 创建独立的重连任务，避免取消正在执行重连的当前任务
+                    asyncio.create_task(self._reconnect())
                 break
 
     async def _reconnect(self):
@@ -649,45 +650,31 @@ class OKXWSOrderExecutor(IOrderExecutor):
         self._reconnecting = True
         logger.info("尝试重新连接OKX WebSocket...")
 
-        retry_count = 0
-        max_retries = 5
+        try:
+            if self.ws:
+                await self.ws.close()
 
-        while retry_count < max_retries and self.connected:
-            try:
-                # 关闭旧连接
-                if self.ws:
-                    await self.ws.close()
+            current_task = asyncio.current_task()
+            if self._listen_task and self._listen_task != current_task:
+                self._listen_task.cancel()
 
-                if self._listen_task:
-                    self._listen_task.cancel()
+            if self._ping_task and self._ping_task != current_task:
+                self._ping_task.cancel()
 
-                if self._ping_task:
-                    self._ping_task.cancel()
+            # 重新连接
+            await self._connect()
 
-                # 等待一段时间（指数退避）
-                wait_time = min(5 * (2**retry_count), 60)
-                logger.info(f"等待 {wait_time} 秒后重连...")
-                await asyncio.sleep(wait_time)
+            # 重连后重新加载订单和持仓（断线期间可能有变化）
+            await self._load_existing_orders_and_positions()
 
-                # 重新连接
-                await self._connect()
+            logger.info("OKX WebSocket重连成功")
+        except Exception as e:
+            logger.error(f"重连失败: {e}")
+            await asyncio.sleep(30)
+            asyncio.create_task(self._reconnect())
 
-                # 重连后重新加载订单和持仓（断线期间可能有变化）
-                await self._load_existing_orders_and_positions()
-
-                logger.info("OKX WebSocket重连成功")
-                break
-
-            except Exception as e:
-                retry_count += 1
-                logger.error(f"重连失败 (尝试 {retry_count}/{max_retries}): {e}")
-
-                if retry_count >= max_retries:
-                    logger.error("达到最大重连次数，停止重连")
-                    self.connected = False
-                    break
-
-        self._reconnecting = False
+        finally:
+            self._reconnecting = False
 
     async def disconnect(self):
         """断开连接"""

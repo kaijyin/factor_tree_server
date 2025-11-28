@@ -139,7 +139,8 @@ class BinanceWSOrderExecutor(IOrderExecutor):
                 # 任何异常都视为连接问题，需要重连（除非是主动断连）
                 logger.error(f"处理WebSocket消息失败: {e}")
                 if self.connected and not self._reconnecting:
-                    await self._reconnect()
+                    # 创建独立的重连任务，避免取消正在执行重连的当前任务
+                    asyncio.create_task(self._reconnect())
                 break
 
     async def _handle_message(self, data: dict):
@@ -247,37 +248,14 @@ class BinanceWSOrderExecutor(IOrderExecutor):
                 elif data.get("e") == "ORDER_TRADE_UPDATE":
                     await self._handle_order_update(data["o"])
 
-            except asyncio.TimeoutError:
-                # 10分钟没有消息，连接异常
-                logger.warning("用户数据流10分钟未收到消息，连接可能异常")
-                if self.connected and not self._reconnecting:
-                    await self._reconnect_user_data_stream()
-                break
-            except (
-                websockets.ConnectionClosed,
-                websockets.ConnectionClosedError,
-                websockets.WebSocketException,
-            ) as e:
-                # WebSocket连接异常，需要重连
-                logger.warning(f"用户数据流WebSocket连接异常: {e}")
-                if self.connected and not self._reconnecting:
-                    await self._reconnect_user_data_stream()
-                break
-            except json.JSONDecodeError as e:
-                # JSON解析失败也视为连接问题，需要重连（除非是主动断连）
-                if not self.connected:
-                    break
-                logger.error(f"用户数据流JSON解析失败: {e}")
-                if not self._reconnecting:
-                    await self._reconnect_user_data_stream()
-                break
             except Exception as e:
                 # 任何异常都视为连接问题，需要重连（除非是主动断连）
                 if not self.connected:
                     break
                 logger.error(f"处理用户数据流消息失败: {e}")
                 if not self._reconnecting:
-                    await self._reconnect_user_data_stream()
+                    # 创建独立的重连任务，避免取消正在执行重连的当前任务
+                    asyncio.create_task(self._reconnect_user_data_stream())
                 break
 
     async def _handle_account_update(self, account_data: dict):
@@ -668,11 +646,9 @@ class BinanceWSOrderExecutor(IOrderExecutor):
                             logger.info("listenKey延期成功")
                         else:
                             logger.warning(f"listenKey延期失败: {response.status}")
-                            # 尝试重新创建
-                            await self._reconnect_user_data_stream()
+                            # 创建独立的重连任务，避免取消正在执行重连的当前任务
+                            asyncio.create_task(self._reconnect_user_data_stream())
 
-            except asyncio.CancelledError:
-                break
             except Exception as e:
                 logger.error(f"保活listenKey失败: {e}")
                 await asyncio.sleep(60)
@@ -690,10 +666,11 @@ class BinanceWSOrderExecutor(IOrderExecutor):
             if self.user_data_ws:
                 await self.user_data_ws.close()
 
-            if self._user_data_task:
+            current_task = asyncio.current_task()
+            if self._user_data_task and self._user_data_task != current_task:
                 self._user_data_task.cancel()
 
-            if self._keep_alive_task:
+            if self._keep_alive_task and self._keep_alive_task != current_task:
                 self._keep_alive_task.cancel()
 
             # 等待一段时间
