@@ -6,6 +6,7 @@ import logging
 from typing import List
 from datetime import datetime
 import pytz
+import random
 
 try:
     import websockets
@@ -69,14 +70,11 @@ class BinanceMarketDataSource(IMarketDataSource):
         """
         stream = f"{symbol.lower()}@trade"
         url = f"{self.ws_url}/{stream}"
-        retry_count = 0
-        max_retries = 10
 
         while self._connected:
             try:
                 # 不设置ping_interval，让服务器主动发送ping
                 async with websockets.connect(url) as ws:
-                    retry_count = 0  # 重置重试计数
 
                     while self._connected:
                         try:
@@ -106,37 +104,16 @@ class BinanceMarketDataSource(IMarketDataSource):
 
                             await queue.put(trade)
 
-                        except asyncio.TimeoutError:
-                            # 10分钟未收到消息（包括ping），连接可能异常
-                            logger.warning(f"{symbol}: 10分钟未收到消息，连接可能异常")
-                            break
                         except Exception as e:
                             logger.error(f"解析trade失败 {symbol}: {e}")
-                            break  # break内层循环，触发外层重连
+                            await asyncio.sleep(random.randint(1, 5))
+                            break
 
-            except (websockets.ConnectionClosed, websockets.ConnectionClosedError) as e:
-                if self._connected:
-                    retry_count += 1
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 60)
-                    logger.warning(
-                        f"Binance trade WebSocket断开 {symbol} (重试 {retry_count}/{max_retries}), "
-                        f"等待 {wait_time} 秒后重连"
-                    )
-                    await asyncio.sleep(wait_time)
-
-                    if retry_count >= max_retries:
-                        logger.error(f"{symbol}: 达到最大重连次数，停止重连")
-                        break
-                else:
-                    break
             except Exception as e:
-                if self._connected:
-                    retry_count += 1
-                    logger.error(f"Binance trade WebSocket错误 {symbol}: {e}")
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 60)
-                    await asyncio.sleep(wait_time)
-                else:
+                logger.error(f"Binance trade WebSocket错误 {symbol}: {e}")
+                if not self._connected:
                     break
+                await asyncio.sleep(random.randint(1, 5))
 
     async def subscribe_book_ticker(self, symbol: str) -> asyncio.Queue:
         """订阅最优挂单数据"""
@@ -158,14 +135,11 @@ class BinanceMarketDataSource(IMarketDataSource):
         """
         stream = f"{symbol.lower()}@bookTicker"
         url = f"{self.ws_url}/{stream}"
-        retry_count = 0
-        max_retries = 10
 
         while self._connected:
             try:
                 # 不设置ping_interval，让服务器主动发送ping
                 async with websockets.connect(url) as ws:
-                    retry_count = 0  # 重置重试计数
 
                     while self._connected:
                         try:
@@ -189,50 +163,19 @@ class BinanceMarketDataSource(IMarketDataSource):
 
                             await queue.put(book_ticker)
 
-                        except asyncio.TimeoutError:
-                            # 10分钟未收到消息（包括ping），连接可能异常
-                            logger.warning(
-                                f"{symbol}: 10分钟未收到BookTicker消息，连接可能异常"
-                            )
-                            break
-                        except (
-                            websockets.ConnectionClosed,
-                            websockets.ConnectionClosedError,
-                            websockets.WebSocketException,
-                        ) as e:
-                            # WebSocket连接异常，需要重连
-                            logger.warning(f"{symbol}: WebSocket连接异常: {e}")
-                            break
                         except Exception as e:
                             # 任何异常都视为连接问题，需要重连（除非是主动断连）
-                            if not self._connected:
-                                break
-                            logger.error(f"解析BookTicker失败 {symbol}: {e}")
-                            break  # break内层循环，触发外层重连
+                            logger.error(
+                                f"Binance BookTicker WebSocket错误 {symbol}: {e}"
+                            )
+                            await asyncio.sleep(random.randint(1, 5))
+                            break
 
-            except (websockets.ConnectionClosed, websockets.ConnectionClosedError) as e:
-                if self._connected:
-                    retry_count += 1
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 60)
-                    logger.warning(
-                        f"Binance BookTicker WebSocket断开 {symbol} (重试 {retry_count}/{max_retries}), "
-                        f"等待 {wait_time} 秒后重连"
-                    )
-                    await asyncio.sleep(wait_time)
-
-                    if retry_count >= max_retries:
-                        logger.error(f"{symbol}: 达到最大重连次数，停止重连")
-                        break
-                else:
-                    break
             except Exception as e:
-                if self._connected:
-                    retry_count += 1
-                    logger.error(f"Binance BookTicker WebSocket错误 {symbol}: {e}")
-                    wait_time = min(5 * (2 ** (retry_count - 1)), 10)
-                    await asyncio.sleep(wait_time)
-                else:
+                logger.error(f"Binance BookTicker WebSocket错误 {symbol}: {e}")
+                if not self._connected:
                     break
+                await asyncio.sleep(random.randint(1, 5))
 
     def _parse_book_ticker(self, data: dict) -> BookTicker:
         """解析Binance BookTicker消息"""
