@@ -35,7 +35,7 @@ async def main():
         "--config", type=str, default="config/realtrade.json", help="配置文件路径"
     )
     parser.add_argument(
-        "--log-file", type=str, default="logs/realtrade_v2.log", help="日志文件路径"
+        "--log-file", type=str, default="logs/realtrade.log", help="日志文件路径"
     )
     parser.add_argument(
         "--log-level",

@@ -363,6 +363,7 @@ class OrderManager:
         retry_count = 0
 
         while retry_count < self.order_retry_num:
+            retry_count += 1
             try:
                 # 等待超时时间
                 await asyncio.sleep(self.limit_order_timeout)
@@ -376,9 +377,28 @@ class OrderManager:
                     logger.info(f"{order}: 订单已成交")
                     return
 
-                # 订单未成交，取消并重试
+                # 订单未成交，检查最新最优价格是否与当前订单价格一致
                 logger.warning(
-                    f"{order}: 订单超时未成交 (重试 {retry_count + 1}/{self.order_retry_num})"
+                    f"{order}: 订单超时未成交 (等待周期 {retry_count }/{self.order_retry_num})"
+                )
+
+                # 获取最新的最优挂单价
+                is_buy = order.side == OrderSide.BUY
+                new_best_price = self._get_best_order_price(order.symbol, is_buy)
+
+                if abs(new_best_price - order.price) < 1e-8:
+                    logger.info(
+                        f"{order}: 最新最优价格({new_best_price:.6f})与当前订单价格({order.price:.6f})一致，"
+                        f"无需重新下单，继续等待下一个超时周期"
+                    )
+                    # 价格一致，不取消订单，继续等待下一个超时周期
+                    # 注意：这里计入等待周期，避免无限等待
+                    continue
+
+                # 价格不一致，需要取消并重新下单
+                logger.info(
+                    f"{order}: 最新最优价格({new_best_price:.6f})与当前订单价格({order.price:.6f})不一致，"
+                    f"取消订单并重新下单"
                 )
 
                 # 取消订单，并检查是否成功
@@ -389,9 +409,8 @@ class OrderManager:
                 if (order.status != OrderStatus.CANCELED) and (not cancel_success):
                     # 取消失败，重试
                     logger.warning(
-                        f"{order}: 取消订单失败，重试 {retry_count + 1}/{self.order_retry_num}"
+                        f"{order}: 取消订单失败，重试 {retry_count }/{self.order_retry_num}"
                     )
-                    retry_count += 1
                     continue
 
                 logger.info(f"{order}: 取消订单成功，重新下单")
@@ -406,18 +425,15 @@ class OrderManager:
 
                 if new_order.status == OrderStatus.REJECTED:
                     logger.error(f"{order}: 重新下单失败")
-                    retry_count += 1
                     continue
 
                 logger.info(f"{order}: 重新下单成功, 新订单： {new_order}")
                 # 更新订单信息，继续监控
                 order.order_id = new_order.order_id
                 order.price = new_order.price
-                retry_count += 1
 
             except Exception as e:
                 logger.error(f"{order}: 监控订单失败: {e}")
-                retry_count += 1
 
         # 达到最大重试次数
         logger.warning(
