@@ -184,6 +184,8 @@ def run_lgbm_experiment(
     val_size: float = 0.1,
     seed: int = 42,
     norm_func: str = "rank",
+    trade_mode: str = "both",
+    stage: str = "train",
 ) -> dict:
     """
     运行完整的 LightGBM 实验
@@ -210,6 +212,13 @@ def run_lgbm_experiment(
         val_size: 验证集比例
         seed: 随机种子，用于保证实验的可复现性（默认42）
         norm_func: 截面标准化函数
+        trade_mode: 交易模式（默认: "both"）
+            - "both": 同时做多头部，做空尾部
+            - "long": 只做多头部
+            - "short": 只做空尾部
+        stage: 运行阶段（默认: "train"）
+            - "train": 训练并测试
+            - "test": 仅从保存的模型加载并测试
     Returns:
         实验结果字典
     """
@@ -226,11 +235,98 @@ def run_lgbm_experiment(
         output_dir = os.path.join(config.outputdir, "lgbm_cs")
     os.makedirs(output_dir, exist_ok=True)
 
+    # ==================== 处理 stage="test" 的情况：加载保存的模型 ====================
+    if stage == "test":
+        logger.info("=" * 80)
+        logger.info("阶段: 仅测试（从保存的模型加载）")
+        logger.info("=" * 80)
+
+        # 检查必要的文件是否存在
+        model_file = os.path.join(output_dir, "model.txt")
+        config_file = os.path.join(output_dir, "model_config.json")
+        factor_dict_file = os.path.join(output_dir, "factor_idx_dict.json")
+        symbol_dict_file = os.path.join(output_dir, "symbol_idx_dict.json")
+
+        if not os.path.exists(model_file):
+            raise FileNotFoundError(f"模型文件不存在: {model_file}")
+        if not os.path.exists(config_file):
+            raise FileNotFoundError(f"配置文件不存在: {config_file}")
+        if not os.path.exists(factor_dict_file):
+            raise FileNotFoundError(f"因子字典文件不存在: {factor_dict_file}")
+        if not os.path.exists(symbol_dict_file):
+            raise FileNotFoundError(f"Symbol字典文件不存在: {symbol_dict_file}")
+
+        # 加载模型配置
+        with open(config_file, "r") as f:
+            saved_config = json.load(f)
+
+        # 使用保存的配置覆盖传入的参数（如果提供的话，可以用新参数覆盖）
+        frequency = saved_config.get("frequency", frequency)
+        ret_frequency = saved_config.get("ret_frequency", ret_frequency)
+        seg_num = saved_config.get("seg_num", seg_num)
+        fee_rate = saved_config.get("fee_rate", fee_rate)
+        train_size = saved_config.get("train_size", train_size)
+        val_size = saved_config.get("val_size", val_size)
+        norm_func = saved_config.get("norm_func", norm_func)
+        saved_trade_mode = saved_config.get("trade_mode", "both")
+        # 允许用户传入的 trade_mode 覆盖保存的值（用于测试不同交易模式）
+        if trade_mode == "both":
+            # 如果用户使用默认值，使用保存的值
+            trade_mode = saved_trade_mode
+            logger.info(f"使用保存的 trade_mode={trade_mode}")
+        elif trade_mode != saved_trade_mode:
+            logger.info(
+                f"使用传入的 trade_mode={trade_mode} 覆盖保存的 trade_mode={saved_trade_mode}"
+            )
+
+        logger.info(
+            f"从保存的配置加载: frequency={frequency}, ret_frequency={ret_frequency}"
+        )
+        logger.info(
+            f"seg_num={seg_num}, fee_rate={fee_rate}, norm_func={norm_func}, trade_mode={trade_mode}"
+        )
+
+        # 加载因子和symbol字典
+        with open(factor_dict_file, "r") as f:
+            factor_idx_dict = json.load(f)
+        with open(symbol_dict_file, "r") as f:
+            symbol_idx_dict = json.load(f)
+
+        # 从字典中恢复 factors 和 symbols（按索引排序）
+        factors = [None] * len(factor_idx_dict)
+        for factor, idx in factor_idx_dict.items():
+            factors[idx] = factor
+
+        symbols = [None] * len(symbol_idx_dict)
+        for symbol, idx in symbol_idx_dict.items():
+            symbols[idx] = symbol
+
+        logger.info(
+            f"从保存的模型加载: 标的数量={len(symbols)}, 因子数量={len(factors)}"
+        )
+
+        # 加载模型
+        logger.info(f"从 {model_file} 加载模型...")
+        model = lgb.Booster(model_file=model_file)
+        logger.info(f"模型加载成功，最佳迭代次数: {model.best_iteration}")
+
+        # 跳转到数据准备和测试部分
+        skip_training = True
+    else:
+        logger.info("=" * 80)
+        logger.info("阶段: 训练并测试")
+        logger.info("=" * 80)
+        skip_training = False
+        factor_idx_dict = {factor: i for i, factor in enumerate(factors)}
+        symbol_idx_dict = {symbol: i for i, symbol in enumerate(symbols)}
+    # ================================================================================
+
     logger.info("开始 LightGBM 截面因子预测实验")
     logger.info(f"标的数量: {len(symbols)}")
     logger.info(f"因子数量: {len(factors)}")
     logger.info(f"时间范围: {start_month} - {end_month}")
-    logger.info(f"LightGBM 参数: {lgbm_params}")
+    if not skip_training:
+        logger.info(f"LightGBM 参数: {lgbm_params}")
 
     # 1. 加载数据
     logger.info("加载数据...")
@@ -329,18 +425,21 @@ def run_lgbm_experiment(
         f"测试集={test_factors.shape[0]},时间范围={timestamps[val_end]} - {timestamps[-1]}"
     )
 
-    # 5. 训练模型
-    logger.info("开始训练...")
-    model = train_lgbm_model(
-        train_factors=train_factors,
-        train_returns=train_returns,
-        val_factors=val_factors,
-        val_returns=val_returns,
-        lgbm_params=lgbm_params,
-        n_estimators=n_estimators,
-        early_stopping_rounds=early_stopping_rounds,
-        verbose=verbose,
-    )
+    # 5. 训练模型（仅在 stage="train" 时执行）
+    if not skip_training:
+        logger.info("开始训练...")
+        model = train_lgbm_model(
+            train_factors=train_factors,
+            train_returns=train_returns,
+            val_factors=val_factors,
+            val_returns=val_returns,
+            lgbm_params=lgbm_params,
+            n_estimators=n_estimators,
+            early_stopping_rounds=early_stopping_rounds,
+            verbose=verbose,
+        )
+    else:
+        logger.info("跳过训练阶段（使用已保存的模型）")
 
     # 6. 测试集预测
     logger.info("在测试集上预测...")
@@ -362,6 +461,7 @@ def run_lgbm_experiment(
         seg_num=seg_num,
         fee_rate=fee_rate,
         symbol_idx_dict=symbol_idx_dict,  # 传入symbol与idx的对应关系
+        trade_mode=trade_mode,  # 交易模式
     )
 
     # 计算所有指标
@@ -395,43 +495,48 @@ def run_lgbm_experiment(
     pred_df = pd.DataFrame(test_predictions, index=test_timestamps, columns=symbols)
     pred_df.to_csv(os.path.join(output_dir, "predictions.csv"))
 
-    # 保存IC序列
+    # 保存IC序列（测试结果，总是保存）
     ic_series.to_csv(os.path.join(output_dir, "ic_series.csv"))
     rankic_series.to_csv(os.path.join(output_dir, "rankic_series.csv"))
     long_short_series.to_csv(os.path.join(output_dir, "long_short_returns.csv"))
 
-    # 保存模型
-    model.save_model(os.path.join(output_dir, "model.txt"))
-    logger.info(f"模型已保存到 {output_dir}/model.txt")
+    # 保存模型和配置（仅在训练阶段保存）
+    if not skip_training:
+        # 保存模型
+        model.save_model(os.path.join(output_dir, "model.txt"))
+        logger.info(f"模型已保存到 {output_dir}/model.txt")
 
-    # 保存因子字典
-    with open(os.path.join(output_dir, "factor_idx_dict.json"), "w") as f:
-        json.dump(factor_idx_dict, f, indent=2)
-    logger.info(f"因子字典已保存到 {output_dir}/factor_idx_dict.json")
+        # 保存因子字典
+        with open(os.path.join(output_dir, "factor_idx_dict.json"), "w") as f:
+            json.dump(factor_idx_dict, f, indent=2)
+        logger.info(f"因子字典已保存到 {output_dir}/factor_idx_dict.json")
 
-    # 保存symbol字典
-    with open(os.path.join(output_dir, "symbol_idx_dict.json"), "w") as f:
-        json.dump(symbol_idx_dict, f, indent=2)
-    logger.info(f"Symbol字典已保存到 {output_dir}/symbol_idx_dict.json")
+        # 保存symbol字典
+        with open(os.path.join(output_dir, "symbol_idx_dict.json"), "w") as f:
+            json.dump(symbol_idx_dict, f, indent=2)
+        logger.info(f"Symbol字典已保存到 {output_dir}/symbol_idx_dict.json")
 
-    # 保存模型配置（用于未来加载模型）
-    model_config = {
-        "n_factors": len(factors),
-        "lgbm_params": lgbm_params,
-        "n_estimators": n_estimators,
-        "early_stopping_rounds": early_stopping_rounds,
-        "frequency": frequency,
-        "ret_frequency": ret_frequency,
-        "seg_num": seg_num,
-        "fee_rate": fee_rate,
-        "train_size": train_size,
-        "val_size": val_size,
-        "seed": seed,
-        "norm_func": norm_func,
-    }
-    with open(os.path.join(output_dir, "model_config.json"), "w") as f:
-        json.dump(model_config, f, indent=2)
-    logger.info(f"模型配置已保存到 {output_dir}/model_config.json")
+        # 保存模型配置（用于未来加载模型）
+        model_config = {
+            "n_factors": len(factors),
+            "lgbm_params": lgbm_params,
+            "n_estimators": n_estimators,
+            "early_stopping_rounds": early_stopping_rounds,
+            "frequency": frequency,
+            "ret_frequency": ret_frequency,
+            "seg_num": seg_num,
+            "fee_rate": fee_rate,
+            "train_size": train_size,
+            "val_size": val_size,
+            "seed": seed,
+            "norm_func": norm_func,
+            "trade_mode": trade_mode,
+        }
+        with open(os.path.join(output_dir, "model_config.json"), "w") as f:
+            json.dump(model_config, f, indent=2)
+        logger.info(f"模型配置已保存到 {output_dir}/model_config.json")
+    else:
+        logger.info("跳过保存模型和配置（测试阶段）")
 
     # 保存特征重要性（包含实际的表达式列）
     try:
@@ -624,21 +729,26 @@ if __name__ == "__main__":
     ret_frequency = "30m"
     n_estimators = 1500
     early_stopping_rounds = 100
-    seg_num = 10
+
+    stage = "test"  # train or test
+    trade_mode = "both"  # short or long,or both
+    seg_num = 20
     seed = 42
-    fee_rate = 0.0002
+    fee_rate = 0.0001
     force_recache = False
     parallel = True
-    train_size = 0.7
+    train_size = 0.8
     val_size = 0.1
-    model_name = f"baseline_30m_okx"
+    model_name = f"baseline_30m_okx_full_seg_20"
     norm_func = "rank"
+
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
     test_symbols = get_symbols_listed_before_month_from_file(
         config.bn_okx_symbols_file_path, start_month, 0
     )
+    # test_symbols = test_symbols[:100]
 
     # LightGBM 参数
     lgbm_params = {
@@ -676,6 +786,8 @@ if __name__ == "__main__":
         force_recache=force_recache,
         train_size=train_size,
         val_size=val_size,
+        trade_mode=trade_mode,
+        stage=stage,
     )
 
     print(

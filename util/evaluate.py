@@ -1482,6 +1482,10 @@ class CrossSectionEvaluator:
         ret_step: int - 收益率步长（默认: 1）
         seg_num: int - 分组数量（默认: 10）
         fee_rate: float - 手续费率（默认: 0.0005，即0.05%）
+        trade_mode: str - 交易模式（默认: "both"）
+            - "both": 同时做多头部，做空尾部
+            - "long": 只做多头部
+            - "short": 只做空尾部
     """
 
     def __init__(
@@ -1494,6 +1498,7 @@ class CrossSectionEvaluator:
         seg_num: int = 10,
         fee_rate: float = 0.0005,
         symbol_idx_dict: dict = None,
+        trade_mode: str = "both",
     ):
         self.factor_values = factor_values  # (T, N)
         self.returns = returns  # (T, N) 用于计算IC
@@ -1505,6 +1510,13 @@ class CrossSectionEvaluator:
         self.seg_num = seg_num
         self.fee_rate = fee_rate
         self.symbol_idx_dict = symbol_idx_dict  # symbol与idx的对应关系
+        self.trade_mode = trade_mode  # 交易模式："both", "long", "short"
+
+        # 验证 trade_mode
+        if trade_mode not in ["both", "long", "short"]:
+            raise ValueError(
+                f"trade_mode必须是'both'、'long'或'short'，当前值为: {trade_mode}"
+            )
 
         # 验证输入shape
         assert (
@@ -1625,15 +1637,28 @@ class CrossSectionEvaluator:
                 prev_bottom = position_history_bottom[t % self.ret_step]
                 prev_top = position_history_top[t % self.ret_step]
 
+                # 根据 trade_mode 计算换手率
                 if prev_bottom is not None and prev_top is not None:
-                    bottom_to_close = prev_bottom - bottom_positions
-                    bottom_to_open = bottom_positions - prev_bottom
-                    top_to_close = prev_top - top_positions
-                    top_to_open = top_positions - prev_top
+                    total_to_close = 0
+                    total_to_open = 0
+                    total_positions = 0
 
-                    total_to_close = len(bottom_to_close) + len(top_to_close)
-                    total_to_open = len(bottom_to_open) + len(top_to_open)
-                    total_positions = len(bottom_positions) + len(top_positions)
+                    # 根据 trade_mode 决定计算哪些组的换手
+                    if self.trade_mode in ["both", "short"]:
+                        # 计算bottom组的换手
+                        bottom_to_close = prev_bottom - bottom_positions
+                        bottom_to_open = bottom_positions - prev_bottom
+                        total_to_close += len(bottom_to_close)
+                        total_to_open += len(bottom_to_open)
+                        total_positions += len(bottom_positions)
+
+                    if self.trade_mode in ["both", "long"]:
+                        # 计算top组的换手
+                        top_to_close = prev_top - top_positions
+                        top_to_open = top_positions - prev_top
+                        total_to_close += len(top_to_close)
+                        total_to_open += len(top_to_open)
+                        total_positions += len(top_positions)
 
                     turnover = (
                         (total_to_close + total_to_open) / (2 * total_positions)
@@ -1645,10 +1670,16 @@ class CrossSectionEvaluator:
 
                 turnover_rates.append(turnover)
 
-                # 手续费
-                transaction_cost = turnover * self.fee_rate
+                # 根据 trade_mode 分别计算各部分的手续费
+                # 对于 "both" 模式，手续费需要分摊到两部分
+                if self.trade_mode == "both":
+                    # 两部分各承担一半手续费
+                    transaction_cost_per_side = (turnover * self.fee_rate) / 2
+                else:
+                    # 单一方向承担全部手续费
+                    transaction_cost_per_side = turnover * self.fee_rate
 
-                # 记录当前持仓
+                # 记录当前持仓（总是记录，以便后续计算换手）
                 position_history_bottom[t % self.ret_step] = bottom_positions
                 position_history_top[t % self.ret_step] = top_positions
 
@@ -1657,14 +1688,24 @@ class CrossSectionEvaluator:
                     seg_return_per_period = seg_mean_returns[seg_id] / self.ret_step
                     seg_returns_dict[seg_id].append(seg_return_per_period)
 
-                # 计算多空策略收益（扣除手续费）
-                long_mean_per_period = (
-                    seg_mean_returns[self.seg_num - 1] - transaction_cost
-                ) / self.ret_step
-                short_mean_per_period = (
-                    -seg_mean_returns[0] - transaction_cost
-                ) / self.ret_step
-                long_short_returns.append(long_mean_per_period + short_mean_per_period)
+                # 根据 trade_mode 计算策略收益（扣除手续费）
+                strategy_return = 0.0
+
+                if self.trade_mode in ["both", "long"]:
+                    # 做多头部（因子值最大的组）
+                    long_mean_per_period = (
+                        seg_mean_returns[self.seg_num - 1] - transaction_cost_per_side
+                    ) / self.ret_step
+                    strategy_return += long_mean_per_period
+
+                if self.trade_mode in ["both", "short"]:
+                    # 做空尾部（因子值最小的组）
+                    short_mean_per_period = (
+                        -seg_mean_returns[0] - transaction_cost_per_side
+                    ) / self.ret_step
+                    strategy_return += short_mean_per_period
+
+                long_short_returns.append(strategy_return)
 
         # 转换为 Series
         ic_series = pd.Series(ic_values, index=self.timestamps)
