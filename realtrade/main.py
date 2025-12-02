@@ -23,8 +23,8 @@ def setup_logging(log_file: str = None, log_level: str = "INFO"):
     )
 
     # # 抑制websockets库的DEBUG日志（避免刷屏）
-    # logging.getLogger("websockets.client").setLevel(logging.WARNING)
-    # logging.getLogger("websockets.server").setLevel(logging.WARNING)
+    logging.getLogger("websockets.client").setLevel(logging.WARNING)
+    logging.getLogger("websockets.server").setLevel(logging.WARNING)
 
 
 async def main():

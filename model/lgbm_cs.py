@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 import lightgbm as lgb
 import json
+import shutil
 from tqdm import tqdm
 import warnings
 
@@ -263,10 +264,6 @@ def run_lgbm_experiment(
         # 使用保存的配置覆盖传入的参数（如果提供的话，可以用新参数覆盖）
         frequency = saved_config.get("frequency", frequency)
         ret_frequency = saved_config.get("ret_frequency", ret_frequency)
-        seg_num = saved_config.get("seg_num", seg_num)
-        fee_rate = saved_config.get("fee_rate", fee_rate)
-        train_size = saved_config.get("train_size", train_size)
-        val_size = saved_config.get("val_size", val_size)
         norm_func = saved_config.get("norm_func", norm_func)
         saved_trade_mode = saved_config.get("trade_mode", "both")
         # 允许用户传入的 trade_mode 覆盖保存的值（用于测试不同交易模式）
@@ -319,6 +316,15 @@ def run_lgbm_experiment(
         skip_training = False
         factor_idx_dict = {factor: i for i, factor in enumerate(factors)}
         symbol_idx_dict = {symbol: i for i, symbol in enumerate(symbols)}
+
+        # 复制当前模型文件到输出目录（方便未来查看训练时使用的代码和参数）
+        current_file = os.path.abspath(__file__)
+        target_file = os.path.join(output_dir, "lgbm_cs.py")
+        try:
+            shutil.copy2(current_file, target_file)
+            logger.info(f"模型文件已复制到: {target_file}")
+        except Exception as e:
+            logger.warning(f"复制模型文件失败: {e}")
     # ================================================================================
 
     logger.info("开始 LightGBM 截面因子预测实验")
@@ -732,21 +738,22 @@ if __name__ == "__main__":
 
     stage = "test"  # train or test
     trade_mode = "both"  # short or long,or both
-    seg_num = 20
+    seg_num = 40
     seed = 42
-    fee_rate = 0.0001
+    fee_rate = 0.00025
     force_recache = False
     parallel = True
-    train_size = 0.8
+    train_size = 0.7
     val_size = 0.1
-    model_name = f"baseline_30m_okx_full_seg_20"
+    # model_name = f"baseline_30m_okx_full_seg_20"
+    model_name = f"baseline_30m_bn_full_seg_20"
     norm_func = "rank"
 
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
     test_symbols = get_symbols_listed_before_month_from_file(
-        config.bn_okx_symbols_file_path, start_month, 0
+        config.binance_symbols_file_path, start_month, 0
     )
     # test_symbols = test_symbols[:100]
 
