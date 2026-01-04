@@ -463,6 +463,8 @@ def main(last_n: int = 100, short_amt_type: str = "last_day", test: bool = False
     open_results = []
     open_errors = []
 
+    open_symbols = []
+
     if open_symbols:
         print(f"{'[模拟] ' if test else ''}开始开仓 {len(open_symbols)} 个新币种...")
         for symbol in open_symbols:
