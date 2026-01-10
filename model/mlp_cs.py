@@ -926,13 +926,13 @@ if __name__ == "__main__":
         config.binance_symbols_file_path, start_month, 0
     )
 
-    test_symbols = test_symbols[:100]
+    test_symbols = test_symbols[:50]
 
     frequency = "30m"
     ret_frequency = "30m"
     force_recache = False
     parallel = True
-    model_name = f"binance_top100_full_30m_202405_seg_10"
+    model_name = f"binance_top50_full_30m_202405_seg_10"
     seg_num = 10
     fee_rate = 0.0002
 

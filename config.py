@@ -1,4 +1,4 @@
-diskdir = "/media/yin/Fanxiang7702TB1"
+diskdir = "/media/yin/FA147373147331AD"
 datadir = f"{diskdir}/crypto_data"
 
 repositorydir = "/home/yin/code/quant/factor_tree_server"
@@ -86,7 +86,7 @@ symbols = [
 ]
 
 
-market = "binance"  # 交易所 binance or okx
+market = "okx"  # 交易所 binance or okx
 market_type = "futures"  # 交易类型,futures或者spot
 
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC

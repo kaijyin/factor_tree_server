@@ -3,12 +3,11 @@ import polars as pl
 import requests
 import zipfile
 import io
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import sys
 import logging
 from tqdm import tqdm
 import datetime as dt
-
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -18,6 +17,7 @@ from util.helper import (
     trades_loss_ratio_pl,
     load_symbols_with_listing_date,
     get_symbols_listed_before_month,
+    get_symbols_listed_before_month_from_file,
 )
 
 logger = logging.getLogger(__name__)
@@ -377,26 +377,28 @@ def download_trades_by_day(
     logger.info(f"日期范围: {start_date} 到 {end_date}")
     logger.info(f"交易对: {symbols}")
 
-    # 并行下载日频数据
-    with ProcessPoolExecutor(max_workers=config.max_workers) as executor:
-        futures = []
-        for symbol in symbols:
-            for date in dates:
-                futures.append(
-                    executor.submit(
-                        download_and_convert_trades_for_day,
-                        base_path,
-                        date,
-                        symbol,
-                        market,
-                        force_download,
-                    )
-                )
+    # 构建任务列表
+    tasks = [(symbol, date) for symbol in symbols for date in dates]
+
+    # 多线程并行下载日频数据
+    with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+        futures = {
+            executor.submit(
+                download_and_convert_trades_for_day,
+                base_path,
+                date,
+                symbol,
+                market,
+                force_download,
+            ): (symbol, date)
+            for symbol, date in tasks
+        }
 
         failed_tasks = 0
         completed_tasks = 0
 
         for future in tqdm(as_completed(futures), total=len(futures), desc="下载进度"):
+            symbol, date = futures[future]
             try:
                 success = future.result()
                 if success:
@@ -404,10 +406,10 @@ def download_trades_by_day(
                 else:
                     failed_tasks += 1
             except Exception as e:
-                logger.error(f"日频下载任务失败: {e}")
+                logger.error(f"日频下载任务失败 {symbol} {date}: {e}")
                 failed_tasks += 1
 
-        logger.info(f"日频下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个")
+    logger.info(f"日频下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个")
 
     # 合并为月频文件
     if merge_to_monthly:
@@ -594,34 +596,35 @@ def download_trades_by_month(
     logger.info(f"月份范围: {months}")
     logger.info(f"交易对: {symbols}")
 
-    with ProcessPoolExecutor(max_workers=1) as executor:  # 降低并发数避免被限制
-        futures = []
-        for month in months:
-            for symbol in symbols:
-                futures.append(
-                    executor.submit(
-                        download_and_convert_trades_for_month,
-                        base_path,
-                        month,
-                        symbol,
-                        market,
-                        force_download,
-                    )
-                )
+    # 构建任务列表
+    tasks = [(month, symbol) for month in months for symbol in symbols]
 
-        failed_tasks = 0
-        completed_tasks = 0
+    failed_tasks = 0
+    completed_tasks = 0
 
-        # 等待所有任务完成
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        futures = {
+            executor.submit(
+                download_and_convert_trades_for_month,
+                base_path,
+                month,
+                symbol,
+                market,
+                force_download,
+            ): (month, symbol)
+            for month, symbol in tasks
+        }
+
         for future in tqdm(as_completed(futures), total=len(futures), desc="下载进度"):
+            month, symbol = futures[future]
             try:
                 future.result()
                 completed_tasks += 1
             except Exception as e:
-                logger.error(f"任务失败: {e}")
+                logger.error(f"任务失败 {symbol} {month}: {e}")
                 failed_tasks += 1
 
-        logger.info(f"下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个")
+    logger.info(f"下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个")
 
 
 def download_trades_by_month_with_listing_filter(
@@ -691,38 +694,36 @@ def download_trades_by_month_with_listing_filter(
             logger.warning(f"月份 {month} 没有符合条件的交易对，跳过")
             continue
 
-        # 使用原有的download_trades_by_month函数下载单个月的数据
-        with ProcessPoolExecutor(max_workers=1) as executor:
-            futures = []
-            for symbol in month_symbols:
-                futures.append(
-                    executor.submit(
-                        download_and_convert_trades_for_month,
-                        base_path,
-                        month,
-                        symbol,
-                        market,
-                        force_download,
-                    )
-                )
+        failed_tasks = 0
+        completed_tasks = 0
 
-            failed_tasks = 0
-            completed_tasks = 0
+        with ThreadPoolExecutor(max_workers=config.max_workers) as executor:
+            futures = {
+                executor.submit(
+                    download_and_convert_trades_for_month,
+                    base_path,
+                    month,
+                    symbol,
+                    market,
+                    force_download,
+                ): symbol
+                for symbol in month_symbols
+            }
 
-            # 等待所有任务完成
             for future in tqdm(
                 as_completed(futures), total=len(futures), desc=f"下载 {month} 进度"
             ):
+                symbol = futures[future]
                 try:
                     future.result()
                     completed_tasks += 1
                 except Exception as e:
-                    logger.error(f"任务失败: {e}")
+                    logger.error(f"任务失败 {symbol}: {e}")
                     failed_tasks += 1
 
-            logger.info(
-                f"月份 {month} 下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个"
-            )
+        logger.info(
+            f"月份 {month} 下载完成: 成功 {completed_tasks} 个，失败 {failed_tasks} 个"
+        )
 
     logger.info(f"\n所有月份下载完成！")
 
@@ -734,36 +735,33 @@ if __name__ == "__main__":
     )
 
     # 获取symbols.csv文件路径
-    symbols_file_path = config.binance_symbols_file_path
-    start_month = "202401"
+    symbols_file_path = config.okx_symbols_file_path
+    start_month = "202411"
     end_month = "202510"
     force_download = False
     delay_month = 0
 
     # 方法一：使用新函数，根据上市日期过滤下载（推荐）
-    download_trades_by_month_with_listing_filter(
-        base_path=base_path,
-        start_month=start_month,
-        end_month=end_month,
-        symbols_file_path=symbols_file_path,
-        delay_month=delay_month,
-        force_download=force_download,
-    )
-
-    # 方法二：传统方式，固定symbols列表下载（已注释）
-    # download_trades_by_month(
+    # download_trades_by_month_with_listing_filter(
     #     base_path=base_path,
     #     start_month=start_month,
     #     end_month=end_month,
-    #     symbols=config.cs_symbols_240501_full,
+    #     symbols_file_path=symbols_file_path,
+    #     delay_month=delay_month,
     #     force_download=force_download,
     # )
 
-    # 方法三：按日下载（已注释）
-    # download_trades_by_day(
-    #     base_path=base_path,
-    #     start_date=config.start_month + "01",
-    #     end_date=config.end_month + "31",
-    #     symbols=config.symbols,
-    #     force_download=False,
-    # )
+    symbols = get_symbols_listed_before_month_from_file(
+        symbols_file_path, start_month, 0
+    )
+    print(symbols)
+    print(len(symbols))
+    symbols = symbols[:100]
+    # 方法二：传统方式，固定symbols列表下载（已注释）
+    download_trades_by_month(
+        base_path=base_path,
+        start_month=start_month,
+        end_month=end_month,
+        symbols=symbols,
+        force_download=force_download,
+    )

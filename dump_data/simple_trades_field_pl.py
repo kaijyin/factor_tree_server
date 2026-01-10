@@ -48,10 +48,8 @@ POLARS_FREQUENCY_MAP = {
 }
 
 # 尺寸分桶配置
-SIZE_BUCKET_LABELS = ["small", "mid", "large", "big", "huge"]
+SIZE_BUCKET_LABELS = ["small", "mid", "big", "large", "huge"]
 SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99, 0.999]  # 分位阈值
-# SIZE_BUCKET_LABELS = ["small", "mid", "large", "huge"]
-# SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99]  # 分位阈值
 
 
 # 字段分组定义
@@ -736,37 +734,39 @@ def process_trades_fields_by_month_with_listing_filter(
 
 if __name__ == "__main__":
     # 获取symbols.csv文件路径
-    symbols_file_path = config.binance_symbols_file_path
-    start_month = "202401"
+    symbols_file_path = config.okx_symbols_file_path
+    start_month = "202411"
     end_month = "202510"
-    frequency = "30m"
+    frequencies = ["30m", "15m", "5m"]
+    # frequency = "15m"
     thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
-    process_trades_fields_by_month_with_listing_filter(
-        start_month=start_month,
-        end_month=end_month,
-        symbols_file_path=symbols_file_path,
-        frequency=frequency,
-        force=False,
-        delay_month=0,
-        thread_num=thread_num,
-    )
-
-    # symbols = get_symbols_listed_before_month(
-    #     load_symbols_with_listing_date(symbols_file_path), start_month, 0
-    # )
-    # symbols = ["DOGEUSDT"]
-    # # 方法二：传统方式，固定symbols列表处理
-    # process_trades_fields_by_month(
+    # process_trades_fields_by_month_with_listing_filter(
     #     start_month=start_month,
     #     end_month=end_month,
-    #     symbols=symbols,
+    #     symbols_file_path=symbols_file_path,
     #     frequency=frequency,
     #     force=False,
+    #     delay_month=0,
     #     thread_num=thread_num,
     # )
 
-    # logger.info(
-    #     f"trades字段聚合完成: {start_month} - {end_month}, frequency: {frequency}"
-    # )
+    symbols = get_symbols_listed_before_month(
+        load_symbols_with_listing_date(symbols_file_path), start_month, 0
+    )
+    symbols = symbols[:50]  # 测试时只处理前50个币
+    for frequency in frequencies:
+        # 方法二：传统方式，固定symbols列表处理
+        process_trades_fields_by_month(
+            start_month=start_month,
+            end_month=end_month,
+            symbols=symbols,
+            frequency=frequency,
+            force=False,
+            thread_num=thread_num,
+        )
+
+        logger.info(
+            f"trades字段聚合完成: {start_month} - {end_month}, frequency: {frequency}"
+        )
