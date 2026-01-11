@@ -40,6 +40,7 @@ def prepare_cs_model_data(
     force_recache: bool = False,
     parallel: bool = True,
     max_workers: int = None,
+    load_amount: bool = False,
 ) -> Dict:
     """
     准备截面深度学习模型数据
@@ -53,9 +54,10 @@ def prepare_cs_model_data(
         force_recache: 是否强制重新加载（忽略缓存）
         parallel: 是否使用并行处理加载数据
         max_workers: 最大工作进程数，None表示使用CPU核心数
+        load_amount: 是否加载成交额数据（用于流动性约束）
 
     返回:
-        dict: 包含 factor_data(T,F,N), close_df(T,N), timestamps(T)
+        dict: 包含 factor_data(T,F,N), close_df(T,N), timestamps(T), 以及可选的 amount_df(T,N)
     """
     logger.info(f"{'='*80}")
     logger.info(f"开始加载截面模型数据")
@@ -85,46 +87,69 @@ def prepare_cs_model_data(
 
     logger.info(f"因子数据加载完成: shape {factor_data.shape} (时间点, 因子数, 标的数)")
 
-    # 3. 逐月加载收盘价数据
+    # 3. 逐月加载收盘价数据（和可选的成交额数据）
     months = get_month_range(start_month, end_month)
     logger.info(f"开始加载收盘价数据，共 {len(months)} 个月")
+    if load_amount:
+        logger.info("同时加载成交额数据用于流动性约束")
 
     all_close_list = []
+    all_amount_list = [] if load_amount else None
 
-    for month in tqdm(months, desc="加载收盘价数据"):
+    columns_to_load = ["close", "amount"] if load_amount else ["close"]
+
+    for month in tqdm(months, desc="加载价格数据"):
         month_close_list = []
+        month_amount_list = [] if load_amount else None
         for symbol in symbols:
             price_data = get_trade_field_by_month(
                 symbol=symbol,
                 start_month=month,
                 end_month=month,
                 frequency=frequency,
-                columns=["close"],
+                columns=columns_to_load,
                 print_info=False,
             )
             month_close_list.append(price_data["close"].values)
+            if load_amount:
+                month_amount_list.append(price_data["amount"].values)
 
         # 转换为 numpy 数组 (T, N)
         month_close = np.stack(month_close_list, axis=1)
         all_close_list.append(month_close)
+        if load_amount:
+            month_amount = np.stack(month_amount_list, axis=1)
+            all_amount_list.append(month_amount)
 
     # 4. 合并收盘价数据
     close_array = np.concatenate(all_close_list, axis=0)  # (T_total, N)
     close_df = pd.DataFrame(close_array, index=timestamps, columns=symbols)
+
+    # 合并成交额数据（如果有）
+    amount_df = None
+    if load_amount:
+        amount_array = np.concatenate(all_amount_list, axis=0)  # (T_total, N)
+        amount_df = pd.DataFrame(amount_array, index=timestamps, columns=symbols)
 
     # 4. 输出数据统计信息
     logger.info(f"\n{'='*80}")
     logger.info(f"数据加载完成!")
     logger.info(f"因子数据 shape: {factor_data.shape} (T, F, N)")
     logger.info(f"收盘价数据 shape: {close_df.shape} (T, N)")
+    if load_amount and amount_df is not None:
+        logger.info(f"成交额数据 shape: {amount_df.shape} (T, N)")
     logger.info(f"时间范围: {timestamps[0]} 到 {timestamps[-1]}")
     logger.info(f"{'='*80}\n")
 
-    return {
+    result = {
         "factor_data": factor_data,  # (T, F, N)
         "close_df": close_df,  # DataFrame (T, N)
         "timestamps": timestamps,
     }
+    if load_amount and amount_df is not None:
+        result["amount_df"] = amount_df  # DataFrame (T, N)
+
+    return result
 
 
 def prepare_ts_model_data(

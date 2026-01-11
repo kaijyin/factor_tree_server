@@ -185,8 +185,9 @@ def run_lgbm_experiment(
     val_size: float = 0.1,
     seed: int = 42,
     norm_func: str = "rank",
-    trade_mode: str = "both",
     stage: str = "train",
+    money: float = None,
+    liquid_ratio: float = 0.01,
 ) -> dict:
     """
     运行完整的 LightGBM 实验
@@ -213,13 +214,11 @@ def run_lgbm_experiment(
         val_size: 验证集比例
         seed: 随机种子，用于保证实验的可复现性（默认42）
         norm_func: 截面标准化函数
-        trade_mode: 交易模式（默认: "both"）
-            - "both": 同时做多头部，做空尾部
-            - "long": 只做多头部
-            - "short": 只做空尾部
         stage: 运行阶段（默认: "train"）
             - "train": 训练并测试
             - "test": 仅从保存的模型加载并测试
+        money: 总资金量（可选），如果提供则使用流动性约束计算收益
+        liquid_ratio: 流动性比例系数（默认: 0.01），用于计算可交易金额上限
     Returns:
         实验结果字典
     """
@@ -265,23 +264,11 @@ def run_lgbm_experiment(
         frequency = saved_config.get("frequency", frequency)
         ret_frequency = saved_config.get("ret_frequency", ret_frequency)
         norm_func = saved_config.get("norm_func", norm_func)
-        saved_trade_mode = saved_config.get("trade_mode", "both")
-        # 允许用户传入的 trade_mode 覆盖保存的值（用于测试不同交易模式）
-        if trade_mode == "both":
-            # 如果用户使用默认值，使用保存的值
-            trade_mode = saved_trade_mode
-            logger.info(f"使用保存的 trade_mode={trade_mode}")
-        elif trade_mode != saved_trade_mode:
-            logger.info(
-                f"使用传入的 trade_mode={trade_mode} 覆盖保存的 trade_mode={saved_trade_mode}"
-            )
 
         logger.info(
             f"从保存的配置加载: frequency={frequency}, ret_frequency={ret_frequency}"
         )
-        logger.info(
-            f"seg_num={seg_num}, fee_rate={fee_rate}, norm_func={norm_func}, trade_mode={trade_mode}"
-        )
+        logger.info(f"seg_num={seg_num}, fee_rate={fee_rate}, norm_func={norm_func}")
 
         # 加载因子和symbol字典
         with open(factor_dict_file, "r") as f:
@@ -336,6 +323,7 @@ def run_lgbm_experiment(
 
     # 1. 加载数据
     logger.info("加载数据...")
+    load_amount = money is not None  # 如果需要流动性约束，则加载成交额数据
     data = prepare_cs_model_data(
         symbols=symbols,
         factors=factors,
@@ -344,6 +332,7 @@ def run_lgbm_experiment(
         frequency=frequency,
         parallel=parallel,
         force_recache=force_recache,
+        load_amount=load_amount,
     )
     factor_idx_dict = {factor: i for i, factor in enumerate(factors)}
     symbol_idx_dict = {symbol: i for i, symbol in enumerate(symbols)}
@@ -351,6 +340,7 @@ def run_lgbm_experiment(
     factor_data = data["factor_data"]  # (T, F, N)
     close_df = data["close_df"]  # (T, N)
     timestamps = data["timestamps"]
+    amount_df = data.get("amount_df", None)  # (T, N) 成交额数据（可选）
 
     logger.info(f"数据形状: factor_data={factor_data.shape}, close_df={close_df.shape}")
 
@@ -425,6 +415,22 @@ def run_lgbm_experiment(
     test_returns_raw = returns_array[val_end:]  # 保存原始收益率用于计算实际收益
     test_timestamps = timestamps[val_end:]
 
+    # 计算流动性矩阵（如果提供了 money 参数）
+    test_liquidity = None
+    if money is not None and amount_df is not None:
+        # 获取测试集的成交额数据
+        test_amount = amount_df.iloc[val_end:].values  # (T_test, N)
+        T_test = test_amount.shape[0]
+        # 计算每个symbol在测试集的总成交额
+        total_amount_per_symbol = np.nansum(test_amount, axis=0)  # (N,)
+        # 计算每个时间点的流动性上限
+        liquidity_per_period = total_amount_per_symbol * liquid_ratio / T_test  # (N,)
+        # 扩展为 (T_test, N) 矩阵
+        test_liquidity = np.tile(liquidity_per_period, (T_test, 1))  # (T_test, N)
+        logger.info(
+            f"使用流动性约束, 总资金量: {money:,.0f}, 流动性系数: {liquid_ratio}"
+        )
+
     logger.info(
         f"数据拆分: 训练集={train_factors.shape[0]},时间范围={timestamps[0]} - {timestamps[train_end]}, "
         f"验证集={val_factors.shape[0]},时间范围={timestamps[train_end]} - {timestamps[val_end]}, "
@@ -467,7 +473,8 @@ def run_lgbm_experiment(
         seg_num=seg_num,
         fee_rate=fee_rate,
         symbol_idx_dict=symbol_idx_dict,  # 传入symbol与idx的对应关系
-        trade_mode=trade_mode,  # 交易模式
+        liquidity=test_liquidity,  # 流动性矩阵
+        money=money,  # 总资金
     )
 
     # 计算所有指标
@@ -536,7 +543,6 @@ def run_lgbm_experiment(
             "val_size": val_size,
             "seed": seed,
             "norm_func": norm_func,
-            "trade_mode": trade_mode,
         }
         with open(os.path.join(output_dir, "model_config.json"), "w") as f:
             json.dump(model_config, f, indent=2)

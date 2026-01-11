@@ -85,8 +85,7 @@ symbols = [
     # "FILUSDT",
 ]
 
-
-market = "okx"  # 交易所 binance or okx
+market = "binance"
 market_type = "futures"  # 交易类型,futures或者spot
 
 # 是否采用时序IC，True为采用时序RankIC，False为采用截面RankIC

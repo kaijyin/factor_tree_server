@@ -1034,6 +1034,8 @@ def evaluate_cs_factor_for_interval_upgrade(
     seg_num: int = 10,
     fee_rate: float = 0.0005,
     top_symbols_by_amount: int = 100,
+    money: float = None,
+    liquid_ratio: float = 0.01,
 ) -> dict:
     """
     使用直接截面数据传入的方式计算因子指标（升级版）
@@ -1054,6 +1056,8 @@ def evaluate_cs_factor_for_interval_upgrade(
         seg_num: 分组数量 (默认: 10)
         fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
         top_symbols_by_amount: 每月按成交额筛选的标的数量上限 (默认: 100)
+        money: 总资金量（可选），如果提供则使用流动性约束计算收益
+        liquid_ratio: 流动性比例系数（默认: 0.01），用于计算可交易金额上限
 
     返回:
         dict: 包含 rankic_values, ic_values, long_short_returns, seg_returns 等的字典
@@ -1084,13 +1088,18 @@ def evaluate_cs_factor_for_interval_upgrade(
 
     # 1. 加载所有symbol的数据
     data_frames = {}
+    # 如果需要流动性约束，确保加载 amount 列
+    columns_to_load = list(set(input_columns + ["close"]))
+    if money is not None:
+        columns_to_load = list(set(columns_to_load + ["amount"]))
+
     for symbol in symbols:
         df = get_trade_field_by_month(
             symbol=symbol,
             start_month=month,
             end_month=month,
             frequency=frequency,
-            columns=(list(set(input_columns + ["close"]))),
+            columns=columns_to_load,
             print_info=False,
         )
         df["return"] = df["close"].shift(-ret_step) / df["close"] - 1
@@ -1102,6 +1111,8 @@ def evaluate_cs_factor_for_interval_upgrade(
     data = {}
     symbols_list = list(data_frames.keys())
     all_columns = input_columns + ["return"]
+    if money is not None:
+        all_columns = list(set(all_columns + ["amount"]))
 
     for column in all_columns:
         # 以每个symbol的df[column]为一列，拼成二维数组，并设置为float64
@@ -1111,6 +1122,24 @@ def evaluate_cs_factor_for_interval_upgrade(
         ]
         # 按列堆叠，shape: (T, N)
         data[column] = np.stack(col_arrays, axis=1)
+
+    # 计算流动性矩阵（如果提供了money参数）
+    liquidity_matrix = None
+    if money is not None:
+        # 流动性 = 该月该币种的总成交额 * liquid_ratio / 该月的时间点数
+        # 这表示每个时间点可交易的金额上限
+        amount_matrix = data["amount"]  # shape: (T, N)
+        time_length = amount_matrix.shape[0]
+        # 计算每个symbol该月的总成交额
+        total_amount_per_symbol = np.nansum(amount_matrix, axis=0)  # shape: (N,)
+        # 计算每个时间点的流动性上限
+        liquidity_per_period = (
+            total_amount_per_symbol * liquid_ratio / time_length
+        )  # shape: (N,)
+        # 扩展为 (T, N) 矩阵
+        liquidity_matrix = np.tile(
+            liquidity_per_period, (time_length, 1)
+        )  # shape: (T, N)
 
     # 3. 初始化因子树，stock_count = symbol数量
     stock_count = len(symbols_list)
@@ -1156,6 +1185,8 @@ def evaluate_cs_factor_for_interval_upgrade(
         ret_step=ret_step,
         seg_num=seg_num,
         fee_rate=fee_rate,
+        liquidity=liquidity_matrix,
+        money=money,
     )
 
     # 计算指标
@@ -1179,6 +1210,8 @@ def evaluate_cs_factor_parallel(
     seg_num: int = 10,
     fee_rate: float = 0.0005,
     top_symbols_by_amount: int = 100,
+    money: float = None,
+    liquid_ratio: float = 0.01,
 ) -> dict:
     """
     按照月份分段回测，支持并行和串行两种模式
@@ -1197,6 +1230,8 @@ def evaluate_cs_factor_parallel(
         fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
         fixed_symbols: 固定标的池，如果提供则使用固定标的，否则动态更新
         top_symbols_by_amount: 每月按成交额筛选的标的数量上限 (默认: 100)
+        money: 总资金量（可选），如果提供则使用流动性约束计算收益
+        liquid_ratio: 流动性比例系数（默认: 0.01），用于计算可交易金额上限
     """
     ic_values = []
     rankic_values = []
@@ -1226,6 +1261,8 @@ def evaluate_cs_factor_parallel(
                         seg_num=seg_num,
                         fee_rate=fee_rate,
                         top_symbols_by_amount=top_symbols_by_amount,
+                        money=money,
+                        liquid_ratio=liquid_ratio,
                     ),
                 )
                 async_results.append((month, async_result))
@@ -1270,6 +1307,8 @@ def evaluate_cs_factor_parallel(
                     seg_num=seg_num,
                     fee_rate=fee_rate,
                     top_symbols_by_amount=top_symbols_by_amount,
+                    money=money,
+                    liquid_ratio=liquid_ratio,
                 )
                 ic_vals = result["ic_values"]
                 rankic_vals = result["rankic_values"]
@@ -1320,6 +1359,8 @@ def evaluate_cs_factor(
     seg_num: int = 10,
     fee_rate: float = 0.0000,
     top_symbols_by_amount: int = 1000,
+    money: float = None,
+    liquid_ratio: float = 0.01,
 ) -> dict:
     """
     按照 interval_days 分段回测，计算 IC、IR等指标。
@@ -1345,6 +1386,8 @@ def evaluate_cs_factor(
         seg_num: 分组数量 (默认: 10)，将标的分为seg_num组，头部和尾部各占1/seg_num
         fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
         top_symbols_by_amount: 每月按成交额筛选的标的数量上限 (默认: 100)
+        money: 总资金量（可选），如果提供则使用流动性约束计算收益
+        liquid_ratio: 流动性比例系数（默认: 0.01），用于计算可交易金额上限
 
     返回:
         dict: 包含 IC、IR、各分组收益等指标的字典，如果使用测试集则包含 test_set 字段
@@ -1419,6 +1462,8 @@ def evaluate_cs_factor(
         seg_num=seg_num,
         fee_rate=fee_rate,
         top_symbols_by_amount=top_symbols_by_amount,
+        money=money,
+        liquid_ratio=liquid_ratio,
     )
 
     ic_values = result["ic_values"]
@@ -1509,6 +1554,8 @@ def evaluate_cs_factor(
             seg_num=seg_num,
             fee_rate=fee_rate,
             top_symbols_by_amount=top_symbols_by_amount,
+            money=money,
+            liquid_ratio=liquid_ratio,
         )
 
         test_ic_values = test_result["ic_values"]

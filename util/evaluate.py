@@ -1482,10 +1482,13 @@ class CrossSectionEvaluator:
         ret_step: int - 收益率步长（默认: 1）
         seg_num: int - 分组数量（默认: 10）
         fee_rate: float - 手续费率（默认: 0.0005，即0.05%）
-        trade_mode: str - 交易模式（默认: "both"）
-            - "both": 同时做多头部，做空尾部
-            - "long": 只做多头部
-            - "short": 只做空尾部
+        liquidity: shape (T, N) - 流动性矩阵（可选），表示每个时间点每个标的的可交易金额上限
+            如果提供，则使用流动性约束计算实际收益；否则使用等权方式
+        money: float - 总资金量（默认: None），配合liquidity使用
+            如果提供liquidity但未提供money，则使用等权方式
+        trade_num_limit: int - 每轮头/尾部信号最大买入的标的数量（默认: None）
+            如果为None，则默认为分组头部的标的数量(N // seg_num)
+            用于限制单边最多持有的标的数量，与流动性约束一起使用
     """
 
     def __init__(
@@ -1498,7 +1501,9 @@ class CrossSectionEvaluator:
         seg_num: int = 10,
         fee_rate: float = 0.0005,
         symbol_idx_dict: dict = None,
-        trade_mode: str = "both",
+        liquidity: np.ndarray = None,
+        money: float = None,
+        trade_num_limit: int = None,
     ):
         self.factor_values = factor_values  # (T, N)
         self.returns = returns  # (T, N) 用于计算IC
@@ -1510,12 +1515,33 @@ class CrossSectionEvaluator:
         self.seg_num = seg_num
         self.fee_rate = fee_rate
         self.symbol_idx_dict = symbol_idx_dict  # symbol与idx的对应关系
-        self.trade_mode = trade_mode  # 交易模式："both", "long", "short"
+        self.liquidity = liquidity  # (T, N) 流动性矩阵
+        self.money = money  # 总资金量
+        self.trade_num_limit = trade_num_limit  # 单边最大持有标的数量
 
-        # 验证 trade_mode
-        if trade_mode not in ["both", "long", "short"]:
+        # 验证流动性参数
+        if liquidity is not None:
+            assert (
+                liquidity.shape == factor_values.shape
+            ), f"liquidity must have same shape as factor_values: {liquidity.shape} != {factor_values.shape}"
+            if money is None:
+                logger.warning("提供了liquidity但未提供money，将使用等权方式计算收益")
+                self.use_liquidity = False
+            else:
+                self.use_liquidity = True
+                limit_info = (
+                    f", 单边最大标的数: {trade_num_limit}" if trade_num_limit else ""
+                )
+                logger.info(
+                    f"使用流动性约束计算收益，总资金量: {money:,.0f}{limit_info}"
+                )
+        else:
+            self.use_liquidity = False
+
+        # 验证 trade_num_limit 参数
+        if trade_num_limit is not None and trade_num_limit <= 0:
             raise ValueError(
-                f"trade_mode必须是'both'、'long'或'short'，当前值为: {trade_mode}"
+                f"trade_num_limit必须是正整数，当前值为: {trade_num_limit}"
             )
 
         # 验证输入shape
@@ -1599,7 +1625,12 @@ class CrossSectionEvaluator:
                 # 按因子值从小到大排序
                 sorted_idx = np.argsort(factor_vals)
 
-                # 分组
+                # 获取当前时间点的流动性数据（如果有）
+                liquidity_vals = None
+                if self.use_liquidity and self.liquidity is not None:
+                    liquidity_vals = self.liquidity[t]  # (N,)
+
+                # 分组计算简单平均收益（用于seg_returns展示）
                 seg_positions = {}
                 seg_mean_returns = {}
 
@@ -1611,7 +1642,7 @@ class CrossSectionEvaluator:
                     seg_idx = sorted_idx[start_idx:end_idx]
                     seg_positions[seg_id] = set(seg_idx)
 
-                    # 计算该组的平均收益
+                    # 计算该组的简单平均收益
                     seg_ret_values = return_vals_raw[seg_idx]
                     seg_mean = (
                         np.nanmean(seg_ret_values) if len(seg_ret_values) > 0 else 0.0
@@ -1630,35 +1661,116 @@ class CrossSectionEvaluator:
                                     self.symbol_selection_stats[seg_id][symbol] = 0
                                 self.symbol_selection_stats[seg_id][symbol] += 1
 
-                # 计算头尾两组的换手率和手续费
-                bottom_positions = seg_positions[0]  # 最差组
-                top_positions = seg_positions[self.seg_num - 1]  # 最好组
+                # 计算头尾组合收益（考虑流动性约束和trade_num_limit限制）
+                # 头部：按因子值从大到小选择（做多）
+                # 尾部：按因子值从小到大选择（做空）
+                long_weighted_return = 0.0
+                short_weighted_return = 0.0
+                actual_long_positions = set()
+                actual_short_positions = set()
+
+                # 确定单边最大标的数量：如果未指定则默认为分组头部的标的数量
+                effective_num_limit = (
+                    self.trade_num_limit
+                    if self.trade_num_limit is not None
+                    else seg_size
+                )
+
+                if self.use_liquidity and liquidity_vals is not None:
+                    # 使用流动性约束计算加权收益（多空各一半资金）
+                    money_per_side = self.money / 2
+
+                    # 计算头部收益（因子值从大到小，即 sorted_idx 从尾到头）
+                    total_hold = 0.0
+                    total_earned = 0.0
+                    count = 0
+                    for idx in reversed(sorted_idx):  # 从大到小
+                        if total_hold >= money_per_side - 1:
+                            break
+                        if count >= effective_num_limit:
+                            break
+                        liq = (
+                            liquidity_vals[idx]
+                            if not np.isnan(liquidity_vals[idx])
+                            else 0.0
+                        )
+                        ret = (
+                            return_vals_raw[idx]
+                            if not np.isnan(return_vals_raw[idx])
+                            else 0.0
+                        )
+                        if liq <= 0:
+                            continue
+                        hold_money = min(money_per_side - total_hold, liq)
+                        total_hold += hold_money
+                        total_earned += ret * hold_money
+                        actual_long_positions.add(idx)
+                        count += 1
+                    if money_per_side > 0:
+                        long_weighted_return = total_earned / money_per_side
+
+                    # 计算尾部收益（因子值从小到大，即 sorted_idx 从头到尾）
+                    total_hold = 0.0
+                    total_earned = 0.0
+                    count = 0
+                    for idx in sorted_idx:  # 从小到大
+                        if total_hold >= money_per_side - 1:
+                            break
+                        if count >= effective_num_limit:
+                            break
+                        liq = (
+                            liquidity_vals[idx]
+                            if not np.isnan(liquidity_vals[idx])
+                            else 0.0
+                        )
+                        ret = (
+                            return_vals_raw[idx]
+                            if not np.isnan(return_vals_raw[idx])
+                            else 0.0
+                        )
+                        if liq <= 0:
+                            continue
+                        hold_money = min(money_per_side - total_hold, liq)
+                        total_hold += hold_money
+                        total_earned += ret * hold_money
+                        actual_short_positions.add(idx)
+                        count += 1
+                    if money_per_side > 0:
+                        short_weighted_return = total_earned / money_per_side
+                else:
+                    # 等权收益（使用分组最头/尾组的平均收益）
+                    long_weighted_return = seg_mean_returns[self.seg_num - 1]
+                    actual_long_positions = seg_positions[self.seg_num - 1]
+                    short_weighted_return = seg_mean_returns[0]
+                    actual_short_positions = seg_positions[0]
+
+                # 计算换手率（基于实际持仓）
+                bottom_positions = (
+                    actual_short_positions
+                    if actual_short_positions
+                    else seg_positions[0]
+                )
+                top_positions = (
+                    actual_long_positions
+                    if actual_long_positions
+                    else seg_positions[self.seg_num - 1]
+                )
 
                 prev_bottom = position_history_bottom[t % self.ret_step]
                 prev_top = position_history_top[t % self.ret_step]
 
-                # 根据 trade_mode 计算换手率
+                # 计算换手率（多空同时）
                 if prev_bottom is not None and prev_top is not None:
-                    total_to_close = 0
-                    total_to_open = 0
-                    total_positions = 0
+                    # 计算bottom组的换手
+                    bottom_to_close = prev_bottom - bottom_positions
+                    bottom_to_open = bottom_positions - prev_bottom
+                    # 计算top组的换手
+                    top_to_close = prev_top - top_positions
+                    top_to_open = top_positions - prev_top
 
-                    # 根据 trade_mode 决定计算哪些组的换手
-                    if self.trade_mode in ["both", "short"]:
-                        # 计算bottom组的换手
-                        bottom_to_close = prev_bottom - bottom_positions
-                        bottom_to_open = bottom_positions - prev_bottom
-                        total_to_close += len(bottom_to_close)
-                        total_to_open += len(bottom_to_open)
-                        total_positions += len(bottom_positions)
-
-                    if self.trade_mode in ["both", "long"]:
-                        # 计算top组的换手
-                        top_to_close = prev_top - top_positions
-                        top_to_open = top_positions - prev_top
-                        total_to_close += len(top_to_close)
-                        total_to_open += len(top_to_open)
-                        total_positions += len(top_positions)
+                    total_to_close = len(bottom_to_close) + len(top_to_close)
+                    total_to_open = len(bottom_to_open) + len(top_to_open)
+                    total_positions = len(bottom_positions) + len(top_positions)
 
                     turnover = (
                         (total_to_close + total_to_open) / (2 * total_positions)
@@ -1670,40 +1782,28 @@ class CrossSectionEvaluator:
 
                 turnover_rates.append(turnover)
 
-                # 根据 trade_mode 分别计算各部分的手续费
-                # 对于 "both" 模式，手续费需要分摊到两部分
-                if self.trade_mode == "both":
-                    # 两部分各承担一半手续费
-                    transaction_cost_per_side = (turnover * self.fee_rate) / 2
-                else:
-                    # 单一方向承担全部手续费
-                    transaction_cost_per_side = turnover * self.fee_rate
+                transaction_cost_per_side = turnover * self.fee_rate
 
                 # 记录当前持仓（总是记录，以便后续计算换手）
                 position_history_bottom[t % self.ret_step] = bottom_positions
                 position_history_top[t % self.ret_step] = top_positions
 
-                # 计算每个分组的收益（不扣手续费）
+                # 计算每个分组的收益（不扣手续费，用于展示）
                 for seg_id in range(self.seg_num):
                     seg_return_per_period = seg_mean_returns[seg_id] / self.ret_step
                     seg_returns_dict[seg_id].append(seg_return_per_period)
 
-                # 根据 trade_mode 计算策略收益（扣除手续费）
-                strategy_return = 0.0
-
-                if self.trade_mode in ["both", "long"]:
-                    # 做多头部（因子值最大的组）
-                    long_mean_per_period = (
-                        seg_mean_returns[self.seg_num - 1] - transaction_cost_per_side
-                    ) / self.ret_step
-                    strategy_return += long_mean_per_period
-
-                if self.trade_mode in ["both", "short"]:
-                    # 做空尾部（因子值最小的组）
-                    short_mean_per_period = (
-                        -seg_mean_returns[0] - transaction_cost_per_side
-                    ) / self.ret_step
-                    strategy_return += short_mean_per_period
+                # 计算策略收益（多空同时，扣除手续费后取平均）
+                # long_weighted_return 和 short_weighted_return 已在前面计算
+                long_return_per_period = (
+                    long_weighted_return - transaction_cost_per_side
+                ) / self.ret_step
+                short_return_per_period = (
+                    -short_weighted_return - transaction_cost_per_side
+                ) / self.ret_step
+                strategy_return = (
+                    long_return_per_period + short_return_per_period
+                ) / 2.0
 
                 long_short_returns.append(strategy_return)
 
@@ -2052,6 +2152,10 @@ class CrossSectionEvaluatorUpgrade:
         ret_step: int - 收益率步长（默认: 1）
         seg_num: int - 分组数量（默认: 10）
         fee_rate: float - 手续费率（默认: 0.0005，即0.05%）
+        liquidity_list: list of (T_month, N_month) - 各月流动性矩阵（可选）
+        money: float - 总资金量（默认: None），配合liquidity_list使用
+        trade_num_limit: int - 每轮头/尾部信号最大买入的标的数量（默认: None）
+            如果为None，则默认为分组头部的标的数量(N // seg_num)
     """
 
     def __init__(
@@ -2063,6 +2167,9 @@ class CrossSectionEvaluatorUpgrade:
         ret_step: int = 1,
         seg_num: int = 10,
         fee_rate: float = 0.0005,
+        liquidity_list: list = None,
+        money: float = None,
+        trade_num_limit: int = None,
     ):
         self.factor_values_list = factor_values_list
         self.returns_list = returns_list
@@ -2073,12 +2180,43 @@ class CrossSectionEvaluatorUpgrade:
         self.ret_step = ret_step
         self.seg_num = seg_num
         self.fee_rate = fee_rate
+        self.liquidity_list = liquidity_list
+        self.money = money
+        self.trade_num_limit = trade_num_limit
 
         # 验证输入
         assert len(factor_values_list) == len(returns_list) == len(timestamps_list), (
             f"List lengths must match: factor={len(factor_values_list)}, "
             f"returns={len(returns_list)}, timestamps={len(timestamps_list)}"
         )
+
+        # 验证 trade_num_limit 参数
+        if trade_num_limit is not None and trade_num_limit <= 0:
+            raise ValueError(
+                f"trade_num_limit必须是正整数，当前值为: {trade_num_limit}"
+            )
+
+        # 验证流动性参数
+        if liquidity_list is not None:
+            assert len(liquidity_list) == len(factor_values_list), (
+                f"liquidity_list length must match factor_values_list: "
+                f"{len(liquidity_list)} != {len(factor_values_list)}"
+            )
+            if money is None:
+                logger.warning(
+                    "提供了liquidity_list但未提供money，将使用等权方式计算收益"
+                )
+                self.use_liquidity = False
+            else:
+                self.use_liquidity = True
+                limit_info = (
+                    f", 单边最大标的数: {trade_num_limit}" if trade_num_limit else ""
+                )
+                logger.info(
+                    f"使用流动性约束计算收益，总资金量: {money:,.0f}{limit_info}"
+                )
+        else:
+            self.use_liquidity = False
 
         self.n_months = len(factor_values_list)
         self.metrics = {}
@@ -2164,7 +2302,13 @@ class CrossSectionEvaluatorUpgrade:
                     # 按因子值从小到大排序
                     sorted_idx = np.argsort(factor_vals)
 
-                    # 分组
+                    # 获取当前时间点的流动性数据（如果有）
+                    liquidity_vals = None
+                    if self.use_liquidity and self.liquidity_list is not None:
+                        liquidity_month = self.liquidity_list[month_idx]
+                        liquidity_vals = liquidity_month[t]  # (N,)
+
+                    # 分组计算简单平均收益（用于seg_returns展示）
                     seg_positions = {}
                     seg_mean_returns = {}
 
@@ -2178,7 +2322,7 @@ class CrossSectionEvaluatorUpgrade:
                         seg_idx = sorted_idx[start_idx:end_idx]
                         seg_positions[seg_id] = set(seg_idx)
 
-                        # 计算该组的平均收益
+                        # 计算该组的简单平均收益
                         seg_ret_values = return_vals_raw[seg_idx]
                         seg_mean = (
                             np.nanmean(seg_ret_values)
@@ -2187,9 +2331,100 @@ class CrossSectionEvaluatorUpgrade:
                         )
                         seg_mean_returns[seg_id] = seg_mean
 
-                    # 计算头尾两组的换手率和手续费
-                    bottom_positions = seg_positions[0]  # 最差组
-                    top_positions = seg_positions[self.seg_num - 1]  # 最好组
+                    # 计算头尾组合收益（考虑流动性约束和trade_num_limit限制）
+                    # 头部：按因子值从大到小选择（做多）
+                    # 尾部：按因子值从小到大选择（做空）
+                    long_weighted_return = 0.0
+                    short_weighted_return = 0.0
+                    actual_long_positions = set()
+                    actual_short_positions = set()
+
+                    # 确定单边最大标的数量：如果未指定则默认为分组头部的标的数量
+                    effective_num_limit = (
+                        self.trade_num_limit
+                        if self.trade_num_limit is not None
+                        else seg_size
+                    )
+
+                    if self.use_liquidity and liquidity_vals is not None:
+                        # 使用流动性约束计算加权收益（多空各一半资金）
+                        money_per_side = self.money / 2
+
+                        # 计算头部收益（因子值从大到小，即 sorted_idx 从尾到头）
+                        total_hold = 0.0
+                        total_earned = 0.0
+                        count = 0
+                        for idx in reversed(sorted_idx):  # 从大到小
+                            if total_hold >= money_per_side - 1:
+                                break
+                            if count >= effective_num_limit:
+                                break
+                            liq = (
+                                liquidity_vals[idx]
+                                if not np.isnan(liquidity_vals[idx])
+                                else 0.0
+                            )
+                            ret = (
+                                return_vals_raw[idx]
+                                if not np.isnan(return_vals_raw[idx])
+                                else 0.0
+                            )
+                            if liq <= 0:
+                                continue
+                            hold_money = min(money_per_side - total_hold, liq)
+                            total_hold += hold_money
+                            total_earned += ret * hold_money
+                            actual_long_positions.add(idx)
+                            count += 1
+                        if money_per_side > 0:
+                            long_weighted_return = total_earned / money_per_side
+
+                        # 计算尾部收益（因子值从小到大，即 sorted_idx 从头到尾）
+                        total_hold = 0.0
+                        total_earned = 0.0
+                        count = 0
+                        for idx in sorted_idx:  # 从小到大
+                            if total_hold >= money_per_side - 1:
+                                break
+                            if count >= effective_num_limit:
+                                break
+                            liq = (
+                                liquidity_vals[idx]
+                                if not np.isnan(liquidity_vals[idx])
+                                else 0.0
+                            )
+                            ret = (
+                                return_vals_raw[idx]
+                                if not np.isnan(return_vals_raw[idx])
+                                else 0.0
+                            )
+                            if liq <= 0:
+                                continue
+                            hold_money = min(money_per_side - total_hold, liq)
+                            total_hold += hold_money
+                            total_earned += ret * hold_money
+                            actual_short_positions.add(idx)
+                            count += 1
+                        if money_per_side > 0:
+                            short_weighted_return = total_earned / money_per_side
+                    else:
+                        # 等权收益（使用分组最头/尾组的平均收益）
+                        long_weighted_return = seg_mean_returns[self.seg_num - 1]
+                        actual_long_positions = seg_positions[self.seg_num - 1]
+                        short_weighted_return = seg_mean_returns[0]
+                        actual_short_positions = seg_positions[0]
+
+                    # 计算换手率（基于实际持仓）
+                    bottom_positions = (
+                        actual_short_positions
+                        if actual_short_positions
+                        else seg_positions[0]
+                    )
+                    top_positions = (
+                        actual_long_positions
+                        if actual_long_positions
+                        else seg_positions[self.seg_num - 1]
+                    )
 
                     # 使用全局时间点索引
                     global_t = len(all_timestamps)
@@ -2198,6 +2433,7 @@ class CrossSectionEvaluatorUpgrade:
                     ]
                     prev_top = global_position_history_top[global_t % self.ret_step]
 
+                    # 计算换手率（多空同时）
                     if prev_bottom is not None and prev_top is not None:
                         bottom_to_close = prev_bottom - bottom_positions
                         bottom_to_open = bottom_positions - prev_bottom
@@ -2218,8 +2454,7 @@ class CrossSectionEvaluatorUpgrade:
 
                     all_turnover_rates.append(turnover)
 
-                    # 手续费
-                    transaction_cost = turnover * self.fee_rate
+                    transaction_cost_per_side = turnover * self.fee_rate
 
                     # 记录当前持仓
                     global_position_history_bottom[global_t % self.ret_step] = (
@@ -2229,21 +2464,22 @@ class CrossSectionEvaluatorUpgrade:
                         top_positions
                     )
 
-                    # 计算每个分组的收益（不扣手续费）
+                    # 计算每个分组的收益（不扣手续费，用于展示）
                     for seg_id in range(self.seg_num):
                         seg_return_per_period = seg_mean_returns[seg_id] / self.ret_step
                         all_seg_returns_dict[seg_id].append(seg_return_per_period)
 
-                    # 计算多空策略收益（扣除手续费）
-                    long_mean_per_period = (
-                        seg_mean_returns[self.seg_num - 1] - transaction_cost
+                    # 计算策略收益（多空同时，扣除手续费后取平均）
+                    long_return_per_period = (
+                        long_weighted_return - transaction_cost_per_side
                     ) / self.ret_step
-                    short_mean_per_period = (
-                        -seg_mean_returns[0] - transaction_cost
+                    short_return_per_period = (
+                        -short_weighted_return - transaction_cost_per_side
                     ) / self.ret_step
-                    all_long_short_returns.append(
-                        long_mean_per_period + short_mean_per_period
-                    )
+                    strategy_return = (
+                        long_return_per_period + short_return_per_period
+                    ) / 2.0
+                    all_long_short_returns.append(strategy_return)
 
                 # 记录时间戳
                 all_timestamps.append(timestamps_month[t])

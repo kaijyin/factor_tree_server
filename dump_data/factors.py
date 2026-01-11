@@ -606,8 +606,8 @@ def sync_factors_by_month_with_listing_filter(
 
 if __name__ == "__main__":
     # ===== 配置参数 =====
-    symbols_file_path = config.okx_symbols_file_path
-    csv_file = config.all_llm_factors_cs
+    symbols_file_path = config.binance_symbols_file_path
+    csv_file = config.all_llm_factors_cs_full
     start_month = "202411"
     end_month = "202510"
     frequency = "30m"
@@ -633,7 +633,6 @@ if __name__ == "__main__":
     symbols = get_symbols_listed_before_month_from_file(
         symbols_file_path, start_month, 0
     )
-    symbols = symbols[:50]  # 仅处理前50个币种用于测试
     sync_factors_by_month(
         csv_file=csv_file,
         symbols=symbols,

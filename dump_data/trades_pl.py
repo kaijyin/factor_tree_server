@@ -553,7 +553,7 @@ def download_trades_by_month(
     start_month: str,
     end_month: str,
     symbols: list,
-    market: str = None,
+    market: str = "binance",
     force_download: bool = False,
 ):
     """
@@ -567,9 +567,6 @@ def download_trades_by_month(
         market: 交易所名称 ('binance' 或 'okx')，默认使用config.market
         force_download: 是否强制重新下载
     """
-    # 使用config中的market配置
-    if market is None:
-        market = config.market
     # 解析起始月份和结束月份
     start_year = int(start_month[:4])
     start_month_num = int(start_month[4:6])
@@ -730,14 +727,15 @@ def download_trades_by_month_with_listing_filter(
 
 if __name__ == "__main__":
     # 构建保存路径
+    market = "binance"
     base_path = os.path.join(
-        config.datadir, config.market, config.market_type, "trades", "origin"
+        config.datadir, market, config.market_type, "trades", "origin"
     )
 
     # 获取symbols.csv文件路径
-    symbols_file_path = config.okx_symbols_file_path
-    start_month = "202411"
-    end_month = "202510"
+    symbols_file_path = config.binance_symbols_file_path
+    start_month = "202405"
+    end_month = "202512"
     force_download = False
     delay_month = 0
 
@@ -756,12 +754,12 @@ if __name__ == "__main__":
     )
     print(symbols)
     print(len(symbols))
-    symbols = symbols[:100]
     # 方法二：传统方式，固定symbols列表下载（已注释）
     download_trades_by_month(
         base_path=base_path,
         start_month=start_month,
         end_month=end_month,
         symbols=symbols,
+        market=market,
         force_download=force_download,
     )

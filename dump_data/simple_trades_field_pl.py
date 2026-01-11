@@ -734,11 +734,11 @@ def process_trades_fields_by_month_with_listing_filter(
 
 if __name__ == "__main__":
     # 获取symbols.csv文件路径
-    symbols_file_path = config.okx_symbols_file_path
-    start_month = "202411"
-    end_month = "202510"
+    symbols_file_path = config.binance_symbols_file_path
+    market = "binance"
+    start_month = "202401"
+    end_month = "202512"
     frequencies = ["30m", "15m", "5m"]
-    # frequency = "15m"
     thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
@@ -755,7 +755,6 @@ if __name__ == "__main__":
     symbols = get_symbols_listed_before_month(
         load_symbols_with_listing_date(symbols_file_path), start_month, 0
     )
-    symbols = symbols[:50]  # 测试时只处理前50个币
     for frequency in frequencies:
         # 方法二：传统方式，固定symbols列表处理
         process_trades_fields_by_month(
