@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from tqdm import tqdm
 import pandas as pd
+import gc
 
 # 将上层目录添加到模块搜索路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -164,10 +165,21 @@ def _load_trades_df(month: str, symbol: str) -> pl.DataFrame:
 
 
 def _prepare_trades_data_for_aggregation(
-    month: str, symbol: str, frequency: str
-) -> tuple[pl.DataFrame, tuple[float, ...]]:
+    month: str, symbol: str, frequency: str, need_bucket: bool = True
+) -> tuple[pl.DataFrame, tuple[float, ...] | None]:
     """
     准备trades数据用于聚合，包括分桶阈值计算
+
+    内存优化：
+    1. 延迟创建衍生列，只在需要时创建
+    2. 使用 Int8 代替 Int32 存储布尔标记
+    3. 批量创建列减少中间DataFrame
+
+    Args:
+        month: 月份
+        symbol: 交易对
+        frequency: 频率
+        need_bucket: 是否需要分桶字段
 
     Returns:
         (df, quantiles): 处理后的DataFrame和分位数元组
@@ -185,75 +197,333 @@ def _prepare_trades_data_for_aggregation(
     # 对齐到指定频率
     df = df.with_columns([pl.col("timestamp").dt.truncate(polars_freq).alias("period")])
 
+    if not need_bucket:
+        return df, None
+
     # 计算分位数阈值
     start_date = pd.to_datetime(month, format="%Y%m")
     end_date = start_date + pd.DateOffset(days=5)
     start_date_pl = pl.lit(start_date).cast(pl.Datetime("ms", "UTC"))
     end_date_pl = pl.lit(end_date).cast(pl.Datetime("ms", "UTC"))
 
-    df_for_quantile = df.filter(
+    # 内存优化：只取 amount 列计算分位数
+    amount_for_quantile = df.filter(
         (pl.col("timestamp") >= start_date_pl) & (pl.col("timestamp") <= end_date_pl)
-    )
+    )["amount"]
 
-    if len(df_for_quantile) == 0:
+    if len(amount_for_quantile) == 0:
         raise ValueError(f"前5天数据为空: {symbol} {month}")
     # 分桶计算只需要0.2s，不需要优化
     # 使用 linear 插值方法与 Pandas 保持一致
     qs = (
-        df_for_quantile["amount"].quantile(
-            SIZE_BUCKET_QUANTILES[0], interpolation="linear"
-        ),
-        df_for_quantile["amount"].quantile(
-            SIZE_BUCKET_QUANTILES[1], interpolation="linear"
-        ),
-        df_for_quantile["amount"].quantile(
-            SIZE_BUCKET_QUANTILES[2], interpolation="linear"
-        ),
-        df_for_quantile["amount"].quantile(
-            SIZE_BUCKET_QUANTILES[3], interpolation="linear"
-        ),
+        amount_for_quantile.quantile(SIZE_BUCKET_QUANTILES[0], interpolation="linear"),
+        amount_for_quantile.quantile(SIZE_BUCKET_QUANTILES[1], interpolation="linear"),
+        amount_for_quantile.quantile(SIZE_BUCKET_QUANTILES[2], interpolation="linear"),
+        amount_for_quantile.quantile(SIZE_BUCKET_QUANTILES[3], interpolation="linear"),
     )
+    del amount_for_quantile  # 释放内存
+
     logger.info(
         f"总数据量: {len(df)}，使用前5天数据计算 {month} 的分位数进行分桶: {symbol} amt quantiles: {qs} "
     )
 
-    # 创建分桶标签
+    # 内存优化：使用数值型 bucket_idx 代替字符串，并批量创建所有衍生列
+    # bucket_idx: 0=small, 1=mid, 2=large, 3=big, 4=huge
     df = df.with_columns(
         [
             pl.when(pl.col("amount") <= qs[0])
-            .then(pl.lit("small"))
+            .then(pl.lit(0, dtype=pl.Int8))
             .when(pl.col("amount") <= qs[1])
-            .then(pl.lit("mid"))
+            .then(pl.lit(1, dtype=pl.Int8))
             .when(pl.col("amount") <= qs[2])
-            .then(pl.lit("large"))
+            .then(pl.lit(2, dtype=pl.Int8))
             .when(pl.col("amount") <= qs[3])
-            .then(pl.lit("big"))
-            .otherwise(pl.lit("huge"))
-            .alias("size_bucket")
+            .then(pl.lit(3, dtype=pl.Int8))
+            .otherwise(pl.lit(4, dtype=pl.Int8))
+            .alias("bucket_idx")
         ]
     )
 
-    # 为聚合准备各桶的衍生列
-    for b in SIZE_BUCKET_LABELS:
-        df = df.with_columns(
+    # 内存优化：批量创建所有分桶衍生列，避免多次 with_columns 调用
+    bucket_columns = []
+    for idx, b in enumerate(SIZE_BUCKET_LABELS):
+        is_bucket = pl.col("bucket_idx") == idx
+        bucket_columns.extend(
             [
-                (pl.col("size_bucket") == b).cast(pl.Int32).alias(f"is_{b}"),
-            ]
-        )
-        df = df.with_columns(
-            [
-                (pl.col("volume") * pl.col(f"is_{b}")).alias(f"vol_{b}"),
-                (pl.col("amount") * pl.col(f"is_{b}")).alias(f"amt_{b}"),
-                (pl.col("buy_cnt") * pl.col(f"is_{b}")).alias(f"buy_cnt_{b}"),
-                (pl.col("sell_cnt") * pl.col(f"is_{b}")).alias(f"sell_cnt_{b}"),
-                (pl.col("buy_vol") * pl.col(f"is_{b}")).alias(f"buy_vol_{b}"),
-                (pl.col("sell_vol") * pl.col(f"is_{b}")).alias(f"sell_vol_{b}"),
-                (pl.col("buy_amt") * pl.col(f"is_{b}")).alias(f"buy_amt_{b}"),
-                (pl.col("sell_amt") * pl.col(f"is_{b}")).alias(f"sell_amt_{b}"),
+                is_bucket.cast(pl.Int8).alias(f"is_{b}"),
+                (pl.col("volume") * is_bucket.cast(pl.Float64)).alias(f"vol_{b}"),
+                (pl.col("amount") * is_bucket.cast(pl.Float64)).alias(f"amt_{b}"),
+                (pl.col("buy_cnt") * is_bucket.cast(pl.Int32)).alias(f"buy_cnt_{b}"),
+                (pl.col("sell_cnt") * is_bucket.cast(pl.Int32)).alias(f"sell_cnt_{b}"),
+                (pl.col("buy_vol") * is_bucket.cast(pl.Float64)).alias(f"buy_vol_{b}"),
+                (pl.col("sell_vol") * is_bucket.cast(pl.Float64)).alias(
+                    f"sell_vol_{b}"
+                ),
+                (pl.col("buy_amt") * is_bucket.cast(pl.Float64)).alias(f"buy_amt_{b}"),
+                (pl.col("sell_amt") * is_bucket.cast(pl.Float64)).alias(
+                    f"sell_amt_{b}"
+                ),
             ]
         )
 
+    df = df.with_columns(bucket_columns)
+
+    # 删除临时的 bucket_idx 列
+    df = df.drop("bucket_idx")
+
     return df, qs
+
+
+def _aggregate_to_frequency_chunked(
+    month: str,
+    symbol: str,
+    frequency: str,
+    fields_to_compute: set[str] | None = None,
+    chunk_days: int = 7,
+) -> pl.DataFrame:
+    """
+    分块聚合版本 - 用于超大文件的内存优化处理
+
+    将一个月的数据按天分块处理，大幅减少峰值内存使用。
+    适用于单个月份数据量超大的情况。
+
+    Args:
+        month: 月份
+        symbol: 交易对
+        frequency: 频率
+        fields_to_compute: 需要计算的字段集合，None表示计算所有字段
+        chunk_days: 每块处理的天数，默认7天
+
+    Returns:
+        聚合后的DataFrame，包含timestamp列和计算的字段
+    """
+    if frequency not in FREQUENCY_MAP:
+        raise ValueError(
+            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
+        )
+
+    # 如果未指定字段，计算所有字段
+    if fields_to_compute is None:
+        fields_to_compute = set(OUTPUT_COLUMNS)
+
+    # 确定需要计算的字段组
+    need_base = bool(fields_to_compute & set(BASE_FIELDS))
+    need_bucket = bool(fields_to_compute & set(BUCKET_FIELDS))
+    need_corr_vola = bool(fields_to_compute & (set(CORR_FIELDS) | set(VOLA_FIELDS)))
+
+    # 首先只加载数据计算分位数（如果需要分桶）
+    qs = None
+    if need_bucket:
+        df_quantile = _load_trades_df(month, symbol)
+        start_date = pd.to_datetime(month, format="%Y%m")
+        end_date = start_date + pd.DateOffset(days=5)
+        start_date_pl = pl.lit(start_date).cast(pl.Datetime("ms", "UTC"))
+        end_date_pl = pl.lit(end_date).cast(pl.Datetime("ms", "UTC"))
+
+        amount_for_quantile = df_quantile.filter(
+            (pl.col("timestamp") >= start_date_pl)
+            & (pl.col("timestamp") <= end_date_pl)
+        )["amount"]
+
+        if len(amount_for_quantile) == 0:
+            raise ValueError(f"前5天数据为空: {symbol} {month}")
+
+        qs = (
+            amount_for_quantile.quantile(
+                SIZE_BUCKET_QUANTILES[0], interpolation="linear"
+            ),
+            amount_for_quantile.quantile(
+                SIZE_BUCKET_QUANTILES[1], interpolation="linear"
+            ),
+            amount_for_quantile.quantile(
+                SIZE_BUCKET_QUANTILES[2], interpolation="linear"
+            ),
+            amount_for_quantile.quantile(
+                SIZE_BUCKET_QUANTILES[3], interpolation="linear"
+            ),
+        )
+        del df_quantile, amount_for_quantile
+        gc.collect()
+        logger.info(f"分块处理: {symbol} {month} 分位数: {qs}")
+
+    # 生成日期范围
+    start_date = pd.to_datetime(month, format="%Y%m")
+    # 获取月末
+    if start_date.month == 12:
+        end_date = pd.Timestamp(
+            year=start_date.year + 1, month=1, day=1
+        ) - pd.Timedelta(days=1)
+    else:
+        end_date = pd.Timestamp(
+            year=start_date.year, month=start_date.month + 1, day=1
+        ) - pd.Timedelta(days=1)
+
+    # 分块处理
+    all_results = []
+    current_date = start_date
+
+    while current_date <= end_date:
+        chunk_end = min(current_date + pd.Timedelta(days=chunk_days - 1), end_date)
+
+        # 加载这一块的数据
+        df_full = _load_trades_df(month, symbol)
+        chunk_start_pl = pl.lit(current_date).cast(pl.Datetime("ms", "UTC"))
+        chunk_end_pl = pl.lit(chunk_end + pd.Timedelta(days=1)).cast(
+            pl.Datetime("ms", "UTC")
+        )
+
+        df_chunk = df_full.filter(
+            (pl.col("timestamp") >= chunk_start_pl)
+            & (pl.col("timestamp") < chunk_end_pl)
+        )
+        del df_full
+
+        if len(df_chunk) == 0:
+            current_date = chunk_end + pd.Timedelta(days=1)
+            continue
+
+        polars_freq = POLARS_FREQUENCY_MAP[frequency]
+
+        # 添加辅助列
+        df_chunk = df_chunk.with_columns(
+            [
+                (pl.col("price") / pl.col("price").shift(1) - 1).alias("ret"),
+                pl.col("timestamp").dt.truncate(polars_freq).alias("period"),
+            ]
+        )
+
+        # 如果需要分桶，添加分桶列
+        if need_bucket and qs is not None:
+            df_chunk = df_chunk.with_columns(
+                [
+                    pl.when(pl.col("amount") <= qs[0])
+                    .then(pl.lit(0, dtype=pl.Int8))
+                    .when(pl.col("amount") <= qs[1])
+                    .then(pl.lit(1, dtype=pl.Int8))
+                    .when(pl.col("amount") <= qs[2])
+                    .then(pl.lit(2, dtype=pl.Int8))
+                    .when(pl.col("amount") <= qs[3])
+                    .then(pl.lit(3, dtype=pl.Int8))
+                    .otherwise(pl.lit(4, dtype=pl.Int8))
+                    .alias("bucket_idx")
+                ]
+            )
+
+            bucket_columns = []
+            for idx, b in enumerate(SIZE_BUCKET_LABELS):
+                is_bucket = pl.col("bucket_idx") == idx
+                bucket_columns.extend(
+                    [
+                        is_bucket.cast(pl.Int8).alias(f"is_{b}"),
+                        (pl.col("volume") * is_bucket.cast(pl.Float64)).alias(
+                            f"vol_{b}"
+                        ),
+                        (pl.col("amount") * is_bucket.cast(pl.Float64)).alias(
+                            f"amt_{b}"
+                        ),
+                        (pl.col("buy_cnt") * is_bucket.cast(pl.Int32)).alias(
+                            f"buy_cnt_{b}"
+                        ),
+                        (pl.col("sell_cnt") * is_bucket.cast(pl.Int32)).alias(
+                            f"sell_cnt_{b}"
+                        ),
+                        (pl.col("buy_vol") * is_bucket.cast(pl.Float64)).alias(
+                            f"buy_vol_{b}"
+                        ),
+                        (pl.col("sell_vol") * is_bucket.cast(pl.Float64)).alias(
+                            f"sell_vol_{b}"
+                        ),
+                        (pl.col("buy_amt") * is_bucket.cast(pl.Float64)).alias(
+                            f"buy_amt_{b}"
+                        ),
+                        (pl.col("sell_amt") * is_bucket.cast(pl.Float64)).alias(
+                            f"sell_amt_{b}"
+                        ),
+                    ]
+                )
+            df_chunk = df_chunk.with_columns(bucket_columns)
+            df_chunk = df_chunk.drop("bucket_idx")
+
+        # 收集这一块的计算结果
+        chunk_parts = []
+
+        if need_base:
+            base_df = _compute_base_fields(df_chunk)
+            base_fields_to_select = ["period"] + [
+                f for f in BASE_FIELDS if f in fields_to_compute
+            ]
+            base_df = base_df.select(base_fields_to_select)
+            chunk_parts.append(base_df)
+
+        if need_bucket:
+            bucket_df = _compute_bucket_fields(df_chunk)
+            bucket_fields_to_select = ["period"] + [
+                f for f in BUCKET_FIELDS if f in fields_to_compute
+            ]
+            bucket_df = bucket_df.select(bucket_fields_to_select)
+            chunk_parts.append(bucket_df)
+
+        if need_corr_vola:
+            corr_vola_df = _compute_correlation_and_volatility_fields(df_chunk)
+            corr_vola_fields_to_select = ["period"] + [
+                f for f in CORR_FIELDS + VOLA_FIELDS if f in fields_to_compute
+            ]
+            corr_vola_df = corr_vola_df.select(corr_vola_fields_to_select)
+            chunk_parts.append(corr_vola_df)
+
+        # 合并这一块的结果
+        if len(chunk_parts) > 0:
+            if len(chunk_parts) == 1:
+                chunk_result = chunk_parts[0]
+            else:
+                # 所有 chunk_parts 都是对同一份数据按相同 period 聚合的，period 必然一致
+                # 验证 period 一致性（防御性检查）
+                base_period = chunk_parts[0]["period"]
+                for i, part in enumerate(chunk_parts[1:], start=1):
+                    if not base_period.equals(part["period"]):
+                        raise ValueError(
+                            f"分块聚合结果的 period 不一致: part[0] 有 {len(base_period)} 行, "
+                            f"part[{i}] 有 {len(part)} 行"
+                        )
+
+                # 直接水平拼接，避免 join 的开销
+                chunk_result = pl.concat(
+                    [chunk_parts[0]]
+                    + [part.drop("period") for part in chunk_parts[1:]],
+                    how="horizontal",
+                )
+            all_results.append(chunk_result)
+
+        # 释放内存
+        del df_chunk, chunk_parts
+        gc.collect()
+
+        current_date = chunk_end + pd.Timedelta(days=1)
+
+    # 合并所有块的结果
+    if len(all_results) == 0:
+        full_index = create_complete_time_index(
+            start_month=month, end_month=month, frequency=frequency
+        )
+        return pl.DataFrame({"timestamp": full_index})
+
+    agg_result = pl.concat(all_results, how="vertical")
+    del all_results
+    gc.collect()
+
+    # 重命名period为timestamp
+    agg_result = agg_result.rename({"period": "timestamp"})
+
+    # 用完整的时间索引重新对齐
+    # 确保时区与聚合结果一致 (UTC, ms精度)
+    full_index = create_complete_time_index(
+        start_month=month, end_month=month, frequency=frequency
+    )
+    full_index_df = pl.DataFrame({"timestamp": full_index})
+
+    agg_result = full_index_df.join(agg_result, on="timestamp", how="left")
+
+    return agg_result
 
 
 def _compute_base_fields(df: pl.DataFrame) -> pl.DataFrame:
@@ -382,13 +652,15 @@ def _aggregate_to_frequency(
     if fields_to_compute is None:
         fields_to_compute = set(OUTPUT_COLUMNS)
 
-    # 准备数据（包括分桶）
-    df, _ = _prepare_trades_data_for_aggregation(month, symbol, frequency)
-
     # 确定需要计算的字段组
     need_base = bool(fields_to_compute & set(BASE_FIELDS))
     need_bucket = bool(fields_to_compute & set(BUCKET_FIELDS))
     need_corr_vola = bool(fields_to_compute & (set(CORR_FIELDS) | set(VOLA_FIELDS)))
+
+    # 内存优化：只在需要分桶时才计算分桶数据
+    df, _ = _prepare_trades_data_for_aggregation(
+        month, symbol, frequency, need_bucket=need_bucket
+    )
 
     # 收集所有计算结果
     result_parts = []
@@ -423,6 +695,10 @@ def _aggregate_to_frequency(
         corr_vola_df = corr_vola_df.select(corr_vola_fields_to_select)
         result_parts.append(corr_vola_df)
 
+    # 内存优化：释放原始数据
+    del df
+    gc.collect()
+
     # 合并所有结果
     if len(result_parts) == 0:
         # 如果没有需要计算的字段，返回只有timestamp的DataFrame
@@ -437,10 +713,22 @@ def _aggregate_to_frequency(
     if len(result_parts) == 1:
         agg_result = result_parts[0]
     else:
-        # 按period合并
-        agg_result = result_parts[0]
-        for part in result_parts[1:]:
-            agg_result = agg_result.join(part, on="period", how="full", coalesce=True)
+        # 所有 result_parts 都是对同一份数据按相同 period 聚合的，period 必然一致
+        # 验证 period 一致性（防御性检查）
+        base_period = result_parts[0]["period"]
+        for i, part in enumerate(result_parts[1:], start=1):
+            if not base_period.equals(part["period"]):
+                raise ValueError(
+                    f"聚合结果的 period 不一致: part[0] 有 {len(base_period)} 行, "
+                    f"part[{i}] 有 {len(part)} 行"
+                )
+
+        # 直接水平拼接，避免 join 的开销
+        # 第一个 part 保留 period 列，后续 part 去掉 period 列
+        agg_result = pl.concat(
+            [result_parts[0]] + [part.drop("period") for part in result_parts[1:]],
+            how="horizontal",
+        )
 
     # 重命名period为timestamp
     agg_result = agg_result.rename({"period": "timestamp"})
@@ -595,6 +883,13 @@ def aggregate_and_save_trades_field_for_month(
             f"保存完成: {out_path}, 行数: {len(merged_df)}, 字段数: {len(merged_df.columns)-1}, "
             f"频率: {frequency}, 耗时: {elapse:.2f}秒"
         )
+
+        # 内存优化：释放内存
+        del merged_df, new_fields_df
+        if existing_df is not None:
+            del existing_df
+        gc.collect()
+
     except Exception as e:
         logger.error(f"聚合失败 {symbol} {month} {frequency}: {e}")
         raise

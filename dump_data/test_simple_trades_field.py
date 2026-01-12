@@ -289,7 +289,7 @@ def test_aggregate_to_frequency(
 if __name__ == "__main__":
     # 测试单个案例
     test_aggregate_to_frequency(
-        month="202501",
-        symbol="DOGEUSDT",
-        frequency=config.field_frequency,
+        month="202401",
+        symbol="BTCUSDT",
+        frequency="30m",
     )

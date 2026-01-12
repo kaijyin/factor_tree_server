@@ -111,6 +111,9 @@ def validate_results_match(
 
         # 将 polars 结果转换为 pandas 以便比较
         pl_result_pd = pl_result.to_pandas()
+
+        # 两个版本的结果都需要设置 timestamp 为索引
+        pd_result = pd_result.set_index("timestamp")
         pl_result_pd = pl_result_pd.set_index("timestamp")
 
         # 确保索引一致
@@ -636,13 +639,15 @@ def test_incremental_correctness(
 if __name__ == "__main__":
     # ===== 测试配置 =====
     month = "202401"
-    symbol = "FILUSDT"
+    symbol = "DOGEUSDT"
 
     # 测试模式选择
     # 模式1: 单次测试 - 比较 Pandas vs Polars 在指定频率下的性能
     # 模式2: 频率对比 - 比较 Polars 在不同频率下的性能差异
     # 模式3: 增量计算正确性测试 - 验证 Polars 增量计算与 Pandas 全量计算结果一致
-    test_mode = "incremental_test"  # 可选: "single_test", "frequency_comparison", "incremental_test"
+    test_mode = (
+        "single_test"  # 可选: "single_test", "frequency_comparison", "incremental_test"
+    )
 
     if test_mode == "single_test":
         # ===== 模式1: 单次 Pandas vs Polars 对比测试 =====
