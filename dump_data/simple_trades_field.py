@@ -57,12 +57,12 @@ def _base_output_columns() -> list[str]:
         "sell_amt",
     ]
     corrs = [
-        "pv_corr",  # 价格-成交量相关
-        "p_acorr",  # 价格与时间顺序(1..n)相关,如果相关性强，说明趋势强,相关性弱，说明在震荡
-        "ret_acorr",  # 收益的自相关
+        # "pv_corr",  # 价格-成交量相关
+        # "p_acorr",  # 价格与时间顺序(1..n)相关,如果相关性强，说明趋势强,相关性弱，说明在震荡
+        # "ret_acorr",  # 收益的自相关
     ]
     vola = [
-        "ret_rv",  # 已实现波动率
+        # "ret_rv",  # 已实现波动率
     ]
 
     return base + corrs + vola
@@ -257,11 +257,11 @@ def _aggregate_to_frequency(month: str, symbol: str, frequency: str) -> pd.DataF
         return pd.Series(result)
 
     # 一次性计算所有指标
-    advanced_metrics = grp.apply(_compute_advanced_metrics, include_groups=False)
+    # advanced_metrics = grp.apply(_compute_advanced_metrics, include_groups=False)
 
-    # 将结果添加到agg_base
-    for col in ["pv_corr", "p_acorr", "ret_acorr", "ret_rv"]:
-        agg_base[col] = advanced_metrics[col]
+    # # 将结果添加到agg_base
+    # for col in ["pv_corr", "p_acorr", "ret_acorr", "ret_rv"]:
+    #     agg_base[col] = advanced_metrics[col]
     # 选定输出列并排序
     agg_base = agg_base[OUTPUT_COLUMNS]
 

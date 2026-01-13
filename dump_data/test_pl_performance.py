@@ -636,6 +636,197 @@ def test_incremental_correctness(
             logger.info(f"已清理临时目录: {temp_dir}")
 
 
+def test_chunked_correctness(
+    month: str,
+    symbol: str,
+    frequency: str = "5m",
+    tolerance: float = 1e-5,
+    chunk_days: int = 7,
+) -> bool:
+    """
+    测试分块聚合 (chunked) 版本的正确性
+
+    测试流程：
+    1. 使用 Polars 普通版本生成完整结果（作为基准）
+    2. 使用 Polars chunked 版本生成结果
+    3. 对比两个版本的结果是否一致
+
+    Args:
+        month: 测试月份
+        symbol: 测试标的
+        frequency: 测试频率
+        tolerance: 数值比较容差
+        chunk_days: 分块天数
+
+    Returns:
+        bool: chunked 版本结果是否正确
+    """
+    print("\n" + "=" * 80)
+    print("Chunked 版本正确性测试".center(80))
+    print("=" * 80)
+    print(f"\n测试配置: {symbol} | {month} | {frequency}")
+    print(f"分块大小: {chunk_days} 天")
+    print(f"基准: Polars 普通版本")
+    print(f"测试: Polars Chunked 版本")
+    print("=" * 80)
+
+    try:
+        # ===== 步骤1: 使用 Polars 普通版本生成完整结果（基准）=====
+        logger.info("\n【步骤1】使用 Polars 普通版本生成完整结果（基准）...")
+        import gc
+
+        gc.collect()
+
+        tracemalloc.start()
+        start_time = time.perf_counter()
+
+        normal_result = pl_version._aggregate_to_frequency(month, symbol, frequency)
+
+        normal_time = time.perf_counter() - start_time
+        _, normal_peak_mem = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+
+        normal_result_pd = normal_result.to_pandas()
+        normal_result_pd = normal_result_pd.set_index("timestamp")
+        logger.info(
+            f"✓ 普通版本完成，共 {len(normal_result_pd)} 行，{len(normal_result_pd.columns)} 列"
+        )
+        logger.info(f"  - 执行时间: {normal_time:.3f} 秒")
+        logger.info(f"  - 峰值内存: {format_bytes(normal_peak_mem)}")
+
+        # ===== 步骤2: 使用 Polars chunked 版本生成结果 =====
+        logger.info("\n【步骤2】使用 Polars Chunked 版本生成结果...")
+        gc.collect()
+
+        tracemalloc.start()
+        start_time = time.perf_counter()
+
+        chunked_result = pl_version._aggregate_to_frequency_chunked(
+            month, symbol, frequency, chunk_days=chunk_days
+        )
+
+        chunked_time = time.perf_counter() - start_time
+        _, chunked_peak_mem = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+
+        chunked_result_pd = chunked_result.to_pandas()
+        chunked_result_pd = chunked_result_pd.set_index("timestamp")
+        logger.info(
+            f"✓ Chunked 版本完成，共 {len(chunked_result_pd)} 行，{len(chunked_result_pd.columns)} 列"
+        )
+        logger.info(f"  - 执行时间: {chunked_time:.3f} 秒")
+        logger.info(f"  - 峰值内存: {format_bytes(chunked_peak_mem)}")
+
+        # ===== 步骤3: 对比结果 =====
+        logger.info("\n【步骤3】对比两个版本的结果...")
+
+        # 确保索引一致
+        if not normal_result_pd.index.equals(chunked_result_pd.index):
+            logger.warning("⚠ 索引不完全一致，尝试重新对齐...")
+            chunked_result_pd = chunked_result_pd.reindex(normal_result_pd.index)
+
+        # 比较每一列
+        all_match = True
+        mismatches = []
+        missing_in_chunked = []
+        extra_in_chunked = []
+
+        # 检查列是否一致
+        normal_cols = set(normal_result_pd.columns)
+        chunked_cols = set(chunked_result_pd.columns)
+
+        missing_in_chunked = normal_cols - chunked_cols
+        extra_in_chunked = chunked_cols - normal_cols
+
+        if missing_in_chunked:
+            logger.error(f"❌ Chunked 结果缺少列: {sorted(missing_in_chunked)}")
+            all_match = False
+
+        if extra_in_chunked:
+            logger.warning(f"⚠ Chunked 结果多出列: {sorted(extra_in_chunked)}")
+
+        # 比较共同列的值
+        common_cols = normal_cols & chunked_cols
+        logger.info(f"比较 {len(common_cols)} 个共同列...")
+
+        for col in sorted(common_cols):
+            if col not in pl_version.OUTPUT_COLUMNS:
+                continue  # 跳过非输出列
+
+            normal_col = normal_result_pd[col]
+            chunked_col = chunked_result_pd[col]
+
+            # 处理 NaN 值
+            normal_notna = normal_col.notna()
+            chunked_notna = chunked_col.notna()
+
+            # 检查 NaN 位置是否一致
+            if not (normal_notna == chunked_notna).all():
+                nan_diff = (~(normal_notna == chunked_notna)).sum()
+                mismatches.append(f"  - {col}: NaN 位置不同 ({nan_diff} 处不同)")
+                all_match = False
+                continue
+
+            # 检查非 NaN 值是否接近
+            mask = normal_notna & chunked_notna
+            if mask.any():
+                max_diff = (normal_col[mask] - chunked_col[mask]).abs().max()
+                if max_diff > tolerance:
+                    mismatches.append(f"  - {col}: 最大差异 {max_diff:.2e}")
+                    all_match = False
+
+        # 打印性能比较
+        print("\n" + "=" * 80)
+        print("性能比较".center(80))
+        print("=" * 80)
+        print(f"\n【执行时间】")
+        print(f"  普通版本:  {normal_time:.3f} 秒")
+        print(f"  Chunked:   {chunked_time:.3f} 秒")
+        if chunked_time < normal_time:
+            speedup = normal_time / chunked_time
+            print(f"  ✓ Chunked 快 {speedup:.2f}x ({(1-1/speedup)*100:.1f}% 提升)")
+        else:
+            slowdown = chunked_time / normal_time
+            print(f"  ⚠ Chunked 慢 {slowdown:.2f}x ({(slowdown-1)*100:.1f}% 下降)")
+
+        print(f"\n【峰值内存】")
+        print(f"  普通版本:  {format_bytes(normal_peak_mem)}")
+        print(f"  Chunked:   {format_bytes(chunked_peak_mem)}")
+        if chunked_peak_mem < normal_peak_mem:
+            mem_save = (1 - chunked_peak_mem / normal_peak_mem) * 100
+            print(f"  ✓ Chunked 节省 {mem_save:.1f}% 内存")
+        else:
+            mem_increase = (chunked_peak_mem / normal_peak_mem - 1) * 100
+            print(f"  ⚠ Chunked 多用 {mem_increase:.1f}% 内存")
+
+        # 打印正确性结果
+        print("\n" + "=" * 80)
+        if all_match and not missing_in_chunked:
+            print("✓ Chunked 版本正确性测试通过！")
+            print("  - 所有字段都存在")
+            print("  - 所有字段的值与普通版本结果一致")
+            logger.info("✓ Chunked 版本正确性验证通过")
+        else:
+            print("❌ Chunked 版本正确性测试失败！")
+            if missing_in_chunked:
+                print(f"  - 缺少字段: {sorted(missing_in_chunked)}")
+            if mismatches:
+                print("  - 值不匹配的字段:")
+                for mismatch in mismatches:
+                    print(mismatch)
+            logger.error("❌ Chunked 版本正确性验证失败")
+        print("=" * 80 + "\n")
+
+        return all_match and not missing_in_chunked
+
+    except Exception as e:
+        logger.error(f"❌ Chunked 版本正确性测试失败: {e}")
+        import traceback
+
+        traceback.print_exc()
+        return False
+
+
 if __name__ == "__main__":
     # ===== 测试配置 =====
     month = "202401"
@@ -645,9 +836,8 @@ if __name__ == "__main__":
     # 模式1: 单次测试 - 比较 Pandas vs Polars 在指定频率下的性能
     # 模式2: 频率对比 - 比较 Polars 在不同频率下的性能差异
     # 模式3: 增量计算正确性测试 - 验证 Polars 增量计算与 Pandas 全量计算结果一致
-    test_mode = (
-        "single_test"  # 可选: "single_test", "frequency_comparison", "incremental_test"
-    )
+    # 模式4: Chunked版本测试 - 验证分块聚合版本的正确性和性能
+    test_mode = "chunked_test"  # 可选: "single_test", "frequency_comparison", "incremental_test", "chunked_test"
 
     if test_mode == "single_test":
         # ===== 模式1: 单次 Pandas vs Polars 对比测试 =====
@@ -737,8 +927,42 @@ if __name__ == "__main__":
         else:
             print("\n❌ 测试失败！请检查增量计算实现。")
 
+    elif test_mode == "chunked_test":
+        # ===== 模式4: Chunked 版本正确性测试 =====
+        frequency = "5m"
+        tolerance = 1e-5
+        chunk_days = 7  # 每块处理的天数
+
+        print("\n" + "🚀" * 40)
+        print("Chunked 版本正确性测试")
+        print("🚀" * 40)
+        print(f"\n测试标的: {symbol}")
+        print(f"测试月份: {month}")
+        print(f"测试频率: {frequency}")
+        print(f"分块大小: {chunk_days} 天")
+        print(f"容差: {tolerance}")
+        print("\n测试流程:")
+        print("  1. 使用 Polars 普通版本生成完整结果（基准）")
+        print("  2. 使用 Polars Chunked 版本生成结果")
+        print("  3. 对比两个版本的结果是否一致")
+        print("\n" + "=" * 80)
+
+        # 运行 Chunked 版本正确性测试
+        success = test_chunked_correctness(
+            month=month,
+            symbol=symbol,
+            frequency=frequency,
+            tolerance=tolerance,
+            chunk_days=chunk_days,
+        )
+
+        if success:
+            print("\n✅ 所有测试通过！Chunked 版本功能正确。")
+        else:
+            print("\n❌ 测试失败！请检查 Chunked 版本实现。")
+
     else:
         print(f"⚠ 未知的测试模式: {test_mode}")
         print(
-            "请设置 test_mode 为 'single_test', 'frequency_comparison' 或 'incremental_test'"
+            "请设置 test_mode 为 'single_test', 'frequency_comparison', 'incremental_test' 或 'chunked_test'"
         )

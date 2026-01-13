@@ -608,8 +608,8 @@ if __name__ == "__main__":
     # ===== 配置参数 =====
     symbols_file_path = config.binance_symbols_file_path
     csv_file = config.all_llm_factors_cs_full
-    start_month = "202411"
-    end_month = "202510"
+    start_month = "202405"
+    end_month = "202512"
     frequency = "30m"
     data_format = "parquet"
     filter_deleted = False

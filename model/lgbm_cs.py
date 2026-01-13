@@ -351,8 +351,6 @@ def run_lgbm_experiment(
         / pd.Timedelta(frequency).total_seconds()
     )
 
-    # factor_data = np.roll(factor_data, shift=-1, axis=0)
-
     returns_df = close_df.shift(-ret_step) / close_df - 1
     returns_array = returns_df.values
 
@@ -399,6 +397,7 @@ def run_lgbm_experiment(
     else:
         raise ValueError(f"不支持的截面标准化函数: {norm_func}")
 
+    logger.info("标准化完成")
     # 4. 数据拆分
     T = len(factor_normalized)
     train_end = int(T * train_size)
@@ -414,10 +413,17 @@ def run_lgbm_experiment(
     test_returns = returns_normalized[val_end:]
     test_returns_raw = returns_array[val_end:]  # 保存原始收益率用于计算实际收益
     test_timestamps = timestamps[val_end:]
-
+    logger.info(
+        f"数据拆分: 训练集={train_factors.shape[0]},时间范围={timestamps[0]} - {timestamps[train_end]}, "
+        f"验证集={val_factors.shape[0]},时间范围={timestamps[train_end]} - {timestamps[val_end]}, "
+        f"测试集={test_factors.shape[0]},时间范围={timestamps[val_end]} - {timestamps[-1]}"
+    )
     # 计算流动性矩阵（如果提供了 money 参数）
     test_liquidity = None
     if money is not None and amount_df is not None:
+        logger.info(
+            f"使用流动性约束, 总资金量: {money:,.0f}, 流动性系数: {liquid_ratio}"
+        )
         # 获取测试集的成交额数据
         test_amount = amount_df.iloc[val_end:].values  # (T_test, N)
         T_test = test_amount.shape[0]
@@ -427,15 +433,6 @@ def run_lgbm_experiment(
         liquidity_per_period = total_amount_per_symbol * liquid_ratio / T_test  # (N,)
         # 扩展为 (T_test, N) 矩阵
         test_liquidity = np.tile(liquidity_per_period, (T_test, 1))  # (T_test, N)
-        logger.info(
-            f"使用流动性约束, 总资金量: {money:,.0f}, 流动性系数: {liquid_ratio}"
-        )
-
-    logger.info(
-        f"数据拆分: 训练集={train_factors.shape[0]},时间范围={timestamps[0]} - {timestamps[train_end]}, "
-        f"验证集={val_factors.shape[0]},时间范围={timestamps[train_end]} - {timestamps[val_end]}, "
-        f"测试集={test_factors.shape[0]},时间范围={timestamps[val_end]} - {timestamps[-1]}"
-    )
 
     # 5. 训练模型（仅在 stage="train" 时执行）
     if not skip_training:
@@ -735,31 +732,30 @@ if __name__ == "__main__":
     factor_df = pd.read_csv(config.all_llm_factors_cs)
     test_factors = factor_df["expression"].tolist()
     # 这个因子最有用，但是单独用却不挣钱
-    start_month = "202411"
-    end_month = "202510"
+    start_month = "202405"
+    end_month = "202512"
     frequency = "30m"
     ret_frequency = "30m"
     n_estimators = 1500
-    early_stopping_rounds = 300
+    early_stopping_rounds = 200
 
     stage = "train"  # train or test
-    trade_mode = "both"  # short or long,or both
     seg_num = 10
     seed = 42
     fee_rate = 0.0000
     force_recache = False
     parallel = True
-    train_size = 0.7
-    val_size = 0.1
+    train_size = 0.6
+    val_size = 0.2
     # model_name = f"baseline_30m_okx_full_seg_20"
-    model_name = f"baseline_30m_okx_full_seg_20"
+    model_name = f"baseline_30m"
     norm_func = "rank"
 
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
     test_symbols = get_symbols_listed_before_month_from_file(
-        config.okx_symbols_file_path, start_month, 0
+        config.binance_symbols_file_path, start_month, 0
     )
     test_symbols = test_symbols[:50]
     # LightGBM 参数
@@ -767,8 +763,8 @@ if __name__ == "__main__":
         "objective": "regression",
         "metric": "mse",
         "boosting_type": "gbdt",
-        "num_leaves": 31,
-        "max_depth": 5,
+        "num_leaves": 63,
+        "max_depth": 8,
         "learning_rate": 0.01,
         "feature_fraction": 0.9,
         "bagging_fraction": 0.8,
@@ -798,7 +794,6 @@ if __name__ == "__main__":
         force_recache=force_recache,
         train_size=train_size,
         val_size=val_size,
-        trade_mode=trade_mode,
         stage=stage,
     )
 

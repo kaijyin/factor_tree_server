@@ -311,16 +311,18 @@ def _aggregate_to_frequency_chunked(
     need_bucket = bool(fields_to_compute & set(BUCKET_FIELDS))
     need_corr_vola = bool(fields_to_compute & (set(CORR_FIELDS) | set(VOLA_FIELDS)))
 
-    # 首先只加载数据计算分位数（如果需要分桶）
+    # 只加载一次全量数据
+    df_full = _load_trades_df(month, symbol)
+
+    # 计算分位数（如果需要分桶）
     qs = None
     if need_bucket:
-        df_quantile = _load_trades_df(month, symbol)
         start_date = pd.to_datetime(month, format="%Y%m")
-        end_date = start_date + pd.DateOffset(days=5)
+        end_date_quantile = start_date + pd.DateOffset(days=5)
         start_date_pl = pl.lit(start_date).cast(pl.Datetime("ms", "UTC"))
-        end_date_pl = pl.lit(end_date).cast(pl.Datetime("ms", "UTC"))
+        end_date_pl = pl.lit(end_date_quantile).cast(pl.Datetime("ms", "UTC"))
 
-        amount_for_quantile = df_quantile.filter(
+        amount_for_quantile = df_full.filter(
             (pl.col("timestamp") >= start_date_pl)
             & (pl.col("timestamp") <= end_date_pl)
         )["amount"]
@@ -342,8 +344,7 @@ def _aggregate_to_frequency_chunked(
                 SIZE_BUCKET_QUANTILES[3], interpolation="linear"
             ),
         )
-        del df_quantile, amount_for_quantile
-        gc.collect()
+        del amount_for_quantile
         logger.info(f"分块处理: {symbol} {month} 分位数: {qs}")
 
     # 生成日期范围
@@ -365,8 +366,7 @@ def _aggregate_to_frequency_chunked(
     while current_date <= end_date:
         chunk_end = min(current_date + pd.Timedelta(days=chunk_days - 1), end_date)
 
-        # 加载这一块的数据
-        df_full = _load_trades_df(month, symbol)
+        # 过滤这一块的数据
         chunk_start_pl = pl.lit(current_date).cast(pl.Datetime("ms", "UTC"))
         chunk_end_pl = pl.lit(chunk_end + pd.Timedelta(days=1)).cast(
             pl.Datetime("ms", "UTC")
@@ -376,7 +376,6 @@ def _aggregate_to_frequency_chunked(
             (pl.col("timestamp") >= chunk_start_pl)
             & (pl.col("timestamp") < chunk_end_pl)
         )
-        del df_full
 
         if len(df_chunk) == 0:
             current_date = chunk_end + pd.Timedelta(days=1)
@@ -463,13 +462,13 @@ def _aggregate_to_frequency_chunked(
             bucket_df = bucket_df.select(bucket_fields_to_select)
             chunk_parts.append(bucket_df)
 
-        if need_corr_vola:
-            corr_vola_df = _compute_correlation_and_volatility_fields(df_chunk)
-            corr_vola_fields_to_select = ["period"] + [
-                f for f in CORR_FIELDS + VOLA_FIELDS if f in fields_to_compute
-            ]
-            corr_vola_df = corr_vola_df.select(corr_vola_fields_to_select)
-            chunk_parts.append(corr_vola_df)
+        # if need_corr_vola:
+        #     corr_vola_df = _compute_correlation_and_volatility_fields(df_chunk)
+        #     corr_vola_fields_to_select = ["period"] + [
+        #         f for f in CORR_FIELDS + VOLA_FIELDS if f in fields_to_compute
+        #     ]
+        #     corr_vola_df = corr_vola_df.select(corr_vola_fields_to_select)
+        #     chunk_parts.append(corr_vola_df)
 
         # 合并这一块的结果
         if len(chunk_parts) > 0:
@@ -686,14 +685,14 @@ def _aggregate_to_frequency(
         result_parts.append(bucket_df)
 
     # 计算相关性和波动率字段
-    if need_corr_vola:
-        corr_vola_df = _compute_correlation_and_volatility_fields(df)
-        # 只选择需要的字段
-        corr_vola_fields_to_select = ["period"] + [
-            f for f in CORR_FIELDS + VOLA_FIELDS if f in fields_to_compute
-        ]
-        corr_vola_df = corr_vola_df.select(corr_vola_fields_to_select)
-        result_parts.append(corr_vola_df)
+    # if need_corr_vola:
+    #     corr_vola_df = _compute_correlation_and_volatility_fields(df)
+    #     # 只选择需要的字段
+    #     corr_vola_fields_to_select = ["period"] + [
+    #         f for f in CORR_FIELDS + VOLA_FIELDS if f in fields_to_compute
+    #     ]
+    #     corr_vola_df = corr_vola_df.select(corr_vola_fields_to_select)
+    #     result_parts.append(corr_vola_df)
 
     # 内存优化：释放原始数据
     del df
@@ -828,7 +827,7 @@ def aggregate_and_save_trades_field_for_month(
     start_ts = time.perf_counter()
     try:
         # 只计算需要的字段
-        new_fields_df = _aggregate_to_frequency(
+        new_fields_df = _aggregate_to_frequency_chunked(
             month=month,
             symbol=symbol,
             frequency=frequency,
@@ -1031,9 +1030,9 @@ if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
     market = "binance"
-    start_month = "202401"
+    start_month = "202501"
     end_month = "202512"
-    frequencies = ["30m", "15m", "5m"]
+    frequencies = ["1m"]
     thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
