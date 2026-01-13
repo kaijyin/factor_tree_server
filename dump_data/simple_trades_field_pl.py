@@ -71,13 +71,13 @@ BASE_FIELDS = [
 ]
 
 CORR_FIELDS = [
-    "pv_corr",  # 价格-成交量相关
-    "p_acorr",  # 价格与时间顺序(1..n)相关,如果相关性强，说明趋势强,相关性弱，说明在震荡
-    "ret_acorr",  # 收益的自相关
+    # "pv_corr",  # 价格-成交量相关
+    # "p_acorr",  # 价格与时间顺序(1..n)相关,如果相关性强，说明趋势强,相关性弱，说明在震荡
+    # "ret_acorr",  # 收益的自相关
 ]
 
 VOLA_FIELDS = [
-    "ret_rv",  # 已实现波动率
+    # "ret_rv",  # 已实现波动率
 ]
 
 
@@ -160,6 +160,7 @@ def _load_trades_df(month: str, symbol: str) -> pl.DataFrame:
             .alias("sell_amt"),
         ]
     )
+    logger.info(f"加载 trades 数据: {symbol} {month}, 行数: {len(df)}")
 
     return df
 
@@ -1030,10 +1031,10 @@ if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
     market = "binance"
-    start_month = "202501"
+    start_month = "202405"
     end_month = "202512"
     frequencies = ["1m"]
-    thread_num = 1
+    thread_num = 2
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
     # process_trades_fields_by_month_with_listing_filter(
@@ -1047,7 +1048,7 @@ if __name__ == "__main__":
     # )
 
     symbols = get_symbols_listed_before_month(
-        load_symbols_with_listing_date(symbols_file_path), start_month, 0
+        load_symbols_with_listing_date(symbols_file_path), "202405", 0
     )
     for frequency in frequencies:
         # 方法二：传统方式，固定symbols列表处理

@@ -734,8 +734,8 @@ if __name__ == "__main__":
 
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
-    start_month = "202401"
-    end_month = "202401"
+    start_month = "202501"
+    end_month = "202512"
     force_download = False
     delay_month = 0
 
@@ -752,7 +752,6 @@ if __name__ == "__main__":
     symbols = get_symbols_listed_before_month_from_file(
         symbols_file_path, start_month, 0
     )
-    symbols = ["DOGEUSDT"]
     print(symbols)
     print(len(symbols))
     # 方法二：传统方式，固定symbols列表下载（已注释）

@@ -837,11 +837,11 @@ if __name__ == "__main__":
     # 模式2: 频率对比 - 比较 Polars 在不同频率下的性能差异
     # 模式3: 增量计算正确性测试 - 验证 Polars 增量计算与 Pandas 全量计算结果一致
     # 模式4: Chunked版本测试 - 验证分块聚合版本的正确性和性能
-    test_mode = "chunked_test"  # 可选: "single_test", "frequency_comparison", "incremental_test", "chunked_test"
+    test_mode = "single_test"  # 可选: "single_test", "frequency_comparison", "incremental_test", "chunked_test"
+    frequency = "1m"
 
     if test_mode == "single_test":
         # ===== 模式1: 单次 Pandas vs Polars 对比测试 =====
-        frequency = "5m"
         validate = True
 
         # 历史测试结果（30m频率）:
@@ -897,7 +897,6 @@ if __name__ == "__main__":
 
     elif test_mode == "incremental_test":
         # ===== 模式3: 增量计算正确性测试 =====
-        frequency = "5m"
         tolerance = 1e-5
 
         print("\n" + "🚀" * 40)
@@ -929,7 +928,6 @@ if __name__ == "__main__":
 
     elif test_mode == "chunked_test":
         # ===== 模式4: Chunked 版本正确性测试 =====
-        frequency = "5m"
         tolerance = 1e-5
         chunk_days = 7  # 每块处理的天数
 
