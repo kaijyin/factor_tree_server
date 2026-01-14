@@ -731,6 +731,7 @@ if __name__ == "__main__":
 
     factor_df = pd.read_csv(config.all_llm_factors_cs)
     test_factors = factor_df["expression"].tolist()
+    test_factors = test_factors[:100]
     # 这个因子最有用，但是单独用却不挣钱
     start_month = "202405"
     end_month = "202512"
@@ -750,14 +751,15 @@ if __name__ == "__main__":
     # model_name = f"baseline_30m_okx_full_seg_20"
     model_name = f"baseline_30m"
     norm_func = "rank"
-
+    money = None
+    liquid_ratio = None
     # NOTE:试试lambdarank和ndcg
     # 改成训练集所有symbol的数据都拿来训练，反正是mse，每个标的是单独的
 
     test_symbols = get_symbols_listed_before_month_from_file(
         config.binance_symbols_file_path, start_month, 0
     )
-    test_symbols = test_symbols[:50]
+    test_symbols = test_symbols[:100]
     # LightGBM 参数
     lgbm_params = {
         "objective": "regression",
@@ -795,6 +797,8 @@ if __name__ == "__main__":
         train_size=train_size,
         val_size=val_size,
         stage=stage,
+        money=money,
+        liquid_ratio=liquid_ratio,
     )
 
     print(

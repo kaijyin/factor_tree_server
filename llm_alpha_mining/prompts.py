@@ -83,14 +83,8 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 - @amt_imb: 成交额不平衡度 = (@buy_amt - @sell_amt) / (@buy_amt + @sell_amt)，范围[-1,1]，正值表示买方占优
 - @cnt_imb: 交易笔数不平衡度 = (@buy_cnt - @sell_cnt) / (@buy_cnt + @sell_cnt)
 
-### 统计指标
-- @ret_oc: 期间收益率 = @close/@open - 1
-- @ret_rv: 已实现波动率 = sqrt(sum(ret²))
-- @pv_corr: 价格与成交量相关系数
-- @p_acorr: 价格与时间序列相关系数（正相关=上涨趋势）
-
 ### 分桶字段（按成交额分位数分桶）
-分桶边界：(0,0.30,0.90,0.99,1)，标签： small, mid, large, huge
+分桶边界：[0.20, 0.95, 0.99, 0.999] 标签： small, mid, big,large, huge
 
 每个桶都有以下字段（以huge为例）：
 - @huge_cnt: 该桶交易笔数
@@ -102,24 +96,17 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 - @huge_sell_amt: 该桶主动卖出成交额
 
 ### 预计算衍生字段（推荐使用）
+数字后缀表示计算窗口，单位为分钟,如5表示过去5分钟窗口内计算
 #### 价格动量系列
 - @price_ret_5/10/30/60/120: ts_ret(@close, window)，过去N期价格收益率
 - @price_mom_5/10/30/60/120: @close/ts_mean(@close, window) - 1，相对均值动量
 - @vwap_pos_5/10/30/60: @close/ts_mean(@vwap, window) - 1，相对VWAP位置
 
-#### 价格位置系列
-- @maxp_30: @close/ts_max(@high, 30)，当前价格占历史最高价比例
-- @minp_30: ts_min(@low, 30)/@close，历史最低价占当前价格比例
-- @highlow_30: (@close-ts_min(@low,30))/(ts_max(@high,30)-ts_min(@low,30))-0.5，在区间中的位置
-
 #### 订单流系列
-- @amt_imb_5/10/30/60: imbalance(ts_sum(@buy_amt,w), ts_sum(@sell_amt,w))，累积订单流
-- @cnt_imb_5/10/30/60: 累积笔数不平衡
-- @huge_amt_imb_5/10/30/60: 大单累积买卖不平衡
-- @huge_amt_rt_5/10/30: ts_sum(@huge_amt,w)/ts_sum(@amount,w)，大单占比
-
-#### 波动率系列
-- @ret_rv_5/10/30/60: ts_mean(@ret_rv, window)，平均已实现波动率
+- @amt_imb_5/10/30/60: imbalance(ts_sum(@buy_amt,window), ts_sum(@sell_amt,window))，累积订单流
+- @cnt_imb_5/10/30/60: imbalance(ts_sum(@buy_cnt,window), ts_sum(@sell_cnt,window))，累积笔数不平衡
+- @huge_amt_imb_5/10/30/60: imbalance(ts_sum(@huge_amt,window), ts_sum(@huge_amt,window))，大单累积买卖不平衡
+- @huge_amt_rt_5/10/30: ts_sum(@huge_amt,window)/ts_sum(@amount,window)，大单占比
 
 ## 核心算子说明（带计算公式）
 
@@ -193,10 +180,7 @@ ROOT_GENERATION_PROMPT = """请根据你的经验、对市场的理解，以及�
 鼓励你用金融技术指标和现代金融数理分析的思想，对基础字段和算子进行创造性组合，形成有经济解释和实战价值的新因子。
 
 
-**构建原则**:
-1. **简洁有效**: 从简单开始，2-3层嵌套即可，表达式嵌套不超过3层。
-2. **逻辑清晰**: 每个算子都有明确的作用,逻辑清晰,容易理解，reason不要超过50字。
-3. **窗口选择**: 只能使用[5,10,20,30,60,120]
+
 
 **常用模式**（仅供参考，鼓励创新）:
 - 信号融合: `signal1 * signal2` 或 `ts_corr(x, y, window)`

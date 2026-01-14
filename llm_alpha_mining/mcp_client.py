@@ -31,14 +31,14 @@ class MCPClient:
             import config
 
             reason = reason + " [llm_alpha_mining v2.0]"
-            start_month = "202401"
-            end_month = "202412"
+            start_month = "202405"
+            end_month = "202503"
             fee_rate = 0.0000
-            seg_num = 10
-            delay_month = 3
+            seg_num = 20
+            delay_month = 0
 
-            ret_frequency = "15m"
-            frequency = "5m"
+            ret_frequency = "10m"
+            frequency = "1m"
             symbol_file_path = config.binance_symbols_file_path
             result = evaluate_cs_factor(
                 expression=expression,
@@ -50,7 +50,7 @@ class MCPClient:
                 ret_frequency=ret_frequency,
                 fee_rate=fee_rate,
                 seg_num=seg_num,
-                append_symbols=True,
+                append_symbols=False,
                 delay_month=delay_month,
                 parallel=True,
                 if_draw=False,

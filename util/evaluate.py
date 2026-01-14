@@ -1135,7 +1135,7 @@ def draw_seg_curve(
             ax1.set_title(
                 f"Positive Signals Grouped PnL - Factor: {factor_name}",
                 fontsize=14,
-                fontweight="bold",
+              � fontweight="bold",
             )
             ax1.set_ylabel("Cumulative PnL", fontsize=12)
             ax1.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
@@ -1529,12 +1529,6 @@ class CrossSectionEvaluator:
                 self.use_liquidity = False
             else:
                 self.use_liquidity = True
-                limit_info = (
-                    f", 单边最大标的数: {trade_num_limit}" if trade_num_limit else ""
-                )
-                logger.info(
-                    f"使用流动性约束计算收益，总资金量: {money:,.0f}{limit_info}"
-                )
         else:
             self.use_liquidity = False
 
@@ -1699,6 +1693,9 @@ class CrossSectionEvaluator:
                             if not np.isnan(return_vals_raw[idx])
                             else 0.0
                         )
+                        # logger.info(
+                        #     f"top idx: {idx}, liq: {liq}, ret: {ret}, total_hold: {total_hold}"
+                        # )
                         if liq <= 0:
                             continue
                         hold_money = min(money_per_side - total_hold, liq)
@@ -1706,8 +1703,10 @@ class CrossSectionEvaluator:
                         total_earned += ret * hold_money
                         actual_long_positions.add(idx)
                         count += 1
-                    if money_per_side > 0:
-                        long_weighted_return = total_earned / money_per_side
+                    if total_hold > 0:
+                        long_weighted_return = total_earned / total_hold
+                    else:
+                        long_weighted_return = 0.0
 
                     # 计算尾部收益（因子值从小到大，即 sorted_idx 从头到尾）
                     total_hold = 0.0
@@ -1730,13 +1729,18 @@ class CrossSectionEvaluator:
                         )
                         if liq <= 0:
                             continue
+                        # logger.info(
+                        #     f"bottom idx: {idx}, liq: {liq}, ret: {ret}, total_hold: {total_hold}"
+                        # )
                         hold_money = min(money_per_side - total_hold, liq)
                         total_hold += hold_money
                         total_earned += ret * hold_money
                         actual_short_positions.add(idx)
                         count += 1
-                    if money_per_side > 0:
-                        short_weighted_return = total_earned / money_per_side
+                    if total_hold > 0:
+                        short_weighted_return = total_earned / total_hold
+                    else:
+                        short_weighted_return = 0.0
                 else:
                     # 等权收益（使用分组最头/尾组的平均收益）
                     long_weighted_return = seg_mean_returns[self.seg_num - 1]
@@ -1804,6 +1808,9 @@ class CrossSectionEvaluator:
                 strategy_return = (
                     long_return_per_period + short_return_per_period
                 ) / 2.0
+                # logger.info(
+                #     f"Time {self.timestamps[t]}: Long ret: {long_weighted_return:.6f}, Short ret: {short_weighted_return:.6f}, Strategy ret: {strategy_return:.6f}, Turnover: {turnover:.4f}"
+                # )
 
                 long_short_returns.append(strategy_return)
 

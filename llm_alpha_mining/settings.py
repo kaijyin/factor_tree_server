@@ -11,7 +11,7 @@ class Settings:
     openai_api_key: str = os.environ.get(
         "OPENAI_API_KEY", "sk-52257949a9b44800bbfff1986acb4ef6"
     )
-    openai_model: str = os.environ.get("OPENAI_MODEL", "deepseek-reasoner")
+    openai_model: str = os.environ.get("OPENAI_MODEL", "deepseek-chat")
 
     # openai_base_url: str = os.environ.get(
     #     "OPENAI_BASE_URL", "https://max.brother99.top/v1"

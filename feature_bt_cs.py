@@ -1801,20 +1801,23 @@ def evaluate_cs_factor(
 
 if __name__ == "__main__":
 
-    start_month = "202401"
-    end_month = "202412"
-    test_start_month = "202501"
-    test_end_month = "202510"
+    start_month = "202405"
+    end_month = "202503"
+    test_start_month = "202504"
+    test_end_month = "202512"
     fee_rate = 0.0000
     seg_num = 10
-    delay_month = 3
+    delay_month = 0
     top_symbols_by_amount = 1000
-    expression = "minus(ts_rank(@ret_oc, 48))"
+    expression = "minus(@ret_oc)"
+    # expression = "(ts_ema(@close, 10) / ts_ema(@close, 30) - 1) * ts_zscore(imbalance(ts_sum(@small_buy_amt, 60), ts_sum(@small_sell_amt, 60)), 120) * ts_rank(ts_sum(@small_amt, 30)/ts_sum(@amount, 30), 240)"
     reason = "ret_oc reverse"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
-    frequency = "5m"
-    ret_frequency = "15m"
+    frequency = "30m"
+    ret_frequency = "30m"
     symbol_file_path = config.binance_symbols_file_path
+    money = 1000000
+    liquid_ratio = 0.0001
     # 选项1: 保存因子
     # save_factors(
     #     high_value_file="llm_saved_factors_cs_5m_15m_merged.csv",
@@ -1822,18 +1825,18 @@ if __name__ == "__main__":
     #     clean_file=True,
     # )
 
-    start_month = "202401"
-    end_month = "202401"
-    df = filter_factors(
-        factor_file_path=config.llm_saved_factors_cs_5m_15m,
-        corr_threshold=0.6,
-        rank_by="sharpe_ratio",
-        start_month=start_month,
-        end_month=end_month,
-        frequency=frequency,
-        symbols_file_path=symbol_file_path,
-    )
-    df.to_csv("filtered_factors_5m_15m.csv", index=False)
+    # start_month = "202401"
+    # end_month = "202401"
+    # df = filter_factors(
+    #     factor_file_path=config.llm_saved_factors_cs_5m_15m,
+    #     corr_threshold=0.6,
+    #     rank_by="sharpe_ratio",
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     frequency=frequency,
+    #     symbols_file_path=symbol_file_path,
+    # )
+    # df.to_csv("filtered_factors_5m_15m.csv", index=False)
 
     # import pandas as pd
 
@@ -1875,26 +1878,28 @@ if __name__ == "__main__":
     # )
 
     # # 选项4: 运行单个因子
-    # result = evaluate_cs_factor(
-    #     symbols_file_path=symbol_file_path,
-    #     delay_month=delay_month,
-    #     expression=expression,
-    #     reason=reason,
-    #     seg_num=seg_num,
-    #     fee_rate=fee_rate,
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     test_start_month=test_start_month,
-    #     test_end_month=test_end_month,
-    #     frequency=frequency,
-    #     ret_frequency=ret_frequency,
-    #     force_bt=True,
-    #     parallel=True,  # 默认使用并行处理
-    #     if_draw=True,
-    #     append_symbols=False,
-    #     top_symbols_by_amount=top_symbols_by_amount,
-    # )
-    # if "error" in result:
-    #     logger.error(f"测试结果: {result['error']}")
-    #     exit(1)
-    # logger.info(f"测试结果: {result}")
+    result = evaluate_cs_factor(
+        symbols_file_path=symbol_file_path,
+        delay_month=delay_month,
+        expression=expression,
+        reason=reason,
+        seg_num=seg_num,
+        fee_rate=fee_rate,
+        start_month=start_month,
+        end_month=end_month,
+        test_start_month=test_start_month,
+        test_end_month=test_end_month,
+        frequency=frequency,
+        ret_frequency=ret_frequency,
+        force_bt=True,
+        parallel=False,
+        if_draw=True,
+        append_symbols=False,
+        top_symbols_by_amount=top_symbols_by_amount,
+        money=money,
+        liquid_ratio=liquid_ratio,
+    )
+    if "error" in result:
+        logger.error(f"测试结果: {result['error']}")
+        exit(1)
+    logger.info(f"测试结果: {result}")
