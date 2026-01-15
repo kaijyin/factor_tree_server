@@ -48,15 +48,15 @@ def main(
         logger.info(f"Quality trees found: {len(trees)}")
 
         if trees:
-            logger.info("Top trees by AR:")
-            sorted_trees = sorted(trees, key=lambda t: abs(t.best_ar), reverse=True)
+            logger.info("Top trees by IC:")
+            sorted_trees = sorted(trees, key=lambda t: abs(t.best_ic), reverse=True)
             for i, tree in enumerate(sorted_trees[:5], 1):
                 logging.info(
                     f"{i}. Tree {tree.tree_id}: "
-                    f"Sharpe={tree.best_sharpe:.4f}, AR={tree.best_ar:.4f}"
+                    f"Sharpe={tree.best_sharpe:.4f}, IC={tree.best_ic:.4f}"
                 )
-                if tree.best_ar_node:
-                    logging.info(f"   Expression: {tree.best_ar_node.expression}")
+                if tree.best_ic_node:
+                    logging.info(f"   Expression: {tree.best_ic_node.expression}")
 
     except Exception as e:
         logging.error(f"Fatal error: {e}", exc_info=True)

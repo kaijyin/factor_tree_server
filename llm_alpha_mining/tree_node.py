@@ -24,6 +24,7 @@ class TreeNode:
     # Backtest results
     backtest_result: Optional[Dict] = None
     sharpe: float = 0.0
+    ic: float = 0.0  # information coefficient
     ar: float = 0.0  # annual return
     turnover_rate: float = 0.0
 
@@ -45,6 +46,7 @@ class TreeNode:
             "optimization_direction": self.optimization_direction,
             "backtest_result": self.backtest_result,
             "sharpe": self.sharpe,
+            "ic": self.ic,
             "ar": self.ar,
             "turnover_rate": self.turnover_rate,
             "is_quality": self.is_quality,
@@ -66,7 +68,7 @@ class TreeNode:
         path = self.get_path_from_root()
         if len(path) == 1:
             # Root node
-            return f"根节点:\n  表达式: {path[0].expression}\n  逻辑: {path[0].reasoning}\n  Sharpe: {path[0].sharpe:.4f}, AR: {path[0].ar:.4f}, Turnover: {path[0].turnover_rate:.4f}"
+            return f"根节点:\n  表达式: {path[0].expression}\n  逻辑: {path[0].reasoning}\n  Sharpe: {path[0].sharpe:.4f}, IC: {path[0].ic:.4f}, AR: {path[0].ar:.4f}, Turnover: {path[0].turnover_rate:.4f}"
 
         # Format the iteration path
         lines = []
@@ -79,7 +81,7 @@ class TreeNode:
             lines.append(f"  表达式: {node.expression}")
             lines.append(f"  逻辑: {node.reasoning}")
             lines.append(
-                f"  Sharpe: {node.sharpe:.4f}, AR: {node.ar:.4f}, Turnover: {node.turnover_rate:.4f}"
+                f"  Sharpe: {node.sharpe:.4f}, IC: {node.ic:.4f}, AR: {node.ar:.4f}, Turnover: {node.turnover_rate:.4f}"
             )
 
         return "\n".join(lines)
@@ -95,9 +97,11 @@ class FactorTree:
 
     # Global best metrics for this tree
     best_sharpe: float = 0.0
+    best_ic: float = 0.0
     best_ar: float = 0.0
     best_turnover_rate: float = float("inf")  # Lower is better
     best_sharpe_node: Optional[TreeNode] = None
+    best_ic_node: Optional[TreeNode] = None
     best_ar_node: Optional[TreeNode] = None
     best_turnover_node: Optional[TreeNode] = None
 
@@ -109,6 +113,10 @@ class FactorTree:
         if abs(node.sharpe) > abs(self.best_sharpe):
             self.best_sharpe = node.sharpe
             self.best_sharpe_node = node
+
+        if abs(node.ic) > abs(self.best_ic):
+            self.best_ic = node.ic
+            self.best_ic_node = node
 
         if abs(node.ar) > abs(self.best_ar):
             self.best_ar = node.ar
@@ -125,11 +133,13 @@ class FactorTree:
             "root": self.root.to_dict(),
             "all_nodes": {nid: node.to_dict() for nid, node in self.all_nodes.items()},
             "best_sharpe": self.best_sharpe,
+            "best_ic": self.best_ic,
             "best_ar": self.best_ar,
             "best_turnover_rate": self.best_turnover_rate,
             "best_sharpe_node_id": (
                 self.best_sharpe_node.node_id if self.best_sharpe_node else None
             ),
+            "best_ic_node_id": self.best_ic_node.node_id if self.best_ic_node else None,
             "best_ar_node_id": self.best_ar_node.node_id if self.best_ar_node else None,
             "best_turnover_node_id": (
                 self.best_turnover_node.node_id if self.best_turnover_node else None

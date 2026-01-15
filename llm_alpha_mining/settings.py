@@ -13,31 +13,18 @@ class Settings:
     )
     openai_model: str = os.environ.get("OPENAI_MODEL", "deepseek-chat")
 
-    # openai_base_url: str = os.environ.get(
-    #     "OPENAI_BASE_URL", "https://max.brother99.top/v1"
-    # )
-    # openai_api_key: str = os.environ.get(
-    #     "OPENAI_API_KEY", "sk-umy4lE0aFS8XZqrMP4b5lhccRkZGWbpYREPjJQ2Yct5Exmg6"
-    # )
-    # openai_model: str = os.environ.get("OPENAI_MODEL", "gpt-5-chat")
     # gpt-4-gizmo
     # LLM generation parameters
     llm_temperature: float = float(
-        os.environ.get("LLM_TEMPERATURE", "1.5")
+        os.environ.get("LLM_TEMPERATURE", "2")
     )  # Temperature for LLM generation (0.0-2.0), higher = more creative
 
-    # Factor quality thresholds
-    min_sharpe_threshold: float = float(
-        os.environ.get("MIN_SHARPE_THRESHOLD", "2")
-    )  # Minimum |sharpe| for a factor to be considered quality
-
-    min_ar_threshold: float = float(
-        os.environ.get("MIN_AR_THRESHOLD", "1")
-    )  # Minimum |ar| for a factor to be considered quality
-
-    max_turnover_rate_threshold: float = float(
-        os.environ.get("MAX_TURNOVER_RATE_THRESHOLD", "0.85")
-    )  # Maximum turnover rate for a factor to be considered quality
+    optimize_features: dict = {
+        "ic": {"optimize": True, "min_value": 0.003},
+        "sharpe": {"optimize": True, "min_value": 0},
+        "turnover_rate": {"optimize": False, "max_value": 1},
+        "ar": {"optimize": False, "min_value": 0},
+    }  # Features to optimize for alpha mining
 
     # Factor generation settings
     num_candidates_per_generation: int = int(

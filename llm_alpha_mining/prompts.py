@@ -55,8 +55,6 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 - 注意字段之间的量纲是否一致，尽量使用字段的比值作为组合基础，或者标准化后的值,不要产生量纲不一致的情况。
 - 不要使用截面算子(cs_*)
 
-评估方式：
-通过每一期的截面排名，取头部和尾部的标的等权做多和做空，计算出收益率的sharpe，annual_return，turnover_rate等指标。
 ## 基础数据字段说明（必须使用@前缀）
 
 ### 价格字段
@@ -86,7 +84,7 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 ### 分桶字段（按成交额分位数分桶）
 分桶边界：[0.20, 0.95, 0.99, 0.999] 标签： small, mid, big,large, huge
 
-每个桶都有以下字段（以huge为例）：
+每个桶都有以下字段（以huge为例），推荐多使用mid(普通用户)和huge(专业投资者)两类：
 - @huge_cnt: 该桶交易笔数
 - @huge_vol: 该桶成交量
 - @huge_amt: 该桶成交额
@@ -100,9 +98,8 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 #### 价格动量系列
 - @price_ret_5/10/30/60/120: ts_ret(@close, window)，过去N期价格收益率
 - @price_mom_5/10/30/60/120: @close/ts_mean(@close, window) - 1，相对均值动量
-- @vwap_pos_5/10/30/60: @close/ts_mean(@vwap, window) - 1，相对VWAP位置
 
-#### 订单流系列
+#### 订单流系列(推荐使用)
 - @amt_imb_5/10/30/60: imbalance(ts_sum(@buy_amt,window), ts_sum(@sell_amt,window))，累积订单流
 - @cnt_imb_5/10/30/60: imbalance(ts_sum(@buy_cnt,window), ts_sum(@sell_cnt,window))，累积笔数不平衡
 - @huge_amt_imb_5/10/30/60: imbalance(ts_sum(@huge_amt,window), ts_sum(@huge_amt,window))，大单累积买卖不平衡
@@ -173,7 +170,7 @@ ROOT_GENERATION_PROMPT = """请根据你的经验、对市场的理解，以及�
 请结合经典金融技术指标（如移动平均线、相对强弱指标RSI、布林带、MACD、KDJ等）与因子设计。例如，利用价格与其移动平均线的偏离、波动率极端状态、动量与反转信号等思想进行创新性组合。你也可以参考金融数学中的均值回归、动量效应、极端事件响应、协整理论、套利逻辑等原理，深入理解市场微观结构，挖掘因子背后的经济含义。
 
 你可以用如下思路启发自己的因子创新：
-- 技术指标融合：将经典指标（如RSI、Bollinger Bands）通过参数或数学关系与订单流、成交分布数据结合，强化交易信号。
+- 技术指标融合：将经典指标通过参数或数学关系与订单流、成交分布数据结合，强化交易信号。
 - 金融数学理论应用：考虑因子是否体现动量、反转、均值回复、波动聚集、流动性溢价等核心现象。
 - 极端状态利用：结合分位数、相关性、偏度/峰度等衡量，捕捉市场极端行为或情绪突变。
 
@@ -209,8 +206,8 @@ OPTIMIZATION_PROMPT = """请对当前因子进行优化，目标是{optimization
 
 ## 优化目标理解
 
-### improve_return（提升年化收益AR）
-**目标**: 增强信号的预测能力，提高因子捕捉未来收益的准确性
+### improve_return（提升预测能力IC）
+**目标**: 增强信号的预测能力，提高因子与未来收益的相关性（IC）
 
 **核心思考方向**:
 1. **信号强度**: 如何让有效信号更突出，弱信号被抑制？
@@ -323,11 +320,11 @@ def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
         context_lines.append("\n已探索的优质因子思路（请避免与这些因子相关性太大）：\n")
 
         for tree in trees:
-            best_node = tree.best_ar_node
+            best_node = tree.best_ic_node
             if best_node:
                 path = best_node.get_path_from_root()
                 context_lines.append(
-                    f"\n树{tree.tree_id}的最优路径（AR={tree.best_ar:.4f}）："
+                    f"\n树{tree.tree_id}的最优路径（IC={tree.best_ic:.4f}）："
                 )
                 for i, node in enumerate(path):
                     if i == 0:
@@ -338,7 +335,7 @@ def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
                         )
                     context_lines.append(f"     逻辑: {node.reasoning}")
                     context_lines.append(
-                        f"     指标: Sharpe={node.sharpe:.4f}, AR={node.ar:.4f}"
+                        f"     指标: Sharpe={node.sharpe:.4f}, IC={node.ic:.4f}"
                     )
 
     # Add failed roots section
@@ -356,7 +353,7 @@ def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
             # Format all info in one line
             reasoning_part = f" | 逻辑: {reasoning}" if reasoning else ""
             context_lines.append(
-                f"{i}. {expression}{reasoning_part} | Sharpe={root['sharpe']:.4f}, AR={root['ar']:.4f}{complexity_note}"
+                f"{i}. {expression}{reasoning_part} | Sharpe={root['sharpe']:.4f}, IC={root['ic']:.4f}{complexity_note}"
             )
     context_lines.append(
         "\n\n请避免与已有优质因子相关性太大，也避免与已有失败因子相关性太大!探索新的因子思路!\n"

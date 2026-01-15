@@ -56,7 +56,7 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 - 不要使用截面算子(cs_*)
 
 评估方式：
-通过每一期的截面排名，取头部和尾部的标的等权做多和做空，计算出收益率的sharpe，annual_return，turnover_rate等指标。
+通过每一期的截面排名，取头部和尾部的标的等权做多和做空，计算出收益率的sharpe，ic，turnover_rate等指标。
 ## 基础数据字段说明（必须使用@前缀）
 
 ### 价格字段
@@ -225,8 +225,8 @@ OPTIMIZATION_PROMPT = """请对当前因子进行优化，目标是{optimization
 
 ## 优化目标理解
 
-### improve_return（提升年化收益AR）
-**目标**: 增强信号的预测能力，提高因子捕捉未来收益的准确性
+### improve_return（提升预测能力IC）
+**目标**: 增强信号的预测能力，提高因子与未来收益的相关性（IC）
 
 **核心思考方向**:
 1. **信号强度**: 如何让有效信号更突出，弱信号被抑制？
@@ -339,11 +339,11 @@ def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
         context_lines.append("\n已探索的优质因子思路（请避免与这些因子相关性太大）：\n")
 
         for tree in trees:
-            best_node = tree.best_ar_node
+            best_node = tree.best_ic_node
             if best_node:
                 path = best_node.get_path_from_root()
                 context_lines.append(
-                    f"\n树{tree.tree_id}的最优路径（AR={tree.best_ar:.4f}）："
+                    f"\n树{tree.tree_id}的最优路径（IC={tree.best_ic:.4f}）："
                 )
                 for i, node in enumerate(path):
                     if i == 0:
@@ -354,7 +354,7 @@ def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
                         )
                     context_lines.append(f"     逻辑: {node.reasoning}")
                     context_lines.append(
-                        f"     指标: Sharpe={node.sharpe:.4f}, AR={node.ar:.4f}"
+                        f"     指标: Sharpe={node.sharpe:.4f}, IC={node.ic:.4f}"
                     )
 
     # Add failed roots section
@@ -372,7 +372,7 @@ def build_context_from_trees(trees: list, failed_roots: list = None) -> str:
             # Format all info in one line
             reasoning_part = f" | 逻辑: {reasoning}" if reasoning else ""
             context_lines.append(
-                f"{i}. {expression}{reasoning_part} | Sharpe={root['sharpe']:.4f}, AR={root['ar']:.4f}{complexity_note}"
+                f"{i}. {expression}{reasoning_part} | Sharpe={root['sharpe']:.4f}, IC={root['ic']:.4f}{complexity_note}"
             )
     context_lines.append(
         "\n\n请避免与已有优质因子相关性太大，也避免与已有失败因子相关性太大!探索新的因子思路!\n"

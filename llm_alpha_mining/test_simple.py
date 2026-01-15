@@ -37,14 +37,14 @@ def main():
         print(f"Tree ID: {tree.tree_id}")
         print(f"Number of nodes: {len(tree.all_nodes)}")
         print(f"Best Sharpe: {tree.best_sharpe:.4f}")
-        print(f"Best AR: {tree.best_ar:.4f}")
+        print(f"Best IC: {tree.best_ic:.4f}")
 
-        if tree.best_ar_node:
-            print("\nBest AR path:")
-            path = tree.best_ar_node.get_path_from_root()
+        if tree.best_ic_node:
+            print("\nBest IC path:")
+            path = tree.best_ic_node.get_path_from_root()
             for node in path:
                 print(f"  [{node.optimization_direction}] {node.expression}")
-                print(f"    Sharpe: {node.sharpe:.4f}, AR: {node.ar:.4f}")
+                print(f"    Sharpe: {node.sharpe:.4f}, IC: {node.ic:.4f}")
         print("=" * 80)
     else:
         print("\nNo quality tree generated")

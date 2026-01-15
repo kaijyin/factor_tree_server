@@ -1803,21 +1803,23 @@ if __name__ == "__main__":
 
     start_month = "202405"
     end_month = "202503"
-    test_start_month = "202504"
-    test_end_month = "202512"
+    test_start_month = None
+    test_end_month = None
     fee_rate = 0.0000
     seg_num = 10
     delay_month = 0
     top_symbols_by_amount = 1000
-    expression = "minus(@ret_oc)"
+    expression = (
+        "minus(imbalance(ts_sum(@large_buy_amt, 1440), ts_sum(@large_sell_amt, 1440)))"
+    )
     # expression = "(ts_ema(@close, 10) / ts_ema(@close, 30) - 1) * ts_zscore(imbalance(ts_sum(@small_buy_amt, 60), ts_sum(@small_sell_amt, 60)), 120) * ts_rank(ts_sum(@small_amt, 30)/ts_sum(@amount, 30), 240)"
     reason = "ret_oc reverse"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
-    frequency = "30m"
-    ret_frequency = "30m"
+    frequency = "1m"
+    ret_frequency = "1d"
     symbol_file_path = config.binance_symbols_file_path
-    money = 1000000
-    liquid_ratio = 0.0001
+    money = 10000
+    liquid_ratio = 0.01
     # 选项1: 保存因子
     # save_factors(
     #     high_value_file="llm_saved_factors_cs_5m_15m_merged.csv",
@@ -1892,7 +1894,7 @@ if __name__ == "__main__":
         frequency=frequency,
         ret_frequency=ret_frequency,
         force_bt=True,
-        parallel=False,
+        parallel=True,
         if_draw=True,
         append_symbols=False,
         top_symbols_by_amount=top_symbols_by_amount,

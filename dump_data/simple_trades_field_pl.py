@@ -26,28 +26,6 @@ logger = logging.getLogger(__name__)
 np.seterr(divide="ignore", invalid="ignore")
 
 
-# 支持的频率映射
-FREQUENCY_MAP = {
-    "1m": "1min",
-    "5m": "5min",
-    "15m": "15min",
-    "30m": "30min",
-    "1h": "1H",
-    "4h": "4H",
-    "1d": "1D",
-}
-
-# Polars 频率映射
-POLARS_FREQUENCY_MAP = {
-    "1m": "1m",
-    "5m": "5m",
-    "15m": "15m",
-    "30m": "30m",
-    "1h": "1h",
-    "4h": "4h",
-    "1d": "1d",
-}
-
 # 尺寸分桶配置
 SIZE_BUCKET_LABELS = ["small", "mid", "big", "large", "huge"]
 SIZE_BUCKET_QUANTILES = [0.20, 0.95, 0.99, 0.999]  # 分位阈值
@@ -186,7 +164,7 @@ def _prepare_trades_data_for_aggregation(
         (df, quantiles): 处理后的DataFrame和分位数元组
     """
     df = _load_trades_df(month, symbol)
-    polars_freq = POLARS_FREQUENCY_MAP[frequency]
+    polars_freq = frequency
 
     # 添加辅助列
     df = df.with_columns(
@@ -298,10 +276,6 @@ def _aggregate_to_frequency_chunked(
     Returns:
         聚合后的DataFrame，包含timestamp列和计算的字段
     """
-    if frequency not in FREQUENCY_MAP:
-        raise ValueError(
-            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
-        )
 
     # 如果未指定字段，计算所有字段
     if fields_to_compute is None:
@@ -382,7 +356,7 @@ def _aggregate_to_frequency_chunked(
             current_date = chunk_end + pd.Timedelta(days=1)
             continue
 
-        polars_freq = POLARS_FREQUENCY_MAP[frequency]
+        polars_freq = frequency
 
         # 添加辅助列
         df_chunk = df_chunk.with_columns(
@@ -643,10 +617,6 @@ def _aggregate_to_frequency(
     Returns:
         聚合后的DataFrame，包含timestamp列和计算的字段
     """
-    if frequency not in FREQUENCY_MAP:
-        raise ValueError(
-            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
-        )
 
     # 如果未指定字段，计算所有字段
     if fields_to_compute is None:
@@ -759,10 +729,6 @@ def aggregate_and_save_trades_field_for_month(
     聚合并保存指定月份、品种、频率的trades字段数据
     支持增量计算：只计算缺失的字段，并与已有文件合并
     """
-    if frequency not in FREQUENCY_MAP:
-        raise ValueError(
-            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
-        )
 
     month_dir = os.path.join(
         config.datadir,
@@ -906,10 +872,6 @@ def process_trades_fields_by_month(
     thread_num: int = 1,
 ):
     """批量处理trades字段聚合"""
-    if frequency not in FREQUENCY_MAP:
-        raise ValueError(
-            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
-        )
 
     months = get_month_range(start_month, end_month)
     logger.info(
@@ -964,10 +926,6 @@ def process_trades_fields_by_month_with_listing_filter(
         force: 是否强制重新计算
         delay_month: 上市延迟月数，只聚合上市超过delay_month之后的数据，避免刚上市时的极端情况 (默认: 0)
     """
-    if frequency not in FREQUENCY_MAP:
-        raise ValueError(
-            f"不支持的频率: {frequency}，支持的频率: {list(FREQUENCY_MAP.keys())}"
-        )
 
     # 加载symbols及其上市日期
     logger.info(f"正在从 {symbols_file_path} 加载symbols及上市日期信息...")
