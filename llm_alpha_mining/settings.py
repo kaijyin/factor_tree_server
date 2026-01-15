@@ -20,8 +20,8 @@ class Settings:
     )  # Temperature for LLM generation (0.0-2.0), higher = more creative
 
     optimize_features: dict = {
-        "ic": {"optimize": True, "min_value": 0.003},
-        "sharpe": {"optimize": True, "min_value": 0},
+        "ic": {"optimize": True, "min_value": 0.002},
+        "sharpe": {"optimize": True, "min_value": 1},
         "turnover_rate": {"optimize": False, "max_value": 1},
         "ar": {"optimize": False, "min_value": 0},
     }  # Features to optimize for alpha mining

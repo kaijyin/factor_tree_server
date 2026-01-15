@@ -687,6 +687,10 @@ def save_factors(
 
     def filter_func(factor_data: dict) -> bool:
         try:
+            frequency = factor_data.get("frequency", "")
+            ret_frequency = factor_data.get("ret_frequency", "")
+            if frequency != "1m" or ret_frequency != "10m":
+                return False
             rankic = factor_data.get("rankic", None)
             rankicir = factor_data.get("rankicir", None)
             sharpe = factor_data.get("sharpe_ratio", None)
@@ -704,7 +708,7 @@ def save_factors(
             # 如果括号数目超过10
             if origin_expression.count("(") > 10:
                 return False
-            if sharpe < 3:
+            if abs(ic) < 0.002:
                 return False
             if abs(max_drawdown_duration) > 150:
                 return False
@@ -1829,19 +1833,19 @@ if __name__ == "__main__":
     seg_num = 10
     delay_month = 0
     top_symbols_by_amount = 1000
-    expression = "minus(imbalance(ts_sum(@mid_buy_amt, 5), ts_sum(@mid_sell_amt, 5)))"
+    expression = "minus(imbalance(ts_sum(@buy_amt, 5), ts_sum(@sell_amt, 5)))"
     # expression = "(ts_ema(@close, 10) / ts_ema(@close, 30) - 1) * ts_zscore(imbalance(ts_sum(@small_buy_amt, 60), ts_sum(@small_sell_amt, 60)), 120) * ts_rank(ts_sum(@small_amt, 30)/ts_sum(@amount, 30), 240)"
     reason = "ret_oc reverse"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
     frequency = "1m"
     ret_frequency = "5m"
-    delay_step = 0
+    delay_step = 1
     symbol_file_path = config.binance_symbols_file_path
     money = None
     liquid_ratio = None
     # 选项1: 保存因子
     # save_factors(
-    #     high_value_file="llm_saved_factors_cs_5m_15m_merged.csv",
+    #     high_value_file="llm_10m.csv",
     #     all_file=config.all_factors_cs,
     #     clean_file=True,
     # )
@@ -1899,29 +1903,29 @@ if __name__ == "__main__":
     # )
 
     # # 选项4: 运行单个因子
-    result = evaluate_cs_factor(
-        symbols_file_path=symbol_file_path,
-        delay_month=delay_month,
-        expression=expression,
-        reason=reason,
-        seg_num=seg_num,
-        fee_rate=fee_rate,
-        start_month=start_month,
-        end_month=end_month,
-        test_start_month=test_start_month,
-        test_end_month=test_end_month,
-        frequency=frequency,
-        ret_frequency=ret_frequency,
-        force_bt=True,
-        parallel=True,
-        if_draw=True,
-        append_symbols=False,
-        top_symbols_by_amount=top_symbols_by_amount,
-        money=money,
-        liquid_ratio=liquid_ratio,
-        delay_step=delay_step,
-    )
-    if "error" in result:
-        logger.error(f"测试结果: {result['error']}")
-        exit(1)
-    logger.info(f"测试结果: {result}")
+    # result = evaluate_cs_factor(
+    #     symbols_file_path=symbol_file_path,
+    #     delay_month=delay_month,
+    #     expression=expression,
+    #     reason=reason,
+    #     seg_num=seg_num,
+    #     fee_rate=fee_rate,
+    #     start_month=start_month,
+    #     end_month=end_month,
+    #     test_start_month=test_start_month,
+    #     test_end_month=test_end_month,
+    #     frequency=frequency,
+    #     ret_frequency=ret_frequency,
+    #     force_bt=True,
+    #     parallel=True,
+    #     if_draw=True,
+    #     append_symbols=False,
+    #     top_symbols_by_amount=top_symbols_by_amount,
+    #     money=money,
+    #     liquid_ratio=liquid_ratio,
+    #     delay_step=delay_step,
+    # )
+    # if "error" in result:
+    #     logger.error(f"测试结果: {result['error']}")
+    #     exit(1)
+    # logger.info(f"测试结果: {result}")

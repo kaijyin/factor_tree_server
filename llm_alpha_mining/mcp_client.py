@@ -30,12 +30,13 @@ class MCPClient:
             from feature_bt_cs import evaluate_cs_factor
             import config
 
-            reason = reason + " [llm_alpha_mining v2.0]"
+            reason = reason + " [llm v3.0]"
             start_month = "202405"
-            end_month = "202503"
+            end_month = "202412"
             fee_rate = 0.0000
-            seg_num = 20
+            seg_num = 10
             delay_month = 0
+            delay_step = 1
 
             ret_frequency = "10m"
             frequency = "1m"
@@ -55,6 +56,7 @@ class MCPClient:
                 parallel=True,
                 if_draw=False,
                 force_bt=True,
+                delay_step=delay_step,
             )
 
             return result
