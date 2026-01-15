@@ -1030,6 +1030,7 @@ def evaluate_cs_factor_for_interval_upgrade(
     ret_frequency: str,
     frequency: str,
     delay_month: int = 0,
+    delay_step: int = 0,
     fixed_symbols: list = None,
     seg_num: int = 10,
     fee_rate: float = 0.0005,
@@ -1052,6 +1053,8 @@ def evaluate_cs_factor_for_interval_upgrade(
         ret_frequency: 收益频率，例如 "1d"
         frequency: 时间频率，例如 "30m"
         delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
+        delay_step: 开仓延迟步数 (默认: 1)，模拟用1个frequency的时间去开仓，
+                    收益率变为 close[t+ret_step] / close[t+delay_step] - 1
         fixed_symbols: 固定标的池，如果提供则使用固定标的，否则动态更新
         seg_num: 分组数量 (默认: 10)
         fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
@@ -1102,7 +1105,10 @@ def evaluate_cs_factor_for_interval_upgrade(
             columns=columns_to_load,
             print_info=False,
         )
-        df["return"] = df["close"].shift(-ret_step) / df["close"] - 1
+        # 计算收益率：从 t+delay_step 到 t+ret_step 的收益
+        # 这模拟了用 delay_step 个 frequency 的时间去开仓
+        # 收益 = close[t+ret_step] / close[t+delay_step] - 1
+        df["return"] = df["close"].shift(-ret_step) / df["close"].shift(-delay_step) - 1
         df.fillna(0, inplace=True)
         data_frames[symbol] = df
 
@@ -1205,6 +1211,7 @@ def evaluate_cs_factor_parallel(
     frequency: str,
     ret_frequency: str,
     delay_month: int = 0,
+    delay_step: int = 0,
     parallel: bool = False,
     fixed_symbols: list = None,
     seg_num: int = 10,
@@ -1225,6 +1232,7 @@ def evaluate_cs_factor_parallel(
         frequency: 时间频率
         ret_frequency: 收益频率
         delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 0)
+        delay_step: 开仓延迟步数 (默认: 1)，模拟用1个frequency的时间去开仓
         parallel: 是否并行处理
         seg_num: 分组数量 (默认: 10)
         fee_rate: 交易手续费率 (默认: 0.0005，即0.05%)
@@ -1257,6 +1265,7 @@ def evaluate_cs_factor_parallel(
                         frequency=frequency,
                         month=month,
                         delay_month=delay_month,
+                        delay_step=delay_step,
                         fixed_symbols=fixed_symbols,
                         seg_num=seg_num,
                         fee_rate=fee_rate,
@@ -1303,6 +1312,7 @@ def evaluate_cs_factor_parallel(
                     frequency=frequency,
                     month=month,
                     delay_month=delay_month,
+                    delay_step=delay_step,
                     fixed_symbols=fixed_symbols,
                     seg_num=seg_num,
                     fee_rate=fee_rate,
@@ -1350,6 +1360,7 @@ def evaluate_cs_factor(
     ret_frequency: str,
     origin_expression: str = None,
     delay_month: int = 1,
+    delay_step: int = 0,
     force_bt: bool = False,
     parallel: bool = False,
     if_draw: bool = False,
@@ -1375,6 +1386,7 @@ def evaluate_cs_factor(
         frequency: 时间频率，例如 "5m"
         ret_frequency: 收益频率，例如 "1d"
         delay_month: 上市延迟月数，只回测上市超过delay_month之后的数据 (默认: 3)
+        delay_step: 开仓延迟步数 (默认: 1)，模拟用1个frequency的时间去开仓，收益率变为从t+delay_step到t+ret_step的收益
         force_bt: 是否强制回测
         parallel: 是否并行处理
         if_draw: 是否绘图
@@ -1395,6 +1407,13 @@ def evaluate_cs_factor(
 
     start_ts = time.perf_counter()
     # logger.info(f"Testing performance of expression: {expression}")
+
+    # 验证 delay_step 参数
+    if ret_frequency == frequency:
+        raise ValueError(
+            f"ret_frequency ({ret_frequency}) 不能等于 frequency ({frequency})，"
+            f"否则 ret_step=1，delay_step 无意义"
+        )
 
     # 加载symbols及其上市日期
     symbols_df = load_symbols_with_listing_date(symbols_file_path)
@@ -1457,6 +1476,7 @@ def evaluate_cs_factor(
         frequency=frequency,
         ret_frequency=ret_frequency,
         delay_month=delay_month,
+        delay_step=delay_step,
         parallel=parallel,
         fixed_symbols=fixed_symbols,
         seg_num=seg_num,
@@ -1809,17 +1829,16 @@ if __name__ == "__main__":
     seg_num = 10
     delay_month = 0
     top_symbols_by_amount = 1000
-    expression = (
-        "minus(imbalance(ts_sum(@large_buy_amt, 1440), ts_sum(@large_sell_amt, 1440)))"
-    )
+    expression = "minus(imbalance(ts_sum(@mid_buy_amt, 5), ts_sum(@mid_sell_amt, 5)))"
     # expression = "(ts_ema(@close, 10) / ts_ema(@close, 30) - 1) * ts_zscore(imbalance(ts_sum(@small_buy_amt, 60), ts_sum(@small_sell_amt, 60)), 120) * ts_rank(ts_sum(@small_amt, 30)/ts_sum(@amount, 30), 240)"
     reason = "ret_oc reverse"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
     frequency = "1m"
-    ret_frequency = "1d"
+    ret_frequency = "5m"
+    delay_step = 0
     symbol_file_path = config.binance_symbols_file_path
-    money = 10000
-    liquid_ratio = 0.01
+    money = None
+    liquid_ratio = None
     # 选项1: 保存因子
     # save_factors(
     #     high_value_file="llm_saved_factors_cs_5m_15m_merged.csv",
@@ -1900,6 +1919,7 @@ if __name__ == "__main__":
         top_symbols_by_amount=top_symbols_by_amount,
         money=money,
         liquid_ratio=liquid_ratio,
+        delay_step=delay_step,
     )
     if "error" in result:
         logger.error(f"测试结果: {result['error']}")
