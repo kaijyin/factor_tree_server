@@ -68,9 +68,7 @@ def get_polymarket_event_data(slug_ids: List[str]) -> Dict[str, Dict[str, List[s
 def main():
     """主函数示例"""
     # 示例slug IDs
-    slug_ids = [
-        "nobel-peace-prize-winner-2025",
-    ]
+    slug_ids = ["fed-decision-in-march-885"]
 
     # 获取数据
     events_data = get_polymarket_event_data(slug_ids)

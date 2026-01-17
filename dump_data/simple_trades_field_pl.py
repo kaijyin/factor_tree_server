@@ -989,10 +989,10 @@ if __name__ == "__main__":
     # 获取symbols.csv文件路径
     symbols_file_path = config.binance_symbols_file_path
     market = "binance"
-    start_month = "202405"
+    start_month = "202501"
     end_month = "202512"
     frequencies = ["1m"]
-    thread_num = 2
+    thread_num = 1
 
     # 方法一：使用新函数，根据上市日期过滤处理（推荐）
     # process_trades_fields_by_month_with_listing_filter(
@@ -1006,7 +1006,7 @@ if __name__ == "__main__":
     # )
 
     symbols = get_symbols_listed_before_month(
-        load_symbols_with_listing_date(symbols_file_path), "202405", 0
+        load_symbols_with_listing_date(symbols_file_path), "202501", 0
     )
     for frequency in frequencies:
         # 方法二：传统方式，固定symbols列表处理

@@ -6,6 +6,10 @@ import time
 import sys
 import os
 
+# 设置代理（在导入 requests 之前设置环境变量）
+os.environ["HTTP_PROXY"] = "http://127.0.0.1:7890"
+os.environ["HTTPS_PROXY"] = "http://127.0.0.1:7890"
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from env_config import (
     POLY_PRIVATE_KEY,
@@ -13,7 +17,7 @@ from env_config import (
 )
 
 token_id = (
-    "75662380910516595836713877605277832183886163391379455962356909608435996726535"
+    "102559817034631022221500208641784929295731053857601013029449249654006364919935"
 )
 
 poly_key = POLY_PRIVATE_KEY
@@ -33,7 +37,7 @@ client.set_api_creds(client.create_or_derive_api_creds())
 
 order_args = MarketOrderArgs(
     token_id=token_id,
-    amount=2.00,
+    amount=40.00,
     side=BUY,
 )
 signed_order = client.create_market_order(order_args)

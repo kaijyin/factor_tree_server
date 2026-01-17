@@ -1,4 +1,4 @@
-diskdir = "/media/yin/FA147373147331AD"
+diskdir = "/media/yin/FA147373147331AD1"
 datadir = f"{diskdir}/crypto_data"
 
 repositorydir = "/home/yin/code/quant/factor_tree_server"

@@ -83,7 +83,7 @@ def compute_factor_vector_for_filter(args):
             date_index = month_data[fixed_symbols[0]].index
             if len(date_index) > 0:
                 last_dt = date_index[-1]
-                start_dt = last_dt - pd.Timedelta(days=7)
+                start_dt = last_dt - pd.Timedelta(days=2)
                 if not isinstance(date_index, pd.DatetimeIndex):
                     date_index = pd.to_datetime(date_index)
                 mask = date_index >= start_dt
@@ -708,7 +708,7 @@ def save_factors(
             # 如果括号数目超过10
             if origin_expression.count("(") > 10:
                 return False
-            if abs(ic) < 0.002:
+            if ic < 0.002:
                 return False
             if abs(max_drawdown_duration) > 150:
                 return False
@@ -789,7 +789,8 @@ def save_factors(
     logger.info(
         f"After re-filtering with current rules: {len(df_high_value)} high-value factors remain"
     )
-    df_high_value = df_high_value.sort_values("sharpe_ratio", ascending=False)
+    df_high_value["abs_ic"] = df_high_value["ic"].abs()
+    df_high_value = df_high_value.sort_values("abs_ic", ascending=False)
     columns = [
         "ic",
         "icir",
@@ -1833,35 +1834,36 @@ if __name__ == "__main__":
     seg_num = 10
     delay_month = 0
     top_symbols_by_amount = 1000
-    expression = "minus(imbalance(ts_sum(@buy_amt, 5), ts_sum(@sell_amt, 5)))"
+    expression = "minus(@mid_amt_imb_10)"
     # expression = "(ts_ema(@close, 10) / ts_ema(@close, 30) - 1) * ts_zscore(imbalance(ts_sum(@small_buy_amt, 60), ts_sum(@small_sell_amt, 60)), 120) * ts_rank(ts_sum(@small_amt, 30)/ts_sum(@amount, 30), 240)"
-    reason = "ret_oc reverse"
+    reason = "imbalance"
     # expression = "ts_zscore(imbalance(ts_ema(@huge_buy_amt,20), ts_ema(@huge_sell_amt,20)) - ts_delay(@price_ret_30,1), 30)"
     frequency = "1m"
-    ret_frequency = "5m"
+    ret_frequency = "10m"
     delay_step = 1
     symbol_file_path = config.binance_symbols_file_path
     money = None
     liquid_ratio = None
     # 选项1: 保存因子
     # save_factors(
-    #     high_value_file="llm_10m.csv",
+    #     high_value_file="llm_10m_step.csv",
     #     all_file=config.all_factors_cs,
-    #     clean_file=True,
+    #     clean_file=False,
     # )
+    factor_file_path = config.repositorydir + "/features/llm_10m_step.csv"
 
-    # start_month = "202401"
-    # end_month = "202401"
-    # df = filter_factors(
-    #     factor_file_path=config.llm_saved_factors_cs_5m_15m,
-    #     corr_threshold=0.6,
-    #     rank_by="sharpe_ratio",
-    #     start_month=start_month,
-    #     end_month=end_month,
-    #     frequency=frequency,
-    #     symbols_file_path=symbol_file_path,
-    # )
-    # df.to_csv("filtered_factors_5m_15m.csv", index=False)
+    start_month = "202405"
+    end_month = "202405"
+    df = filter_factors(
+        factor_file_path=factor_file_path,
+        corr_threshold=0.8,
+        rank_by="ic",
+        start_month=start_month,
+        end_month=end_month,
+        frequency=frequency,
+        symbols_file_path=symbol_file_path,
+    )
+    df.to_csv("filtered_factors_1m_10m.csv", index=False)
 
     # import pandas as pd
 

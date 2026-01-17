@@ -582,7 +582,8 @@ class SimpleFactorOptimizer:
         """
         Determine if we should continue exploring from this node.
 
-        Greedy strategy: continue only if this node improves the tree's best metrics.
+        Greedy strategy: continue only if this node improves the tree's best metrics
+        based on the features specified in settings.optimize_features with optimize=True.
         """
         # Check depth limit and quality
         if node.depth >= settings.max_tree_depth:
@@ -592,48 +593,71 @@ class SimpleFactorOptimizer:
             return False
 
         if not node.is_quality:
-            logger.info(
-                f"Node {node.node_id} is not quality (|sharpe|={abs(node.sharpe):.4f} < {settings.min_sharpe_threshold})"
-            )
+            logger.info(f"Node {node.node_id} is not quality")
             return False
 
-        # Update global best for tracking purposes
-        if abs(node.sharpe) > abs(self.global_best_sharpe):
-            self.global_best_sharpe = node.sharpe
-            logger.info(f"  -> New global best sharpe: {node.sharpe:.4f}")
+        # Update global best for tracking purposes (only for features with optimize=True)
+        optimize_features = settings.optimize_features
 
-        if abs(node.ic) > abs(self.global_best_ic):
-            self.global_best_ic = node.ic
-            logger.info(f"  -> New global best IC: {node.ic:.4f}")
+        if optimize_features.get("sharpe", {}).get("optimize", False):
+            if abs(node.sharpe) > abs(self.global_best_sharpe):
+                self.global_best_sharpe = node.sharpe
+                logger.info(f"  -> New global best sharpe: {node.sharpe:.4f}")
 
-        if node.turnover_rate < self.global_best_turnover_rate:
-            self.global_best_turnover_rate = node.turnover_rate
-            logger.info(f"  -> New global best turnover rate: {node.turnover_rate:.4f}")
+        if optimize_features.get("ic", {}).get("optimize", False):
+            if abs(node.ic) > abs(self.global_best_ic):
+                self.global_best_ic = node.ic
+                logger.info(f"  -> New global best IC: {node.ic:.4f}")
+
+        if optimize_features.get("turnover_rate", {}).get("optimize", False):
+            if node.turnover_rate < self.global_best_turnover_rate:
+                self.global_best_turnover_rate = node.turnover_rate
+                logger.info(
+                    f"  -> New global best turnover rate: {node.turnover_rate:.4f}"
+                )
+
+        if optimize_features.get("ar", {}).get("optimize", False):
+            if hasattr(node, "ar") and hasattr(self, "global_best_ar"):
+                if node.ar > self.global_best_ar:
+                    self.global_best_ar = node.ar
+                    logger.info(f"  -> New global best AR: {node.ar:.4f}")
 
         # Check if this node improves or maintains tree's best (not global best)
-        # Note: node has already been added to tree, so tree.best_* may equal node's value
+        # Only check features with optimize=True in settings
         improved = False
 
-        if abs(node.sharpe) >= abs(tree.best_sharpe):
-            logger.info(
-                f"Node {node.node_id} maintains/improves tree {tree.tree_id} best sharpe: "
-                f"{node.sharpe:.4f} (tree best: {tree.best_sharpe:.4f})"
-            )
-            improved = True
+        if optimize_features.get("sharpe", {}).get("optimize", False):
+            if abs(node.sharpe) >= abs(tree.best_sharpe):
+                logger.info(
+                    f"Node {node.node_id} maintains/improves tree {tree.tree_id} best sharpe: "
+                    f"{node.sharpe:.4f} (tree best: {tree.best_sharpe:.4f})"
+                )
+                improved = True
 
-        if abs(node.ic) >= abs(tree.best_ic):
-            logger.info(
-                f"Node {node.node_id} maintains/improves tree {tree.tree_id} best IC: "
-                f"{node.ic:.4f} (tree best: {tree.best_ic:.4f})"
-            )
-            improved = True
+        if optimize_features.get("ic", {}).get("optimize", False):
+            if abs(node.ic) >= abs(tree.best_ic):
+                logger.info(
+                    f"Node {node.node_id} maintains/improves tree {tree.tree_id} best IC: "
+                    f"{node.ic:.4f} (tree best: {tree.best_ic:.4f})"
+                )
+                improved = True
 
-        if node.turnover_rate <= tree.best_turnover_rate:
-            logger.info(
-                f"Node {node.node_id} maintains/improves tree {tree.tree_id} best turnover: "
-                f"{node.turnover_rate:.4f} (tree best: {tree.best_turnover_rate:.4f})"
-            )
-            improved = True
+        if optimize_features.get("turnover_rate", {}).get("optimize", False):
+            if node.turnover_rate <= tree.best_turnover_rate:
+                logger.info(
+                    f"Node {node.node_id} maintains/improves tree {tree.tree_id} best turnover: "
+                    f"{node.turnover_rate:.4f} (tree best: {tree.best_turnover_rate:.4f})"
+                )
+                improved = True
+
+        if optimize_features.get("ar", {}).get("optimize", False):
+            if hasattr(node, "ar") and hasattr(tree, "best_ar"):
+                if node.ar >= tree.best_ar:
+                    logger.info(
+                        f"Node {node.node_id} maintains/improves tree {tree.tree_id} best AR: "
+                        f"{node.ar:.4f} (tree best: {tree.best_ar:.4f})"
+                    )
+                    improved = True
 
         return improved
 

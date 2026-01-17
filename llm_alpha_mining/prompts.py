@@ -170,7 +170,6 @@ SYSTEM_PROMPT = """你是世界顶尖量化因子研究基金经理，通过研�
 ### 元素运算
 - 四则运算: +, -, *, /
 - 比较运算: > 和 < （返回1或0）
-- 条件运算: if(condition, x, y)，condition>0时返回x，否则返回y
 - 数学函数: abs(x), sign(x), minus(x)=-x, sqrt(x), power2(x)=x²
 - 变换函数: log1p(x)=log(1+x), expm1(x)=e^x-1, symlog1p(x)=sign(x)*log1p(abs(x))
 - 激活函数: relu(x)=max(0,x)
@@ -248,7 +247,6 @@ OPTIMIZATION_PROMPT = """请对当前因子进行优化，目标是{optimization
 
 **可用技术工具**:
 - 非线性变换: symlog1p, power2, sqrt, log1p
-- 条件筛选: if(condition, strong_signal, weak_signal)
 - 信号融合: 乘法(×)、相关性(ts_corr)、回归(ts_ols_beta)
 - 大单追踪: @huge_amt_imb, @large_cnt_rt等
 - 时间加权: ts_ema（近期权重更高）
@@ -293,7 +291,6 @@ OPTIMIZATION_PROMPT = """请对当前因子进行优化，目标是{optimization
 
 **可能有用的技术工具**:
 - 平滑算子: ts_mean, ts_ema, ts_sum（使用更长窗口）
-- 阈值过滤: if(abs(signal) > threshold, signal, 0) 或 if(condition, strong_signal, neutral)
 - 窗口扩展: 从短窗口（5,10）扩展到长窗口（30,60,120）
 - 相对变化: 使用相对值而非绝对值，如 x/ts_mean(x,w) - 1
 - 信号延迟: ts_delay 可以延缓信号响应，减少频繁交易

@@ -607,10 +607,10 @@ def sync_factors_by_month_with_listing_filter(
 if __name__ == "__main__":
     # ===== 配置参数 =====
     symbols_file_path = config.binance_symbols_file_path
-    csv_file = config.all_llm_factors_cs_full
-    start_month = "202405"
+    csv_file = config.repositorydir + "/features/llm_10m_step_small.csv"
+    start_month = "202501"
     end_month = "202512"
-    frequency = "30m"
+    frequency = "1m"
     data_format = "parquet"
     filter_deleted = False
     force_download = False
@@ -630,9 +630,7 @@ if __name__ == "__main__":
     #     delay_month=delay_month,
     # )
 
-    symbols = get_symbols_listed_before_month_from_file(
-        symbols_file_path, start_month, 0
-    )
+    symbols = get_symbols_listed_before_month_from_file(symbols_file_path, "202405", 0)
     sync_factors_by_month(
         csv_file=csv_file,
         symbols=symbols,
