@@ -631,6 +631,7 @@ if __name__ == "__main__":
     # )
 
     symbols = get_symbols_listed_before_month_from_file(symbols_file_path, "202405", 0)
+    symbols = symbols[:150]  # 只处理前10个币种作为示例
     sync_factors_by_month(
         csv_file=csv_file,
         symbols=symbols,
