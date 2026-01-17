@@ -188,6 +188,8 @@ def run_lgbm_experiment(
     stage: str = "train",
     money: float = None,
     liquid_ratio: float = 0.01,
+    blank_step: int = 0,
+    close_df_frequency: str = None,
 ) -> dict:
     """
     运行完整的 LightGBM 实验
@@ -219,6 +221,9 @@ def run_lgbm_experiment(
             - "test": 仅从保存的模型加载并测试
         money: 总资金量（可选），如果提供则使用流动性约束计算收益
         liquid_ratio: 流动性比例系数（默认: 0.01），用于计算可交易金额上限
+        close_df_frequency: 收盘价数据频率（默认None与frequency一致）
+            用于场景：因子用30m频率，但收益率计算需要更细粒度的close数据（如1m）
+            例如预测未来1m-30m收益率时，保留1m开仓时间
     Returns:
         实验结果字典
     """
@@ -324,6 +329,7 @@ def run_lgbm_experiment(
     # 1. 加载数据
     logger.info("加载数据...")
     load_amount = money is not None  # 如果需要流动性约束，则加载成交额数据
+
     data = prepare_cs_model_data(
         symbols=symbols,
         factors=factors,
@@ -333,25 +339,59 @@ def run_lgbm_experiment(
         parallel=parallel,
         force_recache=force_recache,
         load_amount=load_amount,
+        close_df_frequency=close_df_frequency,
     )
     factor_idx_dict = {factor: i for i, factor in enumerate(factors)}
     symbol_idx_dict = {symbol: i for i, symbol in enumerate(symbols)}
 
-    factor_data = data["factor_data"]  # (T, F, N)
-    close_df = data["close_df"]  # (T, N)
-    timestamps = data["timestamps"]
-    amount_df = data.get("amount_df", None)  # (T, N) 成交额数据（可选）
+    factor_data = data["factor_data"]  # (T_factor, F, N)
+    close_df = data["close_df"]  # (T_close, N) - 可能与factor_data时间点数不同
+    timestamps = data["timestamps"]  # 因子的时间戳
+    amount_df = data.get("amount_df", None)  # (T_close, N) 成交额数据（可选）
 
     logger.info(f"数据形状: factor_data={factor_data.shape}, close_df={close_df.shape}")
 
     # 2. 计算收益率
     logger.info("计算收益率...")
+
+    # 根据close_df的实际频率计算步长
     ret_step = int(
         pd.Timedelta(ret_frequency).total_seconds()
-        / pd.Timedelta(frequency).total_seconds()
+        / pd.Timedelta(close_df_frequency).total_seconds()
     )
 
-    returns_df = close_df.shift(-ret_step) / close_df - 1
+    returns_df_full = close_df.shift(-ret_step) / close_df.shift(-blank_step) - 1
+
+    # 如果close_df频率与factor频率不同，需要对齐到factor的时间戳
+    if close_df_frequency and close_df_frequency != frequency:
+        logger.info(
+            f"将收益率从{close_df_frequency}频率对齐到{frequency}频率的时间戳..."
+        )
+        # 统一时间戳精度为秒级（去除毫秒差异）
+        timestamps_normalized = pd.DatetimeIndex(timestamps).floor("s")
+        returns_index_normalized = returns_df_full.index.floor("s")
+
+        # 统一时区：将收益率索引的时区移除（转换为naive时间戳）
+        if returns_index_normalized.tz is not None:
+            returns_index_normalized = returns_index_normalized.tz_localize(None)
+            logger.info("已移除收益率索引的时区信息")
+
+        # 更新索引并重建索引
+        returns_df_full.index = returns_index_normalized
+
+        # 使用 reindex 进行对齐，允许部分匹配
+        returns_df = returns_df_full.reindex(timestamps_normalized)
+        returns_df = returns_df.shift(-1)
+        logger.info(f"对齐后收益率shape: {returns_df.shape}")
+
+        # 验证匹配数量
+        n_matched = len(returns_df)
+        n_expected = len(timestamps)
+        if n_matched != n_expected:
+            logger.warning(f"时间戳匹配不完全: 期望{n_expected}, 实际有效{n_matched}")
+    else:
+        returns_df = returns_df_full
+
     returns_array = returns_df.values
 
     returns_array = np.nan_to_num(returns_array, nan=0)
@@ -729,16 +769,16 @@ if __name__ == "__main__":
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    csv_file = config.repositorydir + "/features/llm_10m_step_small.csv"
+    csv_file = config.repositorydir + "/features/all_llm_factors_cs.csv"
 
     factor_df = pd.read_csv(csv_file)
     test_factors = factor_df["expression"].tolist()
     test_factors = test_factors[:100]
     # 这个因子最有用，但是单独用却不挣钱
-    start_month = "202505"
+    start_month = "202405"
     end_month = "202512"
-    frequency = "1m"
-    ret_frequency = "10m"
+    frequency = "30m"
+    ret_frequency = "30m"
     n_estimators = 1500
     early_stopping_rounds = 200
 
@@ -750,8 +790,12 @@ if __name__ == "__main__":
     parallel = True
     train_size = 0.6
     val_size = 0.2
+    blank_step = 1
+    # close_df_frequency: 设置为"1m"表示用1m的close数据计算收益率
+    # 用于场景：30m因子预测未来1m-30m收益率，保留1m开仓时间
+    close_df_frequency = "1m"  # None表示与frequency一致，设为"1m"使用1分钟数据
     # model_name = f"baseline_30m_okx_full_seg_20"
-    model_name = f"baseline_10m"
+    model_name = f"baseline_30m_step1_v2"
     norm_func = "rank"
     money = None
     liquid_ratio = None
@@ -801,6 +845,8 @@ if __name__ == "__main__":
         stage=stage,
         money=money,
         liquid_ratio=liquid_ratio,
+        blank_step=blank_step,
+        close_df_frequency=close_df_frequency,
     )
 
     print(

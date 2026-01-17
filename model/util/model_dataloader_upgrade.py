@@ -41,6 +41,7 @@ def prepare_cs_model_data(
     parallel: bool = True,
     max_workers: int = None,
     load_amount: bool = False,
+    close_df_frequency: str = None,
 ) -> Dict:
     """
     准备截面深度学习模型数据
@@ -55,15 +56,21 @@ def prepare_cs_model_data(
         parallel: 是否使用并行处理加载数据
         max_workers: 最大工作进程数，None表示使用CPU核心数
         load_amount: 是否加载成交额数据（用于流动性约束）
+        close_df_frequency: 收盘价数据的频率，默认None表示与frequency一致
+            用于场景：因子用30m频率，但收益率计算需要更细粒度（如1m）的close数据
 
     返回:
         dict: 包含 factor_data(T,F,N), close_df(T,N), timestamps(T), 以及可选的 amount_df(T,N)
     """
+    # 如果未指定close_df_frequency，则使用与因子相同的频率
+    if close_df_frequency is None:
+        close_df_frequency = frequency
     logger.info(f"{'='*80}")
     logger.info(f"开始加载截面模型数据")
     logger.info(f"标的数量: {len(symbols)} 因子数量: {len(factors)}")
     logger.info(f"时间范围: {start_month} 到 {end_month}")
-    logger.info(f"频率: {frequency}")
+    logger.info(f"因子频率: {frequency}")
+    logger.info(f"收盘价频率: {close_df_frequency}")
     logger.info(f"并行加载: {parallel}")
     logger.info(f"{'='*80}")
 
@@ -89,56 +96,67 @@ def prepare_cs_model_data(
 
     # 3. 逐月加载收盘价数据（和可选的成交额数据）
     months = get_month_range(start_month, end_month)
-    logger.info(f"开始加载收盘价数据，共 {len(months)} 个月")
+    logger.info(
+        f"开始加载收盘价数据，共 {len(months)} 个月，频率: {close_df_frequency}"
+    )
     if load_amount:
         logger.info("同时加载成交额数据用于流动性约束")
 
     all_close_list = []
     all_amount_list = [] if load_amount else None
+    all_timestamps_list = []  # 用于存储close_df的时间戳（可能与因子不同）
 
     columns_to_load = ["close", "amount"] if load_amount else ["close"]
 
     for month in tqdm(months, desc="加载价格数据"):
         month_close_list = []
         month_amount_list = [] if load_amount else None
+        month_timestamps = None
         for symbol in symbols:
             price_data = get_trade_field_by_month(
                 symbol=symbol,
                 start_month=month,
                 end_month=month,
-                frequency=frequency,
+                frequency=close_df_frequency,
                 columns=columns_to_load,
                 print_info=False,
             )
             month_close_list.append(price_data["close"].values)
             if load_amount:
                 month_amount_list.append(price_data["amount"].values)
+            if month_timestamps is None:
+                month_timestamps = price_data.index
 
         # 转换为 numpy 数组 (T, N)
         month_close = np.stack(month_close_list, axis=1)
         all_close_list.append(month_close)
+        all_timestamps_list.append(month_timestamps)
         if load_amount:
             month_amount = np.stack(month_amount_list, axis=1)
             all_amount_list.append(month_amount)
 
     # 4. 合并收盘价数据
     close_array = np.concatenate(all_close_list, axis=0)  # (T_total, N)
-    close_df = pd.DataFrame(close_array, index=timestamps, columns=symbols)
+    close_timestamps = pd.DatetimeIndex(np.concatenate(all_timestamps_list))
+    close_df = pd.DataFrame(close_array, index=close_timestamps, columns=symbols)
 
     # 合并成交额数据（如果有）
     amount_df = None
     if load_amount:
         amount_array = np.concatenate(all_amount_list, axis=0)  # (T_total, N)
-        amount_df = pd.DataFrame(amount_array, index=timestamps, columns=symbols)
+        amount_df = pd.DataFrame(amount_array, index=close_timestamps, columns=symbols)
 
     # 4. 输出数据统计信息
     logger.info(f"\n{'='*80}")
     logger.info(f"数据加载完成!")
-    logger.info(f"因子数据 shape: {factor_data.shape} (T, F, N)")
-    logger.info(f"收盘价数据 shape: {close_df.shape} (T, N)")
+    logger.info(f"因子数据 shape: {factor_data.shape} (T, F, N), 频率: {frequency}")
+    logger.info(
+        f"收盘价数据 shape: {close_df.shape} (T, N), 频率: {close_df_frequency}"
+    )
     if load_amount and amount_df is not None:
         logger.info(f"成交额数据 shape: {amount_df.shape} (T, N)")
-    logger.info(f"时间范围: {timestamps[0]} 到 {timestamps[-1]}")
+    logger.info(f"因子时间范围: {timestamps[0]} 到 {timestamps[-1]}")
+    logger.info(f"收盘价时间范围: {close_timestamps[0]} 到 {close_timestamps[-1]}")
     logger.info(f"{'='*80}\n")
 
     result = {
