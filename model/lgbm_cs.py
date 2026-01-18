@@ -773,7 +773,7 @@ if __name__ == "__main__":
 
     factor_df = pd.read_csv(csv_file)
     test_factors = factor_df["expression"].tolist()
-    test_factors = test_factors[:100]
+    # test_factors = test_factors[:100]
     # 这个因子最有用，但是单独用却不挣钱
     start_month = "202405"
     end_month = "202512"
@@ -795,7 +795,7 @@ if __name__ == "__main__":
     # 用于场景：30m因子预测未来1m-30m收益率，保留1m开仓时间
     close_df_frequency = "1m"  # None表示与frequency一致，设为"1m"使用1分钟数据
     # model_name = f"baseline_30m_okx_full_seg_20"
-    model_name = f"baseline_30m_step1_v2"
+    model_name = f"baseline_30m_step1_v2_all"
     norm_func = "rank"
     money = None
     liquid_ratio = None
@@ -805,7 +805,7 @@ if __name__ == "__main__":
     test_symbols = get_symbols_listed_before_month_from_file(
         config.binance_symbols_file_path, "202405", 0
     )
-    test_symbols = test_symbols[:100]
+    # test_symbols = test_symbols[:100]
     # LightGBM 参数
     lgbm_params = {
         "objective": "regression",
@@ -813,7 +813,7 @@ if __name__ == "__main__":
         "boosting_type": "gbdt",
         "num_leaves": 63,
         "max_depth": 8,
-        "learning_rate": 0.01,
+        "learning_rate": 0.015,
         "feature_fraction": 0.9,
         "bagging_fraction": 0.8,
         "bagging_freq": 5,

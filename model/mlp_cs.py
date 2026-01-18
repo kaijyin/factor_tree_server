@@ -439,6 +439,8 @@ def run_mlp_experiment(
     seed: int = 42,
     train_size: float = 0.6,
     val_size: float = 0.1,
+    blank_step: int = 0,
+    close_df_frequency: str = None,
 ) -> dict:
     """
     运行完整的 MLP 实验
@@ -472,6 +474,10 @@ def run_mlp_experiment(
         seed: 随机种子，用于保证实验的可复现性（默认42）
         train_size: 训练集比例
         val_size: 验证集比例
+        blank_step: 空白步数（默认: 0），用于收益率计算时的偏移
+        close_df_frequency: 收盘价数据频率（默认None与frequency一致）
+            用于场景：因子用30m频率，但收益率计算需要更细粒度的close数据（如1m）
+            例如预测未来1m-30m收益率时，保留1m开仓时间
     Returns:
         实验结果字典
     """
@@ -515,6 +521,7 @@ def run_mlp_experiment(
         frequency=frequency,
         parallel=parallel,
         force_recache=force_recache,
+        close_df_frequency=close_df_frequency,
     )
     factor_idx_dict = {factor: i for i, factor in enumerate(factors)}
     symbol_idx_dict = {symbol: i for i, symbol in enumerate(symbols)}
@@ -527,12 +534,45 @@ def run_mlp_experiment(
 
     # 2. 计算收益率
     logger.info("计算收益率...")
+
+    # 根据close_df的实际频率计算步长
+    actual_close_frequency = close_df_frequency if close_df_frequency else frequency
     ret_step = int(
         pd.Timedelta(ret_frequency).total_seconds()
-        / pd.Timedelta(frequency).total_seconds()
+        / pd.Timedelta(actual_close_frequency).total_seconds()
     )
 
-    returns_df = close_df.shift(-ret_step) / close_df - 1
+    returns_df_full = close_df.shift(-ret_step) / close_df.shift(-blank_step) - 1
+
+    # 如果close_df频率与factor频率不同，需要对齐到factor的时间戳
+    if close_df_frequency and close_df_frequency != frequency:
+        logger.info(
+            f"将收益率从{close_df_frequency}频率对齐到{frequency}频率的时间戳..."
+        )
+        # 统一时间戳精度为秒级（去除毫秒差异）
+        timestamps_normalized = pd.DatetimeIndex(timestamps).floor("s")
+        returns_index_normalized = returns_df_full.index.floor("s")
+
+        # 统一时区：将收益率索引的时区移除（转换为naive时间戳）
+        if returns_index_normalized.tz is not None:
+            returns_index_normalized = returns_index_normalized.tz_localize(None)
+            logger.info("已移除收益率索引的时区信息")
+
+        # 更新索引并重建索引
+        returns_df_full.index = returns_index_normalized
+
+        # 使用 reindex 进行对齐，允许部分匹配
+        returns_df = returns_df_full.reindex(timestamps_normalized)
+        returns_df = returns_df.shift(-1)
+        logger.info(f"对齐后收益率shape: {returns_df.shape}")
+
+        # 验证匹配数量
+        n_matched = len(returns_df)
+        n_expected = len(timestamps)
+        if n_matched != n_expected:
+            logger.warning(f"时间戳匹配不完全: 期望{n_expected}, 实际有效{n_matched}")
+    else:
+        returns_df = returns_df_full
     # returns_df = returns_df.fillna(0)
     # factor_data = np.nan_to_num(factor_data, nan=0)
     returns_array = returns_df.values
@@ -751,6 +791,8 @@ def run_mlp_experiment(
         "train_size": train_size,
         "val_size": val_size,
         "seed": seed,
+        "blank_step": blank_step,
+        "close_df_frequency": close_df_frequency,
     }
     with open(os.path.join(output_dir, "model_config.json"), "w") as f:
         json.dump(model_config, f, indent=2)
@@ -917,28 +959,32 @@ if __name__ == "__main__":
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
-    factor_df = pd.read_csv(config.saved_factors_cs_with_large)
+    factor_df = pd.read_csv(config.all_llm_factors_cs)
     test_factors = factor_df["expression"].tolist()
     start_month = "202405"
-    end_month = "202510"
+    end_month = "202512"
     # 试试lambdarank和ndcg
     test_symbols = get_symbols_listed_before_month_from_file(
         config.binance_symbols_file_path, start_month, 0
     )
 
-    test_symbols = test_symbols[:50]
+    # test_symbols = test_symbols[:100]
 
     frequency = "30m"
     ret_frequency = "30m"
     force_recache = False
     parallel = True
-    model_name = f"binance_top50_full_30m_202405_seg_10"
+    blank_step = 1
+    # close_df_frequency: 设置为"1m"表示用1m的close数据计算收益率
+    # 用于场景：30m因子预测未来1m-30m收益率，保留1m开仓时间
+    close_df_frequency = "1m"  # None表示与frequency一致，设为"1m"使用1分钟数据
+    model_name = f"mlp_bn_30m_full_step1"
     seg_num = 10
-    fee_rate = 0.0002
+    fee_rate = 0.0000
 
     seed = 42
     n_epochs = 50
-    batch_size = 1024
+    batch_size = 256
     lr = 0.001
     patience = 5
     hidden_dim = 64
@@ -971,6 +1017,8 @@ if __name__ == "__main__":
         force_recache=force_recache,
         train_size=train_size,
         val_size=val_size,
+        blank_step=blank_step,
+        close_df_frequency=close_df_frequency,
     )
 
     print(
