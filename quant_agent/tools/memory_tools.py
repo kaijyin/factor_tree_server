@@ -1,0 +1,265 @@
+"""记忆管理工具：让 Agent 主动管理实验记录和研究想法。"""
+
+from __future__ import annotations
+
+import json
+import logging
+from difflib import SequenceMatcher
+
+from quant_agent.tools import registry
+from quant_agent.memory.experiment_store import ExperimentStore, Experiment
+
+logger = logging.getLogger(__name__)
+
+# 模块级实验存储实例（延迟初始化）
+_store: ExperimentStore | None = None
+
+
+def _get_store() -> ExperimentStore:
+    global _store
+    if _store is None:
+        from quant_agent import config as agent_config
+
+        _store = ExperimentStore(agent_config.EXPERIMENT_STORE_PATH)
+    return _store
+
+
+def set_store(store: ExperimentStore) -> None:
+    """外部注入实验存储实例（供 Agent 使用统一实例）。"""
+    global _store
+    _store = store
+
+
+def _expression_similarity(a: str, b: str) -> float:
+    """计算两个表达式的文本相似度。"""
+    return SequenceMatcher(None, a.strip(), b.strip()).ratio()
+
+
+# ─── 注册工具 ─────────────────────────────────────────
+
+
+@registry.tool(
+    name="record_experiment",
+    description=(
+        "记录一次因子回测实验的结果和结论。\n"
+        "每次 evaluate_factor 后必须调用本工具，以维护实验上下文，避免重复实验。\n"
+        "结论应包含：效果如何、为什么有效/无效、后续优化方向。"
+    ),
+    parameters={
+        "expression": {
+            "type": "string",
+            "description": "因子表达式",
+        },
+        "reason": {
+            "type": "string",
+            "description": "因子逻辑说明",
+        },
+        "ret_frequency": {
+            "type": "string",
+            "description": "预测周期",
+        },
+        "category": {
+            "type": "string",
+            "enum": [
+                "趋势",
+                "反转",
+                "量价",
+                "订单流",
+                "波动率",
+                "微观结构",
+                "多因子融合",
+                "突破",
+                "加速度",
+                "其他",
+            ],
+            "description": "因子类别",
+        },
+        "metrics": {
+            "type": "object",
+            "description": "回测返回的指标字典，包含 sharpe_ratio, bps_return 等",
+        },
+        "conclusion": {
+            "type": "string",
+            "description": "实验结论和后续思考方向",
+        },
+        "parent_expression": {
+            "type": "string",
+            "description": "（可选）如果本因子是从某个已有因子优化而来，填写父因子表达式",
+        },
+    },
+    required=[
+        "expression",
+        "reason",
+        "ret_frequency",
+        "category",
+        "metrics",
+        "conclusion",
+    ],
+)
+def record_experiment(
+    expression: str,
+    reason: str,
+    ret_frequency: str,
+    category: str,
+    metrics: dict,
+    conclusion: str,
+    parent_expression: str = "",
+) -> dict:
+    """记录实验。"""
+    store = _get_store()
+
+    sharpe = metrics.get("sharpe_ratio", 0.0)
+    bps = metrics.get("bps_return", 0.0)
+    status = "success" if (abs(sharpe) >= 2.0 and bps >= 1.0) else "failed"
+    if "error" in metrics:
+        status = "error"
+
+    exp = Experiment(
+        expression=expression,
+        reason=reason,
+        ret_frequency=ret_frequency,
+        category=category,
+        metrics=metrics,
+        status=status,
+        conclusion=conclusion,
+        parent_expression=parent_expression,
+    )
+    store.add(exp)
+
+    return {
+        "message": f"实验已记录 (id={exp.id}, status={status})",
+        "total_experiments": len(store.experiments),
+        "success_count": len(store.get_successes()),
+    }
+
+
+@registry.tool(
+    name="check_similar_experiments",
+    description=(
+        "检查是否有相似的已做过实验，避免重复劳动。\n"
+        "在生成新因子表达式之前调用，相似度 > 0.7 的会被标记。\n"
+        "返回相似实验列表。"
+    ),
+    parameters={
+        "expression": {
+            "type": "string",
+            "description": "待检查的因子表达式",
+        },
+    },
+    required=["expression"],
+)
+def check_similar_experiments(expression: str) -> dict:
+    """检查相似实验。"""
+    store = _get_store()
+    similar = store.find_similar(expression, threshold=0.65)
+
+    if not similar:
+        return {"has_similar": False, "message": "未发现相似实验，可以继续"}
+
+    results = []
+    for exp, sim in similar:
+        results.append(
+            {
+                "similarity": round(sim, 3),
+                "expression": exp.expression,
+                "status": exp.status,
+                "sharpe": exp.metrics.get("sharpe_ratio", 0.0),
+                "conclusion": exp.conclusion[:200] if exp.conclusion else "",
+            }
+        )
+
+    return {
+        "has_similar": True,
+        "count": len(results),
+        "similar_experiments": results,
+        "warning": "存在相似实验，请避免重复或换一个思路",
+    }
+
+
+@registry.tool(
+    name="get_experiment_summary",
+    description=(
+        "获取实验历史的统计摘要。\n"
+        "包含：总实验数、成功/失败数、各类别分布、最佳因子、最近实验等。\n"
+        "用于了解当前研究进展和方向。"
+    ),
+    parameters={
+        "category_filter": {
+            "type": "string",
+            "description": "（可选）按类别筛选，如'趋势'、'订单流'等。不填则返回全局摘要。",
+        },
+    },
+    required=[],
+)
+def get_experiment_summary(category_filter: str = "") -> dict:
+    """获取实验摘要。"""
+    store = _get_store()
+    stats = store.get_statistics()
+
+    if category_filter:
+        filtered = [e for e in store.experiments if e.category == category_filter]
+        stats["filtered_category"] = category_filter
+        stats["filtered_count"] = len(filtered)
+        stats["filtered_successes"] = len(
+            [e for e in filtered if e.status == "success"]
+        )
+        stats["filtered_failures"] = len([e for e in filtered if e.status == "failed"])
+
+    # 添加最佳因子信息
+    successes = store.get_successes()
+    if successes:
+        best = max(successes, key=lambda e: e.metrics.get("sharpe_ratio", 0))
+        stats["best_factor"] = {
+            "expression": best.expression,
+            "sharpe": best.metrics.get("sharpe_ratio", 0),
+            "bps_return": best.metrics.get("bps_return", 0),
+            "category": best.category,
+        }
+
+    # 最近 5 个实验
+    recent = store.experiments[-5:] if store.experiments else []
+    stats["recent_experiments"] = [
+        {
+            "expression": e.expression[:80],
+            "category": e.category,
+            "status": e.status,
+            "sharpe": e.metrics.get("sharpe_ratio", 0),
+        }
+        for e in reversed(recent)
+    ]
+
+    return stats
+
+
+@registry.tool(
+    name="get_failed_experiments",
+    description=(
+        "获取失败实验的详细信息，帮助分析失败原因和避免重复。\n"
+        "返回最近的失败实验列表。"
+    ),
+    parameters={
+        "limit": {
+            "type": "integer",
+            "description": "返回的最大数量，默认 15。",
+        },
+    },
+    required=[],
+)
+def get_failed_experiments(limit: int = 15) -> dict:
+    """获取失败实验。"""
+    store = _get_store()
+    failures = store.get_failures()[-limit:]
+
+    results = [
+        {
+            "expression": e.expression,
+            "category": e.category,
+            "ret_frequency": e.ret_frequency,
+            "sharpe": e.metrics.get("sharpe_ratio", 0),
+            "bps_return": e.metrics.get("bps_return", 0),
+            "conclusion": e.conclusion[:200] if e.conclusion else "",
+        }
+        for e in reversed(failures)
+    ]
+
+    return {"count": len(results), "failed_experiments": results}
