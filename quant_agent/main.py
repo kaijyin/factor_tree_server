@@ -40,6 +40,13 @@ def setup_logging() -> None:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Quant Research Agent")
     parser.add_argument(
+        "--mode",
+        type=str,
+        default=None,
+        choices=["timeseries", "crosssection"],
+        help=f"因子挖掘模式 (默认: {agent_config.FACTOR_MODE})",
+    )
+    parser.add_argument(
         "--goal",
         type=str,
         default="",
@@ -70,9 +77,13 @@ def main() -> None:
     setup_logging()
     args = parse_args()
 
+    # 命令行 --mode 覆盖环境变量/config 默认值
+    if args.mode:
+        agent_config.FACTOR_MODE = args.mode
+
     logger = logging.getLogger(__name__)
     logger.info("=" * 60)
-    logger.info("🚀 Quant Research Agent")
+    logger.info(f"🚀 Quant Research Agent ({agent_config.FACTOR_MODE})")
     logger.info("=" * 60)
 
     from quant_agent.agent import QuantResearchAgent

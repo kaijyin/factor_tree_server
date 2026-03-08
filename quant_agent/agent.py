@@ -30,7 +30,11 @@ from quant_agent import config as agent_config
 from quant_agent.llm.client import AgentLLMClient
 from quant_agent.memory.experiment_store import ExperimentStore
 from quant_agent.memory.context_builder import ContextBuilder
-from quant_agent.prompts.system import SYSTEM_PROMPT, ITERATION_PROMPT_TEMPLATE
+from quant_agent.prompts.system import (
+    get_system_prompt,
+    get_factor_mode,
+    ITERATION_PROMPT_TEMPLATE,
+)
 
 # 导入工具模块（触发注册）
 from quant_agent.tools import registry
@@ -79,11 +83,21 @@ class QuantResearchAgent:
             max_chars=agent_config.CONTEXT_MAX_TOKENS * 3
         )
 
+        # 因子挖掘模式
+        self.factor_mode = get_factor_mode()
+
         # 研究目标
-        self.research_goal = (
-            research_goal
-            or "自主探索并发现 sharpe > 2, bps_return > 1 的高质量 CTA 时序因子"
-        )
+        if research_goal:
+            self.research_goal = research_goal
+        elif self.factor_mode == "crosssection":
+            self.research_goal = (
+                "自主探索并发现 IC > 0.03、多空收益分化明显的高质量截面因子"
+            )
+        else:
+            self.research_goal = (
+                f"自主探索并发现 sharpe > {agent_config.TARGET_SHARPE}, "
+                f"bps_return > {agent_config.TARGET_BPS_RETURN} 的高质量 CTA 时序因子"
+            )
 
         # 工具 schemas
         self.tool_schemas = registry.get_tool_schemas()
@@ -94,6 +108,7 @@ class QuantResearchAgent:
         self.total_backtests = 0
 
         logger.info(f"QuantResearchAgent initialized")
+        logger.info(f"Factor mode: {self.factor_mode}")
         logger.info(f"Research goal: {self.research_goal}")
         logger.info(f"Available tools: {registry.tool_names}")
         logger.info(
@@ -118,8 +133,8 @@ class QuantResearchAgent:
         logger.info(f"最大迭代: {max_iter}")
         logger.info("=" * 80)
 
-        # 初始化 LLM 消息
-        self.llm.reset_messages(SYSTEM_PROMPT)
+        # 初始化 LLM 消息（根据 factor_mode 选择对应 prompt）
+        self.llm.reset_messages(get_system_prompt())
 
         start_time = time.time()
 

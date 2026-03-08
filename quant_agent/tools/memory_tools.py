@@ -108,11 +108,26 @@ def record_experiment(
     """记录实验。"""
     store = _get_store()
 
-    sharpe = metrics.get("sharpe_ratio", 0.0)
-    bps = metrics.get("bps_return", 0.0)
-    status = "success" if (abs(sharpe) >= 2.0 and bps >= 1.0) else "failed"
+    from quant_agent.prompts.system import get_factor_mode
+    from quant_agent import config as agent_config
+
     if "error" in metrics:
         status = "error"
+    elif get_factor_mode() == "crosssection":
+        ic = abs(metrics.get("ic_mean", 0.0))
+        ls_sharpe = metrics.get("long_short_sharpe", 0.0)
+        status = "success" if (ic > 0.03 and ls_sharpe > 1.0) else "failed"
+    else:
+        sharpe = metrics.get("sharpe_ratio", 0.0)
+        bps = metrics.get("bps_return", 0.0)
+        status = (
+            "success"
+            if (
+                abs(sharpe) >= agent_config.TARGET_SHARPE
+                and bps >= agent_config.TARGET_BPS_RETURN
+            )
+            else "failed"
+        )
 
     exp = Experiment(
         expression=expression,
@@ -193,6 +208,8 @@ def check_similar_experiments(expression: str) -> dict:
 )
 def get_experiment_summary(category_filter: str = "") -> dict:
     """获取实验摘要。"""
+    from quant_agent.prompts.system import get_factor_mode
+
     store = _get_store()
     stats = store.get_statistics()
 
@@ -208,25 +225,46 @@ def get_experiment_summary(category_filter: str = "") -> dict:
     # 添加最佳因子信息
     successes = store.get_successes()
     if successes:
-        best = max(successes, key=lambda e: e.metrics.get("sharpe_ratio", 0))
-        stats["best_factor"] = {
-            "expression": best.expression,
-            "sharpe": best.metrics.get("sharpe_ratio", 0),
-            "bps_return": best.metrics.get("bps_return", 0),
-            "category": best.category,
-        }
+        if get_factor_mode() == "crosssection":
+            best = max(successes, key=lambda e: e.metrics.get("long_short_sharpe", 0))
+            stats["best_factor"] = {
+                "expression": best.expression,
+                "ic_mean": best.metrics.get("ic_mean", 0),
+                "long_short_sharpe": best.metrics.get("long_short_sharpe", 0),
+                "category": best.category,
+            }
+        else:
+            best = max(successes, key=lambda e: e.metrics.get("sharpe_ratio", 0))
+            stats["best_factor"] = {
+                "expression": best.expression,
+                "sharpe": best.metrics.get("sharpe_ratio", 0),
+                "bps_return": best.metrics.get("bps_return", 0),
+                "category": best.category,
+            }
 
     # 最近 5 个实验
     recent = store.experiments[-5:] if store.experiments else []
-    stats["recent_experiments"] = [
-        {
-            "expression": e.expression[:80],
-            "category": e.category,
-            "status": e.status,
-            "sharpe": e.metrics.get("sharpe_ratio", 0),
-        }
-        for e in reversed(recent)
-    ]
+    if get_factor_mode() == "crosssection":
+        stats["recent_experiments"] = [
+            {
+                "expression": e.expression[:80],
+                "category": e.category,
+                "status": e.status,
+                "ic_mean": e.metrics.get("ic_mean", 0),
+                "long_short_sharpe": e.metrics.get("long_short_sharpe", 0),
+            }
+            for e in reversed(recent)
+        ]
+    else:
+        stats["recent_experiments"] = [
+            {
+                "expression": e.expression[:80],
+                "category": e.category,
+                "status": e.status,
+                "sharpe": e.metrics.get("sharpe_ratio", 0),
+            }
+            for e in reversed(recent)
+        ]
 
     return stats
 
@@ -250,16 +288,31 @@ def get_failed_experiments(limit: int = 15) -> dict:
     store = _get_store()
     failures = store.get_failures()[-limit:]
 
-    results = [
-        {
-            "expression": e.expression,
-            "category": e.category,
-            "ret_frequency": e.ret_frequency,
-            "sharpe": e.metrics.get("sharpe_ratio", 0),
-            "bps_return": e.metrics.get("bps_return", 0),
-            "conclusion": e.conclusion[:200] if e.conclusion else "",
-        }
-        for e in reversed(failures)
-    ]
+    from quant_agent.prompts.system import get_factor_mode
+
+    if get_factor_mode() == "crosssection":
+        results = [
+            {
+                "expression": e.expression,
+                "category": e.category,
+                "ret_frequency": e.ret_frequency,
+                "ic_mean": e.metrics.get("ic_mean", 0),
+                "long_short_sharpe": e.metrics.get("long_short_sharpe", 0),
+                "conclusion": e.conclusion[:200] if e.conclusion else "",
+            }
+            for e in reversed(failures)
+        ]
+    else:
+        results = [
+            {
+                "expression": e.expression,
+                "category": e.category,
+                "ret_frequency": e.ret_frequency,
+                "sharpe": e.metrics.get("sharpe_ratio", 0),
+                "bps_return": e.metrics.get("bps_return", 0),
+                "conclusion": e.conclusion[:200] if e.conclusion else "",
+            }
+            for e in reversed(failures)
+        ]
 
     return {"count": len(results), "failed_experiments": results}

@@ -32,9 +32,14 @@ class ContextBuilder:
         consecutive_failures: int = 0,
     ) -> str:
         """构建上下文字符串。"""
+        from quant_agent.prompts.system import get_factor_mode
+
+        factor_mode = get_factor_mode()
+        mode_label = "截面因子" if factor_mode == "crosssection" else "CTA 时序因子"
         sections = []
 
-        # 1. 研究目标
+        # 1. 研究模式 + 目标
+        sections.append(f"## 当前模式\n{mode_label}")
         if research_goal:
             sections.append(f"## 当前研究目标\n{research_goal}")
 
@@ -93,17 +98,33 @@ class ContextBuilder:
         stats = store.get_statistics()
         cat_dist = stats.get("category_distribution", {})
         if cat_dist:
-            all_categories = [
-                "趋势",
-                "反转",
-                "量价",
-                "订单流",
-                "波动率",
-                "微观结构",
-                "突破",
-                "加速度",
-                "多因子融合",
-            ]
+            from quant_agent.prompts.system import get_factor_mode
+
+            if get_factor_mode() == "crosssection":
+                all_categories = [
+                    "趋势",
+                    "反转",
+                    "量价",
+                    "订单流",
+                    "波动率",
+                    "截面动量",
+                    "截面反转",
+                    "多因子融合",
+                    "基本面",
+                    "其他",
+                ]
+            else:
+                all_categories = [
+                    "趋势",
+                    "反转",
+                    "量价",
+                    "订单流",
+                    "波动率",
+                    "微观结构",
+                    "突破",
+                    "加速度",
+                    "多因子融合",
+                ]
             explored = set(cat_dist.keys())
             unexplored = [c for c in all_categories if c not in explored]
             if unexplored:

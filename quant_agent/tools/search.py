@@ -1,4 +1,11 @@
-"""搜索工具：支持 Web 搜索和 arXiv 论文搜索。"""
+"""搜索工具：支持 Web 搜索和 arXiv 论文搜索。
+
+Provider 选择（通过环境变量 SEARCH_PROVIDER 或 config.py 配置）：
+  - duckduckgo : 默认，无需 API Key，pip install duckduckgo-search
+  - brave      : Brave Search API，需 BRAVE_API_KEY
+  - gemini     : Google Gemini grounding search，需 GEMINI_API_KEY
+  - kimi       : Moonshot Kimi 内置 $web_search，需 KIMI_API_KEY / MOONSHOT_API_KEY
+"""
 
 from __future__ import annotations
 
@@ -14,47 +21,11 @@ from quant_agent import config as agent_config
 logger = logging.getLogger(__name__)
 
 
-def _tavily_search(query: str, max_results: int = 5) -> list[dict]:
-    """使用 Tavily API 搜索。"""
-    api_key = agent_config.SEARCH_API_KEY
-    if not api_key:
-        return [{"error": "TAVILY_API_KEY 未配置，请设置环境变量"}]
-
-    try:
-        import requests
-
-        resp = requests.post(
-            "https://api.tavily.com/search",
-            json={
-                "api_key": api_key,
-                "query": query,
-                "max_results": max_results,
-                "include_answer": True,
-                "search_depth": "advanced",
-            },
-            timeout=30,
-        )
-        data = resp.json()
-
-        results = []
-        if data.get("answer"):
-            results.append({"type": "answer", "content": data["answer"]})
-        for r in data.get("results", []):
-            results.append(
-                {
-                    "title": r.get("title", ""),
-                    "url": r.get("url", ""),
-                    "content": r.get("content", "")[:500],
-                }
-            )
-        return results
-    except Exception as e:
-        logger.error(f"Tavily search failed: {e}")
-        return [{"error": str(e)}]
+# ─── DuckDuckGo（默认，无需 Key）────────────────────────────────────────────
 
 
 def _duckduckgo_search(query: str, max_results: int = 5) -> list[dict]:
-    """Fallback：使用 DuckDuckGo Lite 搜索（无需 API Key）。"""
+    """使用 DuckDuckGo 搜索（无需 API Key）。"""
     try:
         from duckduckgo_search import DDGS
 
@@ -71,12 +42,182 @@ def _duckduckgo_search(query: str, max_results: int = 5) -> list[dict]:
         return results
     except ImportError:
         return [
-            {
-                "error": "duckduckgo_search 未安装，且 TAVILY_API_KEY 未配置。请安装: pip install duckduckgo-search"
-            }
+            {"error": "duckduckgo_search 未安装，请执行: pip install duckduckgo-search"}
         ]
     except Exception as e:
         logger.error(f"DuckDuckGo search failed: {e}")
+        return [{"error": str(e)}]
+
+
+# ─── Brave Search ────────────────────────────────────────────────────────────
+
+
+def _brave_search(query: str, max_results: int = 5) -> list[dict]:
+    """使用 Brave Search API 搜索，需配置 BRAVE_API_KEY。"""
+    api_key = agent_config.BRAVE_API_KEY
+    if not api_key:
+        return [{"error": "BRAVE_API_KEY 未配置，请设置环境变量或在 config.py 中配置"}]
+
+    try:
+        import requests
+
+        resp = requests.get(
+            "https://api.search.brave.com/res/v1/web/search",
+            headers={
+                "Accept": "application/json",
+                "Accept-Encoding": "gzip",
+                "X-Subscription-Token": api_key,
+            },
+            params={
+                "q": query,
+                "count": min(max_results, 10),
+            },
+            timeout=30,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+        results = []
+        for r in data.get("web", {}).get("results", []):
+            results.append(
+                {
+                    "title": r.get("title", ""),
+                    "url": r.get("url", ""),
+                    "content": r.get("description", "")[:500],
+                }
+            )
+        return results
+    except Exception as e:
+        logger.error(f"Brave search failed: {e}")
+        return [{"error": str(e)}]
+
+
+# ─── Gemini Grounding Search ──────────────────────────────────────────────────
+
+
+def _gemini_search(query: str, max_results: int = 5) -> list[dict]:
+    """使用 Google Gemini grounding search，需配置 GEMINI_API_KEY。"""
+    api_key = agent_config.GEMINI_API_KEY
+    if not api_key:
+        return [{"error": "GEMINI_API_KEY 未配置，请设置环境变量或在 config.py 中配置"}]
+
+    model = agent_config.GEMINI_MODEL
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+    try:
+        import requests
+
+        resp = requests.post(
+            endpoint,
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": api_key,
+            },
+            json={
+                "contents": [{"parts": [{"text": query}]}],
+                "tools": [{"google_search": {}}],
+            },
+            timeout=30,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+        if data.get("error"):
+            err = data["error"]
+            return [
+                {"error": f"Gemini API error ({err.get('code')}): {err.get('message')}"}
+            ]
+
+        candidate = (data.get("candidates") or [{}])[0]
+        # 提取文本内容
+        parts = candidate.get("content", {}).get("parts", [])
+        content = "\n".join(p.get("text", "") for p in parts if p.get("text"))
+
+        # 提取 grounding citations
+        chunks = candidate.get("groundingMetadata", {}).get("groundingChunks", [])
+        citations = [
+            {
+                "title": c.get("web", {}).get("title", ""),
+                "url": c.get("web", {}).get("uri", ""),
+                "content": "",
+            }
+            for c in chunks
+            if c.get("web", {}).get("uri")
+        ][:max_results]
+
+        # 把摘要作为第一条结果返回
+        results = [{"title": "Gemini Answer", "url": "", "content": content[:800]}]
+        results.extend(citations)
+        return results
+    except Exception as e:
+        logger.error(f"Gemini search failed: {e}")
+        return [{"error": str(e)}]
+
+
+# ─── Kimi / Moonshot $web_search ─────────────────────────────────────────────
+
+
+def _kimi_search(query: str, max_results: int = 5) -> list[dict]:
+    """使用 Kimi (Moonshot) 内置 $web_search 工具，需配置 KIMI_API_KEY 或 MOONSHOT_API_KEY。"""
+    api_key = agent_config.KIMI_API_KEY
+    if not api_key:
+        return [
+            {
+                "error": "KIMI_API_KEY / MOONSHOT_API_KEY 未配置，请设置环境变量或在 config.py 中配置"
+            }
+        ]
+
+    base_url = agent_config.KIMI_BASE_URL.rstrip("/")
+    model = agent_config.KIMI_MODEL
+    endpoint = f"{base_url}/chat/completions"
+
+    try:
+        import requests
+
+        resp = requests.post(
+            endpoint,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            json={
+                "model": model,
+                "messages": [{"role": "user", "content": query}],
+                "tools": [
+                    {
+                        "type": "builtin_function",
+                        "function": {"name": "$web_search"},
+                    }
+                ],
+            },
+            timeout=60,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+        results = []
+        # 优先返回 search_results 字段（直接搜索结果）
+        for r in (data.get("search_results") or [])[:max_results]:
+            results.append(
+                {
+                    "title": r.get("title", ""),
+                    "url": r.get("url", ""),
+                    "content": r.get("content", "")[:500],
+                }
+            )
+
+        # 若无 search_results，把模型回答作为摘要
+        if not results:
+            choice = (data.get("choices") or [{}])[0]
+            answer = choice.get("message", {}).get("content", "")
+            if answer:
+                results.append(
+                    {"title": "Kimi Answer", "url": "", "content": answer[:800]}
+                )
+
+        return results
+    except Exception as e:
+        logger.error(f"Kimi search failed: {e}")
         return [{"error": str(e)}]
 
 
@@ -124,11 +265,21 @@ def _arxiv_search(query: str, max_results: int = 5) -> list[dict]:
 # ─── 注册工具 ─────────────────────────────────────────
 
 
+_SEARCH_DISPATCH = {
+    "duckduckgo": _duckduckgo_search,
+    "brave": _brave_search,
+    "gemini": _gemini_search,
+    "kimi": _kimi_search,
+}
+
+
 @registry.tool(
     name="web_search",
     description=(
         "搜索互联网获取量化研究资料。可以搜索量化策略、CTA因子、技术分析等。\n"
         "建议使用英文关键词以获得更好的结果。\n"
+        f"当前 provider: {agent_config.SEARCH_PROVIDER or 'duckduckgo'} "
+        "(可通过环境变量 SEARCH_PROVIDER 切换: duckduckgo | brave | gemini | kimi)\n"
         "返回搜索结果列表，每条包含 title, url, content。"
     ),
     parameters={
@@ -145,14 +296,15 @@ def _arxiv_search(query: str, max_results: int = 5) -> list[dict]:
 )
 def web_search(query: str, max_results: int = 5) -> list[dict]:
     """搜索互联网获取量化研究资料。"""
-    logger.info(f"Web search: '{query}' (max_results={max_results})")
+    provider = (agent_config.SEARCH_PROVIDER or "duckduckgo").strip().lower()
+    logger.info(f"Web search [{provider}]: '{query}' (max_results={max_results})")
 
-    # 优先使用 Tavily，fallback 到 DuckDuckGo
-    if agent_config.SEARCH_API_KEY:
-        results = _tavily_search(query, max_results)
-    else:
-        results = _duckduckgo_search(query, max_results)
+    search_fn = _SEARCH_DISPATCH.get(provider)
+    if search_fn is None:
+        logger.warning(f"未知的 SEARCH_PROVIDER='{provider}'，回退到 duckduckgo")
+        search_fn = _duckduckgo_search
 
+    results = search_fn(query, max_results)
     if not results:
         return [{"message": "未找到相关结果"}]
     return results
