@@ -245,7 +245,16 @@ _CS_DESCRIPTION = (
         },
         "ret_frequency": {
             "type": "string",
-            "description": "预测收益率周期。可选值：5m, 10m, 20m, 30m, 60m, 240m。推荐 30m 或 60m。",
+            "description": (
+                f"预测收益率周期。"
+                f"时序模式可选: {', '.join(agent_config.ALLOWED_RET_FREQUENCIES)}，推荐 30m 或 60m。"
+                f"截面模式只能选: {', '.join(agent_config.CS_ALLOWED_RET_FREQUENCIES)}"
+                + (
+                    f"（已固定为 {agent_config.FIXED_RET_FREQUENCY}，必须使用此值）"
+                    if agent_config.FIXED_RET_FREQUENCY
+                    else ""
+                )
+            ),
         },
     },
     required=["expression", "reason", "ret_frequency"],
@@ -266,10 +275,15 @@ def evaluate_factor(
         if not ret_frequency.endswith("m"):
             ret_frequency += "m"
 
-    if ret_frequency not in agent_config.ALLOWED_RET_FREQUENCIES:
-        return {
-            "error": f"ret_frequency '{ret_frequency}' 不在允许列表中: {agent_config.ALLOWED_RET_FREQUENCIES}"
-        }
+    # 根据模式选择合法的预测周期列表
+    mode = get_factor_mode()
+    allowed = (
+        agent_config.CS_ALLOWED_RET_FREQUENCIES
+        if mode == "crosssection"
+        else agent_config.ALLOWED_RET_FREQUENCIES
+    )
+    if ret_frequency not in allowed:
+        return {"error": f"ret_frequency '{ret_frequency}' 不在允许列表中: {allowed}"}
 
     # 2. 表达式复杂度检查
     bracket_count = _count_brackets(expression)
@@ -279,7 +293,6 @@ def evaluate_factor(
         }
 
     # 3. 根据模式分发
-    mode = get_factor_mode()
     if mode == "crosssection":
         return _evaluate_cs_factor(expression, reason, ret_frequency)
     else:

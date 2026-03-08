@@ -9,7 +9,7 @@ LLM_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.moonshot.cn/v1")
 LLM_API_KEY = os.environ.get(
     "OPENAI_API_KEY", "sk-5NMYVELXIv7N74iOay6TZ5KzUdmIQNhO4L5n5XQmKMvbirrZ"
 )
-LLM_MODEL = os.environ.get("OPENAI_MODEL", "kimi-k2-thinking")
+LLM_MODEL = os.environ.get("OPENAI_MODEL", "kimi-k2-thinking-turbo")
 LLM_TEMPERATURE = float(os.environ.get("LLM_TEMPERATURE", "1.0"))
 LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "8192"))
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "120"))
@@ -19,6 +19,9 @@ LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "120"))
 # ──────────────────────────────────────────────
 MAX_ITERATIONS = int(os.environ.get("AGENT_MAX_ITERATIONS", "200"))
 MAX_TOOL_CALLS_PER_TURN = int(os.environ.get("AGENT_MAX_TOOL_CALLS_PER_TURN", "5"))
+MAX_SEARCH_PER_TURN = int(
+    os.environ.get("AGENT_MAX_SEARCH_PER_TURN", "1")
+)  # 每轮最多搜索次数
 MAX_CONSECUTIVE_FAILURES = int(os.environ.get("AGENT_MAX_CONSECUTIVE_FAILURES", "8"))
 CONTEXT_MAX_TOKENS = int(os.environ.get("AGENT_CONTEXT_MAX_TOKENS", "6000"))
 
@@ -31,12 +34,15 @@ FACTOR_MODE = os.environ.get("FACTOR_MODE", "crosssection")
 # ──────────────────────────────────────────────
 # 回测配置（通用）
 # ──────────────────────────────────────────────
-BACKTEST_START_MONTH = "202401"
-BACKTEST_END_MONTH = "202412"
+BACKTEST_START_MONTH = "202501"
+BACKTEST_END_MONTH = "202512"
 BACKTEST_FREQUENCY = "30m"
 
 # 允许的预测周期
 ALLOWED_RET_FREQUENCIES = ["5m", "10m", "20m", "30m", "60m", "240m"]
+
+# 截面模式允许的预测周期（ret_frequency 必须严格大于 BACKTEST_FREQUENCY，否则引擎报错）
+CS_ALLOWED_RET_FREQUENCIES = ["5m", "10m", "20m", "30m", "60m", "240m"]
 
 # 固定预测周期（留空则由 Agent 自行决定，非空则强制覆盖 Agent 的选择）
 # 示例: FIXED_RET_FREQUENCY = "30m"  # 强制使用 30m
@@ -120,7 +126,7 @@ CS_SYMBOLS_FILE = os.environ.get(
 CS_SEG_NUM = int(os.environ.get("CS_SEG_NUM", "10"))
 CS_FEE_RATE = float(os.environ.get("CS_FEE_RATE", "0.0000"))
 CS_DELAY_MONTH = int(os.environ.get("CS_DELAY_MONTH", "0"))
-CS_DELAY_STEP = int(os.environ.get("CS_DELAY_STEP", "1"))
+CS_DELAY_STEP = int(os.environ.get("CS_DELAY_STEP", "0"))
 CS_APPEND_SYMBOLS = os.environ.get("CS_APPEND_SYMBOLS", "false")
 CS_TOP_SYMBOLS_BY_AMOUNT = int(os.environ.get("CS_TOP_SYMBOLS_BY_AMOUNT", "1000"))
 
@@ -144,6 +150,28 @@ KIMI_API_KEY = os.environ.get("KIMI_API_KEY") or os.environ.get(
 )
 KIMI_BASE_URL = os.environ.get("KIMI_BASE_URL", "https://api.moonshot.cn/v1")
 KIMI_MODEL = os.environ.get("KIMI_MODEL", "kimi-k2-thinking")
+# 搜索专用模型（官方文档推荐使用 kimi-k2-turbo-preview 进行联网搜索）
+KIMI_SEARCH_MODEL = os.environ.get("KIMI_SEARCH_MODEL", "kimi-k2-turbo-preview")
+
+# ──────────────────────────────────────────────
+# 工具开关配置（白名单）
+# 注释掉不需要的工具即可禁用，被禁用的工具不会出现在 LLM 可调用列表中。
+# ──────────────────────────────────────────────
+ENABLED_TOOLS: list[str] = [
+    # ─── 回测类 ─────────────────────────────────────
+    "evaluate_factor",  # 核心回测工具（内置自动语法验证）
+    # "validate_expression",      # 语法验证（evaluate_factor 已内置，默认关闭）
+    # ─── 搜索类 ─────────────────────────────────────
+    "web_search",  # 互联网搜索
+    # "search_arxiv",  # arXiv 论文搜索
+    # ─── 实验记忆类 ─────────────────────────────────
+    "record_experiment",  # 记录实验结果（强烈建议保留）
+    "check_similar_experiments",  # 回测前检查是否重复
+    "get_experiment_summary",  # 查看实验历史摘要
+    "get_failed_experiments",  # 查看失败实验列表
+    # ─── 分析类 ─────────────────────────────────────
+    "analyze_result",  # 回测结果深度分析
+]
 
 # ──────────────────────────────────────────────
 # 存储路径

@@ -87,6 +87,10 @@ def _expression_similarity(a: str, b: str) -> float:
             "type": "string",
             "description": "（可选）如果本因子是从某个已有因子优化而来，填写父因子表达式",
         },
+        "search_insights": {
+            "type": "string",
+            "description": "（强烈建议填写）本次实验前做了哪些搜索、读到了什么论文或资料、获得了什么启发，以及为什么基于这些启发设计了这个因子。例如：'搜索了 order flow imbalance 相关论文，Cont 2014 发现大单不平衡对短期价格有预测力，因此设计基于 large_amt_imb 的动量因子'",
+        },
     },
     required=[
         "expression",
@@ -105,6 +109,7 @@ def record_experiment(
     metrics: dict,
     conclusion: str,
     parent_expression: str = "",
+    search_insights: str = "",
 ) -> dict:
     """记录实验。"""
     store = _get_store()
@@ -146,6 +151,7 @@ def record_experiment(
         status=status,
         conclusion=conclusion,
         parent_expression=parent_expression,
+        search_insights=search_insights,
     )
     store.add(exp)
 
@@ -189,7 +195,7 @@ def check_similar_experiments(expression: str) -> dict:
                 "expression": exp.expression,
                 "status": exp.status,
                 "sharpe": exp.metrics.get("sharpe_ratio", 0.0),
-                "conclusion": exp.conclusion[:200] if exp.conclusion else "",
+                "conclusion": exp.conclusion if exp.conclusion else "",
             }
         )
 
@@ -257,21 +263,27 @@ def get_experiment_summary(category_filter: str = "") -> dict:
     if get_factor_mode() == "crosssection":
         stats["recent_experiments"] = [
             {
-                "expression": e.expression[:80],
+                "expression": e.expression,
                 "category": e.category,
                 "status": e.status,
                 "ic_mean": e.metrics.get("ic_mean", 0),
                 "long_short_sharpe": e.metrics.get("long_short_sharpe", 0),
+                "reason": e.reason,
+                "search_insights": e.search_insights,
+                "conclusion": e.conclusion,
             }
             for e in reversed(recent)
         ]
     else:
         stats["recent_experiments"] = [
             {
-                "expression": e.expression[:80],
+                "expression": e.expression,
                 "category": e.category,
                 "status": e.status,
                 "sharpe": e.metrics.get("sharpe_ratio", 0),
+                "reason": e.reason,
+                "search_insights": e.search_insights,
+                "conclusion": e.conclusion,
             }
             for e in reversed(recent)
         ]
@@ -308,7 +320,9 @@ def get_failed_experiments(limit: int = 15) -> dict:
                 "ret_frequency": e.ret_frequency,
                 "ic_mean": e.metrics.get("ic_mean", 0),
                 "long_short_sharpe": e.metrics.get("long_short_sharpe", 0),
-                "conclusion": e.conclusion[:200] if e.conclusion else "",
+                "reason": e.reason,
+                "search_insights": e.search_insights,
+                "conclusion": e.conclusion,
             }
             for e in reversed(failures)
         ]
@@ -320,7 +334,9 @@ def get_failed_experiments(limit: int = 15) -> dict:
                 "ret_frequency": e.ret_frequency,
                 "sharpe": e.metrics.get("sharpe_ratio", 0),
                 "bps_return": e.metrics.get("bps_return", 0),
-                "conclusion": e.conclusion[:200] if e.conclusion else "",
+                "reason": e.reason,
+                "search_insights": e.search_insights,
+                "conclusion": e.conclusion,
             }
             for e in reversed(failures)
         ]

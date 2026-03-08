@@ -195,7 +195,9 @@ class QuantResearchAgent:
 
         # 3. LLM 决策 + 工具调用内循环
         tool_call_count = 0
+        search_call_count = 0  # 本轮搜索次数
         max_tool_calls = agent_config.MAX_TOOL_CALLS_PER_TURN
+        max_search = agent_config.MAX_SEARCH_PER_TURN
 
         while tool_call_count < max_tool_calls:
             response = self.llm.chat(tools=self.tool_schemas)
@@ -215,6 +217,19 @@ class QuantResearchAgent:
 
             # 执行工具调用
             for tc in response.tool_calls:
+                # 搜索次数限制：超出后注入提示让 LLM 转入因子设计
+                if tc.name in ("web_search", "search_arxiv"):
+                    if search_call_count >= max_search:
+                        logger.info(
+                            f"🔍 本轮搜索已达上限({max_search}次)，跳过并提示 LLM 转入设计阶段"
+                        )
+                        self.llm.add_tool_result(
+                            tc.id,
+                            '{"message": "本轮搜索次数已达上限，请基于已获取的信息直接设计并回测因子。"}',
+                        )
+                        continue
+                    search_call_count += 1
+
                 tool_call_count += 1
                 logger.info(f"🔧 调用工具: {tc.name}")
                 logger.info(

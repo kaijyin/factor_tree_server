@@ -1414,11 +1414,11 @@ def evaluate_cs_factor(
     # logger.info(f"Testing performance of expression: {expression}")
 
     # 验证 delay_step 参数
-    if ret_frequency == frequency:
-        raise ValueError(
-            f"ret_frequency ({ret_frequency}) 不能等于 frequency ({frequency})，"
-            f"否则 ret_step=1，delay_step 无意义"
-        )
+    # if ret_frequency == frequency:
+    #     raise ValueError(
+    #         f"ret_frequency ({ret_frequency}) 不能等于 frequency ({frequency})，"
+    #         f"否则 ret_step=1，delay_step 无意义"
+    #     )
 
     # 加载symbols及其上市日期
     symbols_df = load_symbols_with_listing_date(symbols_file_path)

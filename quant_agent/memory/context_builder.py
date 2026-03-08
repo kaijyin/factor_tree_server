@@ -59,7 +59,7 @@ class ContextBuilder:
 
         # 4. 自适应提示
         adaptive_hints = self._generate_adaptive_hints(
-            experiment_store, consecutive_failures
+            experiment_store, consecutive_failures, iteration
         )
         if adaptive_hints:
             sections.append(f"## 自适应建议\n{adaptive_hints}")
@@ -76,9 +76,19 @@ class ContextBuilder:
         self,
         store: ExperimentStore,
         consecutive_failures: int,
+        iteration: int = 0,
     ) -> str:
         """根据实验历史生成自适应提示。"""
         hints = []
+
+        # 首次迭代或无实验历史时，强制建议先搜索
+        stats_pre = store.get_statistics()
+        if iteration <= 2 and stats_pre.get("total_experiments", 0) == 0:
+            hints.append(
+                "🔎 【首次启动】当前无任何实验记录。\n"
+                "强烈建议第一步先调用 web_search 或 search_arxiv 搜索最新研究灵感，\n"
+                "再根据搜索结果设计因子表达式，避免闭门造车。"
+            )
 
         if consecutive_failures >= agent_config.FAILURE_WARN_THRESHOLD:
             hints.append(

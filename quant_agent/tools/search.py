@@ -158,7 +158,12 @@ def _gemini_search(query: str, max_results: int = 5) -> list[dict]:
 
 
 def _kimi_search(query: str, max_results: int = 5) -> list[dict]:
-    """使用 Kimi (Moonshot) 内置 $web_search 工具，需配置 KIMI_API_KEY 或 MOONSHOT_API_KEY。"""
+    """使用 Kimi (Moonshot) 内置 $web_search 工具，需配置 KIMI_API_KEY 或 MOONSHOT_API_KEY。
+
+    $web_search 是 builtin_function，需要两轮对话：
+      Turn 1: 发送查询 → 模型返回 tool_calls（声明要搜索）
+      Turn 2: 回传空 tool result → 模型返回带 search_results 的最终答复
+    """
     api_key = agent_config.KIMI_API_KEY
     if not api_key:
         return [
@@ -168,35 +173,70 @@ def _kimi_search(query: str, max_results: int = 5) -> list[dict]:
         ]
 
     base_url = agent_config.KIMI_BASE_URL.rstrip("/")
-    model = agent_config.KIMI_MODEL
+    # 使用搜索专用模型（kimi-k2-thinking 不适合搜索）
+    model = agent_config.KIMI_SEARCH_MODEL
     endpoint = f"{base_url}/chat/completions"
+    tools = [{"type": "builtin_function", "function": {"name": "$web_search"}}]
 
     try:
         import requests
 
+        messages: list[dict] = [{"role": "user", "content": query}]
+
+        # ── Turn 1 ──────────────────────────────────────────────────────────
         resp = requests.post(
             endpoint,
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {api_key}",
             },
-            json={
-                "model": model,
-                "messages": [{"role": "user", "content": query}],
-                "tools": [
-                    {
-                        "type": "builtin_function",
-                        "function": {"name": "$web_search"},
-                    }
-                ],
-            },
+            json={"model": model, "messages": messages, "tools": tools},
             timeout=60,
         )
         resp.raise_for_status()
         data = resp.json()
+        logger.debug(f"Kimi search turn1 keys: {list(data.keys())}")
 
+        choice1 = (data.get("choices") or [{}])[0]
+        msg1 = choice1.get("message", {})
+        tool_calls = msg1.get("tool_calls") or []
+
+        if tool_calls:
+            # ── Turn 2：回传 tool result，让 Kimi 完成搜索 ──────────────────
+            messages.append(msg1)  # assistant 消息（含 tool_calls）
+            for tc in tool_calls:
+                # 关键：content 必须原封不动地回传 arguments（json 字符串）
+                # 文档说明："只需要原封不动返回 arguments 即可"
+                tc_args_str = tc.get("function", {}).get("arguments", "{}")
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.get("id", ""),
+                        "name": tc.get("function", {}).get("name", "$web_search"),
+                        "content": tc_args_str,  # 原封不动回传 arguments
+                    }
+                )
+
+            resp2 = requests.post(
+                endpoint,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {api_key}",
+                },
+                json={"model": model, "messages": messages, "tools": tools},
+                timeout=60,
+            )
+            resp2.raise_for_status()
+            data = resp2.json()
+            logger.debug(f"Kimi search turn2 keys: {list(data.keys())}")
+        else:
+            logger.debug(
+                "Kimi search: turn1 returned no tool_calls, using turn1 data directly"
+            )
+
+        # ── 解析结果 ─────────────────────────────────────────────────────────
         results = []
-        # 优先返回 search_results 字段（直接搜索结果）
+        # search_results 字段（Moonshot API 在顶层返回）
         for r in (data.get("search_results") or [])[:max_results]:
             results.append(
                 {
@@ -206,13 +246,17 @@ def _kimi_search(query: str, max_results: int = 5) -> list[dict]:
                 }
             )
 
-        # 若无 search_results，把模型回答作为摘要
+        # 若无 search_results，把模型的文字回答作为摘要
         if not results:
             choice = (data.get("choices") or [{}])[0]
             answer = choice.get("message", {}).get("content", "")
             if answer:
                 results.append(
                     {"title": "Kimi Answer", "url": "", "content": answer[:800]}
+                )
+            else:
+                logger.warning(
+                    f"Kimi search: empty response. data keys={list(data.keys())}"
                 )
 
         return results
@@ -280,7 +324,8 @@ _SEARCH_DISPATCH = {
         "建议使用英文关键词以获得更好的结果。\n"
         f"当前 provider: {agent_config.SEARCH_PROVIDER or 'duckduckgo'} "
         "(可通过环境变量 SEARCH_PROVIDER 切换: duckduckgo | brave | gemini | kimi)\n"
-        "返回搜索结果列表，每条包含 title, url, content。"
+        "注意：返回结果可能是综合文字摘要（无独立URL），这是正常现象，内容本身已包含搜索到的信息。"
+        "收到结果后请直接基于内容设计因子，不要因为没有URL而反复搜索。"
     ),
     parameters={
         "query": {

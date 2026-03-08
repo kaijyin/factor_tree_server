@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -104,76 +105,101 @@ class AgentLLMClient:
         Returns:
             AgentResponse，可能包含文本内容和/或工具调用
         """
-        try:
-            kwargs = {
-                "model": self.model,
-                "messages": self.messages,
-                "temperature": self.temperature,
-                "max_tokens": self.max_tokens,
-            }
-            if tools:
-                kwargs["tools"] = tools
-                kwargs["tool_choice"] = "auto"
+        max_retries = 5
+        base_delay = 10.0  # 秒
 
-            logger.info(f"Sending request to LLM (messages={len(self.messages)})")
-            response = self.client.chat.completions.create(**kwargs)
+        for attempt in range(max_retries):
+            try:
+                kwargs = {
+                    "model": self.model,
+                    "messages": self.messages,
+                    "temperature": self.temperature,
+                    "max_tokens": self.max_tokens,
+                }
+                if tools:
+                    kwargs["tools"] = tools
+                    kwargs["tool_choice"] = "auto"
 
-            choice = response.choices[0]
-            message = choice.message
+                logger.info(f"Sending request to LLM (messages={len(self.messages)})")
+                response = self.client.chat.completions.create(**kwargs)
 
-            # 将 assistant 消息添加到历史
-            msg_dict: Dict[str, Any] = {"role": "assistant"}
-            if message.content:
-                msg_dict["content"] = message.content
-            if message.tool_calls:
-                msg_dict["tool_calls"] = [
-                    {
-                        "id": tc.id,
-                        "type": "function",
-                        "function": {
-                            "name": tc.function.name,
-                            "arguments": tc.function.arguments,
-                        },
-                    }
-                    for tc in message.tool_calls
-                ]
-            self.messages.append(msg_dict)
+                choice = response.choices[0]
+                message = choice.message
 
-            # 构建响应
-            agent_response = AgentResponse(
-                content=message.content or "",
-                finish_reason=choice.finish_reason or "",
-            )
+                # 将 assistant 消息添加到历史
+                msg_dict: Dict[str, Any] = {"role": "assistant"}
+                if message.content:
+                    msg_dict["content"] = message.content
+                if message.tool_calls:
+                    msg_dict["tool_calls"] = [
+                        {
+                            "id": tc.id,
+                            "type": "function",
+                            "function": {
+                                "name": tc.function.name,
+                                "arguments": tc.function.arguments,
+                            },
+                        }
+                        for tc in message.tool_calls
+                    ]
+                self.messages.append(msg_dict)
 
-            if message.tool_calls:
-                for tc in message.tool_calls:
-                    try:
-                        arguments = json.loads(tc.function.arguments)
-                    except json.JSONDecodeError:
-                        logger.error(
-                            f"Failed to parse tool arguments: {tc.function.arguments}"
+                # 构建响应
+                agent_response = AgentResponse(
+                    content=message.content or "",
+                    finish_reason=choice.finish_reason or "",
+                )
+
+                if message.tool_calls:
+                    for tc in message.tool_calls:
+                        try:
+                            arguments = json.loads(tc.function.arguments)
+                        except json.JSONDecodeError:
+                            logger.error(
+                                f"Failed to parse tool arguments: {tc.function.arguments}"
+                            )
+                            arguments = {}
+
+                        agent_response.tool_calls.append(
+                            ToolCall(
+                                id=tc.id,
+                                name=tc.function.name,
+                                arguments=arguments,
+                            )
                         )
-                        arguments = {}
 
-                    agent_response.tool_calls.append(
-                        ToolCall(
-                            id=tc.id,
-                            name=tc.function.name,
-                            arguments=arguments,
-                        )
+                logger.info(
+                    f"LLM response: content_len={len(agent_response.content)}, "
+                    f"tool_calls={len(agent_response.tool_calls)}, "
+                    f"finish_reason={agent_response.finish_reason}"
+                )
+
+                return agent_response
+
+            except Exception as e:
+                # 判断是否为 429 / overloaded，若是则指数退避重试
+                err_str = str(e)
+                is_rate_limit = (
+                    "429" in err_str
+                    or "overloaded" in err_str
+                    or "rate" in err_str.lower()
+                )
+                if is_rate_limit and attempt < max_retries - 1:
+                    delay = base_delay * (2**attempt)
+                    logger.warning(
+                        f"LLM rate limit / overloaded (attempt {attempt + 1}/{max_retries}), "
+                        f"retrying in {delay:.0f}s..."
                     )
+                    time.sleep(delay)
+                    continue
 
-            logger.info(
-                f"LLM response: content_len={len(agent_response.content)}, "
-                f"tool_calls={len(agent_response.tool_calls)}, "
-                f"finish_reason={agent_response.finish_reason}"
-            )
+                logger.error(f"LLM request failed: {e}", exc_info=True)
+                return AgentResponse(content=f"[LLM ERROR] {e}", finish_reason="error")
 
-            return agent_response
-
-        except Exception as e:
-            logger.error(f"LLM request failed: {e}", exc_info=True)
-            return AgentResponse(content=f"[LLM ERROR] {e}", finish_reason="error")
+        # 所有重试耗尽
+        return AgentResponse(
+            content="[LLM ERROR] max retries exceeded", finish_reason="error"
+        )
 
     def get_token_estimate(self) -> int:
         """粗略估算当前消息历史的 token 数。"""

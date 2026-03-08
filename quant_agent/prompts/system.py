@@ -26,16 +26,22 @@ _SHARED_CAPABILITIES = """
 每次迭代，你应该：
 1. **思考**：基于当前研究进展和实验历史，决定下一步行动
 2. **行动**：调用工具执行（搜索资料 / 设计因子 / 回测 / 分析结果）
-3. **记录**：每次回测后必须调用 record_experiment 记录结果
+3. **记录**：每次回测后必须调用 record_experiment 记录结果，**search_insights 字段必须填写**：描述本次实验前做了哪些搜索、读了哪些资料、获得了什么关键启发、为什么基于此设计了这个因子
 4. **反思**：分析结果，决定是优化当前方向还是切换新方向
 """
 
 
 def _get_shared_fields() -> str:
     fixed = agent_config.FIXED_RET_FREQUENCY.strip()
+    mode = agent_config.FACTOR_MODE
     if fixed:
         ret_freq_section = f"""### 预测周期
 当前已固定为: **{fixed}**（由系统配置锁定，你调用 evaluate_factor 时必须传入 ret_frequency="{fixed}"，不得使用其他值）"""
+    elif mode == "crosssection":
+        allowed = agent_config.CS_ALLOWED_RET_FREQUENCIES
+        ret_freq_section = f"""### 预测周期（截面模式）
+注意：ret_frequency 必须是数据频率（{agent_config.BACKTEST_FREQUENCY}）的整数倍
+可选: {', '.join(allowed)}（其他周期回测引擎会报错）"""
     else:
         ret_freq_section = f"""### 预测周期
 推荐: 30m 或 60m（短周期更有效）
@@ -334,15 +340,19 @@ ITERATION_PROMPT_TEMPLATE = """## 当前研究上下文
 
 ---
 
-请根据以上上下文，自主决定下一步行动。你可以：
-1. 搜索资料 (web_search / search_arxiv) 获取新灵感
+请根据以上上下文，自主决定下一步行动。**如果当前没有任何实验记录，请优先搜索资料再设计因子。** 可用行动：
+1. **搜索资料** (web_search / search_arxiv) — 获取新灵感，**无实验历史时必须先执行**；每轮最多搜索 **2次**，搜到有价值内容后立即转入设计因子阶段
 2. 设计并回测新因子 (evaluate_factor)
 3. 分析已有结果 (analyze_result)
 4. 查看实验历史 (get_experiment_summary / get_failed_experiments)
 5. 检查表达式重复 (check_similar_experiments)
 6. 验证表达式语法 (validate_expression)
 
-每次回测后必须调用 record_experiment 记录结果。
+每次回测后必须调用 record_experiment 记录结果，**search_insights 字段必须认真填写**：
+- 本次实验前搜索了什么关键词
+- 找到了哪篇论文/资料，关键结论是什么
+- 受到什么启发，才设计了这个因子表达式
+（这是研究工作流的核心记录，不能省略）
 
 请直接开始行动，调用合适的工具。
 """

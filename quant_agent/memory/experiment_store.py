@@ -29,6 +29,12 @@ class Experiment:
     idea_source: str = ""  # "search" | "自主生成" | "优化"
 
     # 自动生成
+    # 研究链路：搜索过的内容 + 关键启发，记录「为什么做这个实验」的完整上下文
+    search_insights: str = (
+        ""  # 例如 "搜索了 momentum factor 论文，发现 Jegadeesh 1993 短期反转..."
+    )
+
+    # 自动生成
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
     timestamp: str = field(
         default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -165,6 +171,12 @@ class ExperimentStore:
                     f"- [{e.category}] {e.expression} "
                     f"| sharpe={sharpe:.2f}, bps={bps:.2f}, ret={e.ret_frequency}"
                 )
+                if e.reason:
+                    lines.append(f"  设计思路: {e.reason}")
+                if e.search_insights:
+                    lines.append(f"  研究来源: {e.search_insights}")
+                if e.conclusion:
+                    lines.append(f"  结论: {e.conclusion}")
 
         # 3. 最近失败因子（避免重复）
         failures = self.get_failures()
@@ -178,8 +190,10 @@ class ExperimentStore:
                 lines.append(
                     f"- [{e.category}] {e.expression} | sharpe={sharpe:.2f}, ret={e.ret_frequency}"
                 )
+                if e.search_insights:
+                    lines.append(f"  研究来源: {e.search_insights}")
                 if e.conclusion:
-                    lines.append(f"  结论: {e.conclusion[:100]}")
+                    lines.append(f"  结论: {e.conclusion}")
 
         return "\n".join(lines)
 
@@ -200,6 +214,8 @@ class ExperimentStore:
             with open(self.store_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             for item in data:
+                # 兼容旧版本没有 search_insights 字段的记录
+                item.setdefault("search_insights", "")
                 self.experiments.append(Experiment(**item))
             logger.info(
                 f"Loaded {len(self.experiments)} experiments from {self.store_path}"

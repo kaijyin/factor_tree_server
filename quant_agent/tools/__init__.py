@@ -75,9 +75,15 @@ class ToolRegistry:
         return list(self._tools.keys())
 
     def get_tool_schemas(self) -> List[Dict[str, Any]]:
-        """获取所有工具的 OpenAI function calling schema 列表。"""
+        """获取所有已启用工具的 OpenAI function calling schema 列表。"""
+        from quant_agent import config as agent_config
+
+        enabled = set(getattr(agent_config, "ENABLED_TOOLS", []))
         schemas = []
         for t in self._tools.values():
+            if enabled and t.name not in enabled:
+                logger.debug(f"Tool '{t.name}' not in ENABLED_TOOLS, skipping.")
+                continue
             schema = {
                 "type": "function",
                 "function": {
@@ -108,6 +114,17 @@ class ToolRegistry:
         if tool_name not in self._tools:
             return json.dumps(
                 {"error": f"Unknown tool: {tool_name}. Available: {self.tool_names}"},
+                ensure_ascii=False,
+            )
+
+        from quant_agent import config as agent_config
+
+        enabled = set(getattr(agent_config, "ENABLED_TOOLS", []))
+        if enabled and tool_name not in enabled:
+            return json.dumps(
+                {
+                    "error": f"Tool '{tool_name}' is not enabled in config (ENABLED_TOOLS)."
+                },
                 ensure_ascii=False,
             )
 
