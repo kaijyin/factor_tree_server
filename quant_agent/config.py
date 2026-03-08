@@ -137,6 +137,22 @@ CS_TOP_SYMBOLS_BY_AMOUNT = int(os.environ.get("CS_TOP_SYMBOLS_BY_AMOUNT", "1000"
 SEARCH_PROVIDER = os.environ.get("SEARCH_PROVIDER", "kimi")
 SEARCH_MAX_RESULTS = 5
 
+# ──────────────────────────────────────────────
+# arXiv 论文阅读模式
+#   summary : 仅读取摘要 abstract（快，省 token）
+#   pdf     : 下载 PDF → 提取文字 → LLM 总结核心理论和实现方法（慢，详细）
+# ──────────────────────────────────────────────
+ARXIV_READ_MODE = os.environ.get("ARXIV_READ_MODE", "pdf")
+ARXIV_PDF_MAX_PAGES = int(
+    os.environ.get("ARXIV_PDF_MAX_PAGES", "12")
+)  # PDF 模式最多读取的页数（防止超长论文耗尽 token）
+ARXIV_PDF_MAX_CHARS = int(
+    os.environ.get("ARXIV_PDF_MAX_CHARS", "30000")
+)  # PDF 提取文字的最大字符数
+ARXIV_PDF_CONCURRENCY = int(
+    os.environ.get("ARXIV_PDF_CONCURRENCY", "3")
+)  # PDF 模式下同时处理的论文数量（避免搜 10 篇全读 PDF 太慢）
+
 # Brave Search API Key（https://brave.com/search/api/）
 BRAVE_API_KEY = os.environ.get("BRAVE_API_KEY", "")
 
@@ -165,10 +181,10 @@ ENABLED_TOOLS: list[str] = [
     "web_search",  # 互联网搜索
     # "search_arxiv",  # arXiv 论文搜索
     # ─── 实验记忆类 ─────────────────────────────────
-    "record_experiment",  # 记录实验结果（强烈建议保留）
-    "check_similar_experiments",  # 回测前检查是否重复
-    "get_experiment_summary",  # 查看实验历史摘要
-    "get_failed_experiments",  # 查看失败实验列表
+    # "record_experiment",  # 记录实验结果（强烈建议保留）
+    # "check_similar_experiments",  # 回测前检查是否重复
+    # "get_experiment_summary",  # 查看实验历史摘要
+    # "get_failed_experiments",  # 查看失败实验列表
     # ─── 分析类 ─────────────────────────────────────
     "analyze_result",  # 回测结果深度分析
 ]
