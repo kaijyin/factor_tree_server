@@ -30,7 +30,18 @@ _SHARED_CAPABILITIES = """
 4. **反思**：分析结果，决定是优化当前方向还是切换新方向
 """
 
-_SHARED_FIELDS = """
+
+def _get_shared_fields() -> str:
+    fixed = agent_config.FIXED_RET_FREQUENCY.strip()
+    if fixed:
+        ret_freq_section = f"""### 预测周期
+当前已固定为: **{fixed}**（由系统配置锁定，你调用 evaluate_factor 时必须传入 ret_frequency="{fixed}"，不得使用其他值）"""
+    else:
+        ret_freq_section = f"""### 预测周期
+推荐: 30m 或 60m（短周期更有效）
+可选: {', '.join(agent_config.ALLOWED_RET_FREQUENCIES)}"""
+
+    return f"""
 ### 字段引用
 使用 @ 前缀引用基础字段：@open, @high, @low, @close, @volume, @amount, @count,
 @buy_cnt, @sell_cnt, @buy_vol, @sell_vol, @buy_amt, @sell_amt,
@@ -38,16 +49,14 @@ _SHARED_FIELDS = """
 @amt_imb, @vol_imb, @cnt_imb, @pin,
 @hl_spread_pct, @ret_oc, @ret_rv,
 @itv_mean, @itv_std, @tps, @amihud_illq, @p_impact,
-@{bucket}_cnt, @{bucket}_vol, @{bucket}_amt 等 (bucket = tiny/small/mid/large/huge)
+@{{bucket}}_cnt, @{{bucket}}_vol, @{{bucket}}_amt 等 (bucket = tiny/small/mid/large/huge)
 
 ### 窗口参数限制
-只能使用以下窗口: [5, 10, 20, 30, 60, 240, 1440, 10000, 40000]
-- 10000 和 40000 必须配合 ts_max/ts_min 计算支撑位/阻力位
+只能使用以下窗口: {agent_config.ALLOWED_WINDOWS}
 
-### 预测周期
-推荐: 30m 或 60m（短周期更有效）
-可选: 5m, 10m, 20m, 30m, 60m, 240m
+{ret_freq_section}
 """
+
 
 _SHARED_OPERATORS_TS = """
 ### 表达式语法
@@ -177,10 +186,10 @@ _SHARED_OPERATORS_TS = """
 
 """
 
-_SHARED_ADAPTIVE = """
+_SHARED_ADAPTIVE = f"""
 ## 自适应策略
 
-- 连续失败 ≥ 3 次：切换研究方向或搜索新资料
+- 连续失败 ≥ {agent_config.MAX_CONSECUTIVE_FAILURES // 2} 次：切换研究方向或搜索新资料
 - sharpe 强负值：对表达式取反 (minus())
 - 某类因子效果好：深入探索该类别变体
 - 某类因子全部失败：降低优先级
@@ -198,7 +207,7 @@ _TIMESERIES_SYSTEM_PROMPT = f"""你是世界顶尖的期货 CTA 量化因子研�
 
 ## 因子表达式规范
 
-{_SHARED_FIELDS}
+{{_SHARED_FIELDS}}
 
 ### 核心算子
 
@@ -253,7 +262,7 @@ _CROSSSECTION_SYSTEM_PROMPT = f"""你是世界顶尖的加密货币截面量化�
 
 ## 因子表达式规范
 
-{_SHARED_FIELDS}
+{{_SHARED_FIELDS}}
 
 ### 核心算子
 
@@ -285,7 +294,7 @@ _CROSSSECTION_SYSTEM_PROMPT = f"""你是世界顶尖的加密货币截面量化�
 {_SHARED_ADAPTIVE}
 
 ## 质量目标
-- IC 绝对值 > 0.03（越高越好）
+- IC 绝对值 > {agent_config.TARGET_CS_IC}（越高越好）
 - 多空组合年化收益率 > 0
 - 头尾组收益分化明显，单调递增/递减
 """
@@ -298,10 +307,11 @@ _CROSSSECTION_SYSTEM_PROMPT = f"""你是世界顶尖的加密货币截面量化�
 
 def get_system_prompt() -> str:
     """根据 FACTOR_MODE 返回对应的系统提示词。"""
+    shared_fields = _get_shared_fields()
     mode = agent_config.FACTOR_MODE.strip().lower()
     if mode == "crosssection":
-        return _CROSSSECTION_SYSTEM_PROMPT
-    return _TIMESERIES_SYSTEM_PROMPT
+        return _CROSSSECTION_SYSTEM_PROMPT.replace("{_SHARED_FIELDS}", shared_fields)
+    return _TIMESERIES_SYSTEM_PROMPT.replace("{_SHARED_FIELDS}", shared_fields)
 
 
 def get_factor_mode() -> str:

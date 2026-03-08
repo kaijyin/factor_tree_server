@@ -90,9 +90,7 @@ class QuantResearchAgent:
         if research_goal:
             self.research_goal = research_goal
         elif self.factor_mode == "crosssection":
-            self.research_goal = (
-                "自主探索并发现 IC > 0.03、多空收益分化明显的高质量截面因子"
-            )
+            self.research_goal = f"自主探索并发现 IC > {agent_config.TARGET_CS_IC}、多空收益分化明显的高质量截面因子"
         else:
             self.research_goal = (
                 f"自主探索并发现 sharpe > {agent_config.TARGET_SHARPE}, "

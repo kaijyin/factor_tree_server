@@ -5,9 +5,11 @@ import os
 # ──────────────────────────────────────────────
 # LLM 配置
 # ──────────────────────────────────────────────
-LLM_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.deepseek.com")
-LLM_API_KEY = os.environ.get("OPENAI_API_KEY", "")
-LLM_MODEL = os.environ.get("OPENAI_MODEL", "deepseek-chat")
+LLM_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.moonshot.cn/v1")
+LLM_API_KEY = os.environ.get(
+    "OPENAI_API_KEY", "sk-5NMYVELXIv7N74iOay6TZ5KzUdmIQNhO4L5n5XQmKMvbirrZ"
+)
+LLM_MODEL = os.environ.get("OPENAI_MODEL", "kimi-k2-thinking")
 LLM_TEMPERATURE = float(os.environ.get("LLM_TEMPERATURE", "1.0"))
 LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "8192"))
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "120"))
@@ -24,25 +26,82 @@ CONTEXT_MAX_TOKENS = int(os.environ.get("AGENT_CONTEXT_MAX_TOKENS", "6000"))
 # 因子挖掘模式
 # 可选: timeseries (CTA时序) | crosssection (截面)
 # ──────────────────────────────────────────────
-FACTOR_MODE = os.environ.get("FACTOR_MODE", "timeseries")
+FACTOR_MODE = os.environ.get("FACTOR_MODE", "crosssection")
 
 # ──────────────────────────────────────────────
 # 回测配置（通用）
 # ──────────────────────────────────────────────
 BACKTEST_START_MONTH = "202401"
 BACKTEST_END_MONTH = "202412"
-BACKTEST_FREQUENCY = "1m"
+BACKTEST_FREQUENCY = "30m"
 
 # 允许的预测周期
 ALLOWED_RET_FREQUENCIES = ["5m", "10m", "20m", "30m", "60m", "240m"]
 
+# 固定预测周期（留空则由 Agent 自行决定，非空则强制覆盖 Agent 的选择）
+# 示例: FIXED_RET_FREQUENCY = "30m"  # 强制使用 30m
+#        FIXED_RET_FREQUENCY = ""     # Agent 自由选择
+FIXED_RET_FREQUENCY = os.environ.get("FIXED_RET_FREQUENCY", "30m")
+
 # 允许的窗口大小
-ALLOWED_WINDOWS = [5, 10, 20, 30, 60, 240, 1440, 10000, 40000]
+ALLOWED_WINDOWS = [
+    5,
+    10,
+    20,
+    30,
+    60,
+    240,
+    # 1440,
+]
 
 # 质量目标
 TARGET_SHARPE = 2.0
 TARGET_BPS_RETURN = 1.0
 MAX_EXPRESSION_BRACKETS = 8
+TARGET_CS_IC = 0.03  # 截面因子 IC 质量阈值
+TARGET_CS_LS_SHARPE = 1.0  # 截面因子多空 sharpe 质量阈值
+MAX_DRAWDOWN_THRESHOLD = float(
+    os.environ.get("MAX_DRAWDOWN_THRESHOLD", "0.1")
+)  # 最大回撤预警阈值
+TS_MAX_TURNOVER = float(
+    os.environ.get("TS_MAX_TURNOVER", "2.0")
+)  # 时序因子日换手率阈值
+CS_MAX_TURNOVER = float(os.environ.get("CS_MAX_TURNOVER", "3.0"))  # 截面因子换手率阈值
+
+# 时序因子分析辅助阈值
+MIN_ACCEPTABLE_SHARPE = float(
+    os.environ.get("MIN_ACCEPTABLE_SHARPE", "1.0")
+)  # sharpe 低于此值为「较差」，高于此值未达目标为「一般」
+INTERMEDIATE_SHARPE = float(
+    os.environ.get("INTERMEDIATE_SHARPE", "1.5")
+)  # 中间层 sharpe，触发 bps 预警的下限
+TS_MIN_IC = float(os.environ.get("TS_MIN_IC", "0.01"))  # 时序因子 IC 噪音下限
+
+# 截面因子分析辅助阈值
+CS_STRONG_IC = float(os.environ.get("CS_STRONG_IC", "0.05"))  # IC 很强阈值
+CS_WEAK_IC = float(os.environ.get("CS_WEAK_IC", "0.02"))  # IC 偏弱阈值
+CS_STRONG_RANKIC = float(os.environ.get("CS_STRONG_RANKIC", "0.05"))  # RankIC 强阈值
+CS_GOOD_IC_IR = float(os.environ.get("CS_GOOD_IC_IR", "0.5"))  # IC IR 稳定性好阈值
+CS_WEAK_IC_IR = float(os.environ.get("CS_WEAK_IC_IR", "0.2"))  # IC IR 稳定性差阈值
+CS_GOOD_MONOTONICITY = float(
+    os.environ.get("CS_GOOD_MONOTONICITY", "0.8")
+)  # 分组单调性好阈值
+CS_WEAK_MONOTONICITY = float(
+    os.environ.get("CS_WEAK_MONOTONICITY", "0.5")
+)  # 分组单调性差阈值
+
+# 连续失败告警阈值
+FAILURE_HINT_THRESHOLD = int(
+    os.environ.get("FAILURE_HINT_THRESHOLD", "3")
+)  # 达到此值给出切换方向提示
+FAILURE_WARN_THRESHOLD = int(
+    os.environ.get("FAILURE_WARN_THRESHOLD", "5")
+)  # 达到此值给出强烈警告
+
+# 相似度检查
+EXPRESSION_SIMILARITY_THRESHOLD = float(
+    os.environ.get("EXPRESSION_SIMILARITY_THRESHOLD", "0.65")
+)  # 超过此值视为重复实验
 
 # ──────────────────────────────────────────────
 # 时序 (CTA) 回测专用配置
@@ -62,14 +121,14 @@ CS_SEG_NUM = int(os.environ.get("CS_SEG_NUM", "10"))
 CS_FEE_RATE = float(os.environ.get("CS_FEE_RATE", "0.0000"))
 CS_DELAY_MONTH = int(os.environ.get("CS_DELAY_MONTH", "0"))
 CS_DELAY_STEP = int(os.environ.get("CS_DELAY_STEP", "1"))
-CS_APPEND_SYMBOLS = os.environ.get("CS_APPEND_SYMBOLS", "false").lower() == "true"
+CS_APPEND_SYMBOLS = os.environ.get("CS_APPEND_SYMBOLS", "false")
 CS_TOP_SYMBOLS_BY_AMOUNT = int(os.environ.get("CS_TOP_SYMBOLS_BY_AMOUNT", "1000"))
 
 # ──────────────────────────────────────────────
 # 搜索配置
 # 可选 provider: duckduckgo (默认，无需 Key) | brave | gemini | kimi
 # ──────────────────────────────────────────────
-SEARCH_PROVIDER = os.environ.get("SEARCH_PROVIDER", "duckduckgo")
+SEARCH_PROVIDER = os.environ.get("SEARCH_PROVIDER", "kimi")
 SEARCH_MAX_RESULTS = 5
 
 # Brave Search API Key（https://brave.com/search/api/）
@@ -80,9 +139,11 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
 
 # Kimi / Moonshot API Key（https://platform.moonshot.cn/）
-KIMI_API_KEY = os.environ.get("KIMI_API_KEY") or os.environ.get("MOONSHOT_API_KEY", "")
+KIMI_API_KEY = os.environ.get("KIMI_API_KEY") or os.environ.get(
+    "MOONSHOT_API_KEY", "sk-5NMYVELXIv7N74iOay6TZ5KzUdmIQNhO4L5n5XQmKMvbirrZ"
+)
 KIMI_BASE_URL = os.environ.get("KIMI_BASE_URL", "https://api.moonshot.cn/v1")
-KIMI_MODEL = os.environ.get("KIMI_MODEL", "moonshot-v1-128k")
+KIMI_MODEL = os.environ.get("KIMI_MODEL", "kimi-k2-thinking")
 
 # ──────────────────────────────────────────────
 # 存储路径

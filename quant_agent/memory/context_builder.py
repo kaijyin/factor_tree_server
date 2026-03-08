@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from quant_agent import config as agent_config
 from quant_agent.memory.experiment_store import ExperimentStore
 
 logger = logging.getLogger(__name__)
@@ -79,14 +80,14 @@ class ContextBuilder:
         """根据实验历史生成自适应提示。"""
         hints = []
 
-        if consecutive_failures >= 5:
+        if consecutive_failures >= agent_config.FAILURE_WARN_THRESHOLD:
             hints.append(
                 "⚠️ 连续失败多次，强烈建议：\n"
                 "1. 搜索新的学术资料或策略思路\n"
                 "2. 尝试完全不同的因子类别\n"
                 "3. 回顾成功因子，从其变体出发"
             )
-        elif consecutive_failures >= 3:
+        elif consecutive_failures >= agent_config.FAILURE_HINT_THRESHOLD:
             hints.append(
                 "💡 连续失败，建议：\n"
                 "1. 切换到不同的因子类别或预测周期\n"

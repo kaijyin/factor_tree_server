@@ -25,7 +25,7 @@ def _analyze_ts_result(expression: str, metrics: dict) -> dict:
             "优秀"
             if abs(sharpe) >= agent_config.TARGET_SHARPE
             and bps >= agent_config.TARGET_BPS_RETURN
-            else "一般" if abs(sharpe) >= 1.0 else "较差"
+            else "一般" if abs(sharpe) >= agent_config.MIN_ACCEPTABLE_SHARPE else "较差"
         ),
     }
 
@@ -35,7 +35,7 @@ def _analyze_ts_result(expression: str, metrics: dict) -> dict:
     if sharpe < -agent_config.TARGET_SHARPE:
         issues.append(f"sharpe 强负值 ({sharpe:.2f})，信号方向可能反了")
         suggestions.append("尝试对表达式取反: minus(expression)")
-    elif abs(sharpe) < 1.0:
+    elif abs(sharpe) < agent_config.MIN_ACCEPTABLE_SHARPE:
         issues.append(f"sharpe 偏低 ({sharpe:.2f})，信号不够稳定")
         suggestions.append(
             "考虑增加平滑（ts_mean/ts_ema 更长窗口）或标准化（ts_zscore）"
@@ -43,21 +43,24 @@ def _analyze_ts_result(expression: str, metrics: dict) -> dict:
     elif abs(sharpe) >= agent_config.TARGET_SHARPE:
         analysis["sharpe_comment"] = f"sharpe {sharpe:.2f}，信号稳定性良好"
 
-    if bps < agent_config.TARGET_BPS_RETURN and abs(sharpe) >= 1.5:
+    if (
+        bps < agent_config.TARGET_BPS_RETURN
+        and abs(sharpe) >= agent_config.INTERMEDIATE_SHARPE
+    ):
         issues.append(f"bps_return 偏低 ({bps:.2f})，可能被交易成本侵蚀")
         suggestions.append("考虑使用更长预测周期或降低换手率")
 
-    if abs(mdd) > 0.1:
+    if abs(mdd) > agent_config.MAX_DRAWDOWN_THRESHOLD:
         issues.append(f"最大回撤较大 ({mdd:.2%})，尾部风险需关注")
         suggestions.append("考虑加入波动率过滤或限制极端仓位")
 
-    if turnover > 2.0:
+    if turnover > agent_config.TS_MAX_TURNOVER:
         issues.append(f"日换手率较高 ({turnover:.2f})，交易成本大")
         suggestions.append("使用更长窗口的平滑算子，或用 ts_ema 代替 ts_mean")
 
-    if abs(ic) > 0.03:
+    if abs(ic) > agent_config.TARGET_CS_IC:
         analysis["ic_comment"] = f"IC = {ic:.4f}，预测能力较强"
-    elif abs(ic) < 0.01:
+    elif abs(ic) < agent_config.TS_MIN_IC:
         issues.append(f"IC 偏低 ({ic:.4f})，预测信号可能噪音较大")
         suggestions.append("考虑融合更多信息维度（如订单流、大单数据）")
 
@@ -99,8 +102,9 @@ def _analyze_cs_result(expression: str, metrics: dict) -> dict:
         "factor_mode": "crosssection",
         "overall_quality": (
             "优秀"
-            if ic_abs > 0.03 and ls_sharpe > 1.0
-            else "一般" if ic_abs > 0.02 else "较差"
+            if ic_abs > agent_config.TARGET_CS_IC
+            and ls_sharpe > agent_config.TARGET_CS_LS_SHARPE
+            else "一般" if ic_abs > agent_config.TARGET_CS_IC * 0.7 else "较差"
         ),
     }
 
@@ -108,43 +112,46 @@ def _analyze_cs_result(expression: str, metrics: dict) -> dict:
     suggestions = []
 
     # IC 分析
-    if ic_abs > 0.05:
+    if ic_abs > agent_config.CS_STRONG_IC:
         analysis["ic_comment"] = f"IC = {ic_mean:.4f}，预测能力很强"
-    elif ic_abs > 0.03:
+    elif ic_abs > agent_config.TARGET_CS_IC:
         analysis["ic_comment"] = f"IC = {ic_mean:.4f}，预测能力较好"
-    elif ic_abs < 0.02:
+    elif ic_abs < agent_config.CS_WEAK_IC:
         issues.append(f"IC 偏低 ({ic_mean:.4f})，截面区分度不足")
         suggestions.append(
             "换用更具截面差异的字段，或用 ts_zscore/ts_rank 标准化增强区分度"
         )
 
     # RankIC 分析
-    if abs(rankic_mean) > 0.05:
+    if abs(rankic_mean) > agent_config.CS_STRONG_RANKIC:
         analysis["rankic_comment"] = f"RankIC = {rankic_mean:.4f}，排名预测稳定"
 
     # IR 分析
-    if ic_ir > 0.5:
+    if ic_ir > agent_config.CS_GOOD_IC_IR:
         analysis["ir_comment"] = f"IC IR = {ic_ir:.2f}，因子稳定性好"
-    elif ic_ir < 0.2 and ic_abs > 0.02:
+    elif ic_ir < agent_config.CS_WEAK_IC_IR and ic_abs > agent_config.CS_WEAK_IC:
         issues.append(f"IC IR 偏低 ({ic_ir:.2f})，因子不够稳定")
         suggestions.append("增加时序平滑窗口或使用 ts_ema 提升稳定性")
 
     # 多空收益分析
-    if ls_sharpe < -1.0 and ic_abs > 0.02:
+    if (
+        ls_sharpe < -agent_config.TARGET_CS_LS_SHARPE
+        and ic_abs > agent_config.CS_WEAK_IC
+    ):
         issues.append(f"IC 正但多空 sharpe 为负 ({ls_sharpe:.2f})，方向可能反了")
         suggestions.append(f"尝试对表达式取反: minus({expression})")
 
     # 单调性分析
-    if abs(monotonicity) > 0.8:
+    if abs(monotonicity) > agent_config.CS_GOOD_MONOTONICITY:
         analysis["monotonicity_comment"] = (
             f"分组单调性 {monotonicity:.2f}，因子区分效果好"
         )
-    elif abs(monotonicity) < 0.5:
+    elif abs(monotonicity) < agent_config.CS_WEAK_MONOTONICITY:
         issues.append(f"分组单调性差 ({monotonicity:.2f})，头尾组区分不够")
         suggestions.append("尝试非线性变换如 symlog1p 去极值，或用 ts_minmax 标准化")
 
     # 换手率
-    if turnover > 3.0:
+    if turnover > agent_config.CS_MAX_TURNOVER:
         issues.append(f"换手率较高 ({turnover:.2f})，交易成本需关注")
         suggestions.append("使用更长窗口平滑或增大 ret_frequency")
 
@@ -152,14 +159,20 @@ def _analyze_cs_result(expression: str, metrics: dict) -> dict:
     analysis["suggestions"] = suggestions
     analysis["next_steps"] = []
 
-    if ic_abs > 0.03 and ls_sharpe > 1.0:
+    if (
+        ic_abs > agent_config.TARGET_CS_IC
+        and ls_sharpe > agent_config.TARGET_CS_LS_SHARPE
+    ):
         analysis["next_steps"].append("已达质量目标！可以尝试：")
         analysis["next_steps"].append("1. 改变预测周期 / 分组数测试鲁棒性")
         analysis["next_steps"].append("2. 在此基础上探索变体")
         analysis["next_steps"].append(
             "3. 尝试 ts_zscore/ts_rank 等标准化增强截面区分度"
         )
-    elif ls_sharpe < -1.0 and ic_abs > 0.02:
+    elif (
+        ls_sharpe < -agent_config.TARGET_CS_LS_SHARPE
+        and ic_abs > agent_config.CS_WEAK_IC
+    ):
         analysis["next_steps"].append("取反后重新回测")
     else:
         analysis["next_steps"].append("根据上述建议调整因子结构")

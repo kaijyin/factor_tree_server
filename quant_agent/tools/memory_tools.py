@@ -7,6 +7,7 @@ import logging
 from difflib import SequenceMatcher
 
 from quant_agent.tools import registry
+from quant_agent import config as agent_config
 from quant_agent.memory.experiment_store import ExperimentStore, Experiment
 
 logger = logging.getLogger(__name__)
@@ -116,7 +117,14 @@ def record_experiment(
     elif get_factor_mode() == "crosssection":
         ic = abs(metrics.get("ic_mean", 0.0))
         ls_sharpe = metrics.get("long_short_sharpe", 0.0)
-        status = "success" if (ic > 0.03 and ls_sharpe > 1.0) else "failed"
+        status = (
+            "success"
+            if (
+                ic > agent_config.TARGET_CS_IC
+                and ls_sharpe > agent_config.TARGET_CS_LS_SHARPE
+            )
+            else "failed"
+        )
     else:
         sharpe = metrics.get("sharpe_ratio", 0.0)
         bps = metrics.get("bps_return", 0.0)
@@ -166,7 +174,9 @@ def record_experiment(
 def check_similar_experiments(expression: str) -> dict:
     """检查相似实验。"""
     store = _get_store()
-    similar = store.find_similar(expression, threshold=0.65)
+    similar = store.find_similar(
+        expression, threshold=agent_config.EXPRESSION_SIMILARITY_THRESHOLD
+    )
 
     if not similar:
         return {"has_similar": False, "message": "未发现相似实验，可以继续"}

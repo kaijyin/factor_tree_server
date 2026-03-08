@@ -183,9 +183,15 @@ def _evaluate_cs_factor(expression: str, reason: str, ret_frequency: str) -> dic
         # 质量判断
         ic_abs = abs(metrics.get("ic_mean", 0.0))
         ls_sharpe = metrics.get("long_short_sharpe", 0.0)
-        metrics["is_quality"] = ic_abs > 0.03 and ls_sharpe > 1.0
+        metrics["is_quality"] = (
+            ic_abs > agent_config.TARGET_CS_IC
+            and ls_sharpe > agent_config.TARGET_CS_LS_SHARPE
+        )
         metrics["suggestion"] = ""
-        if ic_abs > 0.03 and ls_sharpe < -1.0:
+        if (
+            ic_abs > agent_config.TARGET_CS_IC
+            and ls_sharpe < -agent_config.TARGET_CS_LS_SHARPE
+        ):
             metrics["suggestion"] = (
                 f"IC={metrics['ic_mean']:.4f} 但多空 sharpe 为负 ({ls_sharpe:.2f})，"
                 f"建议对表达式取反: minus({expression})"
@@ -216,7 +222,7 @@ _CS_DESCRIPTION = (
     "回测单个截面因子表达式的性能。\n"
     "因子值越大代表越看好该标的，系统自动按排名分组做多头/空头。\n"
     "返回 ic_mean, ic_ir, rankic_mean, long_short_return, long_short_sharpe 等指标。\n"
-    "质量目标：IC绝对值 > 0.03, 多空组合 sharpe > 1。\n"
+    f"质量目标：IC绝对值 > {agent_config.TARGET_CS_IC}, 多空组合 sharpe > {agent_config.TARGET_CS_LS_SHARPE}。\n"
     "注意：\n"
     "- 字段使用 @ 前缀，如 @close, @volume, @buy_amt\n"
     "- 窗口参数只能是 [5,10,20,30,60,240,1440,10000,40000]\n"
@@ -253,6 +259,12 @@ def evaluate_factor(
     # 1. 参数校验
     if not ret_frequency.endswith("m"):
         ret_frequency += "m"
+
+    # 若配置了固定预测周期，则强制覆盖 Agent 的选择
+    if agent_config.FIXED_RET_FREQUENCY:
+        ret_frequency = agent_config.FIXED_RET_FREQUENCY
+        if not ret_frequency.endswith("m"):
+            ret_frequency += "m"
 
     if ret_frequency not in agent_config.ALLOWED_RET_FREQUENCIES:
         return {
